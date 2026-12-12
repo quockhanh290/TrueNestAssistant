@@ -583,26 +583,30 @@ BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Ivan Petrov\
 DONE = ("bot", "Đã xác nhận lịch xem ✓\n🕙 Chủ nhật, 13/12 lúc 10:00\n👤 Ivan Petrov · 📱 0900000209 · Khách chọn WhatsApp",
         [["Nhắn WhatsApp"], ["☰ Trang chính"]])
 # Mỗi bước: (màn, nút đang chờ chạm, ai làm, chú thích). Màn là list tin chat, hoặc (ảnh app, vùng chạm).
+RECV = ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)
+# cả demo là MỘT cuộc chat liền mạch: mỗi bước giữ các tin trước đó; tin bot sửa tại chỗ (thẻ căn → đã lưu, báo hợp → lời nhắn
+# soạn sẵn → đã ghi gửi) thì thay đúng chỗ, như bot thật dùng edit_message_text
+CTX = [FWD, RECV, SAVED]
 TRY = [
- ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)], "*", "mg",
+ ([FWD, RECV], "*", "mg",
   "Chuyển tiếp tin Zalo cho Daisy."),
- ([("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
+ ([FWD, RECV, ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
   "Daisy đọc ra thẻ căn."),
- ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), SAVED, MATCH], "1. Gửi cho Ivan Petrov", "mg",
+ (CTX + [MATCH], "1. Gửi cho Ivan Petrov", "mg",
   "Daisy báo: hợp với Ivan."),
- ([COMPOSE], "📋 Copy tin nhắn", "mg",
+ (CTX + [COMPOSE], "📋 Copy tin nhắn", "mg",
   "Lời nhắn tự viết tiếng Anh."),
- ([COMPOSE, ("bot", EN_MSG, None)], "✅ Đã gửi cho khách", "mg",
+ (CTX + [COMPOSE, ("bot", EN_MSG, None)], "✅ Đã gửi cho khách", "mg",
   "Dán cho Ivan, báo đã gửi."),
- ([("bot", EN_MSG, None), SENT], LINK, "mg",
+ (CTX + [SENT, ("bot", EN_MSG, None)], LINK, "mg",
   "Sang phía Ivan: mở link."),
- (("app/h-en-fit.webp", [0.327, 0.9306, 0.632, 0.0577]), None, "kh",
+ (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh",
   "Trang căn bằng tiếng Anh."),
- (("app/h-book-fit.webp", [0.077, 0.650, 0.442, 0.0498]), None, "kh",
+ (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
- ([SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
+ (CTX + [SENT[:2] + (None,), ("bot", EN_MSG, None), BOOK], "✅ 10:00", "mg",
   "Daisy báo, chị chốt giờ."),
- ([BOOK[:2] + (None,), DONE], None, "mg",
+ (CTX + [SENT[:2] + (None,), ("bot", EN_MSG, None), BOOK[:2] + (None,), DONE], None, "mg",
   "Đã chốt lịch xem 10:00."),
 ]
 H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
@@ -689,9 +693,9 @@ H_CSS = """
   transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .2s ease .9s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .9s cubic-bezier(.2,1.2,.35,1),opacity .3s ease}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
-.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land 1.05s cubic-bezier(.25,.8,.3,1) both;animation-delay:calc(var(--k)*300ms)}
-.sl.cd{animation-name:landc}
-@keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:none}}
+.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land .95s cubic-bezier(.25,.8,.3,1) both}
+.sl.cd{background:var(--surface);animation-name:landc}
+@keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
 @keyframes landc{from{opacity:0;transform:translateZ(110px) translateY(-14px);box-shadow:var(--shadow-lg)}50%{opacity:1}to{opacity:1;transform:none;box-shadow:0 0 0 transparent}}
 .try .dev .zw>img.bld{opacity:0}
 .tgw .ghost{visibility:hidden}
@@ -751,7 +755,7 @@ H_CSS = """
 .sbar span{display:flex;align-items:center;gap:calc(var(--u)*1.8)}
 .sbar svg{display:block;height:calc(var(--u)*3.1);width:auto}
 .try .zw{top:calc(var(--u)*10.5)}
-.try .dev .zw>img{object-fit:cover;object-position:top}
+.try .dev .zw>img{object-fit:fill}
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
 @keyframes hot{0%{box-shadow:0 0 0 2px var(--signal)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 2px var(--signal)}}
 @media (prefers-reduced-motion:reduce){.hot{animation:none}}
@@ -812,16 +816,15 @@ def tg_chat(msgs, hot, seen=()):
             kb = '<div class="kb' + nw + '">' + "".join('<div class="kr">' + "".join(
                 ('<span data-next role="button" tabindex="0">%s</span>' % E(b)) if b == hot else '<span>%s</span>' % E(b)
                 for b in r) + "</div>" for r in rows) + "</div>"
-        out.append('<div class="tm bot%s"><div>%s</div><i class="tt">09:41</i></div>%s' % (nw, body, kb))
+        qt = " qt" if (text == EN_MSG and not rows) else ""  # bản chép để copy: hiện nhẹ trong chat, không bật ra (trùng chữ lời nhắn)
+        out.append('<div class="tm bot%s%s"><div>%s</div><i class="tt">09:41</i></div>%s' % (nw, qt, body, kb))
     return ('<div class="tgc"><div class="tgh"><i>D</i><div>Daisy · Trợ lý ảo TrueNest<small>bot</small></div></div><div class="tgs">%s</div>'
             '<div class="tgm">Message</div></div>' % "".join(out))
 
 
-# các khối trong ảnh màn mini app (px trên ảnh 780 rộng): x0 y0 x1 y1 bo-góc; khối có bo góc là card, rơi kèm bóng
-BLOCKS = {"app/h-en-fit.webp": "0 0 780 150 0; 0 165 780 230 0; 32 247 748 786 40; 0 800 780 975 0; 32 992 748 1160 32; 32 1185 748 1320 32;"
-                               "32 1345 748 1474 32/32/0/0; 0 1474 780 1606 0",
-          "app/h-book-fit.webp": "0 0 780 150 0; 0 165 780 230 0; 0 245 780 432 0; 32 455 748 788 40; 32 812 748 1420 40/40/0/0;"
-                                 "32 1420 748 1606 0"}
+# phần tử trong ảnh màn mini app (px trên ảnh 780×1641): «c» = nền card (vẽ bằng màu surface), «e» = phần tử cắt từ ảnh; x0 y0 x1 y1 bo-góc
+BLOCKS = {"app/h-en-fit.webp": 'e 28 22 400 132 0;e 586 22 750 94 36;e 26 172 162 222 0;e 620 172 754 222 0;e 32 247 748 786 40;e 30 810 500 906 0;e 548 808 752 914 0;e 30 926 626 970 0;c 32 992 748 1160 32;e 44 1010 204 1142 0;e 220 1010 386 1142 0;e 396 1010 566 1142 0;e 574 1010 744 1142 0;c 32 1185 748 1320 32;e 54 1206 146 1298 46;e 162 1212 410 1294 0;e 640 1210 728 1294 44;c 32 1345 748 1509 32/32/0/0;e 58 1366 196 1408 0;e 58 1428 724 1500 0;e 30 1527 238 1623 26;e 254 1527 750 1623 26',
+          "app/h-book-fit.webp": 'e 28 22 400 132 0;e 586 22 750 94 36;e 26 172 162 222 0;e 28 252 600 388 0;e 28 390 660 428 0;c 32 455 748 788 40;e 56 484 420 538 0;e 56 538 680 614 0;e 56 642 560 750 0;c 32 812 748 1641 40/40/0/0;e 56 838 420 892 0;e 545 842 726 892 0;e 58 900 512 964 32;e 58 968 494 1032 0;e 58 1042 406 1126 18;e 58 1138 426 1222 18;e 58 1234 394 1318 18;e 56 1328 672 1406 0;e 56 1432 272 1488 0;e 58 1506 722 1602 22;e 58 1620 722 1641 0'}
 
 
 # thanh trạng thái giống khung máy ở landing hiện tại (giờ, sóng, wifi, pin, đảo)
@@ -900,17 +903,20 @@ H_JS = """
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
      p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,el=document.createElement('div'),o=loc(h);
    el.className='pim';el.style.width=w+'px';el.style.height=(h.offsetHeight+2*p)+'px';
-   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zw.offsetWidth+'px;height:'+(zw.offsetWidth/780*(img.naturalHeight||1606))+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:cover;object-position:top">';
+   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zw.offsetWidth+'px;height:'+zw.offsetHeight+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:fill">';
    lift([el],null,maxS,{raw:1,w:w,x:o.x-p,y:o.y-p});}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
  async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
-   var o=loc(zw),W=zw.offsetWidth,f=W/780,H=(img.naturalHeight||1606)*f,src=img.getAttribute('src'),made=[];
+   var o=loc(zw),W=zw.offsetWidth,H=zw.offsetHeight,f=W/780,src=img.getAttribute('src'),made=[],at=0;
    img.classList.add('bld');
-   bl.forEach(function(b,j){var v=b.trim().split(/ +/),x0=v[0]*f,y0=v[1]*f,x1=v[2]*f,y1=v[3]*f,r=(v[4]||'0').split('/').map(function(n){return n*f+'px'}).join(' '),
-       d=document.createElement('div');d.className='sl'+(v[4]&&v[4]!=='0'?' cd':'');
-     d.style.cssText='left:'+(o.x+x0)+'px;top:'+(o.y+y0)+'px;width:'+(x1-x0)+'px;height:'+(y1-y0)+'px;border-radius:'+r+';background-image:url('+src+');background-size:'+W+'px '+H+'px;background-position:'+(-x0)+'px '+(-y0)+'px;--k:'+j;
-     dev.appendChild(d);made.push(d);});
-   var ok=await wait(300*(bl.length-1)+1150,k);img.classList.remove('bld');made.forEach(function(d){d.remove()});return ok;}
+   // nền card hạ xuống trước, rồi từng phần tử trong card hạ lên trên nó
+   bl.forEach(function(b,j){var v=b.trim().split(/ +/),c=v[0]==='c',x0=v[1]*f,y0=v[2]*f,x1=v[3]*f,y1=v[4]*f,
+       r=(v[5]||'0').split('/').map(function(n){return n*f+'px'}).join(' '),d=document.createElement('div');
+     d.className='sl '+(c?'cd':'el');
+     d.style.cssText='left:'+(o.x+x0)+'px;top:'+(o.y+y0)+'px;width:'+(x1-x0)+'px;height:'+(y1-y0)+'px;border-radius:'+r+';animation-delay:'+at+'ms'+
+       (c?'':';background-image:url('+src+');background-size:'+W+'px '+H+'px;background-position:'+(-x0)+'px '+(-y0)+'px');
+     at+=c?260:120;dev.appendChild(d);made.push(d);});
+   var ok=await wait(at+1000,k);img.classList.remove('bld');made.forEach(function(d){d.remove()});return ok;}
  // khối nổi cuối: tin ngắn thì nhấc cùng bàn phím; tin dài (thẻ căn, báo đặt lịch) để lại; hàng 3 nút thì chỉ nhấc hàng đó
  function tgGroup(tg){if(!tg)return[];var kb=tg.closest('.kb'),pm=kb&&kb.previousElementSibling,kr=tg.closest('.kr'),
      grp=[kb?(kr.children.length<3?kb:kr):tg.closest('.tm')];
@@ -924,11 +930,12 @@ H_JS = """
        if(m.classList.contains('bot')){var ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
          box.insertBefore(ty,m);if(!await wait(q?800:650,k)){ty.remove();return}ty.remove();}
        else if(!await wait(450,k))return;
-       if(!reduce)m.classList.add('ghost');m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){if(!reduce)nw[q+1].classList.add('ghost');nw[q+1].classList.add('in');g.push(nw[q+1]);q++}
+       var qt=m.classList.contains('qt');if(!reduce&&!qt)m.classList.add('ghost');m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){if(!reduce)nw[q+1].classList.add('ghost');nw[q+1].classList.add('in');g.push(nw[q+1]);q++}
        if(!await wait(reduce?450:40,k))return;
        // tin mới tới thì bật ra, đọc xong tự vào lại màn hình
        // tin chứa nút cần chạm: nếu khối cuối không gồm tin này (thẻ căn dài) thì vẫn cho tin bật ra một lượt trước
-       var pg=g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
+       if(qt&&!await wait(1000,k))return;
+       var pg=qt?null:g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
        if(pg&&!reduce){lift(pg,null,1.1,null,1);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
      if(!await wait(350,k))return;
      if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.08,null,1)}
