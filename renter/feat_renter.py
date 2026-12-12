@@ -1342,16 +1342,22 @@ async def _price_changed_callback(query, rest, uid, now, lang):
     row = renter.get_active_request(uid)
     if not row or choice not in ("y", "n"):
         return await _stale(query, lang)
+    from renter import renter_stock
+    if renter_stock.changed_answered(row["id"], key, price):     # RENTERFIX 12/12: answered in the app already
+        return await _stale(query, lang)
     await query.answer()
     if choice == "n":
+        renter_stock.skip_changed(row, key, price, now)
         await _edit(query, text.price_changed_ack("no", lang))
         return True
-    from renter import renter_stock
-    body, status = renter_stock.ask(row, [key], now, {key: price})
+    body, status = renter_stock.ask(row, [key], now, {key: price}, from_bot=True)
     if status != 200:
         return await _stale(query, lang)
-    if body.get("price_changed"):            # changed again: ask() queued the new question (decision 41)
-        return await _edit(query, body["price_changed"][0]["question"])      # not final: the message stays open
+    if body.get("price_changed"):            # changed again (decision 41): RENTERFIX 12/12 asks it in THIS message with
+        from renter.feat_renter_outbox import price_changed_markup        # its two buttons; nothing else is queued
+        again = body["price_changed"][0]
+        return await _edit(query, html.escape(again["question"], quote=False),
+                           price_changed_markup(again["key"], again["price_vnd"], lang))   # not final: stays open
     await _edit(query, text.price_changed_ack("yes", lang))
     return True
 

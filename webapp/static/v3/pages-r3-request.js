@@ -917,15 +917,27 @@
         });
       });
     }
-    function askAgain(changed) {   /* quyet dinh 40: gia doi; "Co" la hoi lai voi gia moi */
-      PF.confirm(changed.question, function (ok) {
-        if (!ok) { load(); return; }
+    function askAgain(changed) {   /* quyet dinh 40: gia doi; "Vẫn xem" la hoi lai voi gia moi */
+      function failed(failure) {
+        if (!alive) return;
+        if (failure && failure.status === 401) { state('expired'); return; }
+        error = t('kho_error_body'); load();
+      }
+      function answer(id) {   /* RENTERFIX 12/12: tra loi o app thi bot thoi hoi (may chu bo cau trong bot) */
+        if (!alive) return;
+        if (id === 'no') { API.renterStockSkip(ctx.params.id, changed.key, changed.price_vnd).then(function () { if (alive) load(); }, failed); return; }
+        if (id !== 'yes') { load(); return; }   /* dong hop khong chon: chua tra loi, cau trong bot van con */
         var seen = {}; seen[changed.key] = changed.price_vnd;
         API.renterStockAsk(ctx.params.id, [changed.key], seen).then(function (result) {
+          if (!alive) return;
           if (result && result.price_changed && result.price_changed.length) { askAgain(result.price_changed[0]); return; }
           App.go(result && result.next ? result.next : '/offers/' + ctx.params.id);
-        }, function () { load(); });
-      });
+        }, failed);
+      }
+      /* hai nhan da duyet trong renter_text (RENTERCOPY): «Vẫn xem» / «Bỏ căn này» */
+      var shown = PF.choose && PF.choose(changed.question,
+        [{ id: 'yes', text: changed.yes }, { id: 'no', text: changed.no, destructive: true }], answer);
+      if (!shown) PF.confirm(changed.question, function (ok) { answer(ok ? 'yes' : null); });
     }
     function send() {
       var keys = chosen();

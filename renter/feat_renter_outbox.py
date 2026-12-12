@@ -174,11 +174,7 @@ def _content(row, request):
         from renter.feat_renter import debrief_done_content
         return debrief_done_content(request["renter_telegram_id"], request, lang, _now())
     if kind == "notice:price_changed":
-        return payload.get("question") or "", InlineKeyboardMarkup([[
-            InlineKeyboardButton(renter_text.price_changed_button("yes", lang),
-                                 callback_data="rb:pc:y:%s:%s" % (payload.get("key"), payload.get("price_vnd"))),
-            InlineKeyboardButton(renter_text.price_changed_button("no", lang),
-                                 callback_data="rb:pc:n:%s:%s" % (payload.get("key"), payload.get("price_vnd")))]])
+        return payload.get("question") or "", price_changed_markup(payload.get("key"), payload.get("price_vnd"), lang)
     if kind == "notice:listing_changed":          # RENTNOTIFY: price / bedrooms / rented, one notice each
         import db
         from renter import renter_offers
@@ -315,6 +311,13 @@ def _content(row, request):
         return renter_text.get("notice_invite_expired", lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     return "", None
+
+
+def price_changed_markup(key, price_vnd, lang):
+    """The two buttons of the price-changed question (decision 40); also used when the bot edits the question in place."""
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton(renter_text.price_changed_button("yes", lang), callback_data="rb:pc:y:%s:%s" % (key, price_vnd)),
+        InlineKeyboardButton(renter_text.price_changed_button("no", lang), callback_data="rb:pc:n:%s:%s" % (key, price_vnd))]])
 
 
 async def _renter_tick(ctx):
