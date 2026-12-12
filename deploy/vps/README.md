@@ -307,7 +307,7 @@ Radar không chậm hơn quá 10%.
 Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ kiểm tra; dùng `--into DIR` để tạo
 `DIR/broker_bot.db` và `DIR/photos/` cho diễn tập; chỉ dùng `--apply` khi năm dịch vụ được kiểm tra đều đã dừng
 (thêm `--overwrite` nếu chủ động lưu DB prod cũ thành bản `before-promote`).
-Ngày cắt: thêm `--hide-broker 8214732977` (lặp lại được cho nhiều ID) để giữ dữ liệu môi giới demo nhưng ẩn căn khỏi khách thật: mọi căn `submitted` của họ chuyển `expired` trên BẢN SAO (môi giới bật lại qua `PUT /api/listing/<id>/status`); số dòng `listing_changes` được giữ nguyên.
+Ngày cắt (Khanh duyệt 12/12): thêm `--hide-broker 8214732977` (lặp lại được cho nhiều ID) để giữ dữ liệu môi giới demo nhưng ẩn căn khỏi khách thật: mọi căn `submitted` của họ chuyển `expired` trên BẢN SAO (môi giới bật lại qua `PUT /api/listing/<id>/status`); số dòng `listing_changes` được giữ nguyên.
 
 ## Thứ tự cài (root, bằng tay)
 1. `bash install.sh --dry-run` rồi `bash install.sh` (chép unit, script, registry, sinh sudoers từ registry, `daemon-reload`; không bật gì).
