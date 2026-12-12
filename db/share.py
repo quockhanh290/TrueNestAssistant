@@ -937,6 +937,9 @@ EXPIRE_NOTICE_MAX_AGE = 48 * 3600
 # broker_lang, renter/feat_share_guest.py LATE_EXPIRED_HEAD by the renter's language). Khanh approved the words 12/12
 # (via coordinator); this replaces the 24/11 Q4-A «close without a message». False = log + ops only.
 LATE_EXPIRE_NOTICE_APPROVED = True
+# Q4-A 24/11 kept (no flood on a deploy day): only a visit that crossed the 48-hour line within the last
+# LATE_NOTICE_WINDOW gets the late notice; older ones close silently and only count in the ops line.
+LATE_NOTICE_WINDOW = 24 * 3600
 
 
 def _late_expire_report(late):
@@ -947,8 +950,8 @@ def _late_expire_report(late):
                     row["booking_code"], row["broker_id"], row["late_hours"])
     lines = ", ".join(f"{r['booking_code']} (môi giới {r['broker_id']}, ngày {r['day']})" for r in late[:10])
     more = f" và {len(late) - 10} lịch khác" if len(late) > 10 else ""
-    told = ("đã báo môi giới và khách" if LATE_EXPIRE_NOTICE_APPROVED
-            else "chưa báo môi giới hay khách (câu báo chờ duyệt)")
+    n_told = sum(1 for r in late if r.get("told"))
+    told = f"đã báo môi giới và khách {n_told} lịch, {len(late) - n_told} lịch không báo ai"
     try:
         from tgkit import admin_notify
         admin_notify.send_sync(f"⌛ {len(late)} lịch xem quá hạn hơn 48 giờ đã tự hủy, {told}: {lines}{more}.",
@@ -1051,9 +1054,10 @@ def expire_share_bookings(now, path=None):
             share_guest.enqueue(row["viewing_id"], "expired", now=now, path=path)   # FLOWFIX-C: the renter too
         else:
             day = f"{_dt.datetime.fromtimestamp(float(row.get('scheduled_at') or deadline), vntime.VN_TZ):%d/%m}"
+            told = LATE_EXPIRE_NOTICE_APPROVED and now - deadline <= EXPIRE_NOTICE_MAX_AGE + LATE_NOTICE_WINDOW
             late.append({"booking_code": row["id"], "broker_id": row["broker_id"], "day": day,
-                         "late_hours": (now - deadline) / 3600})
-            if LATE_EXPIRE_NOTICE_APPROVED:
+                         "late_hours": (now - deadline) / 3600, "told": told})
+            if told:
                 send_queue.enqueue("share_booking_expired", row["id"], row["broker_id"],
                                    {"booking_id": row["id"], "late": True, "day": day}, now=now, path=path)
                 from . import share_guest

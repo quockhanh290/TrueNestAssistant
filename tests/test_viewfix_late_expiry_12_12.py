@@ -32,7 +32,7 @@ def test_late_expiry_flag_off_tells_ops_only(h, ops, monkeypatch, caplog):
         assert expire() == 1
     assert _broker_rows(h) == [] and _rows(h) == []
     assert len(ops) == 1 and ops[0][1].get("via") == "ops"
-    assert b["booking_id"] in ops[0][0] and "chưa báo" in ops[0][0]
+    assert b["booking_id"] in ops[0][0] and "khách 0 lịch, 1 lịch không báo ai" in ops[0][0]
     assert any("closed late" in r.getMessage() for r in caplog.records)
 
 
@@ -55,7 +55,19 @@ def test_late_expiry_flag_on_tells_broker_and_renter(h, ops, monkeypatch):
     text, _url, _label = feat_share_guest.content(booking, json.loads(renter[0]["payload"]))
     assert text.startswith("Your viewing request for ") and "has expired" in text
     assert "đã tự hủy" in feat_renter_dispatch.late_expired_text(broker[0]["broker_id"], "Khach Thu", payload["day"])
-    assert len(ops) == 1 and "đã báo" in ops[0][0]
+    assert len(ops) == 1 and "khách 1 lịch, 0 lịch không báo ai" in ops[0][0]
+
+
+def test_ten_days_late_closes_silently_ops_line_only(h, ops):
+    """Q4-A 24/11 kept: a visit that crossed the 48-hour line more than LATE_NOTICE_WINDOW ago tells nobody."""
+    import db.share
+    assert db.share.LATE_NOTICE_WINDOW == 24 * 3600
+    _start_chat()
+    b = _book_in_bot(h)
+    set_vn_clock(h, 2026, 11, 21, 16, 0)          # 10 days after the 11/11 16:00 deadline
+    assert expire() == 1
+    assert _broker_rows(h) == [] and _rows(h) == []
+    assert len(ops) == 1 and b["booking_id"] in ops[0][0] and "khách 0 lịch, 1 lịch không báo ai" in ops[0][0]
 
 
 def test_flag_is_on_and_broker_text_follows_broker_lang(monkeypatch):
