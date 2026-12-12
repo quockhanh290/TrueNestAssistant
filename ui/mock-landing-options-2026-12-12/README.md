@@ -114,3 +114,8 @@ theo mẫu v1 đã duyệt của landing đang chạy. Ảnh tin Zalo: `shared/i
 Hero lấy khung của C: nền `--night-*`, nửa sau H1 màu `--night-signal`, hàng số liệu (5 ngôn ngữ gửi khách theo idx.082,
 ≤ 2 chạm, 0 đ gói Miễn phí theo dk.026), vòng cung 5 máy (`g-match`, `today`, `hub`, `h-en`, `dash` của app v3 demo).
 Giữ đoạn giới thiệu TrueNest và 2 thẻ trợ lý Daisy / Ember «Sắp ra mắt». Máy bấm thử vẫn ở mục `#thu` ngay dưới.
+
+### H, bỏ phần hỏi thông tin (Khanh 12/12 «Bỏ bớt phần hỏi thông tin mặc định đi, coi như là đã thiết lập rồi»)
+Chị Yến coi như đã đặt mặc định cọc 2 tháng, thuê tối thiểu 12 tháng (`db.listing_defaults.set_default`). Code bot khi đó:
+thẻ tóm tắt có «💵 Cọc: 2 tháng (mặc định)», «📆 Thuê tối thiểu: 12 tháng (mặc định)»; chạm «Đúng rồi, lưu tin» là «Đã lưu ✅» ngay.
+Bản thử còn 10 bước, môi giới 5 chạm.

@@ -554,22 +554,18 @@ chs.forEach(function(x){io.observe(x)});
 # Khung chữ của A + phần trưng bày kiểu E (một máy, 11 màn MG chia 3 nhóm, 6 màn KH) + app bấm thử ở đầu trang.
 # Luồng bấm thử chụp 12/12 từ app thật, cùng căn Sông Hàn + khách Ivan (Khanh: khách dùng tiếng Anh): MG 4 chạm, khách 2 chạm.
 # Luồng bấm thử (Khanh 12/12: «thiếu từng bước tương tác với bot... fw tin thì bot hỏi thêm và xác nhận»).
-# Mọi câu của Daisy dưới đây do chính code bot sinh ra trên DB demo (scratchpad sim_intake.py):
+# Mọi câu của Daisy dưới đây do chính code bot sinh ra trên DB demo (scratchpad sim_intake.py, môi giới đã đặt mặc định cọc 2 / thuê 12 tháng; Khanh 12/12 «bỏ bớt phần hỏi thông tin mặc định»):
 # intake/feat_intake._confirm_summary, _finalize_after_confirm, _ask_missing, listings.edit_value_cb (câu «Đã lưu»),
 # db/listing_match_notice, broker_clients/feat_sendclient._compose + sent_confirm_text, db/viewings.format_share_booking_lines,
 # feat_viewings.band_hour_rows. Câu «Đã xác nhận lịch xem» theo mẫu v1 của landing đang chạy (TN_DEMOS, Khanh duyệt).
 CARD = ("Em tóm tắt lại tin này nhé:\n\n↗️ (chuyển tiếp từ Zalo · Chủ nhà Sông Hàn)\n\n🏠 Loại: Căn hộ 3PN\n"
         "📍 Địa chỉ: Sông Hàn Residence, Trần Hưng Đạo, Sơn Trà, An Hải (An Hải Bắc), tầng 24, căn C2402\n"
-        "💰 Giá: 28tr/tháng\n📐 Diện tích: 112m²\n🛏️ Phòng ngủ: 3 | 🛁 Phòng tắm: 2\n🛋️ Nội thất: Full\n"
+        "💰 Giá: 28tr/tháng\n💵 Cọc: 2 tháng (mặc định)\n📆 Thuê tối thiểu: 12 tháng (mặc định)\n📐 Diện tích: 112m²\n🛏️ Phòng ngủ: 3 | 🛁 Phòng tắm: 2\n🛋️ Nội thất: Full\n"
         "📱 SĐT: 0900000101\n📸 Ảnh: 7 ảnh\n✨ Điểm nổi bật:\n• View sông\n• Gần cầu Rồng\n• Phòng gym\n• Chỗ đậu ô tô\n\n"
         "Đúng hết chưa chị? Chỗ nào chưa đúng chị gõ lại luôn (vd: 2PN, giá 13tr).")
 CARD_ROWS = [["✅ Đúng rồi, lưu tin"], ["✨ Thêm điểm nổi bật"], ["✏️ Sửa", "📱 Sửa trong app"]]
 FWD = ("me", "Cho thuê 3PN Sông Hàn Residence, 28tr/th, full nội thất, view sông, tầng 24, trống ngay, "
               "không nuôi thú cưng. LH 0900000101", "Chuyển tiếp từ Zalo · Chủ nhà Sông Hàn")
-Q_LEASE = ("bot", "Căn 3PN · Sông Hàn Residence 28tr: Thuê tối thiểu bao nhiêu tháng ạ?",
-           [["Thuê tối thiểu 1 tháng", "Thuê tối thiểu 3 tháng", "Thuê tối thiểu 6 tháng"], ["Thuê tối thiểu 12 tháng"]])
-Q_DEP = ("bot", "Căn 3PN · Sông Hàn Residence 28tr: Cọc bao nhiêu tháng ạ?",
-         [["Không cọc", "Cọc 1 tháng", "Cọc 2 tháng"], ["Cọc 3 tháng"]])
 SAVED = ("bot", "Đã lưu ✅ (🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới)\n\nNhập tiếp căn nữa không?", [["➕ Nhập tiếp"], ["✅ Xong"]])
 MATCH = ("bot", "🏠 Căn vừa đăng 3PN · Sông Hàn Residence phù hợp với 1 khách của chị:\n1. Ivan Petrov — nhu cầu phù hợp\n"
                 "   ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê", [["1. Gửi cho Ivan Petrov"], ["Tắt thông báo này"]])
@@ -591,14 +587,9 @@ TRY = [
  ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)], "*", "mg",
   "Chủ nhà gửi tin trong nhóm Zalo. Chị Yến chuyển tiếp cả chữ lẫn ảnh cho Daisy, không sửa gì. Chạm màn hình."),
  ([("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
-  "Daisy đọc ra thẻ căn để chị soát lại; sai chỗ nào thì gõ lại luôn. Chạm «Đúng rồi, lưu tin»."),
- ([("bot", CARD, None), ("bot", "Ok chị, em lưu nháp rồi nhé. Còn thiếu chút thông tin:", None), Q_LEASE], "Thuê tối thiểu 12 tháng", "mg",
-  "Tin của chủ nhà không ghi thời hạn thuê và tiền cọc. Daisy lưu nháp rồi hỏi từng câu, trả lời bằng nút. Chạm «12 tháng»."),
- ([("bot", "Ok chị, em lưu nháp rồi nhé. Còn thiếu chút thông tin:", None), Q_LEASE[:2] + (None,),
-   ("bot", "Đã nhận thời hạn/cọc ✓", None), Q_DEP], "Cọc 2 tháng", "mg",
-  "Câu tiếp theo: tiền cọc. Chạm «Cọc 2 tháng»."),
- ([Q_DEP[:2] + (None,), ("bot", "Đã nhận thời hạn/cọc ✓", None), SAVED, MATCH], "1. Gửi cho Ivan Petrov", "mg",
-  "Đủ thông tin, Daisy lưu căn rồi so ngay với khách đang chờ: hợp với Ivan. Chạm «Gửi cho Ivan Petrov»."),
+  "Daisy đọc ra thẻ căn. Tin không ghi cọc và thời hạn thuê, Daisy điền theo mặc định chị đã đặt (ghi «mặc định»). Chạm «Đúng rồi, lưu tin»."),
+ ([FWD, ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None), SAVED, MATCH], "1. Gửi cho Ivan Petrov", "mg",
+  "Căn lưu xong, Daisy so ngay với khách đang chờ: hợp với Ivan. Chạm «Gửi cho Ivan Petrov»."),
  ([COMPOSE], "📋 Copy tin nhắn", "mg",
   "Ivan nói tiếng Anh nên lời nhắn tự viết bằng tiếng Anh, kèm link trang căn. Chạm «Copy tin nhắn»."),
  ([COMPOSE, ("bot", EN_MSG, None)], "✅ Đã gửi cho khách", "mg",
@@ -755,7 +746,7 @@ def h_try():
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
-    done = ('<div class="done"><span class="num">7 chạm, không gõ chữ</span>Chị Yến chỉ bấm nút trong chat: từ tin Zalo của chủ nhà tới lịch xem đã chốt. '
+    done = ('<div class="done"><span class="num">5 chạm, không gõ chữ</span>Chị Yến chỉ bấm nút trong chat: từ tin Zalo của chủ nhà tới lịch xem đã chốt. '
             'Ivan tự đặt lịch trên trang căn.</div>')
     return ('<div class="try" data-try><div class="dev"><div class="sc">%s%s</div>%s</div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
@@ -823,7 +814,7 @@ def build_h():
     hero += ('<section class="tr" id="thu"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử · màn chụp từ app thật</p>'
              '<h2 style="margin-top:6px">Từ tin Zalo tới lịch xem, bạn tự bấm</h2>'
              '<p class="t">Một căn 3PN ở Sông Hàn, một khách nước ngoài tên Ivan. Lời Daisy trong máy là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
-             '<ol class="steps"><li><i>1</i>Chuyển tiếp tin Zalo; Daisy đọc ra thẻ căn, hỏi phần còn thiếu</li>'
+             '<ol class="steps"><li><i>1</i>Chuyển tiếp tin Zalo; Daisy đọc ra thẻ căn, tự điền điều khoản mặc định</li>'
              '<li><i>2</i>Lưu xong, Daisy báo căn hợp với khách nào và soạn sẵn lời nhắn theo tiếng của khách</li>'
              '<li><i>3</i>Khách mở link, tự chọn ngày và buổi xem</li><li><i>4</i>Daisy báo ngay, bạn chốt giờ trong chat</li></ol></div>'
              + h_try() + '</div></section>\n')
@@ -831,7 +822,7 @@ def build_h():
     kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
     body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + kh + "<!-- gen:all --><!-- /gen:all -->\n"
     page("H", "h-chot", "Phương án đề xuất", "Bản mẫu landing TrueNest được đề xuất: đầu trang có điện thoại bấm thử được luồng thật từ tin Zalo tới lịch xem "
-         "(12 bước: chuyển tiếp tin, Daisy hỏi phần thiếu, báo căn hợp khách, soạn lời nhắn tiếng Anh, khách đặt lịch, môi giới chốt giờ; lời bot là câu thật), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
+         "(10 bước: chuyển tiếp tin, thẻ căn điền sẵn mặc định, báo căn hợp khách, soạn lời nhắn tiếng Anh, khách đặt lịch, môi giới chốt giờ; lời bot là câu thật), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
          "danh sách mọi tính năng gập theo nhóm; trang ngắn.", E_CSS + H_CSS, body,
          "Daisy làm phần lặp lại. Bạn lo phần chốt khách.", pal="cl", js=E_JS + H_JS)
 
