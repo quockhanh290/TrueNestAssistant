@@ -56,6 +56,7 @@ from intake import feat_zalo
 from media import photo_store
 from intake import review_queue
 from intake import pending_ask
+from intake import fb_link
 from listings import feat_listings
 from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
@@ -1566,6 +1567,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 and not (buf and buf.get("texts"))
                 and feat_intake.stray_text_takes_photos(uid, text)
                 and await feat_intake.join_stray_photos(update, ctx, uid, text)):
+            return
+        # FBLINK 12/12: a message that is only a Facebook link (no listing words) is never opened or sent to the AI;
+        # the broker is asked to paste the post text (intake/fb_link.py).
+        if (not (awaiting or guided or field_answer)
+                and await fb_link.handle(update, uid, text)):
             return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
