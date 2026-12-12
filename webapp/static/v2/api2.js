@@ -395,6 +395,8 @@
     /** MARKET L5: bản tin đã cắt theo gói ở máy chủ; giao diện không tự suy lại thẻ. */
     market: function () { return request('GET', '/api/market'); },
     marketLookup: function (district, bed) { return request('GET', '/api/market/lookup', { district: district, bed: bed }); },
+    /* NENLAM9 12/12: đếm bấm nút thẻ «Nên làm» (đã bấm thì thẻ nghỉ 7 ngày). */
+    marketOpen: function (kind, key) { return request('POST', '/api/market/open', null, { kind: kind, key: key }); },
     pay: function () { return request('GET', '/api/pay'); },
     credit: function () { return request('GET', '/api/credit'); },
     /** SPONSOR2: GET /api/sponsor/pick/<mr> -> { state, available, listings[], summary, pn, price_vnd }; POST /api/sponsor/send/<mr> {listing_id} -> { ok, available } */

@@ -67,10 +67,11 @@ def log_cards(broker_id, shown_cards, data_day, channel, now=None, path=None):
         migrate_market_card_log(conn)
         conn.executemany(
             "INSERT OR IGNORE INTO market_card_log "
-            "(broker_id, data_day, kind, listing_id, channel, shown_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            [(broker_id, data_day, card["kind"],
-              str((card.get("listing_ids") or [""])[0]), channel, shown_at)
+            "(broker_id, data_day, kind, listing_id, channel, shown_at, sig) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(broker_id, data_day, card["kind"],   # NENLAM9 12/12: khoá thẻ (khách/căn/deal) + chữ ký số
+              str(card["key"]) if "key" in card else str((card.get("listing_ids") or [""])[0]), channel, shown_at,
+              card.get("sig"))
              for card in shown_cards],
         )
         conn.commit()
