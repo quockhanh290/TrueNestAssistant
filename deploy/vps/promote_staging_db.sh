@@ -11,9 +11,10 @@ dst=""
 into=""
 mode="dry-run"
 overwrite=0
+hide_broker_args=()
 
 usage() {
-  echo "Cách dùng: $0 --src staging --dst prod [--into DIR] [--dry-run] [--apply] [--overwrite]"
+  echo "Cách dùng: $0 --src staging --dst prod [--into DIR] [--dry-run] [--apply] [--overwrite] [--hide-broker ID]"
 }
 
 while (($#)); do
@@ -24,6 +25,11 @@ while (($#)); do
     --dry-run) mode="dry-run"; shift ;;
     --apply) mode="apply"; shift ;;
     --overwrite) overwrite=1; shift ;;
+    --hide-broker)
+      if [[ -z "${2:-}" ]]; then echo "Thiếu ID sau --hide-broker." >&2; usage >&2; exit 2; fi
+      hide_broker_args+=(--hide-broker "$2")
+      shift 2
+      ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Tham số không hợp lệ: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -116,13 +122,13 @@ if [[ -d "$src_dir/photos" ]]; then
   rsync -a "$src_dir/photos/" "$work_dir/photos/"
 fi
 
-"$TN_PY" "$TN_APP/deploy/vps/promote_fixup.py" --db "$work_db"
+"$TN_PY" "$TN_APP/deploy/vps/promote_fixup.py" --db "$work_db" "${hide_broker_args[@]}"
 (
   cd "$TN_APP"
   BOT_DB_PATH="$work_db" "$TN_PY" -m db.migrate "$work_db"
 )
 # migrate can enqueue consent notices; block all queues once more.
-"$TN_PY" "$TN_APP/deploy/vps/promote_fixup.py" --db "$work_db"
+"$TN_PY" "$TN_APP/deploy/vps/promote_fixup.py" --db "$work_db" "${hide_broker_args[@]}"
 
 "$TN_PY" - "$src_db" "$work_db" <<'PY'
 import sqlite3, sys
