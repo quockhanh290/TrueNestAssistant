@@ -127,3 +127,6 @@ Trang cá nhân (`mpage`), Bản tin thị trường tab Số liệu (`market-da
 
 ### H, chú thích bấm thử ngắn (Khanh 12/12 «Các câu chữ dưới màn hình dài quá»)
 Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhất 297/320px); bỏ «Chạm …» vì nút cần chạm đã nhấp nháy trong máy.
+
+### Khung máy luôn sáng (Khanh 12/12 «Mock màn đen khó đọc quá»)
+`shared/tokens.css` thêm khối `.scope-light,.dev,.phone` mang bộ màu sáng, đặt sau khối tối: chat dựng bằng HTML trong máy (D–H) giữ nền sáng như ảnh app chụp thật, kể cả khi trang ở chế độ tối. Phần ngoài máy vẫn theo sáng/tối.

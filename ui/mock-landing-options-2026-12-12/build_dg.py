@@ -752,7 +752,7 @@ def h_try():
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
     done = ('<div class="done"><span class="num">5 chạm, không gõ chữ</span>Từ tin Zalo tới lịch xem đã chốt.</div>')
-    return ('<div class="try" data-try><div class="dev"><div class="sc">%s%s</div>%s</div>%s'
+    return ('<div class="try" data-try><div class="dev scope-light"><div class="sc">%s%s</div>%s</div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
         "".join(shots), "".join(hots), done, caps, dots, len(TRY))
 
