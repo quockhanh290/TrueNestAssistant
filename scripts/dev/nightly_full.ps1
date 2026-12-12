@@ -23,17 +23,23 @@ $summary = Join-Path $ResultsDir "$stamp.txt"
 $log = Join-Path $ResultsDir "$stamp.log"
 function Say($m) { ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) | Add-Content -Encoding utf8 $log }
 "" | Set-Content -Encoding utf8 $log
+# NIGHTLYFIX 12/12 (2): 11/12 task chet (ma 267014 = bi dung) khi dang cho hang, log chi con dong trong 5 byte, khong .txt:
+# khong ai biet no chet luc nao / dang lam gi. Nay: ghi ngay dong bat dau + tom tat tam, nhip tim moi 10 phut khi cho.
+Say "bat dau ban dem $stamp, pid $PID, cho hang tang 2"
+"CHUA XONG ban dem ${stamp}: bat dau cho hang luc $((Get-Date).ToString('HH:mm')) (pid $PID). Neu tep nay con nguyen sau gio du kien thi tien trinh da bi dung giua chung; xem dong cuoi cua $log de biet luc nao." | Set-Content -Encoding utf8 $summary
 
 # 0. Khanh 11/12: chay luc 13:00 Calgary (03:00 VN) va cho hang tang 2 (D:\TrueNest\.tier2-queue) trong het
 #    + khong con pytest -n nao, roi moi chay (toi da 6 gio cho).
 $queueDir = 'D:\TrueNest\.tier2-queue'
 $waitStart = Get-Date
+$lastBeat = Get-Date
 while ($true) {
     $live = @(Get-ChildItem $queueDir -Filter *.json -ErrorAction SilentlyContinue | Where-Object {
         try { $j = Get-Content $_.FullName -Raw | ConvertFrom-Json; [bool](Get-Process -Id $j.pid -ErrorAction SilentlyContinue) } catch { $false } })
-    $par = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -match 'pytest' -and $_.CommandLine -match ' -n ?\d' })
+    $par = @(Get-CimInstance Win32_Process -OperationTimeoutSec 30 -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -match 'pytest' -and $_.CommandLine -match ' -n ?\d' })
     if ($live.Count -eq 0 -and $par.Count -eq 0) { break }
     if (((Get-Date) - $waitStart).TotalHours -ge 6) { Say "cho hang 6 gio, chay luon"; break }
+    if (((Get-Date) - $lastBeat).TotalMinutes -ge 10) { Say ("van cho: {0} ve con song, {1} pytest -n" -f $live.Count, $par.Count); $lastBeat = Get-Date }
     Start-Sleep -Seconds 60
 }
 Say ("cho hang xong sau {0:N0} phut" -f ((Get-Date) - $waitStart).TotalMinutes)

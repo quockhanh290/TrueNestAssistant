@@ -88,7 +88,11 @@ def test_same_version_with_other_text_alerts_and_keeps_the_stored_text(db, monke
     monkeypatch.setattr(consent, "_render_text",
                         lambda doc, lang, path=None: real(doc, lang, path) + (" CHANGED" if doc == "tos" else ""))
     consent.accept(A, consent.TOS_VERSION, consent.PRIVACY_VERSION, path=path, lang="vi")
-    assert _texts(path) == before
+    after = _texts(path)
+    # CONSENTFIX 12/12: stored rows untouched; the new wording is appended as its own row (fee_version '<fee>#<sha>')
+    assert after[:len(before)] == before and len(after) == len(before) + 1
+    assert after[-1]["doc"] == "tos" and after[-1]["body"].endswith(" CHANGED")
+    assert after[-1]["fee_version"].endswith("#" + after[-1]["sha256"])
     assert alerts and "tos" in alerts[0][1]
 
 

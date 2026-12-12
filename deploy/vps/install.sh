@@ -132,10 +132,15 @@ done
 
 echo "== 9. lich su bo nho (TUNNELWATCH vong 2, ngoai le enable thu ba)"
 for e in prod staging; do
-  if [ -f "$TN_ETC/$e.env" ] && [ -d "$TN_VAR/$e/logs" ]; then
+  # MEMWATCHPROD 12/12: prod.env + logs co san tu 05/12 nhung app/current/prod chua co (chua cat prod) -> service
+  # lui 200/CHDIR moi 5 phut. Them dieu kien thu muc ma nguon cua env (giong muc 7 doi DB, muc 10 doi env).
+  if [ -f "$TN_ETC/$e.env" ] && [ -d "$TN_VAR/$e/logs" ] && [ -d "$TN_ROOT/app/current/$e" ]; then
     run systemctl enable --now "truenest-memwatch@$e.timer"
   else
-    echo "   $e: chua co $e.env hoac thu muc logs -> khong bat truenest-memwatch@$e.timer"
+    echo "   $e: chua co $e.env / thu muc logs / app/current/$e -> khong bat truenest-memwatch@$e.timer"
+    if systemctl is-enabled "truenest-memwatch@$e.timer" >/dev/null 2>&1; then
+      echo "   $e: truenest-memwatch@$e.timer dang bat ma chua co $e -> chay lenh tat trong deploy/vps/README.md (muc memwatch)"
+    fi
   fi
 done
 
