@@ -686,11 +686,13 @@ H_CSS = """
 .try.dim .tgw [data-next]{animation-play-state:running!important}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
 .pop{position:absolute;z-index:8;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
-  transition:transform .6s cubic-bezier(.3,.7,.3,1),opacity .2s ease .42s;font-size:calc(var(--pw)*.036);line-height:1.38;color:var(--ink)}
-.pop.on{opacity:1;pointer-events:auto;transition:transform .65s cubic-bezier(.2,1.3,.35,1),opacity .2s ease}
+  transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .25s ease .6s;font-size:calc(var(--pw)*.036);line-height:1.38;color:var(--ink)}
+.pop.on{opacity:1;pointer-events:auto;transition:transform .9s cubic-bezier(.2,1.2,.35,1),opacity .3s ease}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
-.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land .7s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k)*190ms)}
-@keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px);box-shadow:var(--shadow-lg)}60%{opacity:1}to{opacity:1;transform:none;box-shadow:0 0 0 transparent}}
+.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land 1.05s cubic-bezier(.25,.8,.3,1) both;animation-delay:calc(var(--k)*300ms)}
+.sl.cd{animation-name:landc}
+@keyframes land{from{opacity:0;transform:translateZ(110px) translateY(-14px)}50%{opacity:1}to{opacity:1;transform:none}}
+@keyframes landc{from{opacity:0;transform:translateZ(110px) translateY(-14px);box-shadow:var(--shadow-lg)}50%{opacity:1}to{opacity:1;transform:none;box-shadow:0 0 0 transparent}}
 .try .dev .zw>img.bld{opacity:0}
 .pop [data-next],.pop .tap,.pop .pim,.pop a{cursor:pointer}
 .pop>.tm,.pop>.kb,.pop>.kr{width:100%;max-width:none;align-self:stretch;margin:0;box-shadow:var(--shadow-lg)}
@@ -794,9 +796,11 @@ def tg_chat(msgs, hot, seen=()):
     return '<div class="tgc"><div class="tgh"><i></i><div>Daisy<small>bot</small></div></div><div class="tgs">%s</div></div>' % "".join(out)
 
 
-# ranh giới các khối trong ảnh màn mini app (tỉ lệ chiều cao), để dựng dần từng khối
-BANDS = {"app/h-en.webp": "0,.093,.136,.477,.58,.694,.789,.927,1",
-         "app/h-book.webp": "0,.089,.139,.255,.474,.61,.785,.835,1"}
+# các khối trong ảnh màn mini app (px trên ảnh 780 rộng): x0 y0 x1 y1 bo-góc; khối có bo góc là card, rơi kèm bóng
+BLOCKS = {"app/h-en.webp": "0 0 780 150 0; 0 165 780 230 0; 32 247 748 786 40; 0 800 780 975 0; 32 992 748 1160 32; 32 1185 748 1320 32;"
+                           "32 1345 748 1556 32/32/0/0; 0 1556 780 1688 0",
+          "app/h-book.webp": "0 0 780 150 0; 0 165 780 230 0; 0 245 780 432 0; 32 455 748 788 40; 32 812 748 1420 40/40/0/0;"
+                             "32 1420 748 1688 0"}
 
 
 def h_try():
@@ -811,7 +815,7 @@ def h_try():
             shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev), hint))
         else:
             img, rect = scr
-            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-bands="%s">' % (on.strip(), i, img, E(cap), BANDS.get(img, "")))
+            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-blocks="%s">' % (on.strip(), i, img, E(cap), BLOCKS.get(img, "")))
             hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau" style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
                         % (i, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
@@ -838,7 +842,7 @@ H_JS = """
 })();
 (function(){var t=document.querySelector('[data-try]');if(!t)return;
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
-     shots=zw.querySelectorAll(':scope>[data-i]'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
+     shots=zw.querySelectorAll(':scope>[data-i]:not(.hot)'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
      n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
      reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
@@ -866,14 +870,14 @@ H_JS = """
    el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+sc.offsetWidth+'px;height:'+sc.offsetHeight+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:cover;object-position:top">';
    lift([el],null,maxS,{raw:1,w:w,x:o.x-p,y:o.y-p});}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
- async function build(img,k){var bs=(img.dataset.bands||'').split(',').map(Number);if(reduce||bs.length<2)return true;
-   var o=loc(sc),W=sc.offsetWidth,H=sc.offsetHeight,src=img.getAttribute('src'),R=getComputedStyle(sc).borderTopLeftRadius,made=[];
+ async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
+   var o=loc(sc),W=sc.offsetWidth,H=sc.offsetHeight,f=W/780,src=img.getAttribute('src'),made=[];
    img.classList.add('bld');
-   for(var j=0;j<bs.length-1;j++){var d=document.createElement('div'),y0=bs[j]*H,y1=bs[j+1]*H;d.className='sl';
-     d.style.cssText='left:'+o.x+'px;top:'+(o.y+y0)+'px;width:'+W+'px;height:'+(y1-y0+.5)+'px;background-image:url('+src+');background-size:'+W+'px '+H+'px;background-position:0 '+(-y0)+'px;--k:'+j+
-       (j===0?';border-radius:'+R+' '+R+' 0 0':'')+(j===bs.length-2?';border-radius:0 0 '+R+' '+R:'');
-     dev.appendChild(d);made.push(d);}
-   var ok=await wait(190*(bs.length-1)+750,k);img.classList.remove('bld');made.forEach(function(d){d.remove()});return ok;}
+   bl.forEach(function(b,j){var v=b.trim().split(/ +/),x0=v[0]*f,y0=v[1]*f,x1=v[2]*f,y1=v[3]*f,r=(v[4]||'0').split('/').map(function(n){return n*f+'px'}).join(' '),
+       d=document.createElement('div');d.className='sl'+(v[4]&&v[4]!=='0'?' cd':'');
+     d.style.cssText='left:'+(o.x+x0)+'px;top:'+(o.y+y0)+'px;width:'+(x1-x0)+'px;height:'+(y1-y0)+'px;border-radius:'+r+';background-image:url('+src+');background-size:'+W+'px '+H+'px;background-position:'+(-x0)+'px '+(-y0)+'px;--k:'+j;
+     dev.appendChild(d);made.push(d);});
+   var ok=await wait(300*(bl.length-1)+1150,k);img.classList.remove('bld');made.forEach(function(d){d.remove()});return ok;}
  // khối nổi cuối: tin ngắn thì nhấc cùng bàn phím; tin dài (thẻ căn, báo đặt lịch) để lại; hàng 3 nút thì chỉ nhấc hàng đó
  function tgGroup(tg){if(!tg)return[];var kb=tg.closest('.kb'),pm=kb&&kb.previousElementSibling,kr=tg.closest('.kr'),
      grp=[kb?(kr.children.length<3?kb:kr):tg.closest('.tm')];
@@ -882,23 +886,23 @@ H_JS = """
    if(s.classList.contains('tgw')){var nw=[].slice.call(s.querySelectorAll('.nw'));nw.forEach(function(x){x.classList.remove('in')});
      var box=s.querySelector('.tgs');
      // tìm khối cần chạm trước, để tin chứa nó không bật ra hai lần
-     var tg=s.matches('[data-next]')?null:s.querySelector('[data-next]'),tm0=s.matches('[data-next]')?s.querySelector('.tm.me'):(tg&&(tg.closest('.kb')||tg.closest('.tm')));
+     var tg=s.matches('[data-next]')?null:s.querySelector('[data-next]'),tm0=s.matches('[data-next]')?[].slice.call(s.querySelectorAll('.tgs>.tm')).pop():(tg&&(tg.closest('.kb')||tg.closest('.tm')));
      for(var q=0;q<nw.length;q++){var m=nw[q],g=[m];
        if(m.classList.contains('bot')){var ty=document.createElement('div');ty.className='tm typing';ty.innerHTML='<i></i><i></i><i></i>';
-         box.insertBefore(ty,m);if(!await wait(q?520:420,k)){ty.remove();return}ty.remove();}
-       else if(!await wait(250,k))return;
+         box.insertBefore(ty,m);if(!await wait(q?800:650,k)){ty.remove();return}ty.remove();}
+       else if(!await wait(450,k))return;
        m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){nw[q+1].classList.add('in');g.push(nw[q+1]);q++}
-       if(!await wait(320,k))return;
+       if(!await wait(450,k))return;
        // tin mới tới thì bật ra, đọc xong tự vào lại màn hình
        // tin chứa nút cần chạm: nếu khối cuối không gồm tin này (thẻ căn dài) thì vẫn cho tin bật ra một lượt trước
        var pg=g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
-       if(pg&&!reduce){lift(pg,null,1.3);if(!await wait(1500,k))return;unlift();if(!await wait(520,k))return;}}
-     if(!await wait(200,k))return;
-     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.15)}
+       if(pg&&!reduce){lift(pg,null,1.3);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
+     if(!await wait(350,k))return;
+     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">Chạm để Daisy đọc tin</span>',1.3)}
      else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.4:1.22);}
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.7)}
    busy=false;if(i===N-1)unlift();
-   if(auto){if(!await wait(i===N-1?0:1700,k))return;if(cur<N-1)tap()}}
+   if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);play(i);}
