@@ -8,6 +8,7 @@ import time
 
 
 DELETE_TABLES = ("bot_user_state", "rate_hits", "broker_bot_blocked")
+HIDDEN_LISTING_STATUS = "expired"
 
 
 def _tables(conn):
@@ -117,7 +118,35 @@ def _update(conn, tables, table, sql, params=()):
     return conn.execute(sql, params).rowcount
 
 
-def fixup(db_path, now=None):
+def _unique_broker_ids(broker_ids):
+    return list(dict.fromkeys(int(broker_id) for broker_id in (broker_ids or ())))
+
+
+def _hide_broker_listings(conn, tables, broker_ids, copied_at):
+    hidden = {broker_id: 0 for broker_id in _unique_broker_ids(broker_ids)}
+    if "tg_listings" not in tables:
+        return hidden
+    columns = _columns(conn, "tg_listings")
+    timestamp = ",updated_at=?" if "updated_at" in columns else ""
+    # The listing_changes_upd trigger logs every status change; this is a bulk edit of a COPY, so the rows it adds
+    # are removed again (promote_staging_db.sh requires every table to keep its row count).
+    history = "listing_changes" in tables
+    history_top = (conn.execute("SELECT COALESCE(MAX(id), 0) FROM listing_changes").fetchone()[0]
+                   if history else 0)
+    for broker_id in hidden:
+        params = ([HIDDEN_LISTING_STATUS, copied_at, broker_id]
+                  if timestamp else [HIDDEN_LISTING_STATUS, broker_id])
+        hidden[broker_id] = conn.execute(
+            f"UPDATE tg_listings SET status=?{timestamp}"
+            " WHERE broker_id=? AND status='submitted'",
+            params,
+        ).rowcount
+    if history:
+        conn.execute("DELETE FROM listing_changes WHERE id>?", (history_top,))
+    return hidden
+
+
+def fixup(db_path, now=None, hide_brokers=()):
     """Sửa tại chỗ duy nhất DB ``db_path`` và trả báo cáo; ``now`` là epoch giây."""
     copied_at = float(time.time() if now is None else now)
     report = {
@@ -129,12 +158,15 @@ def fixup(db_path, now=None):
         "send_queue_failed": 0,
         "pending_asks_closed": 0,
         "bridge_relay_out_closed": 0,
+        "hidden_broker_listings": {},
         "deleted": {name: 0 for name in (*DELETE_TABLES, "photo_upload_retries")},
     }
     conn = sqlite3.connect(str(db_path))
     try:
         conn.execute("BEGIN IMMEDIATE")
         tables = _tables(conn)
+        report["hidden_broker_listings"] = _hide_broker_listings(
+            conn, tables, hide_brokers, copied_at)
         (report["photo_file_id_cleared"], report["photo_only_file_id"],
          report["photo_only_file_id_listings"]) = _fix_photos(conn, tables)
 
@@ -193,11 +225,23 @@ def fixup(db_path, now=None):
     return report
 
 
+def _positive_broker_id(value):
+    try:
+        broker_id = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("BROKER_ID phải là số nguyên dương") from exc
+    if broker_id <= 0:
+        raise argparse.ArgumentTypeError("BROKER_ID phải là số nguyên dương")
+    return broker_id
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True, help="đường dẫn bản sao broker_bot.db")
+    parser.add_argument("--hide-broker", action="append", default=[], type=_positive_broker_id,
+                        metavar="BROKER_ID", help="ẩn các căn đang đăng của môi giới này (có thể lặp lại)")
     args = parser.parse_args(argv)
-    report = fixup(args.db)
+    report = fixup(args.db, hide_brokers=args.hide_broker)
     print("Đã sửa bản sao DB.")
     print(f"Ảnh đã bỏ file_id cũ: {report['photo_file_id_cleared']}")
     print(f"Ảnh chỉ có file_id (giữ nguyên): {report['photo_only_file_id']}")
@@ -206,6 +250,8 @@ def main(argv=None):
     print(f"Outbox môi giới đã chặn: {report['outbox_marked_sent']}")
     print(f"Outbox khách đã chặn: {report['renter_message_queue_marked_sent']}")
     print(f"Send queue chuyển failed (promoted): {report['send_queue_failed']}")
+    for broker_id, count in report["hidden_broker_listings"].items():
+        print(f"Môi giới {broker_id}: đã ẩn {count} căn đang đăng.")
     return 0
 
 

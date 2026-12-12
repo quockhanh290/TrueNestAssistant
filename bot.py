@@ -2321,6 +2321,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_tn_start(update, ctx)
         elif rest.startswith("vw:"):
             await feat_deals.deal_vw_start(update, ctx)
+        elif rest.startswith("lm:"):
+            await feat_deals.deal_lease_pick(update, ctx)
         elif rest == "skip_auto":
             await feat_deals.deal_skip_auto(update, ctx)
         elif rest.startswith("ed:"):

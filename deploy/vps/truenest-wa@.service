@@ -14,8 +14,9 @@ Type=simple
 User=truenest
 Group=truenest
 Slice=truenest-%i.slice
-EnvironmentFile=/etc/truenest/%i.env
 Environment=BRIDGE_HOST=127.0.0.1 BRIDGE_PORT=18090
+# Per-env override: staging keeps 18090; prod.env sets BRIDGE_PORT=18091.
+EnvironmentFile=/etc/truenest/%i.env
 WorkingDirectory=/opt/truenest/app/current/%i
 ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/whatsapp_bridge/bridge.py
 Restart=on-failure

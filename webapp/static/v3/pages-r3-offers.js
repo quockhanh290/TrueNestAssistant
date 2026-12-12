@@ -113,7 +113,7 @@
       return '<div class="r3-oc__acts" data-offer-actions>' +
         (home.sponsored ? '' : '<button type="button" class="r3-ob" data-skip-home="' + esc(home.key) + '">' + ic('close') + esc(text('offer_skip')) + '</button>') +
         '<button type="button" class="r3-ob' + (on ? ' r3-ob--on' : '') + '" data-select-home="' + esc(home.key) + '" aria-pressed="' + on + '">' +
-        ic(on ? 'check' : 'heart') + esc(text(on ? 'offer_shortlisted' : 'offer_shortlist')) + '</button></div>';
+        ic(on ? 'check' : 'bookmark') + esc(text(on ? 'offer_shortlisted' : 'offer_shortlist')) + '</button></div>';
     }
     /* OB2: hang phu «+N moi gioi khac · tu X» (X = gia thap nhat cua cac MG khac, may chu xep san), khong nut trong dong. */
     function otherAgents(home) {
@@ -226,7 +226,7 @@
         (home.gone && home.status_text ? '<span class="r3-cmp__s r3-danger" data-home-status>' + esc(home.status_text) + '</span>' : '') +
         (home.viewing_state ? '<span class="r3-cmp__s" data-home-status data-viewing-status>' + esc(viewingText(home)) + '</span>' : '') + '</button>' +
         (home.selectable ? '<button type="button" class="r3-cmp__pick' + (on ? ' r3-cmp__pick--on' : '') + '" data-select-home="' + k + '" aria-pressed="' + on + '">' +
-          ic(on ? 'check' : 'heart', '', 16) + '<span>' + esc(text(on ? 'offer_shortlisted' : 'offer_shortlist')) + '</span></button>' : '') + '</div>' +
+          ic(on ? 'check' : 'bookmark', '', 16) + '<span>' + esc(text(on ? 'offer_shortlisted' : 'offer_shortlist')) + '</span></button>' : '') + '</div>' +
         cmpRows().map(function (r) { return cmpCell(home, r[0], cmpValue(home, r[0]), { price: 'price', fit: 'fit', size: 'area' }[r[0]]); }).join('') + '</article>';
     }
     function glance(kind, label, home, value, icon) {

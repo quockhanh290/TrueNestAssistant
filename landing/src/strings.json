@@ -1024,6 +1024,18 @@
     "vi": "Bản đầy đủ: <a href=\"https://app.truenest.vn/legal/tos?lang=vi\">Điều khoản sử dụng</a> · <a href=\"https://app.truenest.vn/legal/privacy?lang=vi\">Chính sách quyền riêng tư</a>",
     "en": "Full text: <a href=\"https://app.truenest.vn/legal/tos?lang=en\">Terms of Use</a> · <a href=\"https://app.truenest.vn/legal/privacy?lang=en\">Privacy Policy</a>"
   },
+  "dk.146": {
+    "vi": "Xác nhận căn còn trống",
+    "en": "Availability confirmation"
+  },
+  "dk.147": {
+    "vi": "TrueNest có thể hỏi anh/chị căn còn trống không. Căn đã đăng nhưng lâu ngày không được xác nhận có thể bị gắn nhãn «chưa xác nhận», rồi tạm ẩn khỏi danh mục công khai và khỏi gợi ý cho khách. Khi anh/chị xác nhận lại, căn hiện lại. Nếu nhiều môi giới cùng đăng một căn, các môi giới dùng chung một thẻ căn: một người báo «đã thuê» thì thẻ chung đó cũng ẩn với mọi người.",
+    "en": "TrueNest may ask you whether a listing is still available. A listing that stays live but has not been confirmed for a long time may be labelled \"not confirmed\" and then hidden from the public catalogue and from client suggestions. When you confirm again, it shows again. When several agents post the same listing, they share one listing card: if one agent reports it as rented, that shared card is hidden for everyone."
+  },
+  "dk.148": {
+    "vi": "Nhãn «Xác nhận N ngày trước» và «Xác nhận hôm nay» cho biết lần gần nhất có môi giới xác nhận căn còn trống. Nhãn không bảo đảm căn còn trống tại thời điểm khách xem; khách nên hỏi lại môi giới.",
+    "en": "The labels \"Confirmed N days ago\" and \"Confirmed today\" show when an agent last confirmed that a listing was still available. A label does not guarantee that the listing is still available when a client views it; clients should check with the agent."
+  },
   "dk.030": {
     "vi": "Phí giới thiệu khách hàng",
     "en": "Referral fee"
@@ -1053,8 +1065,8 @@
     "en": "<strong>2. Fee and calculation</strong>"
   },
   "dk.037": {
-    "vi": "{{when:fee_off_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% hoa hồng anh/chị nhận được.{{/when}}{{when:fee_on_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {{n:fee_floor_vnd}} nhưng không quá {{n:fee_max_share_pct}}% tiền nhà, tối đa {{n:fee_cap_vnd}}. Hợp đồng dưới {{n:fee_short_months}} tháng: nửa phí. Gia hạn không tính thêm.{{/when}}",
-    "en": "{{when:fee_off_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of the commission you receive.{{/when}}{{when:fee_on_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a referral fee equal to {{n:fee_rate_pct}}% of one month's listed rent for the home on TrueNest, with a minimum of {{n:fee_floor_vnd}} but not more than {{n:fee_max_share_pct}}% of the rent, and a maximum of {{n:fee_cap_vnd}}. Contracts shorter than {{n:fee_short_months}} months: half the fee. Renewals incur no additional fee.{{/when}}"
+    "vi": "{{when:fee_off_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% hoa hồng anh/chị nhận được.{{/when}}{{when:fee_on_rent}}Mỗi giao dịch với khách TrueNest chốt trong vòng {{n:fee_window_days}} ngày kể từ Ngày giới thiệu: anh/chị trả TrueNest phí bằng {{n:fee_rate_pct}}% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {{n:fee_floor_vnd}} nhưng không quá {{n:fee_max_share_pct}}% tiền nhà, tối đa {{n:fee_cap_vnd}}. Hợp đồng dưới {{n:fee_short_months}} tháng: nửa phí. Gia hạn không tính thêm. Nếu căn không có giá niêm yết trên TrueNest, tiền nhà tính phí là số tiền nhà anh/chị khai khi ghi giao dịch. Phí được làm tròn tới 100.000 ₫ gần nhất và không vượt giới hạn nói trên.{{/when}}",
+    "en": "{{when:fee_off_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a fee equal to {{n:fee_rate_pct}}% of the commission you receive.{{/when}}{{when:fee_on_rent}}For each transaction closed with a TrueNest client within {{n:fee_window_days}} days of the introduction date, you pay TrueNest a referral fee equal to {{n:fee_rate_pct}}% of one month's listed rent for the home on TrueNest, with a minimum of {{n:fee_floor_vnd}} but not more than {{n:fee_max_share_pct}}% of the rent, and a maximum of {{n:fee_cap_vnd}}. Contracts shorter than {{n:fee_short_months}} months: half the fee. Renewals incur no additional fee. If a listing has no price listed on TrueNest, the rent used to calculate the fee is the rent you enter when you record the transaction. The fee is rounded to the nearest 100,000 ₫ and never exceeds the limits above.{{/when}}"
   },
   "dk.038": {
     "vi": "Giao dịch chốt sau {{n:fee_window_days}} ngày thì không tính phí.",
@@ -1069,8 +1081,8 @@
     "en": "<strong>3. Accurate transaction records</strong>"
   },
   "dk.041": {
-    "vi": "Anh/chị ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
-    "en": "Record a transaction in the app as soon as it closes, with the correct client, listing and commission."
+    "vi": "Anh/chị ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng các con số dùng tính phí.",
+    "en": "Record a transaction in the app as soon as it closes, with the correct client, listing and figures used to calculate the fee."
   },
   "dk.042": {
     "vi": "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này.",
@@ -1385,8 +1397,8 @@
     "en": "Changes, suspension and closing"
   },
   "dk.120": {
-    "vi": "Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền trong điều khoản phí vẫn áp dụng sau <span class=\"num\">7</span> ngày kể từ ngày TrueNest thông báo.",
-    "en": "When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures in the fee terms still apply <span class=\"num\">7</span> days after TrueNest gives notice."
+    "vi": "Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền hoặc cách tính trong điều khoản phí vẫn áp dụng sau <span class=\"num\">7</span> ngày kể từ ngày TrueNest thông báo.",
+    "en": "When general terms change or an account is closed, TrueNest tells you through Daisy and shows the update date on this page; the change applies from that date and you must accept the new version to keep receiving new TrueNest clients. Changes to the money figures or the way the fee is calculated in the fee terms still apply <span class=\"num\">7</span> days after TrueNest gives notice."
   },
   "dk.121": {
     "vi": "Gian lận phí hoặc đăng căn không có thật: TrueNest có thể khoá tài khoản ngay khi phát hiện, không cần báo trước.",

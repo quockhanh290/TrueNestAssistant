@@ -17,6 +17,15 @@ def _bed(parsed):
     return "studio" if n == 0 else "1" if n == 1 else "2" if n == 2 else "3+"
 
 
+def _known(parsed, *names):
+    """MKFIELDS 12/12: the first stored value among names; 0 (no deposit) is a known value, not a missing one."""
+    for name in names:
+        value = parsed.get(name)
+        if value is not None and value != "":
+            return value if value else True
+    return None
+
+
 def listing_inputs(broker_id, path=None):
     from db.listings import list_broker_listings
     from db.listing_rules import AVAILABLE_LISTING_STATUSES, listing_display_name
@@ -39,8 +48,9 @@ def listing_inputs(broker_id, path=None):
             "fields": {
                 "wifi": "wifi" in amenities,
                 "quiet": parsed.get("quiet") if "quiet" in parsed else ("quiet" in amenities or None),
-                "lease_term": parsed.get("contract_term") or parsed.get("lease_term"),
-                "deposit": parsed.get("deposit"),
+                # MKFIELDS 12/12: real listings store min_lease_months / deposit_months (core/schema.py)
+                "lease_term": _known(parsed, "min_lease_months", "contract_term", "lease_term"),
+                "deposit": _known(parsed, "deposit_months", "deposit"),
             },
         })
     return out

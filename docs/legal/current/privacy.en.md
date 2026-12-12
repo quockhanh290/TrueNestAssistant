@@ -39,6 +39,8 @@ sensitive personal data. The photo goes only to the TrueNest operator through Te
 the fee; it is not sent to any AI and not kept in TrueNest's database. You give separate consent
 for this when you send the photo.
 
+**Third parties' public posts**: TrueNest reads some rental and rental-wanted posts that people publish openly in social-media groups, to compile market figures. Posts may include names, phone numbers or addresses that the poster made public. TrueNest masks links, email addresses and long digit strings before the AI reads a post, but personal names and building names may remain.
+
 ## 3. Why we use it
 1. Turn agents' posts into structured listings, and translate posts.
 2. Find listings that fit clients' and renters' needs, send suggestions, remind about viewings.
@@ -47,6 +49,7 @@ for this when you send the photo.
 5. Support, answer questions, announce service changes.
 6. Keep the service safe: stop spam, fake listings and fee fraud.
 7. Aggregate statistics (not identifying anyone) to improve the service.
+8. Compiling market figures from public posts (price, area, supply and demand) for the market bulletin shown to Premium agents. Figures shown to agents are aggregated and do not name the poster.
 
 We do not sell personal data. We do not use your data to send other companies' ads.
 TrueNest's own product messages are sent only if you agree, and you can turn them off any time.
@@ -60,7 +63,7 @@ TrueNest's own product messages are sent only if you agree, and you can turn the
 - **Public rental catalogue**: shows only price, photos, details, a ward-level map and the agent's
   public name; no phone, Zalo, house number, street, building or private notes.
 - **Service providers that process data for us**:
-  - Anthropic PBC (USA) — the Claude AI model: reads posts and rental requests, translates posts.
+  - Anthropic PBC (USA) — the Claude AI model: reads posts and rental requests, translates posts, and reads third parties' public posts to compile market figures.
   - Telegram (Telegram FZ-LLC / Telegram Messenger Inc.) — carries messages, photos and the mini app.
   - Zalo (VNG Corporation, Vietnam) and WhatsApp (Meta Platforms) — only if an agent links and
     uses that channel. Messages sent through Zalo pass through a Zalo account TrueNest manages

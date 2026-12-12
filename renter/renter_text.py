@@ -3997,7 +3997,7 @@ _COPY0707 = {
         "cannot_answer": "Mình chưa trả lời được câu này. Mình giúp được: ghi nhu cầu thuê, cho [[you]] xem căn được đề "
                          "xuất và đặt lịch xem với môi giới. Bấm <b>Mở yêu cầu</b> bên dưới để xem nhu cầu của [[you]].",
         "stale": "Nút này đã cũ. [[You]] bấm /start để mình đưa [[you]] về nhu cầu hiện tại.",
-        "draft_expired": "Bản nháp đã hết hạn nên mình xoá rồi. [[You]] bấm /start để viết lại, chỉ mất vài giây.",
+        "draft_expired": "Bản nháp đã hết hạn nên mình xóa rồi. [[You]] bấm /start để viết lại, chỉ mất vài giây.",
         "unread_request": "Mình chưa đọc ra nhu cầu trong tin này. [[You]] thử viết lại theo mẫu \"2PN Sơn Trà, tối đa 15 "
                           "triệu\", hoặc bấm một mục bên dưới.",
         "too_fast": "Mình nhận được nhiều tin liền nhau. [[You]] chờ khoảng một phút rồi gửi tiếp nhé.",

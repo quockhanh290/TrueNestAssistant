@@ -633,6 +633,8 @@ ROUTES = [
           lambda r: api_renter.get_stock(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("POST", "/api/renter/stock/{request}/ask",
           lambda r: api_renter.post_stock_ask(r.broker, r.p["request"], r.body), role="renter"),
+    Route("POST", "/api/renter/stock/{request}/skip",
+          lambda r: api_renter.post_stock_skip(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/offers/{request}/shortlist",
           lambda r: api_renter.post_shortlist(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/schedule/{request}",

@@ -1476,7 +1476,7 @@ G5_EN = {
     "📋 Chép tin gửi {channel}": "📋 Copy message for {channel}",
     "Đã chép. Dán vào {channel} gửi khách nhé.": "Copied. Paste it into {channel} and send it to the client.",
     "Chưa chép được, __ADDRESS__ giữ và chọn tin bên dưới.": "Couldn't copy. Press and hold the message below to select it.",
-    "Căn đã xoá": "Deleted listing",
+    "Căn đã xóa": "Deleted listing",
     "Căn không còn để mở": "Listing no longer available",
     "Xem được": "Can view",
     "Không xem được": "Can't view",

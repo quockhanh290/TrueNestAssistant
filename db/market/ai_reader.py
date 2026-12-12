@@ -13,6 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from ai.anthropic_headers import anthropic_headers
+from ai.pii_mask import mask
 from . import build
 
 
@@ -21,36 +22,6 @@ _URL = "https://api.anthropic.com/v1/messages"
 _VERSION = "2023-06-01"
 _MODEL = "claude-haiku-5-5"
 _ON = {"1", "true", "yes", "on"}
-_EMAIL = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_LINK = re.compile(
-    r"(?i)(?<!\w)(?:https?://|www\.|zalo\.me/|wa\.me/|fb\.com/|facebook\.com/|m\.me/)\S+"
-)
-_LONG_NUMBER = re.compile(
-    r"(?<!\d)(?:\+?84(?:,\d{3}){3}|\+?\d(?:[ .-]?\d){8,})(?!\d)"
-)
-_GROUPED_PRICE = re.compile(
-    r"(?<![\d+])(?<!\d[.,])(?!0)(?!84[.,]\d{3}[.,]\d{3}[.,]\d{3}(?!\d))\d{1,3}(?:[.,]\d{3}){2,}(?!\d)"
-)
-
-
-def mask(text: str) -> str:
-    """Remove contact details without changing prices, areas, or short numbers."""
-    value = str(text or "")
-    value = _LINK.sub("[LINK]", value)
-    value = _EMAIL.sub("[EMAIL]", value)
-    prices = []
-
-    def protect_price(match):
-        prices.append(match.group(0))
-        return f"\x00PRICE{len(prices) - 1}\x00"
-
-    value = _GROUPED_PRICE.sub(protect_price, value)
-    value = _LONG_NUMBER.sub("[SĐT]", value)
-    for index, price in enumerate(prices):
-        value = value.replace(f"\x00PRICE{index}\x00", price)
-    return value
-
-
 def _post(payload: dict) -> dict:
     """Make the module's only network request and return parsed Messages JSON."""
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
