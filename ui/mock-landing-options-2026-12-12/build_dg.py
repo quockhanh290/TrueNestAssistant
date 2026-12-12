@@ -550,5 +550,134 @@ chs.forEach(function(x){io.observe(x)});
          G_CSS, body, "Căn tiếp theo của bạn có thể đi nhanh như vậy.", pal="clo", js=js)
 
 
+# ================================================================ H · Phương án chốt (Claude đề xuất 12/12)
+# Khung chữ của A + phần trưng bày kiểu E (một máy, 11 màn MG chia 3 nhóm, 6 màn KH) + app bấm thử ở đầu trang.
+# Luồng bấm thử chụp 12/12 từ app thật, cùng căn Sông Hàn + khách Ivan: MG 4 chạm, khách 2 chạm.
+TRY = [  # (ảnh hoặc None = màn chat, vùng chạm [x,y,w,h] theo tỉ lệ màn 390×844, ai, chữ dưới máy)
+ (None, None, "mg", "Chủ nhà gửi tin trong nhóm Zalo. Chị Yến chuyển tiếp cho Daisy; Daisy đọc ra thẻ căn. Chạm «Đúng rồi»."),
+ ("app/h-detail.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Căn đã vào danh mục, đủ ảnh và thông số. Chạm «Gửi khách»."),
+ ("app/h-pick.webp", [0.04, 0.687, 0.92, 0.066], "mg", "Chọn khách. Ivan cần 3PN ở Sơn Trà, nói tiếng Nga. Chạm Ivan."),
+ ("app/h-review.webp", [0.51, 0.931, 0.449, 0.055], "mg", "Lời nhắn tự viết bằng tiếng Nga. Chạm «Gửi cho Ivan Petrov»."),
+ ("app/h-ru.webp", [0.485, 0.934, 0.474, 0.055], "kh", "Ivan mở link: trang căn bằng tiếng Nga, có tên và liên hệ của chị Yến. Chạm «Записаться на просмотр» (đặt lịch xem)."),
+ ("app/h-book.webp", [0.077, 0.6, 0.32, 0.047], "kh", "Ivan chọn một buổi cho cả danh sách. Chạm «Утро · с 09:00» (sáng, từ 9 giờ)."),
+ ("app/g-viewings.webp", None, "mg", "Buổi xem 10:00 ngày 13/12 đã nằm trong lịch của chị Yến; Daisy nhắc trước giờ."),
+]
+H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
+            ("Nắm số", ["viewings", "lreport", "market"])]
+
+H_CSS = """
+.hh{padding:20px 0 28px}
+.hh .wrap{display:grid;gap:22px}
+.hh h1{font-size:36px;line-height:1.06;letter-spacing:-.025em}
+.hh .lead{margin-top:10px}
+.hh .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.try{display:grid;justify-items:center;gap:12px}
+.try .dev{--pw:min(60vw,250px)}
+.try .dev .sc>img,.try .dev .sc>.chatsc{opacity:0;transition:opacity .35s;pointer-events:none}
+.try .dev .sc>.on{opacity:1;pointer-events:auto}
+.try .dev .chatsc{position:absolute;inset:0;justify-content:flex-start;padding-top:calc(var(--pw)*.32)}
+.hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
+@keyframes hot{0%{box-shadow:0 0 0 2px var(--signal)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 2px var(--signal)}}
+@media (prefers-reduced-motion:reduce){.hot{animation:none}}
+.chatsc .bt span[data-next]{cursor:pointer;box-shadow:0 0 0 3px var(--signal);animation:hot 1.6s ease-out infinite}
+.cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:4.6em}
+.cap b{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:5px 9px;border-radius:99px;background:var(--primary);color:var(--on-primary);margin-right:6px;vertical-align:1px}
+.cap b.kh{background:var(--acc-teal);color:var(--white)}
+.trybar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
+.trybar .dots{display:flex;gap:5px}
+.trybar .dots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:width .25s}
+.trybar .dots i.on{width:20px;background:var(--primary)}
+.trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer}
+.done{position:absolute;z-index:5;left:8%;right:8%;bottom:7%;padding:14px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg);text-align:center;
+  font-size:calc(var(--pw)*.052);line-height:1.35;opacity:0;transform:translateY(8px);transition:.35s;pointer-events:none}
+.done.on{opacity:1;transform:none}
+.done .num{display:block;font-size:1.6em}
+@media (min-width:900px){
+  .hh{padding:56px 0 40px}
+  .hh .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
+  .hh h1{font-size:60px}
+  .try .dev{--pw:300px}
+}
+/* phần trưng bày kiểu E, có nhóm */
+.chips .gl{flex:none;align-self:center;font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:0 2px 0 6px;scroll-snap-align:start}
+@media (min-width:900px){.chips .gl{padding:14px 14px 4px}}
+.allf .fg{box-shadow:none}
+"""
+
+
+def h_try():
+    shots, hots = [], []
+    for i, (img, rect, who, cap) in enumerate(TRY):
+        on = " on" if i == 0 else ""
+        if img is None:
+            shots.append(chat_screen("chatsc" + on, ' data-i="0"').replace("<span>Đúng rồi</span>", '<span data-next role="button" tabindex="0">Đúng rồi</span>'))
+        else:
+            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s">' % (on.strip(), i, img, E(cap)))
+        if rect:
+            hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau" style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
+                        % (i, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
+    caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
+                   "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(TRY))
+    dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(TRY)))
+    done = ('<div class="done"><span class="num">4 chạm + 2 chạm</span>Môi giới 4 chạm, người thuê 2 chạm: từ tin Zalo tới lịch xem. '
+            'Chưa tính lúc Ivan gõ số điện thoại.</div>')
+    return ('<div class="try" data-try><div class="dev"><div class="sc">%s%s</div>%s</div>%s'
+            '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
+        "".join(shots), "".join(hots), done, caps, dots, len(TRY))
+
+
+H_JS = """
+(function(){var t=document.querySelector('[data-try]');if(!t)return;
+ var shots=t.querySelectorAll('.sc>[data-i]'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
+     n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,timer=null;
+ function show(i){cur=i;shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
+   hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
+   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);}
+ function next(){if(cur<N-1)show(cur+1)}
+ function stop(){clearInterval(timer);timer=null}
+ hots.forEach(function(h){h.addEventListener('click',function(){stop();next()})});
+ var c0=t.querySelector('[data-next]');c0.addEventListener('click',function(){stop();next()});
+ c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();stop();next()}});
+ t.querySelector('[data-reset]').onclick=function(){stop();show(0)};
+ t.querySelector('[data-auto]').onclick=function(){stop();if(cur===N-1)show(0);timer=setInterval(function(){if(cur>=N-1)stop();else next()},2600)};
+})();
+"""
+
+
+def h_demo(sid, eyebrow, h2, groups):
+    feats, chips = [], []
+    for gname, ids in groups:
+        if gname:
+            chips.append('<span class="gl">%s</span>' % E(gname))
+        for fid in ids:
+            f = g_find(fid)
+            i = len(feats)
+            feats.append(f)
+            chips.append('<button class="chip" role="tab" aria-selected="%s" data-i="%d"><svg class="ic"><use href="#i-%s"/></svg>%s<span class="pg"></span></button>'
+                         % ("true" if i == 0 else "false", i, f["ic"], E(f["k"])))
+    infos = "".join(ftext(f).replace('<div class="ft">', '<div class="ft%s" data-i="%d">' % (" on" if i == 0 else "", i), 1) for i, f in enumerate(feats))
+    devs = "".join(dev(f, extra=' data-i="%d"%s' % (i, "" if i == 0 else " hidden")) for i, f in enumerate(feats))
+    return ('<section class="demo" id="%s"><div class="wrap"><div class="hd"><div><p class="eyebrow">%s</p><h2 style="margin-top:6px">%s</h2></div></div>'
+            '<div class="box" data-demo data-auto><div class="chips" role="tablist">%s</div><div class="mid">%s</div><div class="info">%s'
+            '<p class="cnt mono"><span data-n>1</span> / %d · chạm tên tính năng để đổi màn</p></div></div></div></section>\n') % (
+        sid, eyebrow, h2, "".join(chips), devs, infos, len(feats))
+
+
+def build_h():
+    hero = ('<section class="hh"><div class="wrap"><div><p class="eyebrow">TrueNest · cho thuê nhà Đà Nẵng</p>'
+            '<h1>Môi giới đỡ việc.<br>Người thuê đỡ mệt.</h1>'
+            '<p class="lead">Hai trợ lý trong Telegram: Daisy cho môi giới, Ember cho người thuê (sắp mở). '
+            'Bấm thử ngay trong máy bên dưới.</p>'
+            '<div class="ctas"><a class="btn btn-p" href="#mg">Tôi là môi giới</a><a class="btn btn-g" href="#kh">Tôi đang tìm nhà</a></div></div>'
+            + h_try() + '</div></section>\n')
+    mg = h_demo("mg", "Cho môi giới · Daisy", "Đỡ việc, thêm khách, nắm số", H_GROUPS)
+    kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
+    body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + kh + "<!-- gen:all --><!-- /gen:all -->\n"
+    page("H", "h-chot", "Phương án đề xuất", "Bản mẫu landing TrueNest được đề xuất: đầu trang có điện thoại bấm thử được luồng thật từ tin Zalo tới lịch xem "
+         "(môi giới 4 chạm, người thuê 2 chạm), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
+         "danh sách mọi tính năng gập theo nhóm; trang ngắn.", E_CSS + H_CSS, body,
+         "Daisy làm phần lặp lại. Bạn lo phần chốt khách.", pal="cl", js=E_JS + H_JS)
+
+
 if __name__ == "__main__":
-    build_d(); build_e(); build_f(); build_g()
+    build_d(); build_e(); build_f(); build_g(); build_h()

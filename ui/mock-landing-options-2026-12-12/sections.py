@@ -138,7 +138,7 @@ SHOWN = {
 _DG_MG = ("fwd confirm dup score album bridge zalo postshare namebar posts posts3 today digest match matchnotice client clientpaste send sharepage "
           "opens contacts review xpost xrecv xboard mypage mypagepick lreport pagereport booking remind outcome deal commission market dash dashpro")
 _DG_KH = "r-need r-pin r-offers r-ask r-compare r-watch r-list r-times r-prep r-rebook r-debrief r-rate r-privacy r-who r-delete"
-SHOWN.update({"dg-mg": _DG_MG, "dg-kh": _DG_KH,
+SHOWN.update({"h": _DG_MG.replace(" dash dashpro", ""), "dg-mg": _DG_MG, "dg-kh": _DG_KH,
               "g": "fwd confirm postshare namebar posts clientpaste match client send sharepage opens r-list r-times r-privacy booking remind "
                    "r-debrief lreport zalo bridge mypage today"})
 
@@ -148,7 +148,7 @@ def tag(t):
     cls = "prem" if t == P else ("roll" if t == R else "soon")
     return f' <span class="tag {cls}">{t}</span>'
 
-def all_list(groups, shown, title, sub, data_for=""):
+def all_list(groups, shown, title, sub, data_for="", opened=True):
     shown = set(shown.split())
     out, n = [], 0
     for g, items in groups:
@@ -156,7 +156,7 @@ def all_list(groups, shown, title, sub, data_for=""):
         if not rest: continue
         n += len(rest)
         lis = "".join(f'<li><svg class="ic"><use href="#i-tick"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for i, t, l in rest)
-        out.append(f'<details class="fg" open><summary>{ESC(g)} <b class="num">{len(rest)}</b></summary><ul>{lis}</ul></details>')
+        out.append(f'<details class="fg"{" open" if opened else ""}><summary>{ESC(g)} <b class="num">{len(rest)}</b></summary><ul>{lis}</ul></details>')
     df = f' data-for="{data_for}"' if data_for else ""
     return (f'<section class="sec allf"{df}><div class="wrap">\n  <p class="eyebrow">Tất cả tính năng</p>\n'
             f'  <h2 class="h2" style="margin-top:8px;max-width:760px">{title}</h2>\n'
@@ -221,6 +221,10 @@ BLOCKS = {
  "g-mot-can/index.html": {"why": WHY_MG.format(df="") + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
    "all": all_list(MG, SHOWN["g"], "Câu chuyện mới kể một phần. Đây là phần còn lại.", "{n} tính năng nữa cho môi giới, gom theo việc.")
           + "\n" + all_list(KH, SHOWN["g"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
+ "h-chot/index.html": {
+   "why": WHY_MG.format(df="").split('\n  <div class="cmp">')[0] + "\n</div></section>\n"
+          + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"').split('\n  <div class="cmp">')[0] + "\n</div></section>",
+   "all": all_list(MG, SHOWN["h"], *T_MG, opened=False) + "\n" + all_list(KH, SHOWN["dg-kh"], *T_KH, opened=False).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
  "c-trung-bay/index.html": {
    "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
    "all": all_list(MG, SHOWN["c"], "Chưa hết: những tính năng môi giới chưa có thẻ ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")

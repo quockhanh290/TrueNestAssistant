@@ -84,3 +84,18 @@ Màn Ember (người thuê) vẫn là ảnh cũ từ landing, khác bộ dữ li
 
 Còn mở thêm: Bản tin thị trường có câu chữ trong app ghi «CHƯA duyệt» (đặc tả 11/12); FBSHARE mới thử thật trên iPhone,
 Android có thể chỉ chép chữ + tải ảnh. Chưa nên hứa hai mục này trên landing thật trước khi bật cho mọi tài khoản.
+
+## Phương án H (12/12, Claude đề xuất, Khanh «Ok làm đi»): bản chốt
+`h-chot/index.html`, sinh bằng `build_h()` trong `build_dg.py`. Khung chữ của A + phần trưng bày kiểu E + app bấm thử ở đầu trang.
+1. **Đầu trang:** điện thoại bấm thử được 7 màn thật cùng căn Sông Hàn + khách Ivan: tin Zalo → «Đúng rồi» → chi tiết căn
+   «Gửi khách» → chọn Ivan → xem lại (lời nhắn tự sang tiếng Nga) «Gửi» → Ivan mở trang tiếng Nga «Записаться» → chọn buổi sáng
+   → lịch xem của môi giới. Môi giới 4 chạm, người thuê 2 chạm (chưa tính gõ số điện thoại). Có nút «Tự chạy», «Từ đầu».
+   Vùng chạm lấy từ toạ độ nút thật lúc chụp (`TRY`); ảnh `shared/img/app/h-*.webp`.
+2. **Vì sao:** 5 thẻ vuốt cho mỗi phía, bỏ bảng so sánh.
+3. **Môi giới:** một máy, 10 màn chia Đỡ việc (cầu Zalo, đăng bài 2 chạm, Hôm nay) / Thêm khách (căn hợp, link đúng ngôn ngữ,
+   liên môi giới, trang /m/) / Nắm số (lịch xem, hiệu quả căn, bản tin thị trường). «Chuyển tiếp» đã có ở đầu trang nên không lặp.
+4. **Người thuê:** một máy, 6 màn.
+5. **Tất cả tính năng:** nhóm gập (`all_list(..., opened=False)`), chạm để mở.
+6. Gói, 4 hỏi đáp, nút cuối.
+Dài ≈ 7.500px ở 390, ≈ 6.500px ở 1440 (A môi giới ≈ 16.000px). Điều kiện trước khi lên landing thật như mục Lượt 3:
+đăng bài kèm ảnh bật cho mọi tài khoản + thử Android; câu chữ bản tin thị trường được duyệt.
