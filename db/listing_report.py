@@ -342,12 +342,14 @@ def _fixes(conn, broker_id, row, parsed, first, last, now, path, limit=FIXES_MAX
         try:
             from . import listing_rules, listings
             ldict = listings._listing_dict(row)
-            miss = [it["field"] for it in listing_rules.missing_required_fields(ldict, allow_legacy_pet_friendly=True)]
+            items = listing_rules.missing_required_fields(ldict, allow_legacy_pet_friendly=True)
+            miss = [it["field"] for it in items]
+            labels = [it["label"] for it in items]
         except Exception:
             log.exception("listing_report: missing fields failed")
-            miss = []
+            miss, labels = [], []
         if miss:
-            out.append({"kind": "missing", "fields": miss})
+            out.append({"kind": "missing", "fields": miss, "labels": labels})   # labels: Vietnamese names for the screen (L4)
     if len(out) < limit:
         hidden = conn.execute("SELECT 1 FROM broker_page_hidden WHERE broker_id=? AND listing_id=?", (broker_id, lid)).fetchone()
         if hidden:
@@ -355,11 +357,13 @@ def _fixes(conn, broker_id, row, parsed, first, last, now, path, limit=FIXES_MAX
         else:
             try:
                 from . import availability, listings
-                state = availability.own_state(listings._listing_dict(row), now, path)
+                ldict = listings._listing_dict(row)
+                state = availability.own_state(ldict, now, path)
+                age = int(availability._own_age_days(ldict, now))
             except Exception:
-                state = "ok"
+                state, age = "ok", 0
             if state in ("uncertain", "hidden"):
-                out.append({"kind": "stale", "state": state})
+                out.append({"kind": "stale", "state": state, "days": age})   # days: «Lần cuối xác nhận còn trống {N} ngày trước» (L4)
     if len(out) < limit:
         seen = conn.execute("SELECT COALESCE(SUM(n),0) FROM mpage_impressions WHERE broker_id=? AND listing_id=? AND day>=? AND day<=?",
                             (broker_id, lid, first, last)).fetchone()[0]
@@ -502,6 +506,10 @@ def listing_report(broker_id, listing_id, range_="30d", full=True, now=None, pat
         for t in tips:
             if t["kind"] == "src_no_contact":
                 t["reason"] = _reason_code(row, funnel._parsed(row), path)
+                if t["reason"] == "price":     # numbers the approved reason sentences carry (L4)
+                    t["pct"] = _price_fix(row, funnel._parsed(row), path)["pct"]
+                elif t["reason"] == "photos":
+                    t["count"] = funnel._photo_count(row)
         late = sum(1 for c in sent.values() if c["opens"] == 0 and c["sent_at"] <= now - UNSEEN_DAYS * DAY)
         if late:
             tips.append({"kind": "unseen", "n": late})

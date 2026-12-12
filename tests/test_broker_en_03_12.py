@@ -583,7 +583,7 @@ def test_listings_group3_content_is_translated_and_singular_forms(tmp_path, en_t
         assert want in t, "%r khong co trong: %s" % (want, t[:1500])
     assert "100 · 60" not in t, "nha co ca dat va san: ban Anh chi hien so san (Khanh 08/12)"
     d = _text(render(tmp_path, "/listings/1", "data", en_table())["html"])
-    for want in ("From 25 Dec", "1 month", "3 floors", "~" if False else "8% above the median", "Sent 3× · 10 page views", "Your number",
+    for want in ("From 25 Dec", "1 month", "3 floors", "~" if False else "8% above the median", "Your number",
                  "wants to view 25 Dec", "Allowed", "Add the street name to show an approximate location and complete this item (3 points)."):
         assert want in d, "%r khong co trong: %s" % (want, d[:1500])
     u = _text(render(tmp_path, "/dupupdate/tok1", "data", en_table())["html"])
@@ -673,7 +673,7 @@ def test_group4_singular_forms(tmp_path, en_table):
     t = _text(render(tmp_path, "/send/review?ids=11&client=c1", "data", en_table())["html"])
     assert "1 listing for 1 client" in t and "1 listing to send" in t and "1 listings" not in t, t[:1200]
     d = _text(render(tmp_path, "/listings/1", "data", en_table())["html"])
-    assert "Sent 3× · 10 page views · 1 viewing" in d and "1 viewings" not in d, d[:1200]
+    assert "1 viewings" not in d, d[:1200]   # LISTINGREPORT L4: dong hoat dong cu da thay bang the Hieu qua cua can (pages-report.js)
 
 
 @n1.needs_node
