@@ -23,7 +23,7 @@ PHASES = {1: "broker_trial", 2: "renter_trial", 3: "open"}
 # (elements marked data-terms="<key>"); tests/test_landing4.py fails when they drift.
 TERMS_PRINTED = {
     "PREMIUM_PRICE_VND": 149_000,
-    "TRUENEST_FEE_RATE": 0.30,
+    "TRUENEST_FEE_RATE": 0.25,
     "TRUENEST_FEE_WINDOW_DAYS": 90,
     "DEBT_GRACE_DAYS": 7,
     "LISTING_RATE_FREE_PER_HOUR": 10,

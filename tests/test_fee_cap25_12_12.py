@@ -24,3 +24,19 @@ def test_rate_above_max_share_is_held_at_max_share(rate, rent, lease, want):
     assert fee == want
     assert fee <= 0.25 * rent
 
+
+def test_default_fee_rate_is_25_percent(monkeypatch):
+    """FEEDEFAULT25 12/12 (Khanh duyet): default referral fee is 25% in both settings and config."""
+    import importlib
+
+    from core import config
+    from db import settings
+
+    assert settings.REGISTRY["TRUENEST_FEE_RATE"].default == 0.25
+    monkeypatch.delenv("PLATFORM_FEE_RATE", raising=False)
+    try:
+        importlib.reload(config)
+        assert config.PLATFORM_FEE_RATE == 0.25
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)

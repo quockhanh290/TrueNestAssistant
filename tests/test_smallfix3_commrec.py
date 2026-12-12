@@ -40,7 +40,7 @@ def _blank(deal_id):
 def test_backfill_dry_run_writes_nothing_apply_writes_once(h):
     deal = _pilot_deal(h)
     _blank(deal["id"])
-    want = round(COMMISSION * 0.30)
+    want = round(COMMISSION * 0.25)
     assert backfill.backfill() == (1, want) and _shadow(deal["id"]) == 0          # dry run (default)
     assert backfill.main([]) == 0 and _shadow(deal["id"]) == 0
     assert backfill.main(["--apply"]) == 0 and _shadow(deal["id"]) == want
@@ -66,7 +66,7 @@ def _run_metrics(uid):
 def test_metrics_shows_the_shadow_fee_line(h):
     _pilot_deal(h)
     text = _run_metrics(ADMIN)
-    assert "Phí lẽ ra phải trả (dùng thử): <b>1</b> deal — <b>3tr</b>" in text, text
+    assert "Phí lẽ ra phải trả (dùng thử): <b>1</b> deal — <b>2.5tr</b>" in text, text
 
 
 def test_metrics_shadow_line_counts_only_this_window(h):

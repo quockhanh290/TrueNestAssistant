@@ -33,7 +33,7 @@ def test_every_first_round_key_is_registered_in_one_of_four_groups(world):
 def test_with_no_row_get_takes_env_then_code_default(world, monkeypatch):
     s = settings_mod()
     assert s.get("BROADCAST_DAILY_LIMIT", path=world.path) == 3
-    assert s.get("TRUENEST_FEE_RATE", path=world.path) == pytest.approx(0.30)
+    assert s.get("TRUENEST_FEE_RATE", path=world.path) == pytest.approx(0.25)
     assert s.get("RENTER_QUIET_START", path=world.path) == "23:00"
     monkeypatch.setenv("BROADCAST_DAILY_LIMIT", "4")
     advance_past_cache(monkeypatch, s)
