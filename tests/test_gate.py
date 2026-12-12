@@ -16,7 +16,7 @@ from parity_helpers import bot_call, snapshot, web_call
 # Deliberately independent from db.gate: this is the public product contract
 # which makes a wrong tier mapping fail rather than merely test itself.
 EXPECTED_FEATURE_TIER = {
-    "natural_query": "premium", "auto_match": "free", "match_notice": "premium",
+    "natural_query": "premium", "auto_match": "free", "match_notice": "free",
     "fb_multilang": "premium", "viewings": "free", "templates": "premium",
     "commission": "free", "refresh": "free", "send2client": "free",
     "followup": "free", "broadcast": "premium", "s_stock": "premium",

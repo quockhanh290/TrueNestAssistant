@@ -2882,7 +2882,7 @@ def _count_open(page, client_ip, user_agent, own, src="unknown"):
 
 
 def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="cl", noindex=False, client_ip=None,
-                        m_slug=None, og_wait=0, own=False, src=""):
+                        m_slug=None, og_wait=0, own=False, src="", queue_translation=True):
     """BROKERKHO-DETAIL (04/12/2026): one listing of the broker's public page /m/<name>, drawn with the /s/ detail.
 
     The caller (webapp/broker_page.py) has already checked the page is open and the listing is on it. No share page is
@@ -2894,7 +2894,7 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     contact = _contact_tuple(broker, lang, broker_id=broker_id)
     from ai import translate
     with translate.public_visitor(client_ip, token="m:%s" % broker_id):
-        localized = translate.listing_for_public_render(row, lang)
+        localized = translate.listing_for_public_render(row, lang, schedule_missing=queue_translation)
     f = _facts(localized, 1, lang, stock=True)
     f["fresh"] = _fresh_info(row)
     switches = "".join(
@@ -2933,14 +2933,14 @@ def render_stock_detail(broker_id, row, lang, *, self_href, back_href, palette="
     return _page(f["title"], body, lang, og=og, palette=palette, noindex=noindex)
 
 def render_stock_compare(broker_id, rows, lang, *, detail_hrefs, back_href, self_href, ids, palette="cl", client_ip=None,
-                         og_wait=0):
+                         og_wait=0, queue_translation=True):
     """BROKERKHO-COMPARE (Khanh 04/12/2026): the /s/ compare table for homes picked on /m/<name>. The caller checked the
     page is open and every listing is on it. Same privacy as the /m/ detail (no building, no post phone); always noindex."""
     from ai import translate
     facts = []
     for row in rows:
         with translate.public_visitor(client_ip, token="m:%s" % broker_id):
-            localized = translate.listing_for_public_render(row, lang)
+            localized = translate.listing_for_public_render(row, lang, schedule_missing=queue_translation)
         facts.append(_facts(localized, len(facts) + 1, lang, stock=True))
     switches = "".join(
         (f'<span class="lang" aria-current="true" title="{_esc(NATIVE[code])}">{code.upper()}</span>'

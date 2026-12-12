@@ -60,7 +60,7 @@ Khanh cần chọn hoặc lưu ý:
 | Gợi ý căn hợp | Đã có nhưng **không tự hiện**. Môi giới phải bấm "🔍 Tìm tin phù hợp" (bot) hoặc "Gửi căn" ở chi tiết khách (v3) | `feat_clients.py:784`; `v3/pages-clients.js:218` |
 | Căn được gợi ý lấy từ đâu | **Chỉ kho của chính môi giới đó**, không lấy kho chung | `db/matching.py:711-727` |
 | 0 căn khớp thì gợi ý đăng tìm liên môi giới | Đã có. Bot có nút "📣 Đăng tìm liên môi giới"; v3 hiện "Chưa có căn khớp" kèm nút. Nút này hiện cả khi CÓ căn khớp | `feat_clients.py:1757-1783`; `v3/pages-matches.js:147-154` |
-| Môi giới đăng căn mới hợp khách của chính mình → được báo | Đã có. Cần gói Premium; đợt thử bật pilot nên ai cũng có | `db/listing_match_notice.py:23-65`; `db/gate.py:43` |
+| Môi giới đăng căn mới hợp khách của chính mình → được báo | Đã có. Mọi gói đều nhận, kể cả Miễn phí (MATCHFREE 12/12) | `db/listing_match_notice.py:23-65`; `db/gate.py:43` |
 | Môi giới đăng căn mới hợp nhu cầu liên môi giới đang mở → chủ căn được báo | Đã có, tối đa 5 tin mỗi ngày cho mỗi môi giới | `db/xbroker.py:143-181`, `:228-231` |
 | Giới hạn | Gói Free có 3 lượt đăng tìm; đợt thử bật pilot thì không giới hạn. Nhu cầu khách phải có khu, ngân sách hoặc số phòng | `db/trial.py:124`; `db/matching.py:111-128` |
 

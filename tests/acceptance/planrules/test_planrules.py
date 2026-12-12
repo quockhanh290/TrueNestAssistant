@@ -342,16 +342,16 @@ def test_b5_all_paid_values_open_the_premium_features_in_the_bot(h, who):
     # client:broadcast deleted 24/11 (UX-BROKER-REST item 8).
 
 
-def test_b6a_free_sees_the_match_list_on_web_and_the_push_notice_stays_premium(h):
+def test_b6a_free_sees_the_match_list_on_web_and_the_push_notice_is_free_too_matchfree(h):
     stored(h, FREE, "free")
     h.listing(uid=FREE)
     cid = h.client(uid=FREE)
     code, body = h.web("GET", f"/api/client/{cid}/matches", uid=FREE)
     assert code == 200, (code, body)                               # main: 403 tier_required
     assert db.gate.feature_refusal(FREE, "auto_match") is None
-    # the instant "new matching listing" notice is its own Premium key (pinned name: match_notice)
+    # MATCHFREE 12/12/2026 (Khanh): the instant "new matching listing" notice (key match_notice) is open to Free
     stored(h, PREM, "premium")
-    assert db.gate.feature_refusal(FREE, "match_notice") is not None
+    assert db.gate.feature_refusal(FREE, "match_notice") is None
     assert db.gate.feature_refusal(PREM, "match_notice") is None
 
 

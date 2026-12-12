@@ -127,12 +127,11 @@ def test_no_notice_when_no_client_fits(h):
     assert not _notices(h.flush_outbox())
 
 
-def test_free_broker_gets_no_match_notice(h):
-    """Control for owner question Q2 option A (proposal): automatic matching is a
-    Pro feature on bot and web (db.gate feature "auto_match", feat_clients.py:2015-2018),
-    so a Free broker with the pilot off gets no notice."""
+def test_free_broker_gets_the_match_notice_matchfree(h):
+    """MATCHFREE 12/12/2026 (Khanh): match_notice is open to Free (was: Free got none,
+    owner question Q2 option A). A Free broker with the pilot off now gets the notice."""
     db.set_tier(OWNER, "free")
     h.client(name="Khách Một")
     lid = h.listing(status="draft", building_name="Probe Tower")
     h.web("PUT", f"/api/listing/{lid}/status", {"status": "submitted"})
-    assert not _notices(h.flush_outbox())
+    assert len(_notices(h.flush_outbox())) == 1

@@ -71,7 +71,7 @@ def _ensure_pilot_read_schema(conn):
 FEATURE_TIER = {
     "natural_query": "premium",
     "auto_match": "free",
-    "match_notice": "premium",
+    "match_notice": "free",  # MATCHFREE: Khanh 12/12/2026 mo cho Mien phi
     "fb_multilang": "premium",
     "viewings": "free",
     "templates": "premium",
