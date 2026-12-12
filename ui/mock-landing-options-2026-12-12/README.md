@@ -148,3 +148,4 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Bước 1 nhấc tin Zalo chuyển tiếp kèm nút «Chạm để Daisy đọc tin»; thẻ căn dài để lại, chỉ nhấc bàn phím; hàng nút 3 giờ xem thì chỉ nhấc hàng đó; ảnh app thì nhấc đúng vùng cần bấm.
 - Chạm vào khối nổi (nút có viền) để sang bước; khối lún xuống rồi về chỗ cũ. Khối nổi luôn nền sáng như màn máy.
 - Kiểm: 390 sáng và 1440 tối, bấm tay 10/10, tự chạy 10/10, không lỗi trang.
+- Khanh 12/12: nghiêng máy nhiều hơn (rotateY -18°, rotateX 10°, xoay -3°, thu .92).
