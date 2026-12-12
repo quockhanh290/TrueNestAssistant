@@ -7,7 +7,7 @@ import re
 import pytest
 
 from khorule_min_harness import (  # noqa: F401
-    BOOKED_LOWER, L, LOWEST, M, NAMES, REMINDER, SLOTS, T, agreements, app, booked_text, confirm_at, named,
+    BOOKED_LOWER, L, LOWEST, M, NAMES, REMINDER, SHARED, SLOTS, T, agreements, app, booked_text, confirm_at, named,
     no_ops_send, nudged, post_times, reprice, row, rw, said, shows, taken_at, texts, to, view, whole, words,
 )
 from khorule_renter_harness import H, RENTER_TG, STOCK, stock_ok
@@ -73,7 +73,10 @@ def test_n65_rid_the_words_the_reminder_and_the_silence(app, rw, build, median, 
     ids, rid = start(app, rw, build, median, n, main)
     bot = rw.deliver()
     [call] = to(bot.calls)
-    assert re.search(words(LOWEST, own=said(5 * M)), call["text"]), "the words of 65"
+    if build is both_his:                                    # nobody else posts it: the words of 65
+        assert re.search(words(LOWEST, own=said(5 * M)), call["text"]), "the words of 65"
+    else:                                                    # 1c (Khanh 12/12): L posts it too
+        assert re.search(words(SHARED, price=said(5 * M), n=1), call["text"]), "the words of 1c"
     assert not shows(whole(call), 12 * M), "the price asked in the invitation"
     [later] = to(nudged(rw, bot))
     assert re.fullmatch(words(REMINDER, n=1), later["text"].strip()), "the words of 62"

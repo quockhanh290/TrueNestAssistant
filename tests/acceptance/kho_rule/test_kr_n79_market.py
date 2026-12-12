@@ -9,7 +9,7 @@ ACCEPTANCE FILE: the coder must not edit, rename, skip or xfail anything in this
 import re
 
 from khorule_min_harness import (  # noqa: F401
-    ABOVE, ALPHA, BETA, L, M, NAMES, OWN, QUOTE, RAISED, T, THIRD, app, area, asked, no_ops_send, nudged, put, reprice,
+    ABOVE, ALPHA, BETA, L, M, NAMES, OWN, QUOTE, RAISED, SHARED, T, THIRD, app, area, asked, no_ops_send, nudged, put, reprice,
     rw, said, shows, taken_at, texts, under, words,
 )
 from khorule_ask_harness import PHONES
@@ -87,7 +87,9 @@ def test_n79_when_the_market_is_the_price_asked_he_is_told_so_without_the_number
     reprice(rw, s.cheap, ABOVE)
     taken_at(app, s.rid, OWN)
     [text] = texts(rw.deliver().calls, T)
-    assert SAME_AS_ASKED in text, text
+    # 1c (Khanh 12/12, bản A): another broker posts this home, so he gets the shared words and no market line.
+    assert re.search(words(SHARED, price=said(OWN), n=1), text), text
+    assert SAME_AS_ASKED not in text, text
     assert "trên thị trường cho căn này hiện là" not in text, text
     assert not shows(text, QUOTE), "the price asked is never said"
 

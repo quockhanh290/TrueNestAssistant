@@ -648,6 +648,8 @@ def broker_lines(conn, request_id, broker_id, path=None):
                       key=lambda item: item[:2])
         own_now = live[0][0] if live else None
         market = prices.get(entry_id) if entry_id else None   # KHO decision 79: the card's main price, read now
+        # 1c (Khanh 12/12): how many OTHER brokers post this card now (distinct owners of its live copies)
+        others = len({owner for owner, _ in members.get(entry_id, []) if owner != broker_id}) if entry_id else 0
         taken = min([quoted, asked_own] + ([own_now] if own_now is not None else []))
         if live:
             listing_id = live[0][1]
@@ -668,7 +670,7 @@ def broker_lines(conn, request_id, broker_id, path=None):
                       "quoted": quoted, "own_asked": asked_own, "own_now": own_now, "taken": taken,
                       "price_vnd": own_now if own_now is not None else asked_own, "agree_price_vnd": agree,
                       "market_vnd": int(market) if market is not None else None,
-                      "kind": kind, "reported_rented": reported, "listing": found,
+                      "kind": kind, "others": others, "reported_rented": reported, "listing": found,
                       "title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi")})
     return lines
 
