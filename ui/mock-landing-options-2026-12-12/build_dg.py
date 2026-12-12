@@ -838,7 +838,7 @@ def h_try():
     for i, (scr, hot, who, cap) in enumerate(TRY):
         on = " on" if i == 0 else ""
         if isinstance(scr, list):
-            prev, seen = seen, {(m[0], m[1]) for m in scr}
+            prev = set(seen); seen = seen | {(m[0], m[1]) for m in scr}  # cả cuộc chat là một: tin đã hiện ở bước trước không bật lại
             whole = ' data-next role="button" tabindex="0" aria-label="Chạm để sang bước sau"' if hot == "*" else ""
             hint = '<span class="tap">Chạm để Daisy đọc tin</span>' if hot == "*" else ""
             shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev), hint))
