@@ -3,7 +3,7 @@
 .mk3-head p{margin:2px 0 12px;color:var(--b-ink-3);font-size:13px;line-height:18px}
 .mk3-seg{display:flex;gap:3px;margin-bottom:14px;padding:3px;border-radius:10px;background:var(--b-surface-2);user-select:none}
 .mk3-seg button{min-height:32px;flex:1;border:0;border-radius:8px;background:transparent;color:var(--b-ink-2);font:500 14px/20px 'Be Vietnam Pro',sans-serif}
-.mk3-seg button.is-on{background:var(--b-surface);color:var(--b-ink);box-shadow:var(--b-shadow);font-weight:600}
+.mk3-seg button.is-on{background:var(--b-surface);color:var(--b-ink);box-shadow:none;font-weight:600}
 .mk3-lead{margin-bottom:12px;padding:12px 14px;border-left:4px solid var(--b-primary);border-radius:14px;background:var(--b-surface);font-size:15px;line-height:22px;font-weight:500}
 .mk3-lead small{display:block;margin-top:4px;color:var(--b-ink-3);font-size:12px;line-height:17px;font-weight:400}
 .mk3-act{display:flex;gap:12px;margin:0 0 8px;padding:12px 14px;border-radius:14px;background:var(--b-surface)}
