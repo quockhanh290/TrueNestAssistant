@@ -96,6 +96,25 @@ def step_markup(step: int, picks: list[str], listing_id: str, lang: str = "vi") 
     return InlineKeyboardMarkup(rows)
 
 
+def due(uid, listing) -> bool:
+    """True when maybe_ask would send the question for this listing now (same checks, no side effect).
+
+    PRICEFIRST (Khanh popup 12/12 «Hỏi giá trước 4 điều khoản»): a listing that still lacks the price
+    is not asked yet. The question holds no waiting state (spec 6.4), so a price typed under it fell
+    into the help text and was lost; the price question goes first and _handle_answer asks this one
+    once the price is stored. Re-showing an open question for this very listing is unchanged."""
+    if bridge_db.active_channel(uid) is not None:   # L6: the bridge flow is round 2, do not ask, do not mark
+        return False
+    listing = listing or {}
+    open_for = LD.open_question_listing(uid)
+    if open_for and open_for == listing.get("id"):
+        return True
+    parsed = listing.get("parsed") or {}
+    if not parsed.get("price_vnd"):
+        return False
+    return LD.should_ask_onboarding(uid, parsed)
+
+
 async def maybe_ask(ctx, uid, listing, chat_id) -> bool:
     """L1: called by _finalize_after_confirm after the onboarding gate and before the missing-field
     questions. True = the question was sent and the caller must stop (the answer resumes the save).
@@ -104,13 +123,10 @@ async def maybe_ask(ctx, uid, listing, chat_id) -> bool:
     never blocks the next post), and the summary card loses its buttons. If the broker taps
     "Đúng rồi" again while the question for this very listing is open, the question is shown again
     instead of asking the missing fields and saving the draft a second time."""
-    if bridge_db.active_channel(uid) is not None:   # L6: the bridge flow is round 2, do not ask, do not mark
+    if not due(uid, listing):                        # L6 bridge, PRICEFIRST, L1.1-L1.3
         return False
-    listing = listing or {}
     open_for = LD.open_question_listing(uid)
     again = bool(open_for) and open_for == listing.get("id")
-    if not again and not LD.should_ask_onboarding(uid, listing.get("parsed") or {}):
-        return False
     if not again:
         LD.mark_onboarding(uid, "asked", listing["id"])
     pn = get_pronoun(uid)

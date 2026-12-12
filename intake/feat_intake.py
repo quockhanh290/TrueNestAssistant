@@ -5403,6 +5403,21 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
                                 pn, via_callback, reply_to_message_id=reply_to)
 
 
+async def _ask_defaults_after_price(update, ctx, uid, listing_id, chat_id, reply, ack):
+    """PRICEFIRST (Khanh popup 12/12 «Hỏi giá trước 4 điều khoản»): the one-time defaults question
+    waits while the listing lacks the price (defaults_onboard.due); once the price is stored, the
+    acknowledgement goes out on its own and the question comes next. True = asked, caller stops."""
+    from intake import defaults_onboard
+    listing = db.get_listing(listing_id)
+    if not defaults_onboard.due(uid, listing):
+        return False
+    for key in ("awaiting", "single_required_fastpath", "fastpath_lead", "ask_lead"):
+        ctx.user_data.pop(key, None)
+    await natural_delay(update)
+    await reply(ack)
+    return await defaults_onboard.maybe_ask(ctx, uid, listing, chat_id)
+
+
 async def _ask_defaults_first_time(ctx, uid, listing_id, chat_id):
     """DEFAULTS1 L1: the one-time "set your 4 usual terms" question (intake/defaults_onboard.py)."""
     from intake import defaults_onboard
@@ -8760,6 +8775,9 @@ async def _handle_answer(update, ctx, awaiting, text):
         return  # keep awaiting this answer
     answered = ctx.user_data.setdefault("intake_answered_fields", {})
     answered.setdefault(listing_id, set()).add(field)
+    if field == "price_vnd" and success_message and await _ask_defaults_after_price(
+            update, ctx, uid, listing_id, chat_id, reply, success_message):
+        return   # PRICEFIRST: the defaults answer resumes the save (defaults_onboard._resume)
     merge_into_save = bool(success_message
                            and (success_message.startswith("Đã lưu") or field == "price_vnd")
                            and not still
