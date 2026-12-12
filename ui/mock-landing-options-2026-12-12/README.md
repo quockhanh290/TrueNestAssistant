@@ -87,6 +87,7 @@ Android có thể chỉ chép chữ + tải ảnh. Chưa nên hứa hai mục n�
 
 ## Phương án H (12/12, Claude đề xuất, Khanh «Ok làm đi»): bản chốt
 `h-chot/index.html`, sinh bằng `build_h()` trong `build_dg.py`. Khung chữ của A + phần trưng bày kiểu E + app bấm thử ở đầu trang.
+Khanh 12/12 «Hero ko có ảnh demo đẹp, giới thiệu truenest và 2 bot như bản hiện tại à»: hero đổi sang kiểu `landing/` đang chạy (dải `--hero-bg`, đoạn giới thiệu TrueNest, 2 thẻ trợ lý Daisy / Ember «Sắp ra mắt», quạt 3 màn `hub` / `h-detail` / `g-match`); máy bấm thử chuyển xuống mục `#thu` ngay dưới hero. Lớp thẻ trợ lý tên `.asx` vì `.bot` đã là bong bóng chat Daisy.
 1. **Đầu trang:** điện thoại bấm thử được 7 màn thật cùng căn Sông Hàn + khách Ivan: tin Zalo → «Đúng rồi» → chi tiết căn
    «Gửi khách» → chọn Ivan → xem lại (lời nhắn tự sang tiếng Anh) «Gửi» → Ivan mở trang tiếng Anh «Book a viewing» → chọn buổi sáng
    → lịch xem của môi giới. Môi giới 4 chạm, người thuê 2 chạm (chưa tính gõ số điện thoại). Có nút «Tự chạy», «Từ đầu».

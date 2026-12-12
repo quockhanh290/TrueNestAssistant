@@ -566,11 +566,39 @@ H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["ma
             ("Nắm số", ["viewings", "lreport", "market"])]
 
 H_CSS = """
-.hh{padding:20px 0 28px}
-.hh .wrap{display:grid;gap:22px}
-.hh h1{font-size:36px;line-height:1.06;letter-spacing:-.025em}
-.hh .lead{margin-top:10px}
+/* hero kiểu landing đang chạy: dải đất sét, giới thiệu TrueNest + 2 trợ lý, quạt 3 màn app */
+.hh{background:var(--hero-bg);color:var(--hero-fg);padding:26px 0 0;overflow:hidden}
+.hh .wrap{display:grid;gap:26px}
+.hh .eyebrow{color:var(--hero-mute);opacity:.86}
+.hh h1{font-size:38px;line-height:1.04;letter-spacing:-.03em;margin-top:8px;color:var(--hero-fg)}
+.hh .lead{margin-top:12px;color:var(--hero-mute);font-size:16px;max-width:560px}
+.bi{display:inline-block;width:.9em;height:.9em;vertical-align:-.1em;margin-right:.18em}
+.asxs{display:grid;gap:10px;margin-top:18px;max-width:560px}
+.asx{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:14px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--hero-line);color:var(--hero-fg);text-decoration:none}
+.asx .av{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--hero-fg);color:var(--hero-bg)}
+.asx .av svg{width:24px;height:24px}
+.asx b{font-size:17px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.asx b small{font:600 11px/1 'Be Vietnam Pro',sans-serif;padding:4px 8px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--hero-line)}
+.asx .d{font-size:14px;line-height:1.4;color:var(--hero-mute)}
+.asx.on{background:var(--hero-fg);color:var(--hero-bg)}
+.asx.on .av{background:var(--hero-bg);color:var(--hero-fg)}
+.asx.on .d{color:var(--hero-bg);opacity:.8}
 .hh .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hh .btn-p{background:var(--hero-fg);color:var(--hero-bg)}
+.hh .btn-g{color:var(--hero-fg);box-shadow:inset 0 0 0 1.5px var(--hero-line)}
+.fan2{position:relative;width:100%;max-width:440px;margin:6px auto 0;height:calc(min(100vw,440px)*.62)}
+.fan2 img{position:absolute;top:0;width:40%;border-radius:20px;box-shadow:0 2px 4px var(--scrim),0 24px 48px -12px var(--scrim);animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.fan2 .f1{left:2%;top:10%;transform:rotate(-7deg);animation-delay:.1s}
+.fan2 .f2{left:30%;z-index:2;animation-delay:.25s}
+.fan2 .f3{right:2%;top:10%;transform:rotate(7deg);animation-delay:.4s}
+@keyframes rise{from{opacity:0;translate:0 30px}}
+@media (prefers-reduced-motion:reduce){.fan2 img{animation:none}}
+.tr{padding:36px 0 28px}
+.tr .wrap{display:grid;gap:22px}
+.tr .hd p.t{margin-top:10px;color:var(--ink-2);max-width:520px}
+.tr .steps{margin-top:14px;display:grid;gap:6px;font-size:14px;color:var(--ink-2);padding:0;list-style:none}
+.tr .steps li{display:flex;gap:8px;align-items:baseline}
+.tr .steps i{font:600 12px/1 'Space Grotesk',sans-serif;font-style:normal;min-width:20px;height:20px;border-radius:99px;display:inline-grid;place-items:center;background:var(--surface-2)}
 .try{display:grid;justify-items:center;gap:12px}
 .try .dev{--pw:min(60vw,250px)}
 .try .dev .sc>img,.try .dev .sc>.chatsc{opacity:0;transition:opacity .35s;pointer-events:none}
@@ -593,9 +621,17 @@ H_CSS = """
 .done.on{opacity:1;transform:none}
 .done .num{display:block;font-size:1.6em}
 @media (min-width:900px){
-  .hh{padding:56px 0 40px}
-  .hh .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
-  .hh h1{font-size:60px}
+  .hh{padding:64px 0 0}
+  .hh .wrap{grid-template-columns:1fr 460px;align-items:end;gap:40px}
+  .hh .wrap>div:first-child{padding-bottom:64px}
+  .hh h1{font-size:58px}
+  .asxs{grid-template-columns:1fr 1fr}
+  .fan2{max-width:480px;height:560px;margin:0}
+  .fan2 img{width:42%}
+  .fan2 .f2{left:29%;top:40px}
+  .fan2 .f1,.fan2 .f3{top:110px}
+  .tr{padding:72px 0 40px}
+  .tr .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
   .try .dev{--pw:300px}
 }
 /* phần trưng bày kiểu E, có nhóm */
@@ -664,12 +700,29 @@ def h_demo(sid, eyebrow, h2, groups):
 
 
 def build_h():
-    hero = ('<section class="hh"><div class="wrap"><div><p class="eyebrow">TrueNest · cho thuê nhà Đà Nẵng</p>'
+    bot = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r="1.5"/></svg>'
+    hero = ('<section class="hh"><div class="wrap"><div><p class="eyebrow">TrueNest · nền tảng cho thuê nhà tại Đà Nẵng</p>'
             '<h1>Môi giới đỡ việc.<br>Người thuê đỡ mệt.</h1>'
-            '<p class="lead">Hai trợ lý trong Telegram: Daisy cho môi giới, Ember cho người thuê (sắp mở). '
-            'Bấm thử ngay trong máy bên dưới.</p>'
-            '<div class="ctas"><a class="btn btn-p" href="#mg">Tôi là môi giới</a><a class="btn btn-g" href="#kh">Tôi đang tìm nhà</a></div></div>'
-            + h_try() + '</div></section>\n')
+            '<p class="lead">TrueNest là nền tảng cho thuê nhà tại Đà Nẵng, gồm hai trợ lý AI trên Telegram, '
+            'mỗi trợ lý lo một phía của cùng một căn nhà.</p>'
+            '<div class="asxs">'
+            '<a class="asx on" href="#mg"><span class="av">' + bot + '</span><b>Daisy · cho môi giới</b>'
+            '<span class="d">Đọc tin Zalo thành thẻ căn, ghép khách, gửi link đúng tiếng của khách, giữ lịch xem.</span></a>'
+            '<a class="asx" href="#kh"><span class="av">' + bot + '</span><b>Ember · cho người thuê <small>Sắp ra mắt</small></b>'
+            '<span class="d">Nói nhu cầu một lần, nhận căn hợp, so sánh và đặt lịch xem trong một cuộc chat.</span></a>'
+            '</div>'
+            '<div class="ctas"><a class="btn btn-p" href="#thu">' + bot.replace('<svg ', '<svg class="bi" ', 1) + 'Bấm thử Daisy</a>'
+            '<a class="btn btn-g" href="#kh">Tôi đang tìm nhà →</a></div></div>'
+            '<div class="fan2" aria-hidden="true"><img class="f1" src="../shared/img/app/hub.webp" alt="">'
+            '<img class="f2" src="../shared/img/app/h-detail.webp" alt=""><img class="f3" src="../shared/img/app/g-match.webp" alt=""></div>'
+            '</div></section>\n')
+    hero += ('<section class="tr" id="thu"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử · màn chụp từ app thật</p>'
+             '<h2 style="margin-top:6px">Từ tin Zalo tới lịch xem, bạn tự bấm</h2>'
+             '<p class="t">Một căn 3PN ở Sông Hàn, một khách nước ngoài tên Ivan. Chạm vào ô đang nhấp nháy trong máy, hoặc bấm «Tự chạy».</p>'
+             '<ol class="steps"><li><i>1</i>Chuyển tin Zalo cho Daisy, Daisy đọc ra thẻ căn</li>'
+             '<li><i>2</i>Chọn khách, lời nhắn tự viết bằng tiếng của khách</li>'
+             '<li><i>3</i>Khách mở link, chọn buổi xem</li><li><i>4</i>Buổi xem vào lịch của bạn</li></ol></div>'
+             + h_try() + '</div></section>\n')
     mg = h_demo("mg", "Cho môi giới · Daisy", "Đỡ việc, thêm khách, nắm số", H_GROUPS)
     kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
     body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + kh + "<!-- gen:all --><!-- /gen:all -->\n"
