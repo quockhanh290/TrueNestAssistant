@@ -319,6 +319,7 @@ Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ ki
 7. Soát bảo mật 15/11: `WEBAPP_DEV` trong env phải là 0 hoặc bỏ trống (`deploy.sh` từ chối deploy nếu khác); `ADMIN_TELEGRAM_ID` phải điền; `UNLIMITED_TELEGRAM_IDS` chỉ có Kevin; `WEBAPP_TRUSTED_PROXIES=127.0.0.1` (chỉ tin `CF-Connecting-IP` khi yêu cầu đến từ Caddy trên cùng máy).
 
 ### Cắt chuyển bản thật (PRODPREP 05/12/2026)
+- Sau cắt chuyển, staging đặt `SHARE_REDIRECT_BASE=https://app.truenest.vn` trong ít nhất 90 ngày.
 - Tên miền `app.truenest.vn` qua đường hầm có tên RIÊNG `truenest-tunnel-named-prod` (giống staging, không Caddy):
   Public Hostname `app.truenest.vn` → `http://127.0.0.1:18080`; ghi token: `.\deploy\vps\set-tunnel-token.ps1 -EnvName prod -Domain app.truenest.vn`
   (trước cắt chuyển health tên miền trả 502 là đúng: hầm nối, web prod chưa chạy).
