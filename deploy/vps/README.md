@@ -372,6 +372,14 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 `-AlsoWindows` chỉ ghi `D:\TrueNest\TrueNestAssistant\anthropic_key.txt` khi VPS đã nhận khoá; sau đó chạy
 `.\start-all.ps1`.
 
+## AI đọc lại tin cho bản tin thị trường (MARKETAI 12/12)
+
+`truenest-market-ai@staging.service` đọc bản chụp Radar chỉ-đọc, che SĐT/link/email rồi ghi các cờ thời hạn, wifi, bếp, máy lạnh và thú cưng vào `/var/lib/truenest/staging/market/market_ai.db`. `truenest-market@` chỉ dùng các cờ này khi `MARKET_AI_FIELDS=1`; mặc định build vẫn dùng parser. `install.sh` tự chép hai unit mới bằng glob và chỉ `daemon-reload`, không bật timer.
+
+Khoá `ANTHROPIC_API_KEY` nằm trong env; `MARKET_AI_ENABLED` do unit đặt. Có thể đặt `MARKET_AI_DAILY_USD` (mặc định 1 USD/ngày VN), `MARKET_AI_MONTHLY_USD` (15 USD/tháng VN), và `MARKET_AI_FIELDS=1` trong `staging.env`. Chạm trần được ghi journal và gửi qua bot ops; bộ đọc không dùng sổ `ai_calls` của bot.
+
+Bật staging bằng tay: `systemctl enable --now truenest-market-ai@staging.timer`. Chạy đo nhãn bằng tay (vẫn tính chi phí/caps): `sudo -u truenest /opt/truenest/venv/bin/python -m db.market.ai_reader --snapshot-dir /root/backup-staging --out /var/lib/truenest/staging/market/market_ai.db --eval /duong-dan/tin.jsonl --labels /duong-dan/nhan_tin.jsonl`.
+
 ## Sao lưu R2 (quyết định 12/11: mỗi đêm, giữ 30 bản, thử khôi phục mỗi tháng)
 - Quy trình dựng lại máy và khôi phục từng loại dữ liệu: [RESTORE.md](RESTORE.md).
 - `backup_r2.sh <env>`: lấy bản sao lưu đã verify (gọi `scripts.backup_db` của bot; thiếu mã bot thì tự sao lưu bằng API backup của SQLite + integrity_check + đếm hàng) cho `broker_bot.db` và `market_cells.db` → tar.zst → mã hoá `openssl aes-256-cbc -pbkdf2` bằng `/etc/truenest/backup.key` → `<env>/db/truenest-<env>-YYYYMMDD-HHMMSS.tar.zst.enc` lên R2; giữ 30 bản mới nhất theo tên. Ảnh gửi tăng dần thành các gói `<env>/photos/photos-*.tar.zst.enc` (tệp trạng thái `<thư mục DB>/backups/.r2_photos_sent`), không xoá gói ảnh cũ. Chỉ lấy hai DB và `photos/`; thư mục `bridge/` (phiên Zalo/WhatsApp) không bao giờ nằm trong danh sách.

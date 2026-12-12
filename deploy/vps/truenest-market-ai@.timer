@@ -1,0 +1,12 @@
+[Unit]
+Description=TrueNest AI doc lai tin thi truong luc 04:30, 05:15 va 06:15 gio VN (%i)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Asia/Ho_Chi_Minh
+OnCalendar=*-*-* 05:15:00 Asia/Ho_Chi_Minh
+OnCalendar=*-*-* 06:15:00 Asia/Ho_Chi_Minh
+Persistent=false
+Unit=truenest-market-ai@%i.service
+
+[Install]
+WantedBy=timers.target

@@ -167,7 +167,22 @@ def _districts(parsed):
     return sorted(values)
 
 
-def _load_supply(path, start_day, data_day):
+def _load_supply(path, start_day, data_day, ai_path=None, ai_stats=None):
+    ai_fields = {}
+    if ai_path:
+        ai_con = _ro(ai_path)
+        try:
+            ai_fields = {
+                row[0]: row[1:]
+                for row in ai_con.execute(
+                    "SELECT p.post_hash, f.has_term, f.wifi, f.kitchen, f.ac, f.pets "
+                    "FROM ai_posts p JOIN ai_fields f ON f.text_hash=p.text_hash"
+                )
+            }
+        finally:
+            ai_con.close()
+    if ai_stats is not None:
+        ai_stats["n"] = 0
     con = _ro(path)
     try:
         rows = con.execute(
@@ -180,14 +195,25 @@ def _load_supply(path, start_day, data_day):
     for r in rows:
         if r["kind"] != "rent" or r["dup_of"] is not None:
             continue
+        post_hash = hashlib.sha256(str(r["post_id"]).encode()).hexdigest()[:16]
         amenities = set(_json_list(r["amenities"]))
         includes = r["price_includes"] not in (None, "", "[]")
-        out.append((
-            hashlib.sha256(str(r["post_id"]).encode()).hexdigest()[:16], r["first_seen_date"],
-            DIST_VI.get(r["district"], r["district"]), _bed(r["property_type"], r["bedrooms"]),
-            r["property_type"], _price(r["price_vnd"]), int(r["contract_term"] not in (None, "")),
-            int(r["availability"] not in (None, "")), int(r["pets"] == "allowed"), int(includes),
+        flags = (
+            int(r["contract_term"] not in (None, "")),
+            int(r["pets"] == "allowed"),
             int("wifi" in amenities), int("ac" in amenities), int("kitchen" in amenities),
+        )
+        if post_hash in ai_fields:
+            has_term, wifi, kitchen, ac, pets = ai_fields[post_hash]
+            flags = (int(bool(has_term)), int(pets == "allowed"), int(bool(wifi)), int(bool(ac)), int(bool(kitchen)))
+            if ai_stats is not None:
+                ai_stats["n"] += 1
+        out.append((
+            post_hash, r["first_seen_date"],
+            DIST_VI.get(r["district"], r["district"]), _bed(r["property_type"], r["bedrooms"]),
+            r["property_type"], _price(r["price_vnd"]), flags[0],
+            int(r["availability"] not in (None, "")), flags[1], int(includes),
+            flags[2], flags[3], flags[4],
         ))
     return out
 
@@ -390,7 +416,12 @@ def build(snapshot_dir, out, now=None, force=False):
     supply_from = data_day - timedelta(days=34)
     window_start = data_day - timedelta(days=89)
     try:
-        supply = _load_supply(supply_path, supply_from, data_day)
+        ai_requested = os.environ.get("MARKET_AI_FIELDS", "").strip().lower() in {"1", "true", "yes", "on"}
+        ai_path = os.path.join(os.path.dirname(out), "market_ai.db")
+        ai_on = ai_requested and os.path.isfile(ai_path)
+        ai_stats = {}
+        supply = _load_supply(supply_path, supply_from, data_day,
+                              ai_path=ai_path if ai_on else None, ai_stats=ai_stats if ai_on else None)
         demand, demand_since, radar_last = _load_demand(sweep, data_day, window_start)
     except (OSError, sqlite3.Error, ValueError):
         return 4
@@ -421,6 +452,9 @@ def build(snapshot_dir, out, now=None, force=False):
                 "status": "ok" if day_n >= 15 else "thieu_cau",
                 "code_release": os.environ.get("CODE_RELEASE", ""),
             }
+            if ai_requested:
+                meta.update({"ai_fields_on": "1" if ai_on else "0",
+                             "ai_fields_n": str(ai_stats.get("n", 0))})
             con.executemany("INSERT INTO meta VALUES (?,?)", sorted(meta.items()))
             con.commit()
             if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
