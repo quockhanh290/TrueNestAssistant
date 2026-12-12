@@ -2467,7 +2467,13 @@ def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
     namebar = {"Ảnh kèm bài", "Thẻ kem", "Thẻ trong suốt", "Dải kem ghép dưới ảnh, không che ảnh", "Dải kính mờ đè lên mép dưới ảnh",
                "Hiện logo TrueNest", "Gói Premium mới tắt được", " · ", "Xem gói Premium", "Gói Premium mới tắt được ·"}
     new_parts = [x for x in visible(b["html"]) if x.strip() not in {n.strip() for n in namebar}] if path == "/settings/post" else visible(b["html"])
-    assert visible(a["html"]) == new_parts, path
+    old_parts = visible(a["html"])
+    if path == "/profile/notifications":
+        # VIEWFIX 12/12 (Khanh duyet chu): cong tac notify_booking gio chi chan tin nhac, dong phu doi dung mot cau
+        viewfix = "Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà "
+        old_parts = [next((y for y in new_parts if y.startswith(viewfix)), x)
+                     if x == "Khi khách đặt lịch qua trang giới thiệu căn" else x for x in old_parts]
+    assert old_parts == new_parts, path
 
 
 def test_l2c_every_literal_in_pages_settings_has_english_key():
