@@ -2,5 +2,5 @@
   "_note": "PILOTFREE: Khanh duyệt nguyên văn 11/12 (phương án A). Câu chỉ hiện khi PILOT_MODE bật. app = Điều khoản trong app/bot (<<pn>> = xưng hô MG đã chọn); doc_vi = văn bản Điều khoản công khai tos.vi.md; en = cả hai bản tiếng Anh.",
   "app_vi": "Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho <<pn>> qua bot trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.",
   "doc_vi": "Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho anh/chị qua bot trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.",
-  "en": "During the trial period, TrueNest does not charge the client introduction fee. TrueNest will tell you through the bot before it starts charging; the fee then applies only to deals recorded from the start date."
+  "en": "During the trial period, TrueNest does not charge the referral fee. TrueNest will tell you through the bot before it starts charging; the fee then applies only to deals recorded from the start date."
 }

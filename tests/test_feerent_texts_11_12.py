@@ -61,7 +61,7 @@ def test_on_plan_note_notice_and_change_label(h, charging):
         broker_terms.fee_on_text(OWNER, 1_765_000_000)
     assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23) == "phí giới thiệu khách 25% → 23% một tháng tiền nhà"
     assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23, "en") == \
-        "client introduction fee 25% → 23% of one month's rent"
+        "referral fee 25% → 23% of one month's rent"
     assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23, on_rent=False) == \
         "phí giới thiệu khách 25% → 23% hoa hồng"
 
@@ -125,7 +125,7 @@ def test_deal_api_says_the_approved_rent_sentence(h, charging):
 # ---- PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A, «chỉ khi đang thử», landing «nối thêm») ----
 PILOT_VI = ("Trong giai đoạn thử nghiệm, TrueNest chưa thu phí giới thiệu khách. TrueNest sẽ báo trước cho anh qua bot "
             "trước khi bắt đầu thu; phí chỉ tính cho giao dịch ghi từ ngày bắt đầu thu.")
-PILOT_EN = ("During the trial period, TrueNest does not charge the client introduction fee. TrueNest will tell you through "
+PILOT_EN = ("During the trial period, TrueNest does not charge the referral fee. TrueNest will tell you through "
             "the bot before it starts charging; the fee then applies only to deals recorded from the start date.")
 
 

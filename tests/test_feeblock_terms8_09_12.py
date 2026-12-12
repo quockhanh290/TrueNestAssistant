@@ -35,7 +35,7 @@ EN = [
     "If the client enters the bot through your listing page while its link is valid, TrueNest records you as the \"source agent\" of the request at the moment the client creates it, and notifies you of the request first in the system, ahead of Premium agents.",
     "Being notified first is only an order of notice. It is not exclusive and does not make the client yours. In later rounds TrueNest still sends the request to other agents who have a matching listing, as with every client.",
     "Each agent is notified first for at most {{n:source_daily_cap}} new requests a day. Beyond that, the client can still create a request but you are not notified first.",
-    "The client introduction fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is the source agent. If another agent closes a transaction with a client whose source is you, you receive nothing and owe nothing for that transaction. Likewise, no other agent receives anything from a transaction you close.",
+    "The referral fee (article 2) is charged on the transaction of the agent who closes it, including when that agent is the source agent. If another agent closes a transaction with a client whose source is you, you receive nothing and owe nothing for that transaction. Likewise, no other agent receives anything from a transaction you close.",
     "The fee applies only when TrueNest has passed the client's contact to you and you close a transaction with that same client within {{n:fee_window_days}} days of the first time TrueNest passed that client's contact to you. Being notified first as source agent is not a contact transfer and creates no fee. TrueNest does not check whether you already knew the client before.",
     "TrueNest does not split, pass on or hold commission between agents. If agents agree to share commission, that is their own arrangement and does not involve TrueNest.",
     "The client chooses which agent to ask for viewings and to deal with. A viewing request for an agent's listing goes to that agent, whatever the source agent is.",
@@ -126,7 +126,7 @@ def test_older_sentences_were_changed_as_approved():
     assert d["dk.085"]["vi"].endswith("Trang có thể kèm danh mục cho thuê của bạn và nút mở bot khách TrueNest; "
                                       "điều 8 của điều khoản phí (mục «Phí giới thiệu khách hàng») mô tả việc báo trước cho môi giới nguồn.")
     assert d["dk.085"]["en"].endswith("The page may include your rentals list and a button that opens the TrueNest "
-                                      "client bot; article 8 of the fee terms (section “Client introduction fee”) describes how the source "
+                                      "client bot; article 8 of the fee terms (section “Referral fee”) describes how the source "
                                       "agent is notified first.")
     own_vi = "Khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí."
     own_en = "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."

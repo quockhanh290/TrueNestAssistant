@@ -797,7 +797,7 @@
 ],
 [
 "phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày",
-"client introduction fee {n['rate_text']} of the commission; fee period {n['window_days']} days"
+"referral fee {n['rate_text']} of the commission; fee period {n['window_days']} days"
 ],
 [
 "%s người hợp ít nhất một căn của %s — căn hợp nhiều nhất: %s (%s người)",

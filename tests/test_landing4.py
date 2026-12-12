@@ -844,14 +844,14 @@ def test_termsync_terms_page_prints_server_numbers_and_the_waiting_change_08_12(
     numbers = {"premium_price_vnd": 199000, "fee_rate_pct": 25, "fee_window_days": 60, "debt_grace_days": 10,
                "terms_effective_date": "14/12/2026", "terms_pending_date": "21/12",
                "terms_pending_changes": "phí giới thiệu khách 25% → 20% hoa hồng",
-               "terms_pending_changes_en": "client introduction fee 25% → 20% of commission"}
+               "terms_pending_changes_en": "referral fee 25% → 20% of commission"}
     html = (_build(numbers) / "TrueNest-dieu-khoan.html").read_text(encoding="utf-8")
     assert "<!--n:premium_price_vnd-->199.000 ₫<!--/n-->" in html and "<!--n:premium_price_vnd:en-->199,000 ₫<!--/n-->" in html
     assert "<!--n:fee_rate_pct-->25<!--/n-->% hoa hồng" in html and "<!--n:fee_window_days-->60<!--/n--> ngày" in html
     assert "Áp dụng từ ngày <!--n:terms_effective_date-->14/12/2026<!--/n-->" in html
     assert ("Thay đổi từ <!--n:terms_pending_date-->21/12<!--/n-->: <!--n:terms_pending_changes-->"
             "phí giới thiệu khách 25% → 20% hoa hồng<!--/n-->") in html
-    assert "<!--n:terms_pending_changes:en-->client introduction fee 25% → 20% of commission<!--/n-->" in html
+    assert "<!--n:terms_pending_changes:en-->referral fee 25% → 20% of commission<!--/n-->" in html
 
 
 @unittest.skipUnless(NODE, "node not installed")
