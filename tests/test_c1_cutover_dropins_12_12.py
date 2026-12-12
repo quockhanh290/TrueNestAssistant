@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -23,11 +24,25 @@ def _write_executable(path: Path, text: str) -> None:
     path.chmod(0o755)
 
 
+def _bash():
+    # Giong tests/acceptance/p2/test_p2_promote_script.py _bash(): tren Windows uu tien Git Bash,
+    # bo bash cua WSL (WindowsApps) vi khong thay duong dan D:/.
+    if sys.platform == "win32":
+        for cand in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"):
+            if os.path.exists(cand):
+                return cand
+        found = shutil.which("bash")
+        if found and "system32" not in found.lower() and "windowsapps" not in found.lower():
+            return found
+        return None
+    return shutil.which("bash")
+
+
 @pytest.fixture
 def cutover_sandbox(tmp_path: Path):
-    bash = shutil.which("bash")
+    bash = _bash()
     if not bash:
-        pytest.skip("bash is required to exercise cutover-prod.sh")
+        pytest.skip("bash (Git Bash tren Windows) is required to exercise cutover-prod.sh")
 
     etc = tmp_path / "etc"
     units = tmp_path / "units"
@@ -75,6 +90,13 @@ exit 0
         TN_SYSTEMCTL=systemctl.as_posix(),
         TN_CALLS=calls.as_posix(),
     )
+    # Tren Windows, Git Bash khong chay tep gia (khong duoi .exe) trong PATH, nen gia lap
+    # id/sleep/chown/stat bang ham bash xuat qua env (bash tu nap BASH_FUNC_<ten>%%).
+    # Dung return (khong exit) de ham khong thoat script.
+    env["BASH_FUNC_id%%"] = '() { if [ "$1" = -u ]; then echo 0; return 0; fi; return 1; }'
+    env["BASH_FUNC_sleep%%"] = "() { return 0; }"
+    env["BASH_FUNC_chown%%"] = "() { return 0; }"
+    env["BASH_FUNC_stat%%"] = "() { echo '640 root:truenest'; }"
     return bash, env, units, calls
 
 
