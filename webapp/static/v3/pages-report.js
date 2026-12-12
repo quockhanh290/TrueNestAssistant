@@ -220,7 +220,7 @@
         return ['users', sentence('{n} khách của __ADDRESS__ hợp căn này nhưng chưa được gửi', { n: num(f.n) }, ['n']),
           T('Ngân sách và khu vực khớp với căn.'), T('Gửi {n} khách', { n: num(f.n) }), { to: '/listings/' + id + '/clients' }];
       case 'missing':
-        return ['pencil', sentence('Còn thiếu {fields}', { fields: (f.labels && f.labels.length ? f.labels : f.fields || []).map(function (x) { return T(x); }).join(', ') }, ['fields']),
+        return ['pencil', sentence('Còn thiếu {fields}', { fields: (f.labels && f.labels.length ? f.labels : f.fields || []).map(function (x) { var t = T(x); return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ') }, ['fields']),
           T('Điền đủ để khách so được căn này với căn khác.'), T('Sửa thông tin'), { to: edit }];
       case 'stale':
         return ['clock', sentence('Lần cuối xác nhận còn trống {n} ngày trước', { n: num(f.days) }, ['n']),

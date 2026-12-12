@@ -442,7 +442,7 @@ def test_cold_section_second_kind_set(world):
         check_cold(page, ["missing", "stale", "hidden"],
                    [["Sửa thông tin ›", edit_path(lid), None], ["Xác nhận còn trống ›", None, "confirm"], ["Hiện lại trên trang ›", None, "unhide"]])
         body = page.inner_text("[data-lr-cold]")
-        assert "Còn thiếu Diện tích, Nội thất" in body and "Điền đủ để khách so được căn này với căn khác." in body
+        assert "Còn thiếu diện tích, nội thất" in body and "Điền đủ để khách so được căn này với căn khác." in body
         assert "Lần cuối xác nhận còn trống 31 ngày trước" in body and "Xác nhận lại để khách biết căn vẫn còn." in body
         assert "Căn đang ẩn khỏi trang cá nhân" in body and "Khách mở trang của bạn không thấy căn này." in body
         page.click("[data-lr-fix=stale]")

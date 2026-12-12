@@ -242,7 +242,7 @@
     if (r.kind === 'price') m = ['circleDollar', T('Giá cao hơn thị trường {p}%', { p: r.pct })];
     else if (r.kind === 'photos') m = ['camera', TN('Mới có {n} ảnh', r.count)];
     else if (r.kind === 'send') m = ['send', TN('Chưa gửi khách nào · {n} khách hợp', r.n)];
-    else if (r.kind === 'missing') m = ['clipboard', T('Thiếu {fields}', { fields: (r.labels && r.labels.length ? r.labels.map(function (x) { return T(x); }) : (r.fields || []).map(function (f) { return FIELDS[f] ? T(FIELDS[f]) : f; })).join(', ') })];
+    else if (r.kind === 'missing') m = ['clipboard', T('Thiếu {fields}', { fields: (r.labels && r.labels.length ? r.labels.map(function (x) { var t = T(x); return t.charAt(0).toLowerCase() + t.slice(1); }) : (r.fields || []).map(function (f) { return FIELDS[f] ? T(FIELDS[f]) : f; })).join(', ') })];
     else if (r.kind === 'hidden') m = ['eyeOff', T('Đang ẩn khỏi trang')];
     else if (r.kind === 'seen_not_tapped') m = ['eye', TN('Hiện {n} lần, chưa ai bấm', r.seen)];
     else if (r.kind === 'stale' && r.days) m = ['clock', TN('Xác nhận còn trống {n} ngày trước', r.days)];   /* m11; thiếu days thì ẩn, không bịa số */

@@ -349,7 +349,7 @@ def test_screen_d_cold_filter_days_and_reasons(world):
         assert "Chưa ai xem 14 ngày" in rows[0] and "Giá cao hơn thị trường 19%" in rows[0]
         assert "Chưa ai xem 9 ngày" in rows[1] and "Mới có 2 ảnh" in rows[1]
         assert "Chưa ai xem 5 ngày" in rows[2] and "Chưa gửi khách nào · 3 khách hợp" in rows[2]
-        assert "Chưa ai xem 3 ngày" in rows[3] and "Thiếu Diện tích, Nội thất, Phòng ngủ" in rows[3] and "area_m2x" not in rows[3]     # nhãn của máy chủ
+        assert "Chưa ai xem 3 ngày" in rows[3] and "Thiếu diện tích, nội thất, phòng ngủ" in rows[3] and "area_m2x" not in rows[3]     # nhãn của máy chủ
         assert "Chưa ai xem 2 ngày" in rows[4] and "Xác nhận còn trống 45 ngày trước" in rows[4]     # m11, có days
         assert "Chưa ai xem 1 ngày" in rows[5] and "Hiện 46 lần, chưa ai bấm" in rows[5]
         assert page.locator(".lr-cold .why svg").count() == 6
