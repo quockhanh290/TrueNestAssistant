@@ -97,12 +97,11 @@
 .tr .steps li{display:flex;gap:8px;align-items:baseline}
 .tr .steps i{font:600 12px/1 'Space Grotesk',sans-serif;font-style:normal;min-width:20px;height:20px;border-radius:99px;display:inline-grid;place-items:center;background:var(--surface-2)}
 .try{display:grid;justify-items:center;gap:12px}
-.try .dev{--pw:min(60vw,250px)}
+.try{--pw:min(60vw,250px)}
 .try .dev .zw>img,.try .dev .zw>.tgw{opacity:0;transition:opacity .35s;pointer-events:none}
 .try .dev .zw>.on{opacity:1;pointer-events:auto}
-/* hiệu ứng kiểu video quảng cáo app: tin hiện dần, «đang gõ», zoom vào chỗ cần chạm, gợn khi chạm */
-.zw{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .75s cubic-bezier(.2,.8,.2,1)}
-.zw.zoom{transform:scale(var(--zs,1.28))}
+/* hiệu ứng kiểu video quảng cáo app: tin hiện dần, «đang gõ», máy nghiêng, tin/nút cần chạm bật ra khỏi máy */
+.zw{position:absolute;inset:0}
 .tgw .nw{display:none}
 .tgw .nw.in{display:block;animation:pop .45s cubic-bezier(.2,1.2,.3,1) both}
 .tgw .kb.nw.in{display:flex;animation-delay:.08s}
@@ -113,16 +112,33 @@
 .tm.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);animation:dot 1s infinite}
 .tm.typing i:nth-child(2){animation-delay:.15s}.tm.typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
-.tgs>*{transition:opacity .5s ease,filter .5s ease}
-.zw.zoom .tgw.on .tgs>:not(.fo){opacity:.28;filter:blur(1px)}
-.zw.zoom .tgw.on .tgh{opacity:.5}
+.try{position:relative}
+.try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.try.lift .dev{transform:perspective(1100px) rotateY(-10deg) rotateX(6deg) scale(.94)}
+.try .dev .sc{transition:filter .5s ease}
+.try.lift .dev .sc{filter:brightness(.62) blur(1.5px)}
 .tgw [data-next]{animation-play-state:paused!important}
-.zw.zoom [data-next]{animation-play-state:running!important}
-.try .hot{opacity:0;transition:opacity .3s}.zw.zoom .hot{opacity:1}
+.try.lift .tgw [data-next]{animation-play-state:running!important}
+.try .hot{opacity:0;transition:opacity .3s}.try.lift .hot{opacity:1}
+.pop{position:absolute;z-index:8;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
+  transition:transform .65s cubic-bezier(.2,1.3,.35,1),opacity .25s ease;font-size:calc(var(--pw)*.036);line-height:1.38;color:var(--ink)}
+.pop.on{opacity:1;pointer-events:auto}
+.pop [data-next],.pop .tap,.pop .pim,.pop a{cursor:pointer}
+.pop>.tm,.pop>.kb,.pop>.kr{width:100%;max-width:none;align-self:stretch;margin:0;box-shadow:var(--shadow-lg)}
+.pop .tm .ph img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.pop .kr span{box-shadow:var(--shadow-lg)}
+.pop .kr span[data-next]{box-shadow:0 0 0 3px var(--signal)}
+.pop .tap{align-self:center;margin-top:8px;white-space:nowrap;font:600 1.15em/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;
+  background:var(--primary);color:var(--on-primary);animation:hot 1.6s ease-out infinite}
+.pop .pim{position:relative;overflow:hidden;border-radius:12px;box-shadow:var(--shadow-lg),0 0 0 3px var(--signal);background:var(--bg)}
+.pop .pim img{position:absolute;max-width:none}
+.pop .prs{animation:prs .3s ease}
+@keyframes prs{50%{transform:scale(.9);filter:brightness(.92)}}
 .rip{position:absolute;z-index:6;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--signal);opacity:0;pointer-events:none}
 .rip.go{animation:rip .55s ease-out}
 @keyframes rip{from{opacity:.45;transform:scale(.2)}to{opacity:0;transform:scale(2.4)}}
-@media (prefers-reduced-motion:reduce){.zw{transition:none}.zw.zoom{transform:none}.tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}}
+@media (prefers-reduced-motion:reduce){.try .dev,.try.lift .dev{transition:none;transform:none}.try.lift .dev .sc{filter:none}.pop{display:none}
+  .tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}.try .hot{opacity:1}.tgw [data-next]{animation-play-state:running!important}}
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
 .tgw{position:absolute;inset:0}
 .tgw[data-next]{cursor:pointer}
@@ -168,7 +184,7 @@
   .wall{height:560px;--pw:260px;--x1:-.913;--x2:-1.673;--y1:44px;--y2:110px;--s1:.904;--s2:.808}
   .tr{padding:72px 0 40px}
   .tr .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
-  .try .dev{--pw:300px}
+  .try{--pw:300px}
 }
 /* phần trưng bày kiểu E, có nhóm */
 .chips .grp{flex:none;display:flex;flex-direction:column;gap:6px}
@@ -309,21 +325,34 @@ document.querySelectorAll('[data-demo]').forEach(function(b){
  els.forEach(function(el){if(el.getBoundingClientRect().top>innerHeight){el.classList.add('rv');io.observe(el)}});
 })();
 (function(){var t=document.querySelector('[data-try]');if(!t)return;
- var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),rip=t.querySelector('.rip'),
+ var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
      shots=zw.querySelectorAll(':scope>[data-i]'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
      n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
      reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');t.appendChild(pop);
+ pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
- function focusOn(el,group){ // zoom vào nút/vùng cần chạm, làm mờ phần còn lại
-   if(!el){zw.classList.remove('zoom');return}
-   var a=sc.getBoundingClientRect(),b=el.getBoundingClientRect();
-   var x=(b.left+b.width/2-a.left)/a.width*100,y=(b.top+b.height/2-a.top)/a.height*100;
-   zw.style.transformOrigin=Math.max(12,Math.min(88,x))+'% '+Math.max(12,Math.min(92,y))+'%';
-   t.querySelectorAll('.fo').forEach(function(f){f.classList.remove('fo')});
-   (group||[]).forEach(function(g){if(g)g.classList.add('fo')});
-   zw.classList.add('zoom');}
- async function play(i){var k=++tok,s=zw.querySelector(':scope>[data-i="'+i+'"]');busy=true;
-   zw.classList.remove('zoom');
+ function unlift(){t.classList.remove('lift');pop.classList.remove('on');pop.style.transform='none'}
+ // nhấc tin/nút cần chạm ra khỏi máy: chép nó vào lớp nổi đặt đúng chỗ cũ, rồi phóng to và kéo về giữa máy; máy nghiêng và tối đi
+ function lift(els,extra,maxS,rect){if(reduce)return;
+   var T=t.getBoundingClientRect(),D=dev.getBoundingClientRect(),r={l:1e9,t:1e9,r:-1e9,b:-1e9};
+   (rect?[rect]:els.map(function(e){return e.getBoundingClientRect()})).forEach(function(b){r.l=Math.min(r.l,b.left);r.t=Math.min(r.t,b.top);r.r=Math.max(r.r,b.right);r.b=Math.max(r.b,b.bottom)});
+   pop.innerHTML='';
+   els.forEach(function(e){var c=rect?e:e.cloneNode(true);c.classList.remove('nw','in');c.removeAttribute('tabindex');pop.appendChild(c)});
+   if(extra)pop.insertAdjacentHTML('beforeend',extra);
+   var w=r.r-r.l;pop.style.transition='none';pop.style.transform='none';
+   pop.style.left=(r.l-T.left)+'px';pop.style.top=(r.t-T.top)+'px';pop.style.width=w+'px';void pop.offsetWidth;pop.style.transition='';
+   var S=Math.min(maxS,T.width*.94/w),h=pop.offsetHeight,cy=r.t-T.top+h/2,
+       lo=D.top-T.top+h*S/2-12,hi=D.bottom-T.top-h*S/2+12,ty=Math.max(lo,Math.min(hi,cy))-cy-10,
+       tx=(D.left+D.width/2)-(r.l+w/2);
+   pop.classList.add('on');t.classList.add('lift');
+   pop.style.transform='translate('+tx+'px,'+ty+'px) scale('+S+')';}
+ function liftImg(h,maxS){if(reduce)return;var a=sc.getBoundingClientRect(),b=h.getBoundingClientRect(),img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
+     p=6,x=b.left-a.left-p,y=b.top-a.top-p,el=document.createElement('div');
+   el.className='pim';el.style.width=(b.width+2*p)+'px';el.style.height=(b.height+2*p)+'px';
+   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+a.width+'px;height:'+a.height+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:cover;object-position:top">';
+   lift([el],null,maxS,{left:b.left-p,top:b.top-p,right:b.right+p,bottom:b.bottom+p});}
+ async function play(i){var k=++tok,s=zw.querySelector(':scope>[data-i="'+i+'"]');busy=true;unlift();
    if(s.classList.contains('tgw')){var nw=[].slice.call(s.querySelectorAll('.nw'));nw.forEach(function(x){x.classList.remove('in')});
      var box=s.querySelector('.tgs');
      for(var q=0;q<nw.length;q++){var m=nw[q];
@@ -332,26 +361,28 @@ document.querySelectorAll('[data-demo]').forEach(function(b){
        else if(!await wait(250,k))return;
        m.classList.add('in');if(nw[q+1]&&nw[q+1].classList.contains('kb')){nw[q+1].classList.add('in');q++}
        if(!await wait(260,k))return;}
-     if(!await wait(380,k))return;
-     var tg=s.matches('[data-next]')?s.querySelector('.tap'):s.querySelector('[data-next]');
-     if(s.matches('[data-next]')){var fm=s.querySelector('.tm.me');zw.style.setProperty('--zs',1.12);focusOn(fm,[fm]);}
-     else if(tg){var kb=tg.closest('.kb'),grp=[kb||tg.closest('.tm')],pm=kb&&kb.previousElementSibling;
-       // tin ngắn thì giữ sáng cùng bàn phím; tin dài (thẻ căn) để mờ, chỉ nổi hàng nút
-       if(pm&&pm.getBoundingClientRect().height<sc.getBoundingClientRect().height*.38)grp.push(pm);
-       zw.style.setProperty('--zs',kb?1.2:1.18);focusOn(tg,grp);}
-   } else {if(!await wait(450,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h){zw.style.setProperty('--zs',1.3);focusOn(h)}}
-   busy=false;if(i===N-1){zw.classList.remove('zoom')}
-   if(auto){if(!await wait(i===N-1?0:1500,k))return;if(cur<N-1)tap()}}
+     if(!await wait(420,k))return;
+     if(s.matches('[data-next]')){lift([s.querySelector('.tm.me')],'<span class="tap">Chạm để Daisy đọc tin</span>',1.15)}
+     else{var tg=s.querySelector('[data-next]');
+       if(tg){var H=sc.getBoundingClientRect().height,kb=tg.closest('.kb'),pm=kb&&kb.previousElementSibling,
+           kr=tg.closest('.kr'),grp=[kb?(kr.children.length<3?kb:kr):tg.closest('.tm')];
+         // tin ngắn thì nhấc cùng bàn phím; tin dài (thẻ căn, báo đặt lịch) để lại; bàn phím dài thì chỉ nhấc hàng có nút cần chạm
+         if(pm&&grp[0]===kb&&pm.getBoundingClientRect().height<H*.25)grp.unshift(pm);
+         lift(grp,null,kb?1.4:1.22);}}
+   } else {if(!await wait(500,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.7)}
+   busy=false;if(i===N-1)unlift();
+   if(auto){if(!await wait(i===N-1?0:1700,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);play(i);}
  function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
    rip.style.left=(b.left+b.width/2-a.left)+'px';rip.style.top=(b.top+b.height/2-a.top)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
- function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]');
-   el=el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?s.querySelector('.tap'):s.querySelector('[data-next]'));
-   ripple(el);var k=++tok;zw.classList.remove('zoom');setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:420);}
+ function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
+   if(pop.classList.contains('on')){var pt=pop.querySelector('[data-next],.tap,.pim');if(pt){pt.classList.add('prs')}d=260}
+   else ripple(el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?null:s.querySelector('[data-next]')));
+   setTimeout(function(){if(k!==tok)return;unlift();setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:380)},reduce?0:d);}
  hots.forEach(function(h){h.addEventListener('click',function(){auto=false;tap(h)})});
- t.querySelectorAll('[data-next]').forEach(function(c0){c0.addEventListener('click',function(e){e.stopPropagation();auto=false;tap(c0.matches('.tgw')?c0.querySelector('.tap'):c0)});
+ t.querySelectorAll('.zw [data-next]').forEach(function(c0){c0.addEventListener('click',function(e){e.stopPropagation();auto=false;tap(c0.matches('.tgw')?null:c0)});
    c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();auto=false;tap(c0)}})});
  t.querySelector('[data-reset]').onclick=function(){auto=false;show(0)};
  t.querySelector('[data-auto]').onclick=function(){auto=true;if(cur===N-1)show(0);else if(!busy)tap();};

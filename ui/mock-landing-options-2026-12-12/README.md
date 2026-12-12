@@ -142,3 +142,9 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Bước 1 zoom nhẹ vào tin Zalo chuyển tiếp; thẻ căn dài thì chỉ hàng nút sáng để chữ không bị cắt.
 - Demo tự bắt đầu khi cuộn tới; «Tự chạy» chạy hết 10 bước; người bật giảm chuyển động thì không zoom, không hiệu ứng.
 - Kiểm: 390 sáng và 1440 tối, bấm tay 10/10 và tự chạy 10/10, không lỗi trang.
+
+### H · đổi sang «tin bật ra khỏi máy» (12/12)
+- Khanh chọn kiểu này thay cho zoom bên trong màn hình: máy nghiêng 3D, màn tối và mờ đi, còn tin/nút cần chạm được nhấc ra khỏi khung máy, to hơn và có bóng.
+- Bước 1 nhấc tin Zalo chuyển tiếp kèm nút «Chạm để Daisy đọc tin»; thẻ căn dài để lại, chỉ nhấc bàn phím; hàng nút 3 giờ xem thì chỉ nhấc hàng đó; ảnh app thì nhấc đúng vùng cần bấm.
+- Chạm vào khối nổi (nút có viền) để sang bước; khối lún xuống rồi về chỗ cũ. Khối nổi luôn nền sáng như màn máy.
+- Kiểm: 390 sáng và 1440 tối, bấm tay 10/10, tự chạy 10/10, không lỗi trang.
