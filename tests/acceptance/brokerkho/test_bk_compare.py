@@ -91,3 +91,16 @@ def test_compare_404_when_premium_ended_and_english_links(app):
     assert status == 200 and '<html lang="en"' in raw and f'href="/m/{slug}/E1?lang=en"' in raw
     w.end_premium(E)
     assert _cmp(app, slug, ["E1", "E2"])[0] == 404
+
+
+def test_picking_mode_hides_the_save_heart_that_sits_on_the_picker_circle():
+    """MFIX 12/12: vòng chọn (m-picking ::after, góc trên phải ảnh) và tim «Lưu» (.gl--l) nằm cùng góc nên vòng bị tim đè.
+    Đang chọn để so sánh thì tim phải ẩn; ngoài chế độ chọn thì không có luật ẩn nào."""
+    import re
+    css = (ROOT / "webapp" / "static" / "m" / "m.css").read_text(encoding="utf-8")
+    assert re.search(r"\.m-picking \.v3-lr__ph::after\{[^}]*top:4px;right:4px", css), "vòng chọn ở góc trên phải"
+    from webapp import share
+    assert ".gl--l{right:6px;top:6px" in share.BOOKALL_BAR_CSS, "tim .gl--l ở cùng góc: đây là chỗ chồng"
+    rule = re.search(r"\.m-picking \.v3-lr__ph \.bk2-bm\{([^}]*)\}", css)
+    assert rule and "display:none" in rule.group(1), "đang chọn thì ẩn tim"
+    assert not re.search(r"(?<!m-picking )\.v3-lr__ph \.bk2-bm\{[^}]*display:none", css), "ngoài chế độ chọn tim vẫn hiện"
