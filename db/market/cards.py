@@ -22,6 +22,8 @@ PARAMS = {
 _BED = {"studio": "studio", "1": "1 phòng ngủ", "2": "2 phòng ngủ", "3+": "3 phòng ngủ trở lên"}
 _TOPIC = _copy.TOPIC_PHRASE_VI
 _FIELD = {"wifi": "wifi", "lease_term": "contract_term"}
+# MKFIELDS 12/12: the field the listing edit form opens (core/schema.py), not the name of the weekly market statistic
+_EDIT_FIELD = {"lease_term": "min_lease_months", "deposit": "deposit_months"}
 
 
 def _txt(key, _lang="vi", **values):
@@ -158,7 +160,7 @@ def cards(listings, market, params=None, lang="vi"):
         first_field = next((field_pct[t] for t in topics if field_pct[t] is not None), 0)
         topic1 = topics[0]
         topic2 = topics[1] if len(topics) > 1 else topics[0]
-        target = (f"/listings/{ids[0]}/edit?field={_FIELD.get(topics[0], topics[0])}" if len(ids) == 1 else
+        target = (f"/listings/{ids[0]}/edit?field={_EDIT_FIELD.get(topics[0], _FIELD.get(topics[0], topics[0]))}" if len(ids) == 1 else
                   "/listings?ids=" + ",".join(ids))
         nums = {"topics": topics, "ask_pct": ask_pct, "field_pct": field_pct, "foreign_n": foreign_n}
         low = foreign_n < p["LOW_N"]
