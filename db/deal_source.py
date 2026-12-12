@@ -129,34 +129,157 @@ def pilot_fee_shadow(path=None, since=None):
     return {"deals": int(r[0] or 0), "total_vnd": int(r[1] or 0)}
 
 
-def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None):
+# FEERENT 11/12: product switch. "commission" = fee is a share of the commission (as before); "rent" = a share of one
+# month of rent (docs/design/feerent-spec-2026-12-11.md). FEERENT 4: the switch is the admin setting TRUENEST_FEE_ON_RENT.
+FEE_MAX_SHARE = 0.25        # default of TRUENEST_FEE_MAX_SHARE: never more than 25% of one month of rent
+_ROUND_TO = 100_000         # default of TRUENEST_FEE_ROUND_VND
+SHORT_LEASE_MONTHS = 6      # default of TRUENEST_FEE_SHORT_LEASE_MONTHS
+
+
+def fee_basis(path=None):
+    """"rent" while the admin setting TRUENEST_FEE_ON_RENT is on, else "commission"."""
+    return "rent" if settings.get("TRUENEST_FEE_ON_RENT", path) else "commission"
+
+
+def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_months=SHORT_LEASE_MONTHS,
+                 round_vnd=_ROUND_TO, max_share=FEE_MAX_SHARE):
+    """Fee on one month of rent (spec sections 1 and 9): rate x rent, floor min(floor; max_share x rent), cap (<= 0 =
+    none), half for a lease under short_months (None = full), rounded to round_vnd half up (integers), rounded down
+    when that passes max_share x rent."""
+    if not rent_vnd or int(rent_vnd) <= 0:
+        return 0
+    rent = int(rent_vnd)
+    share = float(max_share if max_share is not None else FEE_MAX_SHARE)
+    unit_vnd = int(round_vnd or _ROUND_TO)
+    short = int(short_months if short_months is not None else SHORT_LEASE_MONTHS)
+    fee = float(rate) * rent
+    fee = max(fee, min(float(floor_vnd or 0), share * rent))
+    if cap_vnd and int(cap_vnd) > 0:
+        fee = min(fee, float(int(cap_vnd)))
+    if isinstance(lease_months, int) and not isinstance(lease_months, bool) and lease_months < short:
+        fee = fee / 2
+    micro = int(round(fee * 1000))                       # exact integer thousandths of a dong: no float edge cases
+    unit = unit_vnd * 1000
+    up = ((micro + unit // 2) // unit) * unit_vnd        # nearest, half up
+    down = (micro // unit) * unit_vnd
+    max_share_micro = int(round(share * rent * 1000))
+    if up * 1000 > micro and up * 1000 > max_share_micro:
+        return down
+    return up
+
+
+def _listing_price(listing_id, path=None):
+    if not listing_id:
+        return 0
+    import json
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT parsed FROM tg_listings WHERE id = ?", (str(listing_id),)).fetchone()
+    except sqlite3.OperationalError:
+        return 0
+    if not row or not row[0]:
+        return 0
+    try:
+        value = (json.loads(row[0]) or {}).get("price_vnd")
+        return int(value or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+def _budget_min(client_id, path=None):
+    if not client_id:
+        return 0
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT budget_min FROM clients WHERE id = ?", (client_id,)).fetchone()
+    except sqlite3.OperationalError:
+        return 0
+    try:
+        return int(row[0] or 0) if row else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def declared_base(rent_price_vnd, client_id, path=None):
+    """Spec section 2 (2): the typed rent, never below the renter's budget_min. 0 when nothing typed and no budget."""
+    typed = int(rent_price_vnd or 0)
+    return max(typed, _budget_min(client_id, path)) if typed > 0 else 0
+
+
+def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, rent_price_vnd=None, lease_months=None):
     """The fields stored on the deal when it is created (spec D2 table)."""
     link = truenest_link(broker_id, client_id, listing_id, path)
+    basis = fee_basis(path)
+    rent_basis = basis == "rent"
+    extra = {"fee_basis": basis, "fee_base_vnd": None, "fee_base_source": None,
+             "fee_floor_vnd": None, "fee_cap_vnd": None, "fee_short_months": None, "fee_round_vnd": None,
+             "fee_max_share": None}
     if not link:
         return {"source": "own", "renter_request_id": None, "viewing_id": None,
-                "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client", "fee_shadow_vnd": 0}
+                "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client", "fee_shadow_vnd": 0, **extra}
     terms = {"source": "truenest", "renter_request_id": link["request_id"], "viewing_id": link["viewing_id"],
-             "fee_rate": 0.0, "fee_vnd": 0, "fee_shadow_vnd": 0}
+             "fee_rate": 0.0, "fee_vnd": 0, "fee_shadow_vnd": 0, **extra}
     reason = fee_reason_now(path)
+    if not rent_basis:
+        if reason == "pilot":
+            terms["fee_reason"] = "pilot"
+            terms["fee_shadow_vnd"] = shadow_fee_vnd(commission_vnd, path)
+        elif reason == "switch_off":
+            terms["fee_reason"] = "switch_off"
+        else:
+            rate = float(settings.get("TRUENEST_FEE_RATE", path))
+            terms.update(fee_rate=rate, fee_reason="charged",
+                         fee_vnd=round(int(commission_vnd or 0) * rate) if (commission_vnd or 0) > 0 else 0)
+        return terms
+    terms["fee_reason"] = reason
+    if reason == "switch_off":
+        return terms
+    base = _listing_price(listing_id, path)
+    source = "listing"
+    if base <= 0:
+        base = declared_base(rent_price_vnd, link.get("client_id") or client_id, path)
+        source = "declared"
+    if base <= 0:
+        if reason == "charged":
+            terms["needs_rent"] = True
+            return terms
+        terms["fee_base_source"] = "missing"
+        return terms
+    rate = float(settings.get("TRUENEST_FEE_RATE", path))
+    floor = int(settings.get("TRUENEST_FEE_FLOOR_VND", path))
+    cap = int(settings.get("TRUENEST_FEE_CAP_VND", path))
+    short = int(settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path))
+    round_to = int(settings.get("TRUENEST_FEE_ROUND_VND", path))
+    share = float(settings.get("TRUENEST_FEE_MAX_SHARE", path))
+    fee = rent_fee_vnd(base, lease_months, rate, floor, cap, short_months=short, round_vnd=round_to, max_share=share)
+    terms.update(fee_rate=rate, fee_base_vnd=base, fee_base_source=source, fee_floor_vnd=floor, fee_cap_vnd=cap,
+                 fee_short_months=short, fee_round_vnd=round_to, fee_max_share=share)
     if reason == "pilot":
-        terms["fee_reason"] = "pilot"
-        terms["fee_shadow_vnd"] = shadow_fee_vnd(commission_vnd, path)
-    elif reason == "switch_off":
-        terms["fee_reason"] = "switch_off"
+        terms["fee_shadow_vnd"] = fee
     else:
-        rate = float(settings.get("TRUENEST_FEE_RATE", path))
-        terms.update(fee_rate=rate, fee_reason="charged",
-                     fee_vnd=round(int(commission_vnd or 0) * rate) if (commission_vnd or 0) > 0 else 0)
+        terms["fee_vnd"] = fee
     return terms
+
+
+def recompute_rent_fee(deal, lease_months, base_vnd):
+    """The fee of a "rent" deal from the numbers frozen on it (edit of lease_months or the declared rent)."""
+    short, round_to, share = deal.get("fee_short_months"), deal.get("fee_round_vnd"), deal.get("fee_max_share")
+    return rent_fee_vnd(base_vnd, lease_months, float(deal.get("fee_rate") or 0),
+                        int(deal.get("fee_floor_vnd") or 0), int(deal.get("fee_cap_vnd") or 0),
+                        short_months=SHORT_LEASE_MONTHS if short is None else int(short),
+                        round_vnd=_ROUND_TO if not round_to else int(round_to),
+                        max_share=FEE_MAX_SHARE if share is None else float(share))
 
 
 def deal_fee_vnd(deal, commission_vnd=None):
     """The platform fee of a deal: the stored fee_vnd; for an edit preview, the new commission times the STORED rate.
-    A row with no stored terms (made before DEAL30) owes nothing."""
+    A row with no stored terms (made before DEAL30) owes nothing. A "rent" deal's fee ignores the commission."""
     if not deal:
         return 0
     stored = int(deal.get("fee_vnd") or 0)
     if commission_vnd is None:
+        return stored
+    if deal.get("fee_basis") == "rent":
         return stored
     if deal.get("fee_reason") != "charged":
         return stored

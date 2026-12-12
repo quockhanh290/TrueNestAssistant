@@ -37,7 +37,10 @@ TERMS_PRINTED = {
 }
 
 # The four money numbers: editing one in the admin page asks first when it moves away from the Terms (Khanh 05/12).
-TERMS_MONEY_KEYS = ("PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS")
+TERMS_MONEY_KEYS = ("PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS",
+                    # FEERENT 5: the rent-basis switch and its numbers wait 7 days too (terms_sync.KEYS)
+                    "TRUENEST_FEE_ON_RENT", "TRUENEST_FEE_FLOOR_VND", "TRUENEST_FEE_CAP_VND",
+                    "TRUENEST_FEE_SHORT_LEASE_MONTHS", "TRUENEST_FEE_ROUND_VND", "TRUENEST_FEE_MAX_SHARE")
 
 # Public field -> setting key. Integers except the fee, which leaves as a percent (0.30 -> 30).
 _INT_FIELDS = (
@@ -53,6 +56,9 @@ _INT_FIELDS = (
     ("broadcast_weekly_limit", "BROADCAST_WEEKLY_LIMIT"),
     ("broadcast_cooldown_hours", "BROADCAST_COOLDOWN_HOURS"),
     ("source_daily_cap", "SHARE_START_DAILY_CAP"),     # TERMS8: Điều 8.5
+    ("avail_priority_days", "AVAIL_PRIORITY_DAYS"),    # UI độ tươi 11/12: Hỏi đáp hd.066 đọc số này
+    ("avail_warn_days", "AVAIL_WARN_DAYS"),
+    ("avail_hide_days", "AVAIL_HIDE_DAYS"),
 )
 
 
@@ -76,6 +82,12 @@ def public_numbers(path=None):
            "fee_rate_pct": round(float(settings.get("TRUENEST_FEE_RATE", path)) * 100, 2)}
     for field, key in _INT_FIELDS:
         out[field] = int(settings.get(key, path))
+    # FEERENT 5: the landing's fee sentence follows the admin switch «Tính phí theo tiền nhà» and its numbers
+    out.update({"fee_on_rent": bool(settings.get("TRUENEST_FEE_ON_RENT", path)),
+                "fee_floor_vnd": int(settings.get("TRUENEST_FEE_FLOOR_VND", path)),
+                "fee_cap_vnd": int(settings.get("TRUENEST_FEE_CAP_VND", path)),
+                "fee_max_share_pct": round(float(settings.get("TRUENEST_FEE_MAX_SHARE", path)) * 100, 2),
+                "fee_short_months": int(settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path))})
     out.update(terms_texts(path))
     return out
 
@@ -89,5 +101,11 @@ def terms_texts(path=None):
     pend = terms_sync.pending(path, at)
     return {"terms_effective_date": vntime.fmt(broker_terms.version_effective_at(row)),
             "terms_pending_date": vntime.fmt(pend["effective_at"], "%d/%m") if pend else "",
-            "terms_pending_changes": terms_sync.changes_text(pend["changes"]) if pend else "",
-            "terms_pending_changes_en": terms_sync.changes_text(pend["changes"], "en") if pend else ""}
+            "terms_pending_changes": terms_sync.changes_text(pend["changes"], on_rent=_pend_on_rent(pend)) if pend else "",
+            "terms_pending_changes_en": terms_sync.changes_text(pend["changes"], "en", on_rent=_pend_on_rent(pend))
+            if pend else ""}
+
+
+def _pend_on_rent(pend):
+    """The waiting version's own switch (its values), so the label matches the Terms it describes."""
+    return bool((pend.get("values") or {}).get("TRUENEST_FEE_ON_RENT"))

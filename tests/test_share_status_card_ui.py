@@ -105,7 +105,8 @@ def test_storage_blocked_does_not_crash(h, site):
     site.page.goto(f"{site.base}/s/{b['token']}")
     site.page.wait_for_timeout(300)
     assert errors == [] and site.page.locator(CARD).count() == 0
-    assert site.page.locator('[data-form="book"]').count() >= 1
+    # M-MAUD 11/12: a one-home link books through its bottom «Đặt lịch xem» (no in-page form any more)
+    assert site.page.locator("[data-bar-book]").first.is_visible()
 
 
 # ---------------------------------------------------------------- confirmed
@@ -259,7 +260,9 @@ def test_band_error_clears_as_soon_as_a_part_of_day_is_picked(h, site):
     lid = listing("UXFIX2 Toa B")
     token = share_page([lid])
     site.page.goto(f"{site.base}/s/{token}")
-    form = site.page.locator('[data-form="book"]').first
+    # M-MAUD 11/12: the form is the shared confirm step opened by the bottom «Đặt lịch xem» (no in-page form any more)
+    site.page.locator("[data-bar-book]").first.click()
+    form = site.page.locator('#v-bk form[data-form="bookall"]')
     form.locator('input[name="name"]').fill("Khach Thu")
     form.locator('input[name="phone"]').fill("0938471256")
     form.locator('button[type="submit"]').click()

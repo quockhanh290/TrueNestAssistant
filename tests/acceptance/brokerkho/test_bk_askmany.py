@@ -29,28 +29,13 @@ def _book(ids, **over):
     return body
 
 
-def test_saved_sheet_has_book_first_then_open_in_telegram(app, monkeypatch):
-    monkeypatch.setenv("RENTER_BOT_USERNAME", "truenest_sale_testbot")
-    app.world.add("L1", P)
-    slug = open_page(app, P)
-    raw = app.m(slug)[2]
-    sheet = raw[raw.index("data-saved-sheet"):]
-    assert sheet.index("data-saved-book") < sheet.index("data-saved-tg"), "nút chính trước, Telegram là nút phụ"
-    assert ">Đặt lịch xem</button>" in sheet and "Mở trong Telegram" in sheet
-    assert 'data-saved-max hidden data-max="5"' in sheet and "Một buổi xem được tối đa 5 căn." in sheet
-    en = app.m(slug, "lang=en")[2]
-    assert ">Book a viewing</button>" in en and "Up to 5 homes per viewing." in en
+# M-MAUD 11/12: bảng «Căn đã lưu» bỏ; 2 test cũ của bảng thay bằng kiểm m-data.js mở thẳng bước xác nhận. Hành vi mới của
+# thanh đáy / tim / chi tiết: test_bk_maud.py.
+def test_askmany_opens_the_confirm_step_and_prefills_the_viewing_list():
     js, data = MJS.read_text(encoding="utf-8"), MDATA.read_text(encoding="utf-8")
-    assert "D.askMany(" in js and "localStorage" not in js and "location" not in js.replace("Location", "")
-    assert "function askMany" in data and "'tn_sel_' + d.token" in data, "5 căn đầu ghi sẵn vào danh sách xem của /s/"
-
-
-def test_book_button_is_there_without_a_renter_bot(app, monkeypatch):
-    monkeypatch.delenv("RENTER_BOT_USERNAME", raising=False)
-    app.world.add("L1", P)
-    slug = open_page(app, P)
-    raw = app.m(slug)[2]
-    assert "data-saved-book" in raw and "data-saved-tg" not in raw
+    assert "localStorage" not in js and "location" not in js.replace("Location", "")
+    assert "function askMany" in data and "'tn_sel_' + d.token" in data, "căn ghi sẵn vào danh sách xem của /s/"
+    assert "d.url + '#dat-lich'" in data, "mở thẳng bước xác nhận của BOOKALL"
 
 
 def test_askmany_makes_a_prepared_s_page_of_the_saved_homes_on_the_page_only(app):
@@ -122,40 +107,4 @@ def test_booking_all_reaches_the_page_owner_as_his_client_with_origin_personal_p
     assert feat_notify._booking_origin({"booking_id": "khong-co"}) == "Trang giới thiệu căn"
 
 
-@pytest.mark.timeout(120)
-def test_390px_screenshots_saved_sheet_and_s_page(app, monkeypatch):
-    """Ảnh 390px (chỉ khi MASKMANY_SHOTS chỉ một thư mục): bảng Căn đã lưu 7 căn, bấm «Đặt lịch xem» -> trang /s/ «Căn bạn
-    đã lưu», 5 căn đầu nằm sẵn trong danh sách xem."""
-    import os
-    out = os.environ.get("MASKMANY_SHOTS")
-    if not out:
-        pytest.skip("set MASKMANY_SHOTS to a folder to take the pictures")
-    sync = pytest.importorskip("playwright.sync_api")
-    monkeypatch.setenv("RENTER_BOT_USERNAME", "truenest_sale_testbot")
-    import test_bk_profile as prof
-    prof._seed_many(app)
-    slug = open_page(app, P)
-    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
-    with sync.sync_playwright() as p:
-        br = p.chromium.launch()
-        for scheme, lang, tag in (("light", "vi", "vi-sang"), ("dark", "vi", "vi-toi"), ("light", "en", "en-sang")):
-            page = prof._open(br, app, slug, scheme, lang)
-            page.evaluate("localStorage.setItem('tn_m_saved_%s', JSON.stringify(['L1','L2','L3','L4','L5','L6','L7']))" % slug)
-            page.reload(wait_until="networkidle")
-            page.evaluate("document.documentElement.setAttribute('data-scheme','%s')" % scheme)
-            page.click("[data-saved-open]"); page.wait_for_timeout(300)
-            page.evaluate("[...document.querySelectorAll('[data-saved-sheet] *')].forEach(e => {"
-                          " if (e.scrollHeight > e.clientHeight + 4) e.scrollTop = e.scrollHeight; })")
-            assert page.is_visible("[data-saved-max]"), "7 căn > 5: hiện dòng tối đa 5 căn"
-            page.screenshot(path=str(out / ("1-can-da-luu-%s.png" % tag)))
-            with page.expect_navigation():
-                page.click("[data-saved-book]")
-            page.wait_for_load_state("networkidle")
-            page.evaluate("document.documentElement.setAttribute('data-scheme','%s')" % scheme)
-            page.wait_for_timeout(400)
-            assert "/s/" in page.url
-            page.screenshot(path=str(out / ("2-trang-s-%s.png" % tag)))
-            page.evaluate("window.scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(300)
-            page.screenshot(path=str(out / ("3-trang-s-cuoi-%s.png" % tag)))
-            page.close()
-        br.close()
+# M-MAUD 11/12: test ảnh bảng «Căn đã lưu» bỏ cùng bảng; ảnh mới ở test_bk_maud.py (M_MAUD_SHOTS).

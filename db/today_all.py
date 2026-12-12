@@ -10,7 +10,7 @@ import re
 from . import today, vntime
 
 # Hub priority = display order. A "kind" is one tile on the hub / one group row type on /today.
-KIND_ORDER = ("canxem", "pending_viewings", "viewing", "stale", "missing_info", "followup", "xbroker")
+KIND_ORDER = ("canxem", "pending_viewings", "viewing", "stale", "fresh_soon", "missing_info", "followup", "xbroker")
 _HEAD_TAIL = ("canxem", "pending_viewings", "xbroker")
 _TIME = re.compile(r"^(\d{2}:\d{2})")
 
@@ -33,7 +33,7 @@ def _with_extras(item, broker_id, now_ts):
         out["time"] = m.group(1) if m else ""
         base = out.get("sub_base") or ""
         out["listing_title"] = base.split(" · ", 1)[1] if m and " · " in base else ("" if m else base)
-    elif kind in ("stale", "missing_info"):
+    elif kind in ("stale", "fresh_soon", "missing_info"):
         out["count"] = int((out.get("args") or {}).get("n") or 0)
     elif kind == "followup":
         cs = today.followup_clients_for(broker_id, limit=None, now=now_ts)

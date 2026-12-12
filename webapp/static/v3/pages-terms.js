@@ -8,6 +8,7 @@
   var COPY = {
     sum: 'Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên danh mục cho thuê của hệ thống TrueNest. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.',
     tos: 'Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.',
+    tosRent: 'Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.',
     privacy: 'Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.',
     grace: 'Anh/chị đồng ý trước ngày {date} để tiếp tục dùng Daisy.',
     agree: 'Tôi đồng ý',
@@ -46,9 +47,9 @@
       h += UI.rows([linkRow('/terms/tos', 'Điều khoản sử dụng'), linkRow('/terms/privacy', 'Chính sách quyền riêng tư')]);
       if (d.tos_accepted && d.privacy_accepted) {
         h += '<div class="tn-card v3-card v3-cg__card"><p>' + esc(T('Anh/chị đã đồng ý ngày {date} (bản {version}).', { date: dateText(d.consent_accepted_at), version: d.tos_version })) + '</p><p>' + esc(T('Muốn rút đồng ý hoặc xóa dữ liệu: hotro@truenest.vn')) + '</p></div>';
-        if (early()) h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.pending.numbers && d.pending.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
+        if (early()) h += checkRow('tos', d.pending.numbers && d.pending.numbers.on_rent ? COPY.tosRent : COPY.tos, checks.tos, { rate: (d.pending.numbers && d.pending.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       } else {
-        h += checkRow('tos', COPY.tos, checks.tos, { rate: (d.numbers && d.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
+        h += checkRow('tos', d.numbers && d.numbers.on_rent ? COPY.tosRent : COPY.tos, checks.tos, { rate: (d.numbers && d.numbers.rate_text) || '' }) + checkRow('privacy', COPY.privacy, checks.privacy);
       }
       return h;
     }

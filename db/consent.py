@@ -87,7 +87,9 @@ def store_texts(lang, now=None, path=None, fee_version=None, nums=None):
     out = {}
     with closing(connect(path)) as conn:
         conn.executescript(_TEXT_SCHEMA)
-        for doc, version, fee in (("tos", TOS_VERSION, fee_version), ("privacy", PRIVACY_VERSION, "")):
+        from .broker_terms import pilot_on
+        tos_key = fee_version + (".pilot" if pilot_on(nums, path) else "")   # PILOTFREE: own stored text, no hash clash
+        for doc, version, fee in (("tos", TOS_VERSION, tos_key), ("privacy", PRIVACY_VERSION, "")):
             body = (_render_text(doc, lang, path, nums) if (nums is not None and doc == "tos")
                     else _render_text(doc, lang, path))
             digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
@@ -359,10 +361,11 @@ def fee_notice_text(version, lang="vi", broker_id=None, path=None):
     from . import broker_terms, terms_sync, vntime
     from .brokers import broker_pronoun
     info = broker_terms.version_info(version, path=path)
-    changes = terms_sync.changes_text(info["changes"])
+    changes = terms_sync.changes_text(info["changes"], on_rent=info["numbers"].get("on_rent"))
     if not changes:                       # a version made by a direct settings.set: no old values kept, list the new ones
         n = info["numbers"]
-        changes = f"phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày"
+        basis = "một tháng tiền nhà" if n.get("on_rent") else "hoa hồng"
+        changes = f"phí giới thiệu khách {n['rate_text']} {basis}; thời gian tính phí {n['window_days']} ngày"
     text = TEXTS["T-RECONSENT-FEE"]["vi"]
     word = broker_pronoun(broker_id, path=path)
     text = text.replace("<<Pn>>", word[:1].upper() + word[1:]).replace("<<pn>>", word)

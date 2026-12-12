@@ -329,6 +329,8 @@
       function release() { var nb = box.querySelector('[data-client-none]'); if (nb) nb.removeAttribute('data-send-busy'); }
       function fail(er) {
         release(); noneBusy = false; noneKey = API.newKey();
+        if (er && er.code === 'avail_cancelled') return;
+        if (er && er.code === 'all_rented') { PF.haptic.error(); UI.toast(UI.errorText(er)); App.go('/listings'); return; }
         if (UI.isTier(er)) { tierSheet(er); return; }
         UI.toast(UI.errorText(er));
       }
@@ -337,7 +339,11 @@
       if (!PF.canShareText()) {
         PF.copyLater(req.then(function (r) { return r.message || ''; })).then(function (c) {
           release(); noneBusy = false;
-          if (c.ok) { PF.haptic.success(); UI.toast(T('Đã sao chép tin nhắn')); return; }
+          if (c.ok) {
+            PF.haptic.success();
+            req.then(function (r) { UI.toast(r.avail_text || T('Đã sao chép tin nhắn')); });
+            return;
+          }
           PF.haptic.error(); U3.copySheet(T('Lời nhắn'), c.text);
         }, fail);
         return;
@@ -347,9 +353,9 @@
         /* SENDNOCLIENT 07/12: url rỗng thành ' ' trong t.me/share/url nên Telegram iOS bỏ qua cả lệnh, bấm không thấy gì.
          * Đưa link trang vào tham số url (như /send/review) và báo rõ cho môi giới; không mở được hộp chọn chat thì chép tin. */
         var opened = r.url && PF.openTelegramShare(r.url, r.message || '');
-        if (opened) { PF.haptic.success(); UI.toast(T('Chọn cuộc trò chuyện để gửi')); return; }
+        if (opened) { PF.haptic.success(); UI.toast(r.avail_text || T('Chọn cuộc trò chuyện để gửi')); return; }
         PF.copyLater(r.message || '').then(function (c) {
-          if (c.ok) { PF.haptic.success(); UI.toast(T('Đã sao chép tin nhắn')); return; }
+          if (c.ok) { PF.haptic.success(); UI.toast(r.avail_text || T('Đã sao chép tin nhắn')); return; }
           PF.haptic.error(); U3.copySheet(T('Lời nhắn'), c.text);
         });
       }, fail);

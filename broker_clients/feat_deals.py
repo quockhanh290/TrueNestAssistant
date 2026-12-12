@@ -681,6 +681,16 @@ async def _handle_add_deal(update, ctx, ad, text):
             uid, client_id=ad.get("client_id"), client_name=ad.get("client_name") or "",
             listing_id=ad.get("listing_id"), commission_vnd=val)
     except db.FieldError as exc:
+        if exc.field == "rent_price_vnd" and exc.reason == "required":
+            # FEERENT 5 (B1 + B4): a TrueNest client's deal needs the monthly rent; the bot does not ask for it,
+            # it opens the full deal form in the mini app (client carried over).
+            ctx.user_data.pop("adding_deal", None)
+            from webapp.api_clients_deals import RENT_REQUIRED_VI      # one copy of the approved sentence (B1)
+            await update.message.reply_text(
+                RENT_REQUIRED_VI,
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                    "Mở phiếu đầy đủ", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=ad.get("client_id"))))]]))
+            return True
         if exc.reason == "must_be_positive":
             message = f"Hoa hồng phải lớn hơn 0, {get_pronoun(uid)} nhập lại giúp em nhé."
         elif exc.reason == "out_of_range":

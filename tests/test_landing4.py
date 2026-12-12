@@ -174,7 +174,10 @@ console.log(JSON.stringify([commentNumber(p, 'n:photo_daily_cap'), commentNumber
         self.assertEqual(status, 200)
         tc = body["terms_check"]
         self.assertEqual((tc["delay_days"], tc["pending"], tc["money_keys"]),
-                         (7, None, ["PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS"]))
+                         (7, None, [  # FEERENT 11/12: the rent switch and its numbers wait 7 days like the others (terms_sync.KEYS)
+                             "PREMIUM_PRICE_VND", "TRUENEST_FEE_RATE", "TRUENEST_FEE_FLOOR_VND", "TRUENEST_FEE_CAP_VND",
+                             "TRUENEST_FEE_WINDOW_DAYS", "DEBT_GRACE_DAYS", "TRUENEST_FEE_ON_RENT",
+                             "TRUENEST_FEE_SHORT_LEASE_MONTHS", "TRUENEST_FEE_ROUND_VND", "TRUENEST_FEE_MAX_SHARE"]))
 
 
 class TestTermsPageMatchesConstant(unittest.TestCase):
@@ -285,8 +288,8 @@ class TestLandingBuild(unittest.TestCase):
         spans = {n: re.findall(r'<span data-when="fee_waived">(.*?)</span>', h) for n, h in self.html.items()}
         # Khanh 06/12: the «Phí giới thiệu khách» block is gone and the Free plan's * note has no waiver sentence
         self.assertEqual(spans["index.html"], [])
-        self.assertEqual(spans["TrueNest-hoi-dap.html"], [" Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này.",
-                                                          " During the pilot, TrueNest does not charge this fee yet."] * 2)
+        self.assertEqual(spans["TrueNest-hoi-dap.html"], [" Trong giai đoạn thử nghiệm, TrueNest chưa thu phí này và sẽ báo trước khi bắt đầu thu.",
+                                                          " During the trial period, TrueNest does not charge this fee and will tell you before it starts charging."] * 2)
         self.assertEqual(spans["TrueNest-dieu-khoan.html"], [])
 
     def test_waiver_printed_hidden_when_the_fee_is_charged(self):

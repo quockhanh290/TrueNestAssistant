@@ -83,7 +83,10 @@ class PhoneGateCase(unittest.TestCase):
         for leak in LEAKS:
             self.assertNotIn(leak, html, leak)
         self.assertIn("Trần Hoàng Nam", html)              # the name stays; only the ways to reach the broker go
-        self.assertIn('<form data-form="book"', html)       # SNOBAR 07/12: the in-page booking form stands in for the number
+        # M-MAUD 11/12 (Khanh duyệt s-2): the one-home link has no in-page form any more; the bottom «Đặt lịch xem» (shared
+        # confirm step) stands in for the number. The PHONEGATE rule itself is unchanged: no number until the hour is fixed.
+        self.assertIn("data-bar-book", html)
+        self.assertIn('data-form="bookall"', html)
 
     # (a) the broker's own clients see the number at once
     def test_own_manual_client_sees_phone(self):

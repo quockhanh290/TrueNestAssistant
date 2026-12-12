@@ -106,6 +106,9 @@ class SharePageHTTPCase(unittest.TestCase):
         targets = []
         for expression in expressions:
             expression = expression.strip()
+            if expression == "app.getAttribute('data-m-tg')":
+                # M-MAUD 11/12: «Mở trong Telegram» ở màn gửi xong, chỉ trên trang /s/ tạo từ /m/ (gọi /m/<tên>/shortlist)
+                continue
             absolute = re.fullmatch(r"sharePath\s*\+\s*['\"](/[^'\"]+)['\"]",
                                     expression)
             literal = re.fullmatch(r"['\"]([^'\"]+)['\"]", expression)

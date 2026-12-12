@@ -758,6 +758,7 @@ def init_db(path=None):
         _migrate_referrals(conn)
         _migrate_listings_confirmed_at(conn)
         _migrate_listings_last_shared_at(conn)
+        _migrate_listings_soft_signal_at(conn)
         _migrate_listings_public_updated_at(conn)
         _migrate_broker_last_seen_at(conn)
         from . import group_status          # ADMINBROKERS round 3
@@ -799,6 +800,8 @@ def init_db(path=None):
         sponsor_credit.migrate(conn)
         from . import listing_history
         listing_history.migrate(conn)   # LISTINGHIST: after every tg_listings column exists
+        from . import availability
+        availability.migrate(conn)      # AVAIL L1-L3: catalogue freshness, marks, share mode and asks
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -1159,7 +1162,12 @@ def _migrate_deal_terms(conn):
                      ("rent_price_vnd", "INTEGER"), ("move_in_date", "TEXT"),
                      ("lease_months", "INTEGER"),
                      # COMMREC 29/11 (Khanh): fee a trial-mode TrueNest deal would have owed; admin stats only
-                     ("fee_shadow_vnd", "INTEGER")):
+                     ("fee_shadow_vnd", "INTEGER"),
+                     # FEERENT 11/12: fee on one month of rent; the basis and the numbers frozen on the deal
+                     ("fee_basis", "TEXT"), ("fee_base_vnd", "INTEGER"), ("fee_base_source", "TEXT"),
+                     ("fee_floor_vnd", "INTEGER"), ("fee_cap_vnd", "INTEGER"),
+                     # FEERENT 4: the three admin levels frozen on a "rent" deal
+                     ("fee_short_months", "INTEGER"), ("fee_round_vnd", "INTEGER"), ("fee_max_share", "REAL")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""
@@ -1769,6 +1777,18 @@ def _migrate_listings_last_shared_at(conn):
     if "last_shared_at" not in cols:
         try:
             conn.execute("ALTER TABLE tg_listings ADD COLUMN last_shared_at REAL")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                raise
+
+
+def _migrate_listings_soft_signal_at(conn):
+    """AVAIL L4 (11/12/2026): tg_listings.soft_signal_at = a weak 'still tended' hint (price cut, moved viewing,
+    liked debrief). Always created; only written while AVAIL is on. Read through listings.fresh_ts."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "soft_signal_at" not in cols:
+        try:
+            conn.execute("ALTER TABLE tg_listings ADD COLUMN soft_signal_at REAL")
         except sqlite3.OperationalError as e:
             if "duplicate column" not in str(e).lower():
                 raise
