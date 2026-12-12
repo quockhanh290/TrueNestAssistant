@@ -30,6 +30,11 @@
       btn.focus();
     }
     btn.addEventListener('click', open);
+    /* LISTINGREPORT L2 (3.5): chạm một kênh trong bảng «Liên hệ» = một lượt liên hệ của trang (liên kết vẫn mở ngay). */
+    sheet.addEventListener('click', function (ev) {
+      var r = ev.target.closest && ev.target.closest('.mf-sh__r[data-ch]');
+      if (r && D && D.contact) D.contact(r.getAttribute('data-ch'));
+    });
     sheet.addEventListener('click', function (ev) { if (ev.target === sheet) close(); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
     box.addEventListener('touchstart', function (ev) { y0 = ev.touches[0].clientY; dy = 0; }, { passive: true });
@@ -93,6 +98,9 @@
   }
   /* MPROFILE 10/12: thẻ «Căn nổi bật» (m-ft__c) mang cùng data-* như dòng căn nên tìm/chip/lọc/so sánh xử lý như một dòng. */
   var ROWS = '.v3-lr, .m-ft__c';
+  /* LISTINGREPORT L2 (3.6): «map» và «filter» mỗi lượt xem một lần (lớp bọc m-data.js gửi, ở đây chỉ báo). */
+  var evSent = {};
+  function noteFilter() { if (!evSent.filter) { evSent.filter = 1; D.ev('filter'); } }
 
   function setTab(tab) {
     $$('[data-tab]').forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('data-tab') === tab ? 'true' : 'false'); });
@@ -154,7 +162,11 @@
     }).catch(function () { if (!shown) toStatic(); });
   }
   $$('[data-tab]').forEach(function (a) {
-    a.addEventListener('click', function (ev) { ev.preventDefault(); setTab(a.getAttribute('data-tab')); });
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (a.getAttribute('data-tab') === 'map' && !evSent.map) { evSent.map = 1; D.ev('map'); }   /* LISTINGREPORT L2: lần đầu bấm tab Bản đồ */
+      setTab(a.getAttribute('data-tab'));
+    });
   });
 
   function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); }
@@ -232,6 +244,7 @@
   searches.forEach(function (inp) {
     inp.addEventListener('input', function () {
       state.q = inp.value;
+      noteFilter();
       searches.forEach(function (o) { if (o !== inp) o.value = inp.value; });
       apply();
     });
@@ -240,6 +253,7 @@
   areaChips().forEach(function (chip) {
     chip.addEventListener('click', function () {
       state.area = chip.getAttribute('data-area') || '';
+      noteFilter();
       areaChips().forEach(function (c) { c.classList.toggle('is-on', (c.getAttribute('data-area') || '') === state.area); });
       apply();
     });
@@ -256,6 +270,7 @@
       var name = row.getAttribute('data-area');
       setTab('list');
       state.area = name;
+      noteFilter();
       areaChips().forEach(function (c) { c.classList.toggle('is-on', (c.getAttribute('data-area') || '') === name); });
       apply();
     });
@@ -293,6 +308,7 @@
       if (t.closest('[data-f-apply]')) {
         state.price = chosen('price') === 'any' ? '' : chosen('price');
         state.beds = chosen('beds');
+        noteFilter();
         fbtns.forEach(function (b) { b.classList.toggle('is-on', !!(state.price || state.beds)); });
         closeFilter(); apply();
       }
@@ -340,51 +356,25 @@
     paint();
   }
 
-  /* Căn đã lưu (BROKERKHO-SHORTLIST, 04/12): dòng «Căn đã lưu ({n})» hiện khi đã lưu ít nhất một căn đang có trên trang; chạm mở bảng
-   * liệt kê đúng các dòng căn đó (bản sao dòng của trang). MASKMANY 10/12: nút chính «Đặt lịch xem» sang trang /s/ của các căn
-   * đó (MData.askMany), nút phụ «Mở trong Telegram» chuyển danh sách sang bot khách (MData.handoff). */
-  var sopen = $('[data-saved-open]', listPanel), ssheet = $('[data-saved-sheet]');
-  if (sopen && ssheet) {
-    var rowsById = {};
-    $$('template[data-ft-rows]', listPanel).forEach(function (t) {
-      $$('.v3-lr', t.content).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
-    });
-    $$('.v3-lr', listPanel).forEach(function (r) { rowsById[r.getAttribute('data-id')] = r; });
-    var savedIds = function () { return D.savedLoad().filter(function (id) { return rowsById[id]; }); };
-    var slist = $('[data-saved-list]', ssheet), stg = $('[data-saved-tg]', ssheet);
-    var sbook = $('[data-saved-book]', ssheet), smax = $('[data-saved-max]', ssheet);
-    var spaint = function () {
-      var ids = savedIds();
-      sopen.hidden = !ids.length;
-      if (smax) smax.hidden = ids.length <= Number(smax.getAttribute('data-max') || 5);
-      sopen.lastChild.textContent = sopen.getAttribute('data-tpl').replace('{n}', String(ids.length));
-      return ids;
-    };
-    sopen.addEventListener('click', function () {
-      var ids = spaint();
-      slist.textContent = '';
-      ids.forEach(function (id) {
-        var c = rowsById[id].cloneNode(true);
-        c.hidden = false; c.classList.toggle('is-picked', false); c.setAttribute('aria-pressed', 'false');
-        slist.appendChild(c);
+  /* M-MAUD 11/12: «Căn đã lưu» (bảng + nút) đã bỏ; danh sách xem do m-save.js vẽ (tim + thanh đáy BOOKALL). */
+
+  /* LISTINGREPORT L2 (3.8): thẻ căn có >= 50% trong màn hình liên tục >= 1 giây thì tính là «đã hiện»; gom mã căn, gửi khi trang ẩn
+   * (visibilitychange / pagehide) qua MData.seen. Trình duyệt không có IntersectionObserver thì không gửi gì. */
+  if (typeof IntersectionObserver === 'function' && D.seen) {
+    var shownIds = [], timers = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var id = en.target.getAttribute('data-id');
+        if (!id) return;
+        if (en.isIntersecting && en.intersectionRatio >= 0.5) {
+          if (!timers[id] && shownIds.indexOf(id) < 0) timers[id] = setTimeout(function () { shownIds.push(id); timers[id] = 0; }, 1000);
+        } else if (timers[id]) { clearTimeout(timers[id]); timers[id] = 0; }
       });
-      ssheet.hidden = false;
-    });
-    ssheet.addEventListener('click', function (ev) {
-      var t = ev.target;
-      if (t === ssheet || t.closest('[data-close]')) { ssheet.hidden = true; return; }
-      if (sbook && t.closest('[data-saved-book]')) {
-        sbook.disabled = true;
-        D.askMany(savedIds()).catch(function () { sbook.disabled = false; });
-        return;
-      }
-      if (stg && t.closest('[data-saved-tg]')) {
-        stg.disabled = true;
-        D.handoff(savedIds()).catch(function () { stg.disabled = false; });
-      }
-    });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') ssheet.hidden = true; });
-    spaint();
+    }, { threshold: [0, 0.5, 1] });
+    $$(ROWS, listPanel).forEach(function (r) { io.observe(r); });
+    var flushSeen = function () { if (shownIds.length) { D.seen(shownIds.splice(0, 50)); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushSeen(); });
+    window.addEventListener('pagehide', flushSeen);
   }
 
   apply();

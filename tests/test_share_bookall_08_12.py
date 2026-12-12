@@ -109,12 +109,13 @@ def frame(html, view_id):
     return m.group(1)
 
 
-# ------------------------------------------------------------------ server side
-def test_one_home_link_keeps_the_old_booking_form(w):
+def test_one_home_link_has_no_form_but_one_bottom_button_and_the_shared_confirm_step(w):
+    # M-MAUD 11/12 (Khanh duyệt s-2/s-4, thay «link 1 căn giữ form cũ»): không còn form đặt lịch trong trang; 1 nút đáy
+    # «Đặt lịch xem» mở cùng bước xác nhận + màn gửi xong của BOOKALL; danh sách ẩn (data-bk-one) chỉ mang dữ liệu căn.
     html = w.html(w.link([w.home()]))
-    assert 'data-form="book"' in html
-    for gone in ("data-bm=", "data-bk-multi", 'data-form="bookall"', "data-bk-bar", "data-view-set"):
-        assert gone not in html
+    assert 'data-form="book"' not in html and 'data-form="bookall"' in html and "data-bk-anchor=" in html
+    assert "data-bk-one hidden" in html and "data-bk-bar" in html and 'id="v-bk"' in html
+    assert "data-view-set" not in html, "không có thanh Danh sách / Lưới / Bản đồ"
 
 
 def test_many_homes_link_has_add_buttons_and_the_form_is_on_the_list_page(w):
@@ -454,21 +455,50 @@ def test_the_page_works_when_local_storage_is_blocked(w, site, page):
     assert page.errors == []
 
 
-def test_a_fifth_plus_one_home_is_refused_with_a_line(w, site, page):
+def test_the_list_has_no_cap_but_one_viewing_ticks_at_most_five(w, site, page):
+    # M-MAUD 11/12 (Khanh «Tách lưu và đặt», thay «căn thứ 6 bị từ chối khi thêm»): danh sách xem không giới hạn; bước xác
+    # nhận tích sẵn 5 căn thêm gần nhất, căn còn lại không tích; tích căn thứ 6 -> câu bk_max.
     ids = [w.home() for _ in range(6)]
     open_page(site, page, w.link(ids))
-    for lid in ids[:5]:
+    for lid in ids:
         page.locator(f'#v-list .bk2-bm[data-bm="{lid}"]').click()
-    page.locator(f'#v-list .bk2-bm[data-bm="{ids[5]}"]').click()
-    assert page.locator(f'#v-list .bk2-bm[data-bm="{ids[5]}"]').get_attribute("aria-pressed") == "false"
+    assert page.locator(f'#v-list .bk2-bm[data-bm="{ids[5]}"]').get_attribute("aria-pressed") == "true"
+    assert page.locator("[data-bar-n]").inner_text() == "6 căn"
+    page.locator("[data-bar-pill]").click()
+    page.locator("#v-bk").wait_for(state="visible")
+    assert page.locator("[data-bk-homes-t]").inner_text() == "Các căn sẽ xem (5/5)"
+    assert not page.locator(f'[data-bk-tick="{ids[0]}"]').is_checked() and page.locator(f'[data-bk-tick="{ids[5]}"]').is_checked()
+    page.locator(f'[data-bk-tick="{ids[0]}"]').click()
+    assert not page.locator(f'[data-bk-tick="{ids[0]}"]').is_checked()
     assert "tối đa 5 căn" in page.locator("[data-bk-toast]").inner_text()
     assert page.errors == []
 
 
-def test_one_home_link_in_the_browser_still_shows_the_form_and_no_pick_ui(w, site, page):
-    page.goto(f"{site.base}/s/{w.link([w.home()])}")
-    page.locator('[data-form="book"]').first.wait_for(state="visible")
-    assert page.locator(".bk2-bm, [data-view-set], [data-bk-bar]").count() == 0
+def test_one_home_link_in_the_browser_books_through_the_confirm_step(w, site, page):
+    # M-MAUD 11/12 (Khanh duyệt s-2/s-4): 1 nút đáy rộng hết khung, mở bước xác nhận (1/5), gửi xong -> màn D-7 + thẻ trạng thái
+    a = w.home()
+    page.goto(f"{site.base}/s/{w.link([a])}")
+    book = page.locator("[data-bar-book]")
+    book.wait_for(state="visible")
+    assert page.locator("[data-bar-pill]").is_hidden() and page.locator('[data-form="book"]').count() == 0
+    assert book.bounding_box()["width"] > 300
+    book.click()
+    page.locator("#v-bk").wait_for(state="visible")
+    assert page.locator("[data-bk-homes-t]").inner_text() == "Các căn sẽ xem (1/5)"
+    # M-MAUD 11/12 đêm: link 1 căn không có danh sách, nên nút quay lại ghi «‹ Chi tiết căn» và đưa về đúng trang chi tiết
+    back = page.locator("#v-bk .backbar button")
+    assert back.inner_text() == "‹ Chi tiết căn"
+    back.click()
+    page.locator("#v-can-1").wait_for(state="visible")
+    assert page.locator("#v-bk").is_hidden()
+    book.click()
+    page.locator("#v-bk").wait_for(state="visible")
+    fill_and_send(page, w)
+    page.locator(".bk2-sentbox").wait_for(state="visible")
+    assert page.locator(".bk2-sentbox h2").inner_text() == "Đã gửi yêu cầu cho 1 căn"
+    page.locator("[data-sent-back]").click()
+    page.locator("#v-can-1 [data-bk-card]").wait_for(state="visible")
+    assert page.locator("[data-bk-bar]").is_hidden(), "căn đã có lịch: chỉ thẻ trạng thái như trước"
     assert page.errors == []
 
 
@@ -483,15 +513,54 @@ def test_glass_heart_on_the_photo_and_the_thin_bottom_bar_in_the_detail(w, site,
     heart = page.locator("#v-can-1 .bk2-bm.gl--d")
     assert heart.is_visible() and "blur" in page.evaluate("getComputedStyle(document.querySelector('#v-can-1 .gl--d')).backdropFilter")
     assert "Thêm các căn bạn thích" not in page.locator("#v-can-1").inner_text()
+    # M-MAUD 11/12 (Khanh duyệt s-1): chi tiết có 2 nút không chia đều (nút phụ hẹp «Thêm vào danh sách» | «Đặt lịch xem»),
+    # dòng «Danh sách xem · N căn» chỉ khi N >= 1 (thay thanh 1 nút có ô «Danh sách xem» bấm về danh sách)
     pill = page.locator("[data-bar-pill]")
-    assert pill.inner_text() == "Thêm vào danh sách" and page.locator("[data-bar-n]").inner_text() == "0 căn"
+    assert pill.inner_text() == "Thêm vào danh sách" and page.locator("[data-bar-line]").is_hidden()
+    assert pill.bounding_box()["width"] < page.locator("[data-bar-book]").bounding_box()["width"]
     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     bb = bar.bounding_box()
-    assert abs((bb["y"] + bb["height"]) - 844) < 2 and bb["width"] >= 389 and bb["height"] < 100   # thin, pinned, full width
+    assert abs((bb["y"] + bb["height"]) - 844) < 2 and bb["width"] >= 389 and bb["height"] < 130   # pinned, full width
     pill.click()
-    assert pill.inner_text() == "Đã thêm ✓" and page.locator("[data-bar-n]").inner_text() == "1 căn"
+    assert pill.inner_text() == "Đã thêm ✓" and page.locator("[data-bar-line]").inner_text() == "Danh sách xem · 1 căn"
     assert heart.get_attribute("aria-pressed") == "true"
-    page.locator("[data-bar-sum]").click()                                                         # «Danh sách xem» goes back
+    page.go_back()
     page.locator("#v-list").wait_for(state="visible")
     assert page.locator("[data-bar-pill]").inner_text() == "Đặt lịch xem" and page.locator("[data-bar-n]").inner_text() == "1 căn"
     assert page.errors == []
+
+
+@pytest.mark.parametrize("truenest_client", [False, True])
+def test_sent_screen_carries_the_pages_own_broker_card(w, site, page, truenest_client):
+    # Khanh 11/12 «Thẻ MG theo luật trang»: màn gửi xong (D-7) dùng ĐÚNG thẻ môi giới của trang (_broker_card, cùng
+    # visible=share_contact_visible): link không gắn khách -> có số + nút liên hệ; khách TrueNest (PHONEGATE, nguồn
+    # renter_bot) chưa chốt giờ -> chỉ tên.
+    a, b = w.home(), w.home()
+    kw = {}
+    if truenest_client:
+        kw["client_id"] = db.create_client(BROKER, name="Khách TrueNest", phone="0911222333", client_source="renter_bot")
+    open_page(site, page, w.link([a, b], **kw))
+    page.locator(f'#v-list .bk2-bm[data-bm="{a}"]').click()
+    page.locator("[data-bar-pill]").click()
+    page.locator("#v-bk").wait_for(state="visible")
+    fill_and_send(page, w)
+    page.locator(".bk2-sentbox").wait_for(state="visible")
+    card = page.locator(".bk2-sentmb[data-broker-card]")
+    assert card.is_visible() and "Kevin Do" in card.inner_text()
+    if truenest_client:
+        assert card.locator(".broker-b__phone").count() == 0 and card.locator("[data-contact]").count() == 0
+    else:
+        assert "0905 123 456" in card.locator(".broker-b__phone").inner_text()
+        assert card.locator(".s2-rb").count() == 1
+    assert page.errors == []
+
+
+def test_back_label_of_the_confirm_step_names_the_detail_only_on_a_one_home_link(w):
+    # M-MAUD 11/12 đêm: link nhiều căn vẫn «‹ Danh sách»; link 1 căn «‹ Chi tiết căn» (5 ngôn ngữ có câu)
+    import re as _re
+    one = share.render_share_page(w.link([w.home()]))[0]
+    many = share.render_share_page(w.link([w.home(), w.home()]))[0]
+    pick = lambda html: _re.search(r'id="v-bk".*?<div class="backbar"><button type="button" data-go="list">([^<]*)</button>', html, _re.S).group(1)
+    assert pick(one) == "‹ Chi tiết căn" and pick(many) == "‹ Danh sách"
+    for lang in ("vi", "en", "ko", "zh", "ru"):
+        assert share_text.text(lang, "bk_back_one").startswith("‹ ")

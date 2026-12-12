@@ -224,6 +224,14 @@
     if (!labels.length) return '';
     return '<span class="tn-ln4 v3-lr__l4" data-amenities>' + labels.map(function (x) { return '<span data-amenity>' + UI.amenityIcon(x, 13) + esc(T(x)) + '</span>'; }).join('') + '<span data-amenity-more hidden></span></span>';
   }
+  /* UI độ tươi (11/12): dòng 4 «● xác nhận {n} ngày trước» tô xanh/vàng/đỏ; chữ do máy chủ gửi (fresh.text / text_en). Chỉ có khi máy chủ bật công tắc (khối l.fresh). */
+  function freshLine(l) {
+    var f = l && l.fresh;
+    if (!f || typeof f !== 'object' || !/^(green|yellow|red)$/.test(String(f.level))) return '';
+    var txt = EN_ ? (f.text_en || f.text) : f.text;
+    if (!txt) return '';
+    return '<span class="tn-ln4 v3-lr__l4 v3-fresh" data-testid="fresh-' + esc(String(l.id)) + '" data-level="' + esc(f.level) + '"><i class="v3-fresh__dot" aria-hidden="true"></i><span>' + esc(txt) + '</span></span>';
+  }
   /* Ba hàng + cột phải: hàng 1 đường/tên căn; hàng 2 icon giường/WC/m²; hàng 3 "tình trạng · đường, khu" + icon tiện ích. */
   function rowInner(l, st, extra) {
     var rs = rowState(l, st);
@@ -238,7 +246,7 @@
     var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + (Number(l.age_days) < 1 ? esc(T('hôm nay')) : esc(T('{n} ngày', { n: l.age_days }))) + '</span>' : '';
     return photoCell(l, rs) +
       '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title) + '</span></span>' +
-      '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span>' + (extra && extra.left3 !== undefined ? '' : amenityLine(l)) + '</span>' +
+      '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span>' + (freshLine(l) || (extra && extra.left3 !== undefined ? '' : amenityLine(l))) + '</span>' +
       '<span class="v3-lr__side"><span class="v3-lr__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || T('Chưa có giá')) + '</span>' + age + '</span>';
   }
   /* MISSINGLIST 08/12: nhãn «Thiếu: giá thuê, ảnh» (máy chủ trả item.missing = [{field,label}]); chạm dòng mở ô thiếu đầu tiên. */
@@ -910,6 +918,72 @@
     return h + '</div>';
   }
 
+  /* ---------- UI độ tươi (11/12): /listings/fresh «Căn sắp hết ưu tiên» (startapp fresh) ----------
+   * Mẫu ui/freshness-2026-12-10/52–54. Mọi câu chữ do máy chủ gửi (GET /api/listings/fresh: title, explain, legend, faq, button).
+   * Máy chủ tắt công tắc -> 404 -> khối «không tìm thấy» như mọi căn thiếu; bốn trạng thái: tải, rỗng, lỗi mạng / 401, có dữ liệu. */
+  function pickPair(pair) { return pair ? (EN_ ? (pair.en || pair.vi) : pair.vi) || '' : ''; }
+  function legendHtml(text) {
+    var cls = ['green', 'yellow', 'red'];
+    return String(text).split(' · ').map(function (seg, i) {
+      var m = /^([^:]+):(.*)$/.exec(seg);
+      if (m && i < 3) return '<span class="v3-fx__w v3-fx__w--' + cls[i] + '">' + esc(m[1]) + '</span>:' + esc(m[2]);
+      return esc(seg);
+    }).join(' · ');
+  }
+  function freshRow(l) {
+    var shown = {}; for (var k in l) shown[k] = l[k];
+    shown.age_days = null;   /* cột phải là nút «Đã thuê», không phải số ngày */
+    var st = UI.listingStatus(l), id = String(l.id), to = '/listings/' + id;
+    return '<div class="v3-lr v3-lr--fresh" data-id="' + esc(id) + '" data-go="' + esc(to) + '" role="link" tabindex="0">' + rowInner(shown, st, {}) +
+      '<button type="button" class="v3-fx__rent" data-rent="' + esc(id) + '">' + esc(T('Đã thuê')) + '</button></div>';
+  }
+  App.route('/listings/fresh', T('Căn sắp hết ưu tiên'), function (ctx) {
+    var data = null, busy = false, handle;
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-fx"><div data-fx-box></div></div>';
+    var box = ctx.el.querySelector('[data-fx-box]');
+    function view(d) {
+      data = d;
+      var items = (d && d.items) || [];
+      var head = '<h1 class="v3-h1">' + esc(pickPair(d.title) || T('Căn sắp hết ưu tiên')) + '</h1>' +
+        '<div class="v3-fx__card"><p class="v3-fx__ex">' + esc(pickPair(d.explain)) + '</p><p class="v3-fx__lg">' + legendHtml(pickPair(d.legend)) + '</p>' +
+        '<a class="v3-fx__faq" href="' + U3.href('/help') + '" data-go="/help">' + esc(pickPair(d.faq)) + '</a></div>';
+      if (!items.length) return head + UI.emptyState('check', T('Không có căn nào sắp hết ưu tiên'), T('Căn nào gần hết ưu tiên sẽ hiện ở đây.'));
+      return head + '<div class="v3-lst" data-fx-list>' + items.map(freshRow).join('') + '</div>';
+    }
+    function reload() { if (handle && handle.reload) handle.reload(); else App.refreshChrome(); }
+    function confirmAll() {
+      if (busy || !data || !(data.items || []).length) return;
+      busy = true; App.refreshChrome(); PF.haptic.tap();
+      API.confirmAvailable(data.items.map(function (x) { return String(x.id); })).then(function (r) {
+        busy = false; PF.haptic.success();
+        var bad = ((r && r.failed) || []).length;
+        UI.toast(bad ? T('Đã xác nhận {n} căn, {m} căn chưa được.', { n: ((r && r.ok) || []).length, m: bad }) : T('Đã xác nhận còn trống {n} căn', { n: ((r && r.ok) || []).length }));
+        data = null; App.refreshChrome(); reload();
+      }, function (e) { busy = false; PF.haptic.error(); UI.toast(mutateError(e)); App.refreshChrome(); });
+    }
+    box.addEventListener('click', function (ev) {
+      var rent = ev.target.closest('[data-rent]');
+      if (!rent) return;
+      ev.stopPropagation(); ev.preventDefault();
+      var id = rent.getAttribute('data-rent'), l = ((data && data.items) || []).filter(function (x) { return String(x.id) === id; })[0];
+      if (l) { PF.haptic.tap(); statusSheet(l, function () { data = null; App.refreshChrome(); reload(); }); }
+    }, true);
+    box.addEventListener('keydown', function (ev) {
+      var r = ev.target.closest && ev.target.closest('.v3-lr--fresh');
+      if (r && ev.target === r && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); App.go(r.getAttribute('data-go')); }
+    });
+    handle = UI.load(box, function () { return API.listingsFresh(); }, view, {
+      what: T('căn sắp hết ưu tiên'), notFound: 'listings', skeleton: UI.skWrap(rowSkeleton(3)),
+      onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); }
+    });
+    return {
+      buttons: function () {
+        if (!data || !(data.items || []).length) return {};
+        return { main: { text: pickPair(data.button), onClick: confirmAll, loading: busy, disabled: busy, testid: 'fresh-allavail' } };
+      }
+    };
+  });
+
   App.route('/listings/:id', 'TrueNest', function (ctx) {
     var id = ctx.params.id, el = ctx.el, listing = null, busy = false, copyBusy = false, viewer = null;
     el.innerHTML = '<div class="tn-page v3-page v3-detail"><div id="d-body" style="padding-top:12px"></div></div>';
@@ -1012,7 +1086,12 @@
               if (c.ok) { PF.haptic.success(); UI.toast(T('Đã chép link')); return; }
               PF.haptic.error();
               U3.copySheet(T('Link của căn'), c.text);
-            }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
+            }, function (err) {
+              copyBusy = false;
+              if (err && err.code === 'avail_cancelled') return;
+              PF.haptic.error(); UI.toast(UI.errorText(err));
+              if (err && err.code === 'all_rented') handle.reload();
+            });
             if (sh && sh.close) sh.close();
           });
         });

@@ -306,6 +306,11 @@ def _today_slots(broker_id, now_vn, now_ts, slots):
     end = vntime.to_ts(start_dt + dt.timedelta(days=1))
 
     stale = listings_to_refresh(broker_id, limit=None, now=now_ts)
+    # UI độ tươi (11/12, F-Q4): bật thì «căn sắp hết ưu tiên» (vàng) THAY «Tin cần làm mới».
+    from . import fresh_ui
+    use_fresh = fresh_ui.enabled()
+    if use_fresh:
+        stale = fresh_ui.yellow_rows(broker_id, now_ts)
     incomplete = incomplete_listings_for(broker_id)
     viewings = []
     for viewing in viewings_for_day(broker_id, start, end):
@@ -349,7 +354,9 @@ def _today_slots(broker_id, now_vn, now_ts, slots):
         if not name:
             item["label_tpl"] = "Buổi xem"
         items.append(item)
-    if stale:
+    if stale and use_fresh:
+        items.append(fresh_ui.hub_item(stale))
+    elif stale:
         items.append({"kind": "stale", "label": "Tin cần làm mới",
                       "sub": f"{len(stale)} căn quá {REFRESH_AFTER_DAYS} ngày",
                       "label_tpl": "Tin cần làm mới", "sub_tpl": "{n} căn quá {days} ngày",

@@ -106,6 +106,9 @@ class SharePageHTTPCase(unittest.TestCase):
         targets = []
         for expression in expressions:
             expression = expression.strip()
+            if expression == "app.getAttribute('data-m-tg')":
+                # M-MAUD 11/12: «Mở trong Telegram» ở màn gửi xong, chỉ trên trang /s/ tạo từ /m/ (gọi /m/<tên>/shortlist)
+                continue
             absolute = re.fullmatch(r"sharePath\s*\+\s*['\"](/[^'\"]+)['\"]",
                                     expression)
             literal = re.fullmatch(r"['\"]([^'\"]+)['\"]", expression)
@@ -129,6 +132,7 @@ class SharePageHTTPCase(unittest.TestCase):
                                    f"/s/{self.token}/booking-status",
                                    f"/s/{self.token}/booking-cancel",
                                    f"/s/{self.token}/contact",         # CONTACTSET 29/11: nhật ký bấm nút liên lạc
+                                   f"/s/{self.token}/seen",            # LISTINGREPORT L1 11/12: khách mở màn một căn của link nhiều căn
                                    f"/s/{self.token}/ask",             # SASKQ 09/12: khách hỏi thêm về căn
                                    f"/s/{self.token}/questions"])      # SASKQ 09/12: đọc lại câu đã hỏi
 

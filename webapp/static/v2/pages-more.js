@@ -175,6 +175,7 @@
       }
       function done(r) {
         token = r.token || token; message = r.message || message;
+        if (r.avail_removed) ids = ids.filter(function (x) { return r.avail_removed.indexOf(x) < 0; });
         if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
           if (!ok) { busy = false; key = API.newKey(); UI.toast('Chưa gửi'); return; }
           API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) {
@@ -196,8 +197,9 @@
         if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (id) { return dropped.indexOf(id) < 0; }); if (ids.length) load(); else App.go('/listings'); }
         if (UI.isTier(e)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(e); body.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; }
         UI.toast(UI.errorText(e)); App.refreshChrome();
+        if (e && e.code === 'all_rented') App.go('/listings');
       }
-      call.then(done, function (e) { if (prepared) fallback().then(done, failed); else failed(e); });
+      call.then(done, function (e) { if (prepared && !(e && (e.code === 'avail_cancelled' || e.code === 'all_rented'))) fallback().then(done, failed); else failed(e); });
     }
     body.addEventListener('click', function (e) { var rem = e.target.closest('[data-remove]'); if (rem && ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); load(); } else if (e.target.closest('[data-lang]')) { var l = e.target.closest('[data-lang]').getAttribute('data-lang'); change(function () { lang = l; load(); }); } else if (e.target.closest('[data-template]')) { var t = e.target.closest('[data-template]').getAttribute('data-template'); change(function () { template = t; load(); }); } else if (e.target.closest('[data-copy]')) submit(true); });
     UI.load(body, load, function (d) { paint(d); return body.innerHTML; }, { what: 'tin nhắn', skeleton: UI.skWrap(UI.skCard(80)) });

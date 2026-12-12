@@ -583,6 +583,8 @@ _BK_TEXT = {
     "bk_dw_2": ("Ngày kia", "Day after tomorrow", "모레", "后天", "Послезавтра"),
     "bk_sent_at": ("gửi lúc {at}", "sent {at}", "{at}에 보냄", "发送于 {at}", "отправлено: {at}"),
     "bk_v_list": ("Danh sách", "List", "목록", "清单", "Список"),
+    # M-MAUD 11/12 dem (tam duyet theo luat dem, ghi quyet-dinh-dem-11-12.md): link 1 can, buoc xac nhan quay ve chi tiet can
+    "bk_back_one": ("‹ Chi tiết căn", "‹ Home details", "‹ 매물 상세", "‹ 房源详情", "‹ Об объекте"),
     "bk_v_grid": ("Lưới", "Grid", "그리드", "网格", "Сетка"),
     "bk_v_map": ("Bản đồ", "Map", "지도", "地图", "Карта"),
     "bk_v_cnt": ("{n} căn", "{n} homes", "{n}채", "{n} 套", "Объектов: {n}"),

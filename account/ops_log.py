@@ -39,7 +39,7 @@ _SIGNAL_SOURCE = {
     "web_slow": "web", "web_5xx": "web", "webapp_dev": "web",
     "queue_stuck": "outbox", "outbox_unknown_kind": "outbox",
     "broker_blocked_bot": "bot", "spam_lock": "bot", "report_fake": "bot", "report_wait": "bot",
-    "photo_fail": "bot", "deal_gap": "bot", "deal_trace": "bot",
+    "photo_fail": "bot", "deal_gap": "bot", "deal_trace": "bot", "price_drop": "bot",
     "ai_spend": "ai", "ai_cap": "ai", "ai_new_broker": "ai", "ai_share": "ai", "ai_broken": "ai", "ai_fail": "ai",
     "bill_wait": "money", "premium_wait": "money", "premium_due": "money", "fee_overdue": "money",
     "maps_usage": "money",

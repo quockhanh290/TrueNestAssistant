@@ -12,6 +12,7 @@ CURRENT_VERSION: every broker then agrees again.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing, contextmanager
 
@@ -123,10 +124,13 @@ FEETOGGLE_TEXT = {
     "status_off_en": "TrueNest does not charge the client introduction fee at the moment.",
     "status_on_vi": "Hiện tại TrueNest đang thu phí giới thiệu khách, áp dụng cho giao dịch ghi nhận từ {date}.",
     "status_on_en": "TrueNest currently charges the client introduction fee on deals recorded from {date}.",
-    "notice_on_vi": ("Từ hôm nay ({date}), TrueNest bắt đầu thu phí giới thiệu khách: {rate} hoa hồng cho giao dịch với "
+    "notice_on_vi": ("Từ hôm nay ({date}), TrueNest bắt đầu thu phí giới thiệu khách: {rate} cho giao dịch với "
                      "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ."),
     "notice_on_en": ("From today ({date}), TrueNest charges the client introduction fee: {rate} of commission on deals with "
                      "clients TrueNest introduced within {window} days. The fee only applies to deals you record from now on."),
+    "notice_on_rent_en": ("From today ({date}), TrueNest charges the client introduction fee: {rate} of one month's rent "
+                          "on deals with clients TrueNest introduced within {window} days. The fee only applies to deals "
+                          "you record from now on."),
     "notice_button_vi": "Xem điều khoản phí",
     "notice_button_en": "View fee terms",
     "fee_help_vi": ("Bật: giao dịch ghi từ lúc bật với khách TrueNest giới thiệu bị tính phí, và mọi môi giới đã đồng ý "
@@ -270,10 +274,46 @@ def numbers(path=None):
     pct = rate * 100
     pct_text = f"{pct:g}".replace(".", ",") + "%"
     price = int(settings.get("PREMIUM_PRICE_VND", path=path))
-    return {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
-            "grace_days": debt_grace_days(path), "premium_price_vnd": price,
-            "premium_text": f"{price:,}".replace(",", ".") + " ₫",
-            "source_daily_cap": _source_cap(path)}
+    out = {"rate_text": pct_text, "window_days": int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path=path)),
+           "grace_days": debt_grace_days(path), "premium_price_vnd": price,
+           "premium_text": f"{price:,}".replace(",", ".") + " ₫",
+           "source_daily_cap": _source_cap(path), "pilot": bool(settings.get("PILOT_MODE", path=path))}
+    out.update(_rent_numbers(
+        settings.get("TRUENEST_FEE_ON_RENT", path=path), settings.get("TRUENEST_FEE_FLOOR_VND", path=path),
+        settings.get("TRUENEST_FEE_CAP_VND", path=path), settings.get("TRUENEST_FEE_MAX_SHARE", path=path),
+        settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path=path)))
+    return out
+
+
+# PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A): chỉ hiện khi PILOT_MODE bật; chèn lúc vẽ trang nên tệp
+# Điều khoản, mã băm VERSIONS.json và TOS_VERSION không đổi, môi giới không phải đồng ý lại.
+# The approved wording lives in docs/legal/current/pilot_free.json (one copy; the public Terms one says «anh/chị»).
+def _pilot_free_texts():
+    import json
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "docs" / "legal" / "current" / "pilot_free.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+_PF = _pilot_free_texts()
+PILOT_FREE_VI, PILOT_FREE_DOC_VI, PILOT_FREE_EN = _PF["app_vi"], _PF["doc_vi"], _PF["en"]
+
+
+def pilot_on(n=None, path=None):
+    if n is not None and "pilot" in n:
+        return bool(n["pilot"])
+    from . import settings
+    return bool(settings.get("PILOT_MODE", path=path))
+
+
+def _vnd_text(value):
+    return f"{int(value):,}".replace(",", ".") + " ₫"
+
+
+def _rent_numbers(on_rent, floor, cap, max_share, short_months):
+    """FEERENT 5: the numbers the «một tháng tiền nhà» sentences need (admin page values, one copy)."""
+    return {"on_rent": bool(on_rent), "floor_text": _vnd_text(floor), "cap_text": _vnd_text(cap),
+            "max_share_text": f"{float(max_share) * 100:g}".replace(".", ",") + "%", "short_months": int(short_months)}
 
 
 def _source_cap(path=None):
@@ -288,7 +328,16 @@ def numbers_for_values(values, path=None):
     return {"rate_text": f"{float(values['TRUENEST_FEE_RATE']) * 100:g}".replace(".", ",") + "%",
             "window_days": int(values["TRUENEST_FEE_WINDOW_DAYS"]), "grace_days": int(values["DEBT_GRACE_DAYS"]),
             "premium_price_vnd": price, "premium_text": f"{price:,}".replace(",", ".") + " ₫",
-            "source_daily_cap": _source_cap(path)}
+            "source_daily_cap": _source_cap(path), **_rent_from_values(values, path)}
+
+
+def _rent_from_values(values, path=None):
+    """A waiting version carries its own switch and numbers (values_json); a missing key falls back to the live one."""
+    from . import settings
+    def pick(key):
+        return values[key] if values.get(key) is not None else settings.get(key, path=path)
+    return _rent_numbers(pick("TRUENEST_FEE_ON_RENT"), pick("TRUENEST_FEE_FLOOR_VND"), pick("TRUENEST_FEE_CAP_VND"),
+                         pick("TRUENEST_FEE_MAX_SHARE"), pick("TRUENEST_FEE_SHORT_LEASE_MONTHS"))
 
 
 def numbers_for_version(version, path=None):
@@ -300,7 +349,7 @@ def numbers_for_version(version, path=None):
     from .deals import debt_grace_days
     with closing(connect(path)) as conn:
         try:
-            row = conn.execute("SELECT rate, window_days FROM fee_terms_versions WHERE version=?",
+            row = conn.execute("SELECT rate, window_days, values_json FROM fee_terms_versions WHERE version=?",
                                (version,)).fetchone()
         except sqlite3.OperationalError:
             row = None
@@ -308,8 +357,12 @@ def numbers_for_version(version, path=None):
         settings._invalidate(path)
         return numbers(path)
     pct_text = f"{float(row[0]) * 100:g}".replace(".", ",") + "%"
+    try:
+        values = json.loads(row[2]) if row[2] else {}
+    except (TypeError, ValueError):
+        values = {}
     return {"rate_text": pct_text, "window_days": int(row[1]), "grace_days": debt_grace_days(path),
-            "source_daily_cap": _source_cap(path)}
+            "source_daily_cap": _source_cap(path), **_rent_from_values(values, path)}
 
 
 def version_info(version, path=None):
@@ -332,7 +385,8 @@ def plan_note_vi(path=None):
     n = numbers(path)
     note = "Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."
     if fee_charging_now(path):
-        note += f" Phí khách TrueNest ({n['rate_text']} hoa hồng) áp dụng cho mọi gói."
+        basis = "một tháng tiền nhà" if n["on_rent"] else "hoa hồng"
+        note += f" Phí khách TrueNest ({n['rate_text']} {basis}) áp dụng cho mọi gói."
     return note
 
 
@@ -342,7 +396,8 @@ def fee_on_text(broker_id, at, path=None):
     from .vntime import fmt
     n = numbers(path)
     return FEETOGGLE_TEXT["notice_on_vi"].format(
-        date=fmt(at), rate=n["rate_text"], window=n["window_days"],
+        date=fmt(at), rate=n["rate_text"] + (" một tháng tiền nhà" if n["on_rent"] else " hoa hồng"),
+        window=n["window_days"],
         pn=broker_pronoun(broker_id, path=path))
 
 
@@ -369,11 +424,15 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             "Xem thêm điều 8.7.",
             "«Giao dịch» là hợp đồng thuê mà <<pn>> chốt với khách TrueNest, cho bất kỳ căn nào."]),
         ("Phí và cách tính", [
-            f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest "
-            f"phí bằng {rate} hoa hồng <<pn>> nhận được.",
+            f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest " +
+            ((f"phí bằng {rate} một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {n['floor_text']} nhưng "
+             f"không quá {n['max_share_text']} tiền nhà, tối đa {n['cap_text']}. Hợp đồng dưới {n['short_months']} "
+             f"tháng: nửa phí. Gia hạn không tính thêm.") if n.get("on_rent") else
+             f"phí bằng {rate} hoa hồng <<pn>> nhận được."),
             f"Giao dịch chốt sau {win} ngày thì không tính phí.",
             "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
-            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]),
+            "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]
+         + ([PILOT_FREE_VI] if pilot_on(n, path) else [])),
         ("Ghi giao dịch trung thực", [
             "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
             "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
@@ -434,11 +493,13 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 "See also article 8.7.",
                 'A "transaction" is a rental agreement you close with a TrueNest client for any listing.']),
             ("Fee and calculation", [
-                f"For each transaction closed with a TrueNest client within {win} days of the introduction date, "
-                f"you pay TrueNest a fee equal to {rate} of the commission you receive.",
+                f"For each transaction closed with a TrueNest client within {win} days of the introduction date, " +
+                (f"you pay TrueNest a fee equal to {rate} of one month's rent." if n.get("on_rent") else
+                 f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
                 f"A transaction closed after {win} days is not charged.",
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
-                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee (“referral fee”); the fee in this article applies to Premium too."]),
+                "The fee applies to every plan, including Free and Premium. Premium does not waive the client introduction fee (“referral fee”); the fee in this article applies to Premium too."]
+             + ([PILOT_FREE_EN] if pilot_on(n, path) else [])),
             ("Accurate transaction records", [
                 "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
@@ -504,8 +565,8 @@ def terms_payload(broker_id, path=None):
             "numbers": numbers(path), "articles": articles(path, pronoun=_pronoun(broker_id, path)),
             "effective_at": version_effective_at(row),     # TERMSYNC: «Áp dụng từ ngày dd/mm/yyyy»
             "pending": ({"version": pend["version"], "effective_at": pend["effective_at"],
-                         "changes_vi": terms_sync.changes_text(pend["changes"]),
-                         "changes_en": terms_sync.changes_text(pend["changes"], "en"),
+                         "changes_vi": terms_sync.changes_text(pend["changes"], on_rent=bool(pend["values"].get("TRUENEST_FEE_ON_RENT"))),
+                         "changes_en": terms_sync.changes_text(pend["changes"], "en", on_rent=bool(pend["values"].get("TRUENEST_FEE_ON_RENT"))),
                          "accepted": has_accepted(broker_id, pend["version"], path=path),
                          "numbers": numbers_for_values(pend["values"], path)} if pend else None),
             "fee_status": {"charging": fee_charging_now(path), "since": fee_started_at(path)},

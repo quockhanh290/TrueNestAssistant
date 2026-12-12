@@ -675,7 +675,7 @@ ROUTES = [
           lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
         r.p["token"], r.q.get("lang"), client_ip=r.client_ip, accept_language=r.accept_language,
-        user_agent=r.user_agent, own=r.q.get("own") == "1"),      # H7: preview bots and the broker's own open are not opens
+        user_agent=r.user_agent, own=r.q.get("own") == "1", referer=r.referer, query=r.q),      # H7: preview bots and the broker's own open are not opens
           public=True, html=True),
     Route("POST", "/s/{token}/book",
           lambda r: share.handle_booking(
@@ -686,7 +686,9 @@ ROUTES = [
     Route("POST", "/s/{token}/booking-cancel",
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/contact",
-          lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip), public=True),
+          lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
+    Route("POST", "/s/{token}/seen",      # LISTINGREPORT L1: the visitor opened one home of a several-home link
+          lambda r: share.handle_listing_seen(r.p["token"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/ask",
@@ -702,6 +704,13 @@ ROUTES = [
     # BROKERKHO-SHORTLIST (04/12): homes saved on /m/<name> -> a /start m_<code> link of the renter bot
     Route("POST", "/m/{slug}/shortlist", lambda r: bpage.shortlist_post(r.p["slug"], r.body, r.client_ip), public=True),
     Route("POST", "/m/{slug}/askmany", lambda r: bpage.askmany_post(r.p["slug"], r.body, r.client_ip), public=True),
+    # LISTINGREPORT L2 (11/12): beacons of the public page /m/<name>; always {"ok": true} (no reason told), 404 closed page, 429 rate.
+    Route("POST", "/m/{slug}/contact",
+          lambda r: bpage.beacon_contact(r.p["slug"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
+    Route("POST", "/m/{slug}/ev",
+          lambda r: bpage.beacon_event(r.p["slug"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
+    Route("POST", "/m/{slug}/seen",
+          lambda r: bpage.beacon_seen(r.p["slug"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
     Route("GET", "/gioi-thieu", lambda r: landing_public.page(r.q.get("lang"), r.accept_language), public=True, html=True),
     # PAYSAFE (04/12): the public Premium payment page, open whatever the payment safe mode switch says.
     Route("GET", PUBLIC_PRICING_PATH, lambda r: (_public_pricing(), 200), public=True),
@@ -718,6 +727,9 @@ ROUTES = [
     Route("PUT", "/api/broker-page/groups/{group}", bpage.update_group, idempotent=True),
     Route("DELETE", "/api/broker-page/groups/{group}", bpage.delete_group, idempotent=True),
     Route("POST", "/api/broker-page/verify-phone", bpage.verify_phone, idempotent=True),
+    # LISTINGREPORT L3 (11/12): the personal-page report (spec 6.2, 6.3); the per-home report is under /api/listing/{listing}/report.
+    Route("GET", "/api/broker-page/report", lambda r: api.broker_page_report(r.broker, r.q)),
+    Route("GET", "/api/broker-page/report/listings", lambda r: api.broker_page_report_listings(r.broker, r.q)),
     Route("GET", "/api/m/{slug}/listings", lambda r: bpage.api_listings(r.p["slug"], r.q, r.client_ip), public=True),
     Route("GET", "/api/m/{slug}/areas", lambda r: bpage.api_areas(r.p["slug"], r.q, r.client_ip), public=True),
     Route("GET", "/api/m/{slug}/mapmode", lambda r: bpage.api_mapmode(r.p["slug"], r.client_ip), public=True),   # MMAP 10/12
@@ -730,6 +742,10 @@ ROUTES = [
           public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
+    Route("GET", "/api/listings/fresh", lambda r: api.get_fresh_screen(r.broker, photo_token=BOT_TOKEN)),
+    Route("POST", "/api/listings/confirm-available", lambda r: api.confirm_available_bulk(r.broker, r.body)),
+    Route("GET", "/api/share-mode", lambda r: api.get_share_mode(r.broker, r.q.get("lang"))),
+    Route("PUT", "/api/share-mode", lambda r: api.put_share_mode(r.broker, r.body)),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
           idempotent=True),
     # Bytes are deliberately handled by Handler._upload_photo rather than the
@@ -739,6 +755,8 @@ ROUTES = [
     Route("GET", "/api/listing/{listing}",
           lambda r: api.get_listing(r.broker, r.p["listing"],
                                     photo_token=BOT_TOKEN)),
+    Route("GET", "/api/listing/{listing}/report",
+          lambda r: api.listing_report(r.broker, r.p["listing"], r.q, photo_token=BOT_TOKEN)),
     Route("POST", "/api/listing/{listing}/link",
           lambda r: api.listing_link(r.broker, r.p["listing"], r.body),
           idempotent=True),
@@ -817,14 +835,16 @@ ROUTES = [
                                       lang=r.body.get("lang"),
                                       session_token=r.body.get("session_token"),
                                       template=r.body.get("template", "greet"),
-                                      text=r.body.get("text")), idempotent=True,
+                                      text=r.body.get("text"),
+                                      availability=r.body.get("availability")), idempotent=True,
           own_deleted_listing_ok=True),
     Route("POST", "/api/share/prepare",
           lambda r: api.prepare_share(r.broker, r.body.get("listing_ids"),
                                       title=r.body.get("title", ""),
                                       client_id=r.body.get("client_id"),
                                       lang=r.body.get("lang"),
-                                      session_token=r.body.get("session_token")), idempotent=True),
+                                      session_token=r.body.get("session_token"),
+                                      availability=r.body.get("availability")), idempotent=True),
     Route("POST", "/api/share/{share}/confirm",
           lambda r: api.confirm_prepared_share(r.broker, r.p["share"]), idempotent=True),
     Route("POST", "/api/share/{share}/cancel",
@@ -2060,7 +2080,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _broker_page(self, rest, raw_query, query):
         """BROKER-KHO: GET /m/<name> and /m/<name>/<listing>. The page or detail, a 301 to the new name, or the shared 404."""
-        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip(), self.headers.get("User-Agent"))
+        status, body, headers = bpage.page_for(rest, raw_query, query, self._client_ip(), self.headers.get("User-Agent"),
+                                            self.headers.get("Referer"))
         return self._send(status, body, "text/html; charset=utf-8", headers)
 
     def _legacy_v1_redirect(self, query):
@@ -2167,7 +2188,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # RENTMAP-FIX2 09/12: scripts a page loads on demand (not in index.html) get the same ?v=<digest> as the rest.
     # Without it Cloudflare hands the iPhone the file with max-age=14400, so a fix (gestureHandling) waits up to 4 hours.
-    V3_LAZY_SCRIPTS = ("v3/gmap-near.js",)
+    # LAZYMARKET 11/12: ban tin thi truong chi tai khi mo /market (pages-hub.js doc meta tn-lazy-*).
+    V3_LAZY_SCRIPTS = ("v3/gmap-near.js", "v3/market3.css", "v3/market-copy.js", "v3/pages-market.js")
 
     def _v3_lazy_meta(self):
         out = []

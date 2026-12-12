@@ -57,6 +57,10 @@ def _owners(tree):
         if len(targets) == 1:
             for c in ast.walk(stmt):
                 owner.setdefault(id(c), f"<module:{targets[0]}>")
+        elif isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)                 and isinstance(stmt.value.func, ast.Attribute)                 and stmt.value.func.attr == "update"                 and isinstance(stmt.value.func.value, ast.Name):
+            # `X.update({...})` at module level extends X like an assignment
+            for c in ast.walk(stmt):
+                owner.setdefault(id(c), f"<module:{stmt.value.func.value.id}>")
     return owner
 
 

@@ -4,7 +4,7 @@ import json
 import logging
 import re
 
-from .core import connect, _now, broker_default_city
+from .core import connect, _now, broker_default_city, reuse_connections
 from . import vntime
 from core import config
 from media import photos
@@ -36,6 +36,7 @@ LISTING_STATUSES = ("draft", "pending_info", "submitted", "negotiating",
 CHANGE_SOURCES = frozenset({
     "broker", "bot", "web", "webapp", "text", "photo", "forward", "deal",
     "duplicate_hold", "system", "admin", "e2e",
+    "send_auto", "bulk",  # AVAIL: auto-confirm on send (availability.py), bulk refresh from the fresh UI (fresh_ui.py)
 })
 
 
@@ -116,16 +117,63 @@ def share_fresh_days(path=None):
 
 
 def fresh_ts(row, days=None, path=None):
-    """Effective freshness for hiding and nudging stale listings (SHAREFRESH 04/12/2026):
-    max(confirmed_ts, min(last_shared_at, confirmed_ts + N days)). Ranking badges still read confirmed_ts."""
+    """Effective freshness for hiding and nudging stale listings (SHAREFRESH 04/12/2026, AVAIL L4 11/12/2026):
+    max(confirmed_ts, min(last_shared_at, confirmed_ts + N days), min(soft_signal_at, confirmed_ts + N days)).
+    Both soft signals share the one cap and do not add up. Ranking badges still read confirmed_ts."""
     base = confirmed_ts(row)
-    shared = row.get("last_shared_at")
-    if shared is None:
+    soft = [v for v in (row.get("last_shared_at"), row.get("soft_signal_at")) if v is not None]
+    if not soft:
         return base
     n = share_fresh_days(path) if days is None else days
     if n <= 0:
         return base
-    return max(base, min(shared, base + n * 86400))
+    return max([base] + [min(v, base + n * 86400) for v in soft])
+
+
+def _mark_signal(column, listing_ids, broker_id, kind, now, path):
+    """AVAIL L4: stamp the acting broker's OWN submitted listings (never another broker's), then fan out through
+    availability.on_confirmed. Off -> nothing is written. Never raises into the caller's flow."""
+    try:
+        from . import availability
+        if not availability.enabled(path):
+            return 0
+        ids = [str(i) for i in dict.fromkeys(
+            listing_ids if isinstance(listing_ids, (list, tuple, set)) else [listing_ids]) if i]
+        if not ids or broker_id is None:
+            return 0
+        now = _now() if now is None else float(now)
+        marks = ", ".join("?" for _ in ids)
+        with reuse_connections():       # the stamp and the fan-out share this thread's connections (schema read once)
+            with closing(connect(path)) as conn:
+                done = [r[0] for r in conn.execute(
+                    f"SELECT id FROM tg_listings WHERE broker_id=? AND status='submitted' AND id IN ({marks})",
+                    (broker_id, *ids)).fetchall()]
+                if done:
+                    conn.execute(f"UPDATE tg_listings SET {column}=? WHERE broker_id=? AND status='submitted'"
+                                 f" AND id IN ({', '.join('?' for _ in done)})", (now, broker_id, *done))
+                    conn.commit()
+            if not done:
+                return 0
+            cache = {}
+            for lid in done:
+                availability.hook_confirmed(lid, kind, at=now, path=path, snap_cache=cache)
+        return len(done)
+    except Exception:
+        log.exception("availability %s signal failed for %s", column, listing_ids)
+        return 0
+
+
+def mark_strong_signal(listing_id, broker_id, kind="confirm", now=None, path=None):
+    """The broker affirmed the state of his own listing (accepted a viewing, answered 'not rented'...):
+    confirmed_at=now like a 'still available' tap, no refresh log (the penalty rule keeps its meaning).
+    listing_id may be one id or a list. -> how many listings were stamped."""
+    return _mark_signal("confirmed_at", listing_id, broker_id, kind, now, path)
+
+
+def mark_soft_signal(listing_id, broker_id, kind="confirm", now=None, path=None):
+    """A hint that the broker still tends the listing (price cut, moved viewing, liked debrief): soft_signal_at=now,
+    read through fresh_ts under the SHARE_FRESH_MAX_DAYS cap. No refresh log, confirmed_at untouched."""
+    return _mark_signal("soft_signal_at", listing_id, broker_id, kind, now, path)
 
 
 def record_listings_shared(conn, broker_id, listing_ids, now):
@@ -578,46 +626,109 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None,
 
 
 def refresh_listing(listing_id, broker_id=None, claimed_status="available",
-                    velocity_flag=False, path=None, source=None, avail_kind="confirm", origin_ts=None):
+                    velocity_flag=False, path=None, source=None, avail_kind="confirm", origin_ts=None, batch=None):
     """Mark the listing confirmed available now (confirmed_at), data unchanged.
 
     Used by the propose flow (Khanh 2026-10-16, revised): broker confirms the
     listing is still accurate after (claimed) real-world verification,
     resetting its freshness age to 0. Every claim is audit-logged;
     false "available" claims feed the reputation penalty system.
-    Returns True if the listing exists.
+    Returns True if the listing exists. With batch (a RefreshBatch) the write joins its transaction.
     """
+    if batch is not None:
+        return batch.add(listing_id, broker_id, claimed_status, velocity_flag, source, avail_kind, origin_ts)
     with closing(connect(path)) as conn:
-        row = conn.execute(
-            "SELECT 1 FROM tg_listings WHERE id = ?", (listing_id,)
-        ).fetchone()
-        if not row:
+        now = _now()
+        if not _refresh_write(conn, listing_id, broker_id, claimed_status, velocity_flag, source, now):
             conn.close()
             return False
-        now = _now()
-        listing_history.stamp(conn, "broker_edit" if broker_id is not None else None, actor_id=broker_id, at=now)
-        conn.execute(
-            "UPDATE tg_listings SET status='submitted', confirmed_at = ?, updated_at = ? WHERE id = ?",
-            (now, now, listing_id),
-        )
-        listing_history.clear(conn)
         conn.commit()
         conn.close()
-        if broker_id is not None:
-            log_refresh_claim(listing_id, broker_id, claimed_status,
-                              velocity_flag=velocity_flag, path=path, source=source)
-        try:
-            with closing(connect(path)) as age_conn:
-                age_conn.execute("UPDATE kho_age_asks SET closed_at=?, closed_reason='confirmed'"
-                                 " WHERE listing_id=? AND closed_at IS NULL", (now, listing_id))
-                age_conn.commit()
-        except Exception:
-            pass
         # AVAIL L1 (E2 repost / E3 "Còn trống"): refresh the catalogue card of the same home's copies of OTHER
         # brokers. Writes only kho_group_fresh; never another broker's listing (spec 2, 3).
         from . import availability
         availability.hook_confirmed(listing_id, avail_kind, at=now, origin_ts=origin_ts, path=path)
         return True
+
+
+def _refresh_write(conn, listing_id, broker_id, claimed_status, velocity_flag, source, now):
+    """The writes of one refresh on a caller-owned connection, no commit: state + audit claim + closing the age ask."""
+    row = conn.execute("SELECT 1 FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+    if not row:
+        return False
+    listing_history.stamp(conn, "broker_edit" if broker_id is not None else None, actor_id=broker_id, at=now)
+    conn.execute(
+        "UPDATE tg_listings SET status='submitted', confirmed_at = ?, updated_at = ? WHERE id = ?",
+        (now, now, listing_id),
+    )
+    listing_history.clear(conn)
+    if broker_id is not None:
+        from .refresh import log_refresh_claim_conn
+        log_refresh_claim_conn(conn, listing_id, broker_id, claimed_status,
+                               velocity_flag=velocity_flag, source=source)
+    try:
+        conn.execute("UPDATE kho_age_asks SET closed_at=?, closed_reason='confirmed'"
+                     " WHERE listing_id=? AND closed_at IS NULL", (now, listing_id))
+    except Exception:
+        pass
+    return True
+
+
+class RefreshBatch:
+    """Several refresh_listing() writes of live listings in ONE transaction (one commit instead of one each).
+    Pass it as refresh_listing(..., batch=b); flush() commits and then runs the catalogue hook of each. A failing
+    write is rolled back alone (savepoint) and raised; the rest of the batch stays. The caller must flush() before
+    any write on another connection."""
+
+    def __init__(self, path=None):
+        self.path, self.conn, self.pending = path, None, []
+
+    def add(self, listing_id, broker_id, claimed_status, velocity_flag, source, avail_kind, origin_ts):
+        if self.conn is None:
+            conn = connect(self.path)
+            began = False
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                began = True
+            finally:
+                if not began:
+                    conn.close()  # a failed BEGIN (locked DB) must not leak the connection
+            self.conn = conn
+        now = _now()
+        self.conn.execute("SAVEPOINT refresh_item")
+        try:
+            ok = _refresh_write(self.conn, listing_id, broker_id, claimed_status, velocity_flag, source, now)
+        except Exception:
+            self.conn.execute("ROLLBACK TO refresh_item")
+            self.conn.execute("RELEASE refresh_item")
+            raise
+        self.conn.execute("RELEASE refresh_item")
+        if ok:
+            self.pending.append((listing_id, now, avail_kind, origin_ts))
+        return ok
+
+    def flush(self):
+        """Commit what was added, then the hooks. -> the ids committed; raises (nothing committed) on a commit error."""
+        conn, pending, self.conn, self.pending = self.conn, self.pending, None, []
+        if conn is None:
+            return []
+        try:
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        from . import availability
+        cache = {}
+        for listing_id, now, kind, origin_ts in pending:
+            availability.hook_confirmed(listing_id, kind, at=now, origin_ts=origin_ts, path=self.path,
+                                        snap_cache=cache)
+        return [item[0] for item in pending]
+
+
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
 def update_listing_field(listing_id, field, value, changed_by="broker", path=None):
@@ -657,7 +768,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
     watch = _watch_before(listing_id, field in ("price_vnd", "bedrooms"), path)
     with closing(connect(path)) as conn:
         row = conn.execute(
-            "SELECT parsed, raw_text, missing_fields, status FROM tg_listings"
+            "SELECT parsed, raw_text, missing_fields, status, broker_id FROM tg_listings"
             " WHERE id = ?", (listing_id,)
         ).fetchone()
         if not row:
@@ -665,6 +776,8 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             return False
         parsed = json.loads(row["parsed"])
         before = dict(parsed)
+        price_cut = (field == "price_vnd" and _is_number(before.get("price_vnd")) and _is_number(value)
+                     and value < before["price_vnd"])
         missing = json.loads(row["missing_fields"])
         status = row["status"]
         now = _now()
@@ -766,6 +879,8 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
         if field != "description":
             recheck_open_duplicate_holds(listing_id, path=path)   # DUPFIX2: same hook as update_listing
         _watch_after(listing_id, watch, path)
+        if price_cut:
+            mark_soft_signal(listing_id, row["broker_id"], "price_drop", path=path)   # AVAIL L4: a cut = still tended
         return True
 
 

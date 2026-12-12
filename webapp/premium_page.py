@@ -45,7 +45,6 @@ TEXTS = {
     "benefits_head": "Premium includes",
     "benefits": ["Everything in the Free plan",
                  "Priority over Free for renters from TrueNest",
-                 "Instant alerts when a new home matches a client",
                  "Search in plain language",
                  "Compose client messages in Chinese, Korean and Russian too",
                  "Unlimited cross-agent requests",
@@ -129,7 +128,11 @@ def page(q_lang=None, accept_language=None):
         t = dict(t, benefits=[b.format(n=per_hour) for b in t["benefits"]])
         benefits, note = t["benefits"], t["note"]
         if fee_charging_now():
-            note += _NOTE_FEE_EN.format(rate=broker_terms.numbers()["rate_text"])
+            fee_n = broker_terms.numbers()
+            fee_note = _NOTE_FEE_EN.format(rate=fee_n["rate_text"])
+            if fee_n["on_rent"]:                   # FEERENT 5 (A13): the basis words follow the admin switch
+                fee_note = fee_note.replace("of commission", "of one month's rent")
+            note += fee_note
     accounts = [str(v).strip() for v in (settings.get("PAYMENT_BANK"), settings.get("PAYMENT_MOMO"))
                 if str(v or "").strip()]
     accounts_html = ("".join(f"<p>{escape(v)}</p>" for v in accounts) if accounts

@@ -144,7 +144,7 @@
       if (!a) return;
       PF.haptic.tap();
       var act = a.getAttribute('data-act');
-      if (act === 'view') { PF.openLink(viewUrl(data)); return; }
+      if (act === 'view') { PF.openLink(viewUrl(data) + (viewUrl(data).indexOf('?') >= 0 ? '&' : '?') + 'own=1'); return; }   /* LISTINGREPORT L2: the broker's own look is not a visitor */
       if (act === 'share') {
         PF.copyText(viewUrl(data)).then(function (ok) {
           if (ok) { PF.haptic.success(); UI.toast(cp('C31', 'Đã chép link trang Môi giới cá nhân.')); }

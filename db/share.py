@@ -2,6 +2,7 @@
 from contextlib import closing
 import datetime as _dt
 import html
+import logging
 import uuid
 import base64
 import contextlib
@@ -101,10 +102,18 @@ def _gen_share_token(conn):
     raise RuntimeError("could not generate unique share token")
 
 
+ORIGINS = ("client", "tg_send", "inline", "copy", "guest", "m_stock", "m_ask")   # LISTINGREPORT L1: roads that make a link
+
+
+def clean_origin(origin):
+    """A known road name, else None (an unknown value is stored as NULL, never an error)."""
+    return origin if origin in ORIGINS else None
+
+
 def create_share_page(broker_id, listing_ids, title="", client_id=None,
                       path=None, ttl_days=SHARE_TTL_DAYS, lang="vi",
-                      prepared=False):
-    """Create a public share page. Returns the token."""
+                      prepared=False, origin=None):
+    """Create a public share page. Returns the token. origin (LISTINGREPORT L1): the road that made the link."""
     title = (title or "").strip()[:100] or "Gợi ý nhà cho thuê"
     now = _now()
     conn = connect(path)
@@ -113,13 +122,13 @@ def create_share_page(broker_id, listing_ids, title="", client_id=None,
         conn.execute(
             "INSERT INTO share_pages (token, broker_id, client_id,"
             " listing_ids, title, created_at, expires_at, lang, prepared_at,"
-            " sent_confirmed_at, view_count)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+            " sent_confirmed_at, view_count, origin)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
             (token, broker_id, client_id,
              json.dumps(list(listing_ids or []), ensure_ascii=False),
              title or "", now, now + ttl_days * 86400,
              lang if lang == "" else normalize_lang(lang), now if prepared else None,
-             None if prepared else now),
+             None if prepared else now, clean_origin(origin)),
         )
         conn.commit()
         return token
@@ -190,13 +199,14 @@ def confirm_prepared_share_page(token, broker_id, path=None):
                 "lang": row["lang"]}
 
 
-def mark_share_page_prepared(token, broker_id, path=None):
-    """Turn a newly composed owned page into an uncounted prepared page."""
+def mark_share_page_prepared(token, broker_id, path=None, origin=None):
+    """Turn a newly composed owned page into an uncounted prepared page (origin: the road it now goes by, if given)."""
     with closing(connect(path)) as conn:
         cur = conn.execute(
-            "UPDATE share_pages SET prepared_at=?, sent_confirmed_at=NULL"
+            "UPDATE share_pages SET prepared_at=?, sent_confirmed_at=NULL,"
+            " origin=COALESCE(?, origin)"
             " WHERE token=? AND broker_id=? AND prepared_at IS NULL",
-            (_now(), token, broker_id),
+            (_now(), clean_origin(origin), token, broker_id),
         )
         conn.commit()
         return cur.rowcount > 0
@@ -1366,6 +1376,12 @@ def create_listing_report(token, listing_id, broker_id, reason, path=None):
                             "listing_name": ((get_listing(listing_id, path=path) or {}
                                               ).get("parsed") or {}).get("district") or "Tin đăng"})
             queue_notification("listing_report", payload=payload, path=path)
+        if reason == "rented":
+            try:
+                from . import availability
+                availability.client_said_rented(listing_id, "report", path=path)
+            except Exception:
+                logging.getLogger(__name__).exception("availability report follow-up failed for %s", listing_id)
         return rid
 
 

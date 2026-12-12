@@ -397,5 +397,6 @@ def test_only_present_channels_render_and_no_book_jump_button(conn_db):
     # SREDESIGN 07/12: the broker block is one row (channels live in the sheet / the round button).
     # SNOBAR 07/12 (Khanh: "bỏ nút ở đáy đi"): no pinned bar, no jump button; the in-page form is the only booking way.
     assert "data-actionbar" not in html and "data-book-jump" not in html, "không còn thanh đáy / nút Đặt lịch xem"
-    assert re.search(r'<form data-form="book" data-listing="[^"]+"', html), "form đặt lịch trong trang"
+    # M-MAUD 11/12 (Khanh duyệt «Một luồng chung»): link 1 căn đặt qua cùng bước xác nhận như link nhiều căn.
+    assert '<form data-form="book"' not in html and 'data-form="bookall"' in html, "đặt lịch qua bước xác nhận chung"
     assert "wa.me" in card

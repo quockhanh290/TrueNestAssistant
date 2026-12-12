@@ -516,14 +516,24 @@ def question_text(card):
     return _fill_pronoun(intro + "\n" + "\n".join(lines))
 
 
-def matches_text(card, path=None):
+def matches_text(card, path=None, only=None):
     """The 'short' client message with up to MAX_SENT_LISTINGS of the broker's own listings and one /s/ link.
     -> {"ok": True, "text", "listing_ids"} or {"ok": False, "reason_vi"}."""
-    from . import send_rules
+    from . import availability, send_rules
     items = broker_matches(card["broker_id"], card["req"], path)[:MAX_SENT_LISTINGS]
     if not items:
         return {"ok": False, "reason_vi": "Hiện không còn căn nào của %s phù hợp với khách này." % _broker_pn(card["broker_id"])}
     ids = [item["listing"]["id"] for item in items]
+    if only is not None:                       # AVAIL L3: the listings the broker just confirmed (ask mode)
+        ids = [lid for lid in ids if lid in set(only)]
+        if not ids:
+            return {"ok": False, "reason_vi": "Hiện không còn căn nào của %s phù hợp với khách này." % _broker_pn(card["broker_id"])}
+    mode = availability.share_mode(card["broker_id"], path)
+    if mode == "auto":
+        try:
+            availability.share_auto(card["broker_id"], ids, path)
+        except Exception:
+            log.exception("secretary availability auto-confirm failed")
     lang = card["lang"] if card["lang"] in CLIENT_LANGS else "en"
     result = send_rules.prepare_send(card["broker_id"], ids, None, lang=lang, pronoun=_client_pronoun(),
                                      template="short", path=path)
@@ -532,12 +542,12 @@ def matches_text(card, path=None):
     return {"ok": True, "text": result["message"], "listing_ids": ids}
 
 
-def compose(card, kind, path=None):
+def compose(card, kind, path=None, only=None):
     if kind == "ask":
         text = question_text(card)
         return {"ok": True, "text": text} if text else {"ok": False, "reason_vi": "Khách đã cung cấp đủ thông tin cần thiết."}
     if kind == "match":
-        return matches_text(card, path)
+        return matches_text(card, path, only)
     return {"ok": False, "reason_vi": "Chưa có nội dung để gửi."}
 
 

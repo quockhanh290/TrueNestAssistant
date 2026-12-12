@@ -595,12 +595,26 @@ def _band_hour_refusal(viewing, hour, now=None):
     return None, viewing_bands.hour_ts(day, int(text[:2]))
 
 
+def _one_thread_connections(fn):
+    """AVAIL speed (11/12): a viewing answer opens ~13 short connections and each one re-reads the schema (~5 ms);
+    reuse this thread's connections for the whole call (same pool as one web request), closed again at the end."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*a, **kw):
+        from db.core import reuse_connections
+        with reuse_connections():
+            return fn(*a, **kw)
+    return wrapper
+
+
 def _pair_late_event(viewing_id, viewing):
     """BOOKALL: first confirmation after 2 awake hours -> one timeline row for a TrueNest-renter pair."""
     import time as _time
     pair_events.on_confirmed_late(viewing_id, viewing.get("created_at") or _time.time(), _time.time())
 
 
+@_one_thread_connections
 def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=None):
     """Broker accepts a pending (end-client) booking: it becomes scheduled,
     counts for overlap and gets reminders from now on.
@@ -636,7 +650,7 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=
     from db import viewing_listings
     db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time,
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C: hour is fixed now
-    viewing_listings.apply_choice(viewing_id, ok_listing_ids)   # BOOKALL: per-home answer (None = all ok)
+    kept_ids = viewing_listings.apply_choice(viewing_id, ok_listing_ids)   # BOOKALL: per-home answer (None = all ok)
     viewing_listings.mark_confirmed(viewing_id)
     _pair_late_event(viewing_id, v)
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
@@ -647,11 +661,13 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None, ok_listing_ids=
         _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
+    db.listings.mark_strong_signal(kept_ids, broker_id, "viewing_ok")     # AVAIL L4: accepting = the homes he kept are live
     return {"ok": True, "kind": "confirmed", "changed": True, "viewing_id": viewing_id,
             "status": "scheduled", "scheduled_at": new_time,
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
 
 
+@_one_thread_connections
 def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
     """Move an open viewing to new_time (same time window as scheduling).
     The broker picked the time, so a pending booking becomes scheduled."""
@@ -684,6 +700,8 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
     _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
+    if not was_pending:       # AVAIL L4: moving a scheduled visit = he still tends these homes (weak)
+        db.listings.mark_soft_signal(v.get("listing_ids") or [], broker_id, "viewing_moved")
     return {"ok": True, "kind": "rescheduled", "changed": True, "viewing_id": viewing_id,
             "status": "scheduled", "scheduled_at": new_time,
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
@@ -721,6 +739,7 @@ def answer_viewing_listing(broker_id, viewing_id, listing_id, ok, *, source):
                 "text_vi": "Căn này không còn trong buổi xem."}
     if ok:
         viewing_listings.set_state(viewing_id, listing_id, "ok")
+        db.listings.mark_strong_signal(listing_id, broker_id, "viewing_ok")     # AVAIL L4
         return {"ok": True, "kind": "listing_ok", "changed": True, "viewing_id": viewing_id,
                 "listing_id": listing_id, "listing_state": "ok", "viewing_status": v.get("status")}
     left = viewing_listings.drop_listing(viewing_id, listing_id, "no")

@@ -202,6 +202,8 @@ def answer(confirm_id, owner_id, yes, path=None):
     if not yes:
         if not _close(confirm_id, "no", path=path):
             return {"ok": False, "kind": "already"}
+        from . import listings as _listings      # AVAIL L4: 'not rented' from the owner = strong, his own listing only
+        _listings.mark_strong_signal(row["listing_id"], owner_id, "xrent_kept", path=path)
         _tell(row["reporter_id"], f"MG chủ căn cho biết căn {name} chưa cho thuê, căn vẫn mở ạ.", path)
         return {"ok": True, "kind": "kept"}
     if state != "rented":

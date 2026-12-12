@@ -84,8 +84,9 @@ def test_detail_noindex_follows_the_google_switch(app):
 def test_detail_view_is_logged_as_stock_page_not_as_a_sent_page(app):
     app.world.add("L1", P)
     slug = open_page(app, P)
+    ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile Safari/604.1"   # LISTINGREPORT L2: no User-Agent is not a view (spec 3.3)
     for _ in range(2):
-        assert _detail(app, slug, "L1")[0] == 200
+        assert app.call("GET", f"/m/{slug}/L1", headers={"User-Agent": ua})[0] == 200
     rows = app.world.rows("SELECT broker_id, listing_id, views FROM broker_page_views")
     assert sum(r["views"] for r in rows if r["listing_id"] == "L1" and r["broker_id"] == P) == 2, rows
     assert app.world.rows("SELECT COUNT(*) AS n FROM share_pages")[0]["n"] == 0, "xem không tạo trang chia sẻ, không tính khách được gửi"
@@ -106,9 +107,10 @@ def test_detail_has_the_share_booking_and_report_forms_posting_to_the_stock_path
     slug = open_page(app, P)
     status, _d, raw, _h = _detail(app, slug, "L1")
     assert status == 200
-    assert '<form data-form="book"' in raw and '<form data-form="report"' in raw
-    # SNOBAR 07/12 (Khanh: "bỏ nút ở đáy đi"): không còn nút nhảy/thanh đáy; form trong trang là lối đặt lịch duy nhất.
-    assert "data-book-jump" not in raw and "data-actionbar" not in raw
+    # M-MAUD 11/12 (Khanh duyệt mẫu D, thay SNOBAR 07/12): form đặt lịch 1 căn cuối trang bỏ; đặt lịch qua 2 nút đáy
+    # «Thêm vào danh sách | Đặt lịch xem» -> bước xác nhận BOOKALL. Form báo sai tin vẫn ở trang, gửi về MG chủ trang.
+    assert '<form data-form="book"' not in raw and '<form data-form="report"' in raw
+    assert "data-book-jump" not in raw and "data-actionbar" not in raw and "data-bar-book" in raw
     assert f'data-path="/m/{slug}/L1"' in raw, "form gửi về /m/<tên>/<mã căn>/book, không lộ token /s/"
     assert 'data-token=""' not in raw and "/s/" not in raw.split("<script", 1)[0]
 

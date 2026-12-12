@@ -33,7 +33,8 @@
   }
   /* V3FIX 27/11 (mau T6): kenh dang chi la lua chon giao dien (may chu chua co API kenh): doi nhan Xem truoc va cach Chia se.
    * Nhom Telegram -> hop chon chat t.me/share/url (PF.openTelegramShare); Facebook / Zalo -> sao chep roi nhac dan vao app. */
-  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['telegram', 'Nhóm Telegram']];
+  /* FBSHARE 11/12 (Khanh: «Thêm nút whatsapp đi»): WhatsApp di bang chia se kem anh + chu; may khong co bang thi mo wa.me voi chu bai. */
+  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram']];
   App.route('/listings/:id/post', function () { return T('Bài đăng'); }, function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
     var channel = 'facebook', photos = null, postFailed = false;
@@ -155,6 +156,7 @@
         return;
       }
       if (channel === 'telegram' && PF.canShareText && PF.canShareText() && PF.openTelegramShare('', text)) return;
+      if (channel === 'whatsapp' && PF.openLink) { PF.copyTextNow && PF.copyTextNow(text); PF.openLink('https://wa.me/?text=' + encodeURIComponent(text)); return; }
       copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
     }
     /* Nhom Telegram: may chu luu san tin (anh bia co ten + chu bai lam chu thich; bai dai hon 1024 ky tu thi chi chu), Telegram mo hop chon chat. */
@@ -364,9 +366,13 @@
         var result = body.querySelector('[data-result]');
         if (result) result.textContent = did === 'copy' ? T('Đã sao chép tin nhắn') : TN('Đã gửi {n} căn cho {name}', ids.length, { name: r.client_name || TK('khách', 'khách|the') });
         PF.haptic.success(); App.refreshChrome();
+        /* AVAIL L3: máy chủ đã bỏ căn đã thuê -> báo A10 và vẽ lại màn với các căn còn lại. */
+        if (r.avail_text) { UI.toast(r.avail_text); edited = false; reload(); }
       }
       function failed(e) {
         busy = false; say(''); App.refreshChrome();
+        if (e && e.code === 'avail_cancelled') return;
+        if (e && e.code === 'all_rented') { PF.haptic.error(); UI.toast(UI.errorText(e)); App.go('/listings'); return; }
         var dropped = e && e.data && e.data.listing_ids;
         if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (x) { return dropped.indexOf(x) < 0; }); if (ids.length) reload(); else App.go('/listings'); }
         if (UI.isTier(e)) { tierSheet(e); return; }
@@ -374,11 +380,13 @@
       }
       function done(r) {
         token = r.token || token; message = r.message || message; say('');
+        var removed = r.avail_removed || [];
+        if (removed.length) ids = ids.filter(function (x) { return removed.indexOf(x) < 0; });
         if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
           if (!ok) { busy = false; key = API.newKey(); UI.toast(T('Chưa gửi')); App.refreshChrome(); return; }
-          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name }, 'send'); }, failed);
+          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name, avail_text: r.avail_text }, 'send'); }, failed);
         })) {
-          UI.toast(T('Chọn cuộc trò chuyện để gửi'));
+          UI.toast(r.avail_text || T('Chọn cuộc trò chuyện để gửi'));
           return;
         }
         busy = false; key = API.newKey();
@@ -388,7 +396,9 @@
         if (r.notice) UI.toast(SV(r.notice));
         sent(r, copy ? 'copy' : 'send');
       }
-      call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
+      call.then(done, function (e) {
+        if (prepared && !(e && (e.code === 'avail_cancelled' || e.code === 'all_rented'))) API.createShare(p, key).then(done, failed); else failed(e);
+      });
     }
     U3.bindSoftreq(body);   // SOFTREQ: câu trả lời lưu ngay, không chặn nút gửi
     body.addEventListener('click', function (e) {

@@ -69,10 +69,12 @@ def criteria_client(broker_id, text):
 
 def own_matches(broker_id, client, limit=MAX_LISTINGS):
     """The broker's own sendable listings (status, price, a photo) that pass the hard rules, best first."""
+    from . import availability
     rows = db.list_broker_listings(broker_id, limit=1_000_000)
     own = [r for r in rows
            if r.get("broker_id") == broker_id and matching.is_sendable(r)
-           and matching._passes_hard(r, client)]
+           and matching._passes_hard(r, client)
+           and availability.own_state(r) == "ok"]
     own.sort(key=lambda r: matching.score(r, client), reverse=True)
     return own[:limit]
 
@@ -106,7 +108,7 @@ def share_page_for(broker_id, chat_key, rows, now=None, path=None):
 
     def make():
         # prepared=True, lang="": the /s/ page follows the visitor's own language (as inline mode does)
-        return share_db.create_share_page(broker_id, ids, title=title, prepared=True, lang="", path=path)
+        return share_db.create_share_page(broker_id, ids, title=title, prepared=True, lang="", path=path, origin="guest")
 
     if chat_key is None:
         return make()

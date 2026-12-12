@@ -49,8 +49,7 @@ HINTS = {
     ),
     "premium": (
         "💎 <b>Gói Premium</b>\n\n"
-        "Thêm: cảnh báo khi có nguồn nhà mới phù hợp,\n"
-        "tìm kiếm bằng ngôn ngữ tự nhiên, soạn tin tiếng Trung, Hàn và Nga."
+        "Thêm: tìm kiếm bằng ngôn ngữ tự nhiên, soạn tin tiếng Trung, Hàn và Nga."
     ),
     "profile": (
         "📊 <b>Hồ sơ</b>\n\n"
@@ -77,11 +76,25 @@ def should_show_hint(broker_id, hint_key):
     return hint_key not in db.get_seen_hints(broker_id)
 
 
+def _deals_hint_on_rent(text):
+    """FEERENT 5 (A10): switch on = «có phí {rate} một tháng tiền nhà», rate read from the admin page; off = unchanged."""
+    try:
+        from db import broker_terms
+        n = broker_terms.numbers()
+    except Exception:
+        return text
+    if not n.get("on_rent"):
+        return text
+    return text.replace("có phí 30% trên hoa hồng thực nhận", "có phí " + n["rate_text"] + " một tháng tiền nhà")
+
+
 def get_hint_text(hint_key, *, pronoun=None):
     """Return the hint text for a key, or None if unknown."""
     text = HINTS.get(hint_key)
     if not text:
         return None
+    if hint_key == "deals":
+        text = _deals_hint_on_rent(text)
     pn = pronoun or ""
     return text.format(pn=pn, Pn=pn.capitalize())
 

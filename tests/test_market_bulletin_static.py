@@ -118,8 +118,8 @@ def test_vietnamese_number_format():
     assert (c.fmt_m(8.5), c.fmt_m(20.0), c.fmt_m(11.2)) == ("8,5", "20", "11,2")
     assert (c.fmt_n(15545), c.fmt_n(411), c.fmt_n(1358)) == ("15.545", "411", "1.358")
     assert (c.fmt_pct1(5.8), c.fmt_pct1(6.0)) == ("5,8", "6,0")
-    # Khanh 11/12: tu 10% tro len la so nguyen, giong pctBar cua man.
-    assert (c.fmt_pct1(57.0), c.fmt_pct1(10.5), c.fmt_pct1(9.96), c.fmt_pct1(12.4)) == ("57", "11", "10", "12")
+    # Khanh 11/12 (doi lan 2): mot so le moi cho.
+    assert (c.fmt_pct1(57.0), c.fmt_pct1(10.5), c.fmt_pct1(71.24), c.fmt_pct1(9.96)) == ("57,0", "10,5", "71,2", "10,0")
 
 
 def test_generated_js_copy_matches_the_single_table():
@@ -164,11 +164,21 @@ def test_api_layer_and_router_know_the_market():
         assert re.search(r"\b%s: '%s'" % (k, re.escape(v)), m), k
 
 
-def test_index_loads_screen_and_css():
+def test_market_files_load_only_when_the_screen_opens():
+    # LAZYMARKET 11/12 (Khanh: «không làm chậm app»): 3 tệp bản tin không nằm trong lần mở đầu của mini app.
     html = _read(V3 / "index.html")
-    assert "/static/v3/pages-market.js" in html
-    assert "/static/v3/market-copy.js" in html
-    assert "/static/v3/market3.css" in html
+    for name in ("pages-market.js", "market-copy.js", "market3.css"):
+        assert "/static/v3/" + name not in html, name
+    server = _read(ROOT / "webapp" / "server.py")
+    for rel in ("v3/market3.css", "v3/market-copy.js", "v3/pages-market.js"):
+        assert '"%s"' % rel in server[server.index("V3_LAZY_SCRIPTS"):], rel
+    hub = _read(V3 / "pages-hub.js")
+    for path in ("/market", "/market/thitruong", "/market/solieu"):
+        assert "App.route('%s', 'Bản tin thị trường', marketScreen)" % path in hub, path
+    for name in ("market3", "market-copy", "pages-market"):
+        assert "lazyAsset('%s'" % name in hub, name
+    market = _read(V3 / "pages-market.js")
+    assert "window.TrueNestMarketScreen = screen" in market and "App.route(" not in market
 
 
 def test_dashboard_has_the_market_row_two_taps_from_hub():
@@ -182,3 +192,12 @@ def test_page_map_lists_market_route_with_two_taps():
     row = next((line for line in pm.splitlines() if "`/market`" in line), None)
     assert row, "bản đồ trang chưa có hàng /market"
     assert "startapp `market`" in row and "2" in row
+
+
+def test_every_percent_on_screen_uses_the_approved_rounding():
+    # Khanh 11/12 (đổi lần 2, nhắn thẳng): một số lẻ mọi chỗ — 71,2% · 57,0% · 5,8%.
+    src = _read(V3 / "pages-market.js")
+    assert "function pct(value) { return pctBar(value); }" in src
+    assert ".toFixed(1).replace('.', ',') + '%'" in src and "Math.round(r))" not in src
+    for name in ("db/market/bulletin.py", "webapp/api_market.py"):
+        assert not re.search(r"pct=fmt_m\(", _read(ROOT / name)), name

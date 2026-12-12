@@ -199,9 +199,9 @@ class SRedesignCase(unittest.TestCase):
             for w, hgt in ((1024, 800), (390, 844)):
                 browser, page = self._wide_page(pw, [self.lid], width=w, height=hgt)
                 try:
-                    self.assertEqual(page.locator('[data-form="book"]').count(), 1, w)
-                    page.locator('[data-form="book"] [type="submit"]').first.scroll_into_view_if_needed()
-                    self.assertTrue(page.locator('section[id^="book-"]').first.is_visible(), w)
+                    # M-MAUD 11/12: no in-page form; the one «Đặt lịch xem» button (data-bar-book) opens the shared confirm step.
+                    self.assertEqual(page.locator('[data-form="book"]').count(), 0, w)
+                    self.assertTrue(page.locator("[data-bar-book]").is_visible(), w)
                     self.assertEqual(page.locator("[data-actionbar]").count(), 0, w)
                     self.assertEqual(page.locator("[data-book-jump]").count(), 0, w)
                     self.assertEqual(page.locator('.actionbar, [data-action="book"]').count(), 0, w)
@@ -215,7 +215,8 @@ class SRedesignCase(unittest.TestCase):
         for ids in ([self.lid], [self.lid, other]):
             _, html = self._page(ids)
             if len(ids) == 1:
-                self.assertIn('<form data-form="book"', html)   # BOOKALL 08/12: a many-homes page has one form on the list page instead
+                self.assertNotIn('<form data-form="book"', html)   # M-MAUD 11/12: one shared booking form (bookall) for 1 and many homes
+                self.assertIn('data-form="bookall"', html)
             self.assertNotRegex(html, r"<(?:div|nav|footer)\b[^>]*\bdata-actionbar")
             self.assertNotIn("data-book-jump", html)
             self.assertNotIn("has-bar", html)
