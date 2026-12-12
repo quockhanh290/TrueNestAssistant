@@ -190,9 +190,12 @@ def a2_noprice_save():
     return r, {"mark": m, "listings": _listings_sql(r.uid)}
 @sc
 def a3_save_then_price():
-    # PRICEMSG (Khanh 11/11): tap save, bot asks the price, broker types it; other fields still missing
+    # PRICEMSG (Khanh 11/11): tap save, bot asks the price, broker types it; other fields still missing.
+    # PRICEFIRST (Khanh 12/12) + DEFAULTS1 L1: after the price comes the one-time defaults question;
+    # the broker taps «Không dùng mặc định» (mark2), then the missing-field message follows.
     r = Rec(); r.fwdphoto(NOPRICE); r.tap(SAVE); m = r.mark(); r.say("13tr")
-    return r, {"mark": m, "listings": _listings_sql(r.uid)}
+    m2 = r.mark(); r.tap_like("Không dùng mặc định")
+    return r, {"mark": m, "mark2": m2, "listings": _listings_sql(r.uid)}
 @sc
 def a3_only_price_missing():
     # price is the only missing required field: the answer saves the listing

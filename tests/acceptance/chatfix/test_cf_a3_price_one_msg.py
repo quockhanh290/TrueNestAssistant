@@ -20,15 +20,26 @@ def _listing(res):
     return rows[0]
 
 
-def test_a3_price_answer_with_other_fields_missing_is_one_message():
+def test_a3_price_then_defaults_then_one_missing_message():
+    """Sửa theo quyết định (Khanh 12/12, PRICEFIRST «Hỏi giá trước 4 điều khoản» + DEFAULTS1 L1):
+    môi giới mới, tin thiếu giá và thiếu điều khoản. Gõ giá -> «Ok, đã nhận giá 13tr/tháng ✓» rồi câu
+    «Bước 1/4» (4 điều khoản mặc định hỏi trước form bổ sung). Chọn «Không dùng mặc định» -> đúng MỘT tin
+    mới «Căn còn thiếu… Mở form bổ sung» (ý gốc PRICEMSG: bước cuối không bắn 2 tin rời). Giá giữ 13tr."""
     res = scenario("a3_save_then_price")
-    msgs = _new_msgs(res)
-    assert len(msgs) == 1, f"gõ giá xong bot gửi {len(msgs)} tin: {[m['text'][:60] for m in msgs]}"
+    mark, mark2 = res["state"]["mark"], res["state"]["mark2"]
+    after_price = [e for e in res["events"][mark:mark2] if e["d"] == "bot" and e["kind"] == "msg"]
+    texts = [m["text"] for m in after_price]
+    assert len(after_price) == 2, f"gõ giá xong bot gửi {len(after_price)} tin: {[t[:60] for t in texts]}"
+    assert texts[0] == "Ok, đã nhận giá 13tr/tháng ✓", f"tin đầu không phải câu nhận giá: {texts[0]!r}"
+    assert "Bước 1/4" in texts[1], f"sau câu nhận giá phải là câu Bước 1/4: {texts[1]!r}"
+
+    msgs = _new_msgs({**res, "state": {**res["state"], "mark": mark2}})
+    assert len(msgs) == 1, f"trả lời 4 điều khoản xong bot gửi {len(msgs)} tin: {[m['text'][:60] for m in msgs]}"
     text = msgs[0]["text"]
-    assert "13tr" in text, f"tin không nhắc giá vừa nhận: {text!r}"
     assert "còn thiếu" in text.lower(), f"tin không báo phần còn thiếu: {text!r}"
     labels = [b for row in (msgs[0].get("rows") or []) for b in row]
     assert any("form" in b.lower() for b in labels), f"mất nút mở form bổ sung: {labels}"
+    assert _listing(res)["price_vnd"] == 13_000_000
 
 
 def test_a3_guard_price_saved_and_still_draft():
