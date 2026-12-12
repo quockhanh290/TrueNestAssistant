@@ -1,5 +1,5 @@
 """DEAL30 rules D8-D9: after the broker reports closed/closing, the renter gets ONE neutral question that never says
-what the broker said; quiet hours 22:00-07:00 and 3 hours since the last message; the answer only goes to the renter's
+what the broker said; quiet hours 23:00-06:00 (KHOINVITE 09/12) and 3 hours since the last message; the answer only goes to the renter's
 record. ACCEPTANCE FILE: do not edit (R21). Owner decision 07/11 point 8 + CB3 cadence.
 
 Measured on 0ab7a90: renter_notify.py:17 quiet_until, :340 outbox_batch (notice:% rows, next_try_at), :235 ENDED_KINDS.
@@ -74,14 +74,14 @@ def test_closed_report_queues_one_question_with_no_broker_words(h):
 
 
 def test_deal_check_waits_for_quiet_hours_and_three_hours(h):
-    """One fake clock: the broker reports at 23:10, the renter is asked from 07:00; then the 3 hour gap."""
+    """One fake clock: the broker reports at 23:10, the renter is asked from 06:00; then the 3 hour gap."""
     lid1, lid2 = h.listing(building_name="Toà Đêm"), h.listing(building_name="Toà Ba Giờ")
     tn1 = truenest_renter(h, [lid1])
     set_clock(h, at(23, 10))
     _report_closed(h, tn1, lid1)
-    assert KIND not in _due_kinds(h, at(23, 30)), "22:00-07:00 is quiet"
-    assert KIND not in _due_kinds(h, at(6, 55, plus_days=1)), "still quiet at 06:55"
-    assert KIND in _due_kinds(h, at(7, 5, plus_days=1))
+    assert KIND not in _due_kinds(h, at(23, 30)), "23:00-06:00 is quiet"
+    assert KIND not in _due_kinds(h, at(5, 55, plus_days=1)), "still quiet at 05:55"
+    assert KIND in _due_kinds(h, at(6, 5, plus_days=1))
 
     tn2 = truenest_renter(h, [lid2], tg=88007010, name="Vy Renter")
     sent = at(12, 0, plus_days=2).timestamp()

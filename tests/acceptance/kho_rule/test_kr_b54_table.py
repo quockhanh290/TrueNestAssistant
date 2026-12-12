@@ -41,6 +41,13 @@ def vnds(millions):
     return sorted(vnd(x) for x in millions)
 
 
+def shown(prices, flags):
+    """OFFERBAL 07/12 (unit_pick.offer_order): the offers screen shows the lowest price that is not suspect, or the lowest
+    when every price is; the dearer main price of decision 54/68 stays the kho card's and the price the renter asks."""
+    sound = [p for p in prices if p not in flags]
+    return min(sound or prices)
+
+
 def build(rw, prices, median, n=5):
     named(rw)
     real_area(rw, H, [median] * n)
@@ -100,7 +107,7 @@ def test_b_decision_54_the_price_asked_is_the_main_one(app, rw, prices, median, 
     rw.table("renter_ask_prices")
     rows = rw.q("SELECT listing_id, quoted_price_vnd FROM renter_ask_prices WHERE request_id=?", rid)
     assert sorted((r["listing_id"], r["quoted_price_vnd"]) for r in rows) == sorted((lid, vnd(main)) for lid in ids)
-    assert [h["price_vnd"] for h in offered(app, rid)] == [vnd(main)], "the offers screen after the press"
+    assert [h["price_vnd"] for h in offered(app, rid)] == [vnd(shown(prices, flags))], "the offers screen after the press"
 
 
 @table

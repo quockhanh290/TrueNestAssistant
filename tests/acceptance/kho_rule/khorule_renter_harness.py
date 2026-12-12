@@ -135,7 +135,10 @@ def kho(rw):
 def offered(app, rid):
     status, body = app.call("GET", OFFERS + rid, uid=RENTER_TG)
     assert status == 200, (status, body)
-    return list({d["key"]: d for d in walk_dicts(body) if "key" in d and "price_vnd" in d}.values())
+    # OFFERBAL 07/12: one home = one shown copy; the other agents' copies sit nested in public.copies, not offered.
+    nested = {id(c) for d in walk_dicts(body) if isinstance(d.get("copies"), list) for c in d["copies"]}
+    return list({d["key"]: d for d in walk_dicts(body)
+                 if "key" in d and "price_vnd" in d and id(d) not in nested}.values())
 
 
 def one_home_that_fails_the_filter(rw, rid, other, lid):
