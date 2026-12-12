@@ -1542,5 +1542,265 @@
 [
 "🗑 Đã bỏ: {line}",
 "🗑 Removed: {line}"
+],
+[
+"Không thể chuyển tin sang trạng thái này.",
+"This listing can't be moved to that status."
+],
+[
+"Tin còn thiếu thông tin bắt buộc, {pn} bổ sung giúp em nhé.",
+"The listing is missing required info. Please add it."
+],
+[
+"Tin cũ không còn nữa.",
+"The old post no longer exists."
+],
+[
+"Đã lưu khách ✓",
+"Client saved ✓"
+],
+[
+"Không có quyền.",
+"You don't have permission."
+],
+[
+"Báo cáo này không còn lượt phạt để gỡ.",
+"This report has no penalty left to remove."
+],
+[
+"Đã gỡ phạt ✓",
+"Penalty removed ✓"
+],
+[
+"Đã bỏ qua báo cáo.",
+"Report dismissed."
+],
+[
+"Báo cáo đã xử lý hoặc không thể phạt.",
+"This report was already handled or can't be penalised."
+],
+[
+"Đã phạt môi giới.",
+"Broker penalised."
+],
+[
+"Chỉ admin mới xác nhận được ạ.",
+"Only an admin can confirm this."
+],
+[
+"Lệnh này chỉ dành cho admin ạ.",
+"This command is for admins only."
+],
+[
+"Đã xử lý rồi",
+"Already handled"
+],
+[
+"Đã gửi rồi",
+"Already sent"
+],
+[
+"Đã xoá rồi",
+"Already deleted"
+],
+[
+"Lựa chọn này không còn dùng được.",
+"This option isn't available any more."
+],
+[
+"Đã xong rồi ạ.",
+"That's already done."
+],
+[
+"Nút này không dành cho {pn}.",
+"This button isn't for you."
+],
+[
+"Yêu cầu này đã đóng, không kết nối được nữa.",
+"This request is closed, so it can't be connected any more."
+],
+[
+"{Pn} đã gửi rồi, đang chờ bên kia phản hồi ạ.",
+"Already sent. Waiting for the other side to reply."
+],
+[
+"Tối đa 3 căn thôi ạ!",
+"Up to 3 listings only!"
+],
+[
+"Tối đa {n} căn thôi ạ!",
+"Up to {n} listings only!"
+],
+[
+"Tin này không nằm trong danh sách chọn.",
+"This listing isn't in the selection list."
+],
+[
+"{Pn} tích ít nhất 1 căn nhé!",
+"Tick at least 1 listing!"
+],
+[
+"Đã gửi rồi.",
+"Already sent."
+],
+[
+"Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Bấm Bật chế độ thư ký để dùng lại. Muốn gỡ hẳn bot: Cài đặt > Chat Automation.",
+"Secretary mode is off and the connection data is deleted. Tap Turn on secretary mode to use it again. To remove the bot completely: Settings > Chat Automation."
+],
+[
+"Chế độ thư ký đang tắt.",
+"Secretary mode is off."
+],
+[
+"Chế độ thư ký đang thử nội bộ, em sẽ báo {pn} khi mở rộng.",
+"Secretary mode is in internal testing. We'll let you know when it opens up."
+],
+[
+"Đã bật chế độ thư ký ✅",
+"Secretary mode is on ✅"
+],
+[
+"Thẻ này không còn khả dụng.",
+"This card isn't available any more."
+],
+[
+"Để bật xong chế độ thư ký, {pn} vào Cài đặt > Chat Automation và thêm bot này.",
+"To finish turning on secretary mode, go to Settings > Chat Automation and add this bot."
+],
+[
+"Chế độ thư ký đang bật.",
+"Secretary mode is on."
+],
+[
+"Chưa gửi được cho khách. Nội dung đã được soạn sẵn ở trên.",
+"Couldn't send it to the client. The message is drafted above."
+],
+[
+"Đã bỏ qua.",
+"Skipped."
+],
+[
+"Em chưa soạn được tin nhắn.",
+"Couldn't draft the message."
+],
+[
+"Khách đã cung cấp đủ thông tin cần thiết.",
+"The client has already given all the info needed."
+],
+[
+"Chưa có nội dung để gửi.",
+"Nothing to send yet."
+],
+[
+"{Pn} đã có khách cùng tên trong mục Quản lý khách.",
+"You already have a client with this name in Clients."
+],
+[
+"Em chưa lưu được khách này. {Pn} có thể thêm khách trực tiếp trong mục Quản lý khách nhé.",
+"Couldn't save this client. You can add them directly in Clients."
+],
+[
+"Mục này đã được xử lý rồi ạ.",
+"This item has already been handled."
+],
+[
+"Em đã bỏ qua phần này rồi ạ.",
+"This part is already skipped."
+],
+[
+"{Pn} xác nhận tin đang hiện trước nhé 🙏",
+"Please confirm the post on screen first 🙏"
+],
+[
+"Câu hỏi này đã được trả lời rồi ạ ✓",
+"This question has already been answered ✓"
+],
+[
+"{Pn} chọn giúp em nhé 👆",
+"Please pick one 👆"
+],
+[
+"Lựa chọn này không còn nữa ạ.",
+"This option no longer exists."
+],
+[
+"Lựa chọn này không hợp lệ ạ.",
+"This option isn't valid."
+],
+[
+"Câu hỏi này đã hết hạn sau 3 ngày ạ. {Pn} gửi lại tin nếu vẫn cần nhé.",
+"This question expired after 3 days. Send the post again if you still need it."
+],
+[
+"Câu hỏi này đã được xử lý rồi ạ ✓",
+"This question has already been handled ✓"
+],
+[
+"Tin này đã xử lý rồi ạ",
+"This post has already been handled."
+],
+[
+"Em không tìm thấy tin này.",
+"Couldn't find this listing."
+],
+[
+"Chọn loại căn trước ạ.",
+"Pick the property type first."
+],
+[
+"Câu hỏi này đã hết hạn ạ.",
+"This question has expired."
+],
+[
+"Trường này đã được trả lời rồi ạ.",
+"This field is already answered."
+],
+[
+"Phiên cập nhật tin cũ đã hết hoặc tin không còn nữa.",
+"This update session has ended or the listing no longer exists."
+],
+[
+"Tin này không thuộc về {pn} hoặc không còn nữa.",
+"This listing isn't yours or no longer exists."
+],
+[
+"Em chưa cập nhật được tin này, {pn} mở tin trong app kiểm tra lại giúp em nhé.",
+"Couldn't update this listing. Please open it in the app and check."
+],
+[
+"Tin này không còn nữa.",
+"This listing no longer exists."
+],
+[
+"Tin này đã thay đổi ở nơi khác, em chuyển sang tin tiếp theo nhé.",
+"This listing was changed elsewhere, so I'm moving on to the next one."
+],
+[
+"Đã cập nhật: vẫn còn trống ✓",
+"Updated: still available ✓"
+],
+[
+"Không thể cập nhật tin này vì tin không còn tồn tại hoặc đã thay đổi.",
+"Can't update this listing because it no longer exists or has changed."
+],
+[
+"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!",
+"Marked as rented ✓ Congrats!"
+],
+[
+"Đã đánh dấu chưa chắc. Khi chắc căn còn trống, bấm Còn trống.",
+"Marked as unsure. When you're sure it's still available, tap Available."
+],
+[
+"Chưa ghi được, thử lại sau ạ.",
+"Couldn't save that. Please try again later."
+],
+[
+"Câu hỏi này không gửi cho tài khoản này ạ.",
+"This question wasn't sent to this account."
+],
+[
+"Câu hỏi này không còn hiệu lực ạ.",
+"This question is no longer valid."
 ]
 ]

@@ -9,6 +9,7 @@ the Vietnamese text goes out.
 """
 import copy
 import logging
+from collections import OrderedDict
 from urllib.parse import urlparse
 
 from telegram.request import BaseRequest
@@ -20,7 +21,42 @@ log = logging.getLogger(__name__)
 _TEXT = {"sendMessage": ("text",), "editMessageText": ("text",), "editMessageReplyMarkup": (),
          "sendPhoto": ("caption",), "sendDocument": ("caption",), "sendVideo": ("caption",),
          "sendAnimation": ("caption",), "sendAudio": ("caption",), "sendVoice": ("caption",),
-         "editMessageCaption": ("caption",), "sendMediaGroup": ()}
+         "editMessageCaption": ("caption",), "sendMediaGroup": (),
+         "answerCallbackQuery": ("text",)}       # TOASTEN 12/12: the toast / alert of a tapped button
+
+# TOASTEN 12/12 (Khanh duyet ca bang): answerCallbackQuery carries only callback_query_id, no chat_id. A TypeHandler
+# that runs before every other handler (bot.install_early_handlers) remembers the tapping broker of each callback
+# from a PRIVATE chat here; rewrite() looks the broker up by the id. Bounded (oldest dropped), memory only, no DB.
+# Unknown id (group chat, inline message, restart, evicted) -> the toast stays Vietnamese.
+REMEMBER_GROUP = -10            # its own group: PTB runs only the first matching handler of a group, and -5 holds the
+#                                 secretary / group-guard handlers (a TypeHandler there would shadow them or be shadowed)
+_CQ_MAX = 2000
+_cq_users = OrderedDict()
+
+
+def remember(update):
+    """Remember callback_query.id -> from_user.id for a callback from a private chat. Never raises."""
+    try:
+        cq = getattr(update, "callback_query", None)
+        msg = getattr(cq, "message", None) if cq is not None else None
+        chat = getattr(msg, "chat", None)
+        if cq is None or chat is None or getattr(chat, "type", None) != "private" or cq.from_user is None:
+            return
+        _cq_users[str(cq.id)] = int(cq.from_user.id)
+        _cq_users.move_to_end(str(cq.id))
+        while len(_cq_users) > _CQ_MAX:
+            _cq_users.popitem(last=False)
+    except Exception:  # noqa: BLE001 - remembering never blocks an update
+        log.debug("lang remember failed", exc_info=True)
+
+
+async def remember_callback(update, context):
+    remember(update)
+
+
+def _callback_user(params):
+    uid = _cq_users.get(str(params.get("callback_query_id")))
+    return uid if uid and uid > 0 else None
 
 
 def _chat_id(params):
@@ -57,7 +93,7 @@ def rewrite(endpoint, request_data):
     params = request_data.parameters
     if params.get("business_connection_id"):
         return None
-    cid = _chat_id(params)
+    cid = _callback_user(params) if endpoint == "answerCallbackQuery" else _chat_id(params)
     if cid is None:
         return None
     from core import broker_lang
