@@ -189,3 +189,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
   - Màn không hiện thì `visibility:hidden`.
   - Dựng mini app nhanh gần gấp đôi: thẻ cách nhau 140 ms, phần tử 55 ms, mỗi mảnh hạ trong 0,55 giây.
   - Bỏ bản chép lời nhắn trong chat (trùng chữ). Lời nhắn soạn sẵn chạm thẳng «✅ Đã gửi cho khách»; demo môi giới còn 9 bước.
+- **Tràn khung, răng cưa** (Khanh: «element bị cắt ra ngoài màn mock», «răng cưa»):
+  - Lớp nổi trước được phóng tới 140% bề rộng màn, nên tràn ra ngoài khung máy và bị mép trang 390px cắt. Nay giới hạn ≤ 90% bề rộng màn; nổi ra bằng độ sâu và bóng đổ.
+  - Thêm viền trong suốt (`outline: transparent`) quanh máy, lớp nổi và các mảnh mini app, để cạnh nghiêng được khử răng cưa.
+  - Bỏ `will-change` trên lớp nổi, để chữ vẽ lại nét ở cỡ cuối.
+  - Mảnh mini app hạ từ độ cao 50px (trước 80px), nên không phình quá mép màn.

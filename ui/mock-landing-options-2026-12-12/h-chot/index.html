@@ -121,14 +121,14 @@
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:.3}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
-.pop{position:absolute;z-index:8;will-change:transform,opacity;backface-visibility:hidden;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
+.pop{position:absolute;z-index:8;outline:2px solid transparent;outline-offset:2px;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
   transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity .2s ease .9s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .9s cubic-bezier(.2,1.2,.35,1),opacity .3s ease}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
-.sl{position:absolute;z-index:7;background-repeat:no-repeat;pointer-events:none;animation:land .55s cubic-bezier(.25,.8,.3,1) both}
+.sl{position:absolute;z-index:7;outline:1px solid transparent;outline-offset:1px;background-repeat:no-repeat;pointer-events:none;animation:land .55s cubic-bezier(.25,.8,.3,1) both}
 .sl.cd{background:var(--surface);animation-name:landc}
-@keyframes land{from{opacity:0;transform:translateZ(80px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
-@keyframes landc{from{opacity:0;transform:translateZ(80px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:none}}
+@keyframes land{from{opacity:0;transform:translateZ(50px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
+@keyframes landc{from{opacity:0;transform:translateZ(50px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:none}}
 .try .dev .zw>img.bld{opacity:0}
 .tgw .ghost{visibility:hidden}
 .tgw .was{transition:opacity .35s ease,transform .35s ease}.tgw .was.out{opacity:0;transform:scale(.97)}
@@ -179,7 +179,7 @@
   font:500 calc(var(--u)*3.45)/1.2 'Be Vietnam Pro',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr span[data-next]{overflow:visible;cursor:pointer;box-shadow:0 0 0 3px var(--signal);;position:relative;z-index:1}
 /* khung máy giống landing hiện tại: viền mực mỏng, bo 30px, tỉ lệ 600/1298, thanh trạng thái 9:41 có đảo */
-.try .dev{width:var(--pw);aspect-ratio:600/1298;padding:0;border:6px solid var(--phone-frame);border-radius:30px;background:var(--bg);box-sizing:border-box}
+.try .dev{outline:2px solid transparent;outline-offset:2px;width:var(--pw);aspect-ratio:600/1298;padding:0;border:6px solid var(--phone-frame);border-radius:30px;background:var(--bg);box-sizing:border-box}
 .try .dev::after{display:none}
 .try .dev .sc{position:absolute;inset:0;aspect-ratio:auto;border-radius:24px}
 .sbar{position:absolute;z-index:3;left:0;right:0;top:0;height:calc(var(--u)*10.5);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:calc(var(--u)*1.6) calc(var(--u)*8) 0;transition:background .35s}
@@ -393,7 +393,7 @@ document.querySelectorAll('[data-demo]').forEach(function(b){
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
    pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
    var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
-   var S=Math.min(maxS,DW*1.4/geo.w,t.offsetWidth*.9/geo.w,DH*.82/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
+   var S=Math.min(maxS,DW*.9/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
        c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
    var fin='translate3d('+tx+'px,'+ty+'px,55px) scale('+S+')';t.classList.add('dim');
    if(geo.air){pop.style.transition='none';pop.style.transform=fin+' translateY(-14px) scale(.86)';void pop.offsetWidth;pop.style.transition='';}
