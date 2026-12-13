@@ -698,7 +698,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .mopt.open .pn{display:grid;gap:10px}.mopt .pn b{font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
 .mopt .rw{display:flex;flex-wrap:wrap;gap:6px}.mopt .rw button{border:0;border-radius:99px;padding:7px 10px;background:var(--surface-2);color:var(--ink);font:500 12px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
 .mopt .rw button.on{background:var(--primary);color:var(--on-primary)}
-.try.tilt .dev{transform:perspective(1000px) var(--tilt) scale(.92)}
+.try .dev{transform:translate(-25%,-25%) scale(.5)}
+.try.tilt .dev{transform:translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:0}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
@@ -715,8 +716,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
 .sl{position:absolute;z-index:7;outline:1px solid transparent;outline-offset:1px;background-repeat:no-repeat;pointer-events:none;animation:land .55s cubic-bezier(.25,.8,.3,1) both}
 .sl.cd{background:var(--surface);animation-name:landc}
-@keyframes land{from{opacity:0;transform:translateZ(50px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
-@keyframes landc{from{opacity:0;transform:translateZ(50px) translateY(-10px)}45%{opacity:1}to{opacity:1;transform:none}}
+@keyframes land{from{opacity:0;transform:translateZ(100px) translateY(-20px)}45%{opacity:1}to{opacity:1;transform:translateZ(1px)}}
+@keyframes landc{from{opacity:0;transform:translateZ(100px) translateY(-20px)}45%{opacity:1}to{opacity:1;transform:none}}
 .try .dev .zw>img.bld{opacity:0}
 .tgw .ghost{visibility:hidden}
 .tgw .was{transition:opacity .35s ease,transform .35s ease}.tgw .was.out{opacity:0;transform:scale(.97)}
@@ -737,7 +738,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .rip{position:absolute;z-index:6;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--signal);opacity:0;pointer-events:none}
 .rip.go{animation:rip .55s ease-out}
 @keyframes rip{from{opacity:.45;transform:scale(.2)}to{opacity:0;transform:scale(2.4)}}
-@media (prefers-reduced-motion:reduce){.try .dev,.try.tilt .dev{transition:none;transform:none}.dimv{display:none}.pop{display:none}
+@media (prefers-reduced-motion:reduce){.try .dev,.try.tilt .dev{transition:none;transform:translate(-25%,-25%) scale(.5)}.dimv{display:none}.pop{display:none}
   .tgw .was{display:none}.tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}.try .hot{opacity:1}}
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
 .tgw{position:absolute;inset:0}
@@ -788,6 +789,19 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 @keyframes hotr{0%{opacity:.95;transform:scale(1)}75%{opacity:0;transform:scale(1.07)}100%{opacity:0;transform:scale(1.07)}}
 .tgw [data-next]::after{animation-play-state:paused}.try.dim .tgw [data-next]::after{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){.hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{animation:none}}
+/* chữ nét trong máy nghiêng (Khanh 13/12: «răng cưa»): có perspective thì Chrome vẽ nội dung máy ở độ phân giải thấp (đo độ nét còn ~1/2).
+   Dựng máy to GẤP ĐÔI (--pw2) rồi thu .5 trong chính phép 3D: trình duyệt vẽ ở độ phân giải gấp đôi, cỡ nhìn thấy giữ nguyên.
+   Lề âm trả chỗ trong bố cục về đúng cỡ cũ; các số px bên trong máy nhân đôi để nhìn như cũ. */
+.try .dev{--pw2:calc(var(--pw)*2);--u:calc((var(--pw2) - 24px)/100);width:var(--pw2);border-width:12px;border-radius:60px;outline-width:4px;outline-offset:4px;
+  margin:0 calc(var(--pw)*-1) calc(var(--pw)*-1298/600) 0}
+.try .dev .sc,.try .dimv{border-radius:48px}
+.try .dev .pop{gap:10px}.try .dev .pop .tap{margin-top:16px;padding:16px 24px}
+.try .dev .pop .pim,.try .dev .pop .pring{border-radius:24px}.try .dev .hot{border-radius:28px}
+.try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring{box-shadow:0 0 0 6px var(--signal)}
+.try .dev .pop .pim{box-shadow:var(--shadow-lg),0 0 0 6px var(--signal)}.try .dev .pop .pim.z{box-shadow:var(--shadow-lg)}
+.try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{inset:-6px;box-shadow:0 0 0 6px var(--signal)}
+.try .dev .rip{width:120px;height:120px;margin:-60px 0 0 -60px}
+.try .dev .tm,.try .dev .kr span,.try .dev .tgd{border-width:2px}
 .cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:1.6em;white-space:nowrap}
 .cap b{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:5px 9px;border-radius:99px;background:var(--primary);color:var(--on-primary);margin-right:6px;vertical-align:1px}
 .cap b.kh{background:var(--acc-teal);color:var(--white)}
@@ -1057,13 +1071,13 @@ H_JS = """
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
    pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
    var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
-   var S=Math.min(maxS,DW*(geo.fw||.9)/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
+   var S=Math.min(maxS,DW*(geo.fw||.9)/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+32,hi=DH-h*S/2-44,
        c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
-   var fin='translate3d('+tx+'px,'+ty+'px,55px) scale('+S+')';t.classList.add('dim');
+   var fin='translate3d('+tx+'px,'+ty+'px,110px) scale('+S+')';t.classList.add('dim');
    if(geo.air){pop.style.transition='none';pop.style.transform='scale(.97)';void pop.offsetWidth;pop.style.transition='';}
    pop.classList.add('on');pop.style.transform=fin;}
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
-     p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,hh=h.offsetHeight+2*p,el=document.createElement('div'),o=loc(h),
+     p=12,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,hh=h.offsetHeight+2*p,el=document.createElement('div'),o=loc(h),
      z=(h.dataset.z||'').split(' ').filter(Boolean).map(Number),zW=zw.offsetWidth,zH=zw.offsetHeight;
    if(z.length===4){x=z[0]*zW;y=z[1]*zH;w=z[2]*zW;hh=z[3]*zH}
    el.className='pim'+(z.length===4?' z':'');el.style.width=w+'px';el.style.height=hh+'px';
@@ -1127,8 +1141,8 @@ H_JS = """
    var vt=pv&&pv.querySelector('video.tgv');vt=vt&&vt.src?vt.currentTime:0;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);}
- function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
-   rip.style.left=(b.left+b.width/2-a.left)+'px';rip.style.top=(b.top+b.height/2-a.top)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
+ function ripple(el){var e=el||sc,a=loc(sc),b=loc(e);
+   rip.style.left=(b.x-a.x+e.offsetWidth/2)+'px';rip.style.top=(b.y-a.y+e.offsetHeight/2)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
  function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
    if(pop.classList.contains('on')){var pt=pop.querySelector('[data-next],.tap,.pim');if(pt){pt.classList.add('prs')}d=180}
    else ripple(el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?null:s.querySelector('[data-next]')));

@@ -240,3 +240,7 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Đo vị trí khối nổi từng khung khi hạ: đường cong cũ (.3,.7,.3,1) dồn chuyển động vào 0,2 giây đầu (2,5 px/khung) rồi kéo đuôi ~20 khung nhích < 0,5 px, trên điện thoại chữ nhảy từng điểm ảnh nên trông như thiếu khung hình. Đổi sang ease-in-out (.45,0,.4,1) 0,55 giây: tăng dần, đỉnh ~2,4 px/khung, đuôi < 0,5 px còn ~5 khung. Bật lên: .6 giây (.3,1.12,.4,1), đuôi ngắn hơn.
 - Nhãn chạm, nút được nhấn, vòng nhấn có lớp riêng (`will-change`): mờ / co lại lúc chạm không bắt cả khối nổi vẽ lại mỗi khung.
 - Mốc thời gian theo: tin thật hiện 550 ms, sang bước kế 700 ms, tin kế trong chuỗi 690 ms.
+
+### 13/12 (9) — hết răng cưa trong máy nghiêng
+- Đo độ nét (phương sai biên, ảnh DPR 3): máy nghiêng có `perspective` chỉ đạt ~2.200, bỏ perspective ~4.600, bỏ nghiêng ~5.100; video, chuyển động, will-change không ảnh hưởng. Chrome vẽ lớp có phối cảnh ở độ phân giải thấp rồi phóng lên → chữ và khung slide bot răng cưa.
+- Sửa: dựng máy to gấp đôi (`--pw2`, `--u` tính lại, viền 12px, bo 60px) rồi thu `.5` ngay trong phép 3D (`translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)`), lề âm trả chỗ bố cục về cỡ cũ. Các số px trong máy nhân đôi (vòng nhấn 6px, khoảng cách khối nổi, ripple tính theo toạ độ bố cục, translateZ 110px). Cỡ nhìn thấy không đổi, chữ nét như ảnh phẳng.
