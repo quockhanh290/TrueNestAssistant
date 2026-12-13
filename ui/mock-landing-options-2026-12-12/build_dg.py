@@ -299,7 +299,7 @@ E_CSS = """
   font:600 14px/1 'Be Vietnam Pro',sans-serif;user-select:none;text-align:left}
 .chip .ic{width:18px;height:18px}
 .chip[aria-selected="true"]{background:var(--primary);color:var(--on-primary);box-shadow:none}
-.chip .pg{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--on-primary);opacity:.6}
+.chip .pg{position:absolute;left:0;bottom:0;height:3px;width:100%;transform:scaleX(0);transform-origin:left;background:var(--on-primary);opacity:.6}
 .chip .sub{display:none}
 .mid{display:flex;justify-content:center;order:3}
 .mid .dev{--pw:min(60vw,280px)}
@@ -342,19 +342,19 @@ document.querySelectorAll('[data-demo]').forEach(function(b){
   function tryOf(i){var d=devs[i];return d&&d.matches('.try')?d:null}
   function show(i,fromUser){var o=tryOf(cur);if(o&&o._stop)o._stop();cur=i;t0=performance.now();tl=null;if(fromUser)user=true;
     var nt=tryOf(i);if(nt&&nt._play&&visible)setTimeout(function(){if(cur===i)nt._play()},400);
-    chips.forEach(function(c,k){c.setAttribute('aria-selected',k===i);c.querySelector('.pg').style.width='0'});
+    chips.forEach(function(c,k){c.setAttribute('aria-selected',k===i);c.querySelector('.pg').style.transform='scaleX(0)'});
     devs.forEach(function(d,k){d.hidden=k!==i});infos.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=i+1;
     if(fromUser){var sc=b.querySelector('.chips'),r=chips[i].getBoundingClientRect(),q=sc.getBoundingClientRect();if(sc.scrollWidth>sc.clientWidth&&(r.left<q.left||r.right>q.right))sc.scrollTo({left:sc.scrollLeft+r.left-q.left-20,behavior:'smooth'});}}
   chips.forEach(function(c,k){c.addEventListener('click',function(){show(k,true)})});
-  new IntersectionObserver(function(es){var was=visible;visible=es[0].isIntersecting;t0=performance.now();var nt=tryOf(cur);
+  new IntersectionObserver(function(es){var was=visible;visible=es[0].isIntersecting;t0=performance.now();if(visible&&!raf)raf=requestAnimationFrame(tick);var nt=tryOf(cur);
     if(nt&&nt._play&&visible&&!was&&nt._st().cur===0&&!nt._st().busy)nt._play()},{threshold:.4}).observe(b);
   var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function tick(now){if(!user&&visible&&!reduce&&b.hasAttribute('data-auto')){var p=(now-t0)/DUR,tt=tryOf(cur);
       if(tt&&tt._st){var q=tt._st();if(q.cur<q.N-1||q.busy){tl=null;p=(q.cur+.5)/q.N*.95}else{if(!tl)tl=now;p=.95+(now-tl)/3500*.05}}
-      chips[cur].querySelector('.pg').style.width=Math.min(p,1)*100+'%';
+      chips[cur].querySelector('.pg').style.transform='scaleX('+Math.min(p,1).toFixed(4)+')';
       if(p>=1){var nx=(cur+1)%chips.length;show(nx);var sc=b.querySelector('.chips');if(sc.scrollWidth>sc.clientWidth)sc.scrollTo({left:sc.scrollLeft+chips[nx].getBoundingClientRect().left-sc.getBoundingClientRect().left-20,behavior:'smooth'});}}
-    raf=requestAnimationFrame(tick);}
-  raf=requestAnimationFrame(tick);
+    raf=visible?requestAnimationFrame(tick):0;}
+  raf=0;
 });
 """
 
@@ -1379,10 +1379,10 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    var gs=(pop._src||[]).map(function(e){return e.closest('.ghost')}).filter(Boolean),sl=pop._slots||[];pop._src=null;pop._slots=null;setTimeout(function(){sl.forEach(function(c){c.remove()});gs.forEach(function(g){g.classList.remove('ghost')})},reduce?0:550)}
  function flip(box,fn){if(reduce){fn();return}var kids=[].slice.call(box.children),y=new Map();
    kids.forEach(function(e){if(e.offsetParent)y.set(e,e.offsetTop)});fn();var mv=[];
-   y.forEach(function(v,e){if(!e.parentNode||!e.offsetParent)return;var d=v-e.offsetTop;if(Math.abs(d)<.5)return;
-     e.style.transition='none';e.style.transform='translateY('+d+'px)';mv.push(e)});
-   if(!mv.length)return;void box.offsetWidth;
-   var D=0;y.forEach(function(v,e){if(e.parentNode&&e.offsetParent)D=Math.max(D,Math.abs(v-e.offsetTop))});var du=Math.round(Math.min(900,Math.max(420,300+D*1.2)));
+   // đọc hết vị trí mới rồi mới ghi transform: đọc/ghi xen kẽ bắt trình duyệt tính lại kiểu từng tin một (giật)
+   var nd=[],D=0;y.forEach(function(v,e){if(!e.parentNode||!e.offsetParent)return;var d=v-e.offsetTop;D=Math.max(D,Math.abs(d));if(Math.abs(d)>=.5)nd.push([e,d])});
+   nd.forEach(function(x){var e=x[0];e.style.transition='none';e.style.transform='translateY('+x[1]+'px)';mv.push(e)});
+   if(!mv.length)return;void box.offsetWidth;var du=Math.round(Math.min(900,Math.max(420,300+D*1.2)));
    mv.forEach(function(e){e.style.transition='transform '+du+'ms cubic-bezier(.45,.05,.25,1)';e.style.transform=''});
    setTimeout(function(){mv.forEach(function(e){if(!e.style.transform)e.style.transition=''})},du+50)}
  function loc(e){var x=0,y=0;while(e&&e!==dev){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x:x,y:y}}
@@ -1484,7 +1484,9 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    if(va&&vb&&va!==vb&&va.src&&va.dataset.src===vb.dataset.src){var ph=document.createComment('');va.replaceWith(ph);vb.replaceWith(va);ph.replaceWith(vb);vt=-1}
    else if(va&&va.src)vt=va.currentTime;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt>0){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
-   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);
+   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;
+   // dựng màn mới trong khung này, chạy tin ở khung sau: không dồn đổi màn + đo vị trí tin vào cùng một khung (giật lúc chuyển bước)
+   busy=true;var k1=++tok;if(reduce)play(i);else requestAnimationFrame(function(){setTimeout(function(){if(k1===tok)play(i)},0)});
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
  function ripple(el){var e=el||sc,a=loc(sc),b=loc(e);
    rip.style.left=(b.x-a.x+e.offsetWidth/2)+'px';rip.style.top=(b.y-a.y+e.offsetHeight/2)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}

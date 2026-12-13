@@ -361,3 +361,11 @@ Khung > 50 ms trong một lượt tự chạy (iPhone 13 giả lập):
 | Môi giới (9 bước) | 0 | 0 | 2 (tới 100 ms) | 0–1 |
 | Người thuê phần 2 (8 bước) | 0 | 0 | 5 (tới 117 ms) | 1–4 |
 | Môi giới phần 2, Người thuê | 0 | 0 | — | 0 |
+
+### 13/12 (23) — máy người thuê phần 2: bớt giật lúc chuyển bước
+- Hoạt cảnh dời tin trong chat (FLIP) trước đọc vị trí rồi ghi transform xen kẽ từng tin → giờ đọc hết rồi mới ghi (một lần tính bố cục thay vì mỗi tin một lần).
+- Đổi màn và chạy tin của bước mới tách ra hai khung: khung đầu chỉ dựng màn, khung sau mới đo vị trí tin và chạy hoạt cảnh (trước dồn vào một tác vụ ~120 ms ở CPU ×4).
+- Thanh tiến độ ở phần trình diễn chạy bằng `transform` thay vì đổi `width`, và chỉ chạy khi phần đó đang trên màn hình.
+- Đã thử tách máy hay chú thích thành lớp riêng (`will-change`): tệ hơn (tới 12 khung > 50 ms), đã bỏ.
+
+Khung > 50 ms trong một lượt tự chạy, đo không có chuột lơ lửng (giống chạm trên điện thoại): CPU ×1 và ×2: 0 (khung dài nhất 17–33 ms); CPU ×4: 1–4, đều đúng lúc chuyển bước. Phần còn lại ở ×4 chủ yếu là trình duyệt kiểm lại vị trí con trỏ sau mỗi lần bố cục đổi (Chrome giả lập); WebView iOS của Telegram không làm việc này.
