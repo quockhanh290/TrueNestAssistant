@@ -1,6 +1,7 @@
 """ENALL2 12/12 (Khanh duyệt trước câu en): mọi câu Việt trong mã bot môi giới có bản Anh, trừ danh sách miễn có lý do.
 
-Phạm vi quét: mọi tệp .py trong listings/, broker_clients/, reminders/, account/, intake/ và bot.py (trừ ops/admin), cộng
+Phạm vi quét: mọi tệp .py trong listings/, broker_clients/, reminders/, account/, intake/ và bot.py (trừ ops/admin), các
+tệp db/ ở DB_FILES (ENALL3), cộng
 mã bot khách gửi cho môi giới (renter/feat_askq.py, feat_renter_dispatch.py, renter_post.py, renter_askq.py,
 renter_schedule.py và các câu broker_* của renter_text.py). Cặp mới ở core/bot_text_en_intake.py; miễn theo câu ở
 tests/enall2_exempt_12_12.py; miễn cả tệp ở FILE_EXEMPT dưới đây.
@@ -28,15 +29,19 @@ FILE_EXEMPT = {
     "listings/templates_core.py": "CLIENT: mẫu tin nhắn môi giới gửi khách",
     "account/legal_docs.py": "CLIENT: văn bản pháp lý có bản en riêng",
     "account/bill_vision.py": "PROMPT: đọc ảnh bill bằng AI",
-    "reminders/feat_notify.py": "LATER: agent khác đang sửa (để lượt sau)",
 }
 RENTER = ["renter/feat_askq.py", "renter/feat_renter_dispatch.py", "renter/renter_post.py", "renter/renter_askq.py",
           "renter/renter_schedule.py"]
 EXEMPT = dict(E1.EXEMPT, **EXEMPT2)
-# vùng agent khác đang sửa (để lượt sau): (tệp, hàm)
-LATER_FUNCS = {("broker_clients/feat_clients.py", n) for n in (
-    "_listing_clients_content", "listing_clients_cb", "client_match", "client_send_listing", "client_delete_prompt",
-    "client_delete_confirm")}
+# vùng agent khác đang sửa (để lượt sau): (tệp, hàm). ENALL3 12/12: hết, feat_clients + feat_notify đã vào phạm vi.
+LATER_FUNCS = set()
+# ENALL3 12/12: tệp db/ có chữ bot gửi môi giới (lịch xem, gói, Liên môi giới, hỗ trợ, báo lỗi, nhãn trường); câu
+# không gửi môi giới thì miễn theo câu (mã lý do) trong tests/enall2_exempt_12_12.py.
+DB_FILES = ["db/%s.py" % n for n in (
+    "viewings", "viewing_bands", "core", "brokers", "gate", "paysafe_text", "client_match_notice",
+    "listing_match_notice", "deal_outcome", "deals", "lead_decline", "lead_priority", "matching", "xbroker",
+    "xbroker_confirm", "xbroker_rent", "support", "pilot_bugs", "client_rules", "listing_rules", "share",
+    "send_rules", "referral", "broker_terms")]
 
 
 def scope_files():
@@ -47,7 +52,7 @@ def scope_files():
             if rel in FILE_EXEMPT or p.name.startswith("ops_"):
                 continue
             out.append(rel)
-    return out + ["bot.py"] + RENTER
+    return out + ["bot.py"] + RENTER + DB_FILES
 
 
 def _broker_lines_of_renter_text():
@@ -155,7 +160,7 @@ def test_vietnamese_broker_unchanged():
 
 def test_mutation_dropping_a_pair_turns_the_scan_red(monkeypatch):
     from core import bot_text_en, bot_text_en_intake, broker_lang
-    victim = "Mặt bằng/văn phòng"
+    victim = "Dạ, em không ghép câu đó vào tin nhé."   # ENALL3: not in the mini app table (that one is a fallback now)
     monkeypatch.setattr(bot_text_en_intake, "PAIRS", [p for p in bot_text_en_intake.PAIRS if p[0] != victim])
     monkeypatch.setattr(broker_lang, "BOT_EN", {})
     monkeypatch.setattr(broker_lang, "_loaded", [])

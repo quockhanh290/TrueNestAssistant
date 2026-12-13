@@ -2933,7 +2933,7 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
-    # TOASTEN 12/12: remember who tapped each private-chat button so the toast (answerCallbackQuery, no chat_id) of an
+    # TOASTEN 12/12: remember who tapped each button (any chat, ENALL3) so the toast (answerCallbackQuery, no chat_id) of an
     # English broker goes out in English (tgkit.lang_request). Own group, before all (-5 is taken, see REMEMBER_GROUP).
     from tgkit import lang_request
     app.add_handler(TypeHandler(Update, lang_request.remember_callback), group=lang_request.REMEMBER_GROUP)

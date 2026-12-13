@@ -1,7 +1,7 @@
 """TOASTEN 12/12 (Khanh duyet ca bang): the toast of a tapped button (answerCallbackQuery) speaks the broker's language.
 
-answerCallbackQuery has no chat_id: bot.install_early_handlers remembers callback_query.id -> from_user.id for a
-private chat (tgkit.lang_request.remember), and lang_request.rewrite looks the broker up by the id. TABLE is the table
+answerCallbackQuery has no chat_id: bot.install_early_handlers remembers callback_query.id -> from_user.id for any
+callback, group and inline included since ENALL3 (tgkit.lang_request.remember), and lang_request.rewrite looks the broker up by the id. TABLE is the table
 Khanh approved word for word on 12/12 (A = English already approved, B = new): every row must come out of to_en in
 exactly that English once the address word / number is filled in, as the code fills it.
 """
@@ -159,16 +159,23 @@ def test_vi_broker_toast_is_unchanged(broker):
     assert lang_request.rewrite("answerCallbackQuery", _answer("cq-vi", "Đã gửi rồi.")) is None
 
 
-def test_group_chat_inline_message_and_unknown_id_stay_vietnamese(broker):
+def test_group_chat_and_inline_message_toast_follow_the_tapper(broker):
+    """ENALL3 12/12: the toast is shown only to the tapper, so a tap in a group or on an inline message is English
+    for an English broker too; an unknown id still stays Vietnamese."""
     from tgkit import lang_request
     _set_lang(broker, "en")
     lang_request.remember(_tap("cq-grp", broker, chat_type="supergroup"))
     lang_request.remember(_tap("cq-inline", broker, message=False))
-    assert lang_request._cq_users == {}
-    for cq in ("cq-grp", "cq-inline", "cq-never-seen"):
-        assert lang_request.rewrite("answerCallbackQuery", _answer(cq, "Đã gửi rồi.")) is None
+    assert set(lang_request._cq_users) == {"cq-grp", "cq-inline"}
+    vi = _fill("Nút này không dành cho {pn}.")
+    for cq in ("cq-grp", "cq-inline"):
+        new = lang_request.rewrite("answerCallbackQuery", _answer(cq, vi))
+        assert new is not None and _text(new) == "This button isn't for you."
+    assert lang_request.rewrite("answerCallbackQuery", _answer("cq-never-seen", vi)) is None
+    lang_request._cq_users.clear()
     lang_request.remember(NS(callback_query=None))          # a message update: nothing, no error
     lang_request.remember(None)
+    lang_request.remember(NS(callback_query=NS(id="cq-x", from_user=None, message=None)))
     assert lang_request._cq_users == {}
 
 

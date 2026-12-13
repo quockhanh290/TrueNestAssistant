@@ -26,8 +26,8 @@ _TEXT = {"sendMessage": ("text",), "editMessageText": ("text",), "editMessageRep
 
 # TOASTEN 12/12 (Khanh duyet ca bang): answerCallbackQuery carries only callback_query_id, no chat_id. A TypeHandler
 # that runs before every other handler (bot.install_early_handlers) remembers the tapping broker of each callback
-# from a PRIVATE chat here; rewrite() looks the broker up by the id. Bounded (oldest dropped), memory only, no DB.
-# Unknown id (group chat, inline message, restart, evicted) -> the toast stays Vietnamese.
+# here (any chat, inline messages too: ENALL3 12/12); rewrite() looks the broker up by the id. Bounded (oldest
+# dropped), memory only, no DB. Unknown id (restart, evicted) -> the toast stays Vietnamese.
 REMEMBER_GROUP = -10            # its own group: PTB runs only the first matching handler of a group, and -5 holds the
 #                                 secretary / group-guard handlers (a TypeHandler there would shadow them or be shadowed)
 _CQ_MAX = 2000
@@ -35,12 +35,13 @@ _cq_users = OrderedDict()
 
 
 def remember(update):
-    """Remember callback_query.id -> from_user.id for a callback from a private chat. Never raises."""
+    """Remember callback_query.id -> from_user.id for every callback with a from_user. Never raises.
+
+    ENALL3 12/12: a toast is shown only to the person who tapped, so a tap in a group or on an inline message (no
+    message / chat) is remembered too and the toast follows the tapper's language."""
     try:
         cq = getattr(update, "callback_query", None)
-        msg = getattr(cq, "message", None) if cq is not None else None
-        chat = getattr(msg, "chat", None)
-        if cq is None or chat is None or getattr(chat, "type", None) != "private" or cq.from_user is None:
+        if cq is None or getattr(cq, "from_user", None) is None:
             return
         _cq_users[str(cq.id)] = int(cq.from_user.id)
         _cq_users.move_to_end(str(cq.id))
