@@ -9,14 +9,18 @@ from .notify import get_notify_prefs
 
 
 def _client_summary(client):
+    # get_client trả cột phẳng (district, bedrooms, budget_max); dict cũ có "requirements" lồng (max_price).
     req = client.get("requirements") or {}
+    district = req.get("district") or client.get("district")
+    beds = req.get("bedrooms") if req.get("bedrooms") is not None else client.get("bedrooms")
+    top = req.get("max_price") or client.get("budget_max")
     parts = []
-    if req.get("district"):
-        parts.append(str(req["district"]))
-    if req.get("bedrooms"):
-        parts.append(f"{req['bedrooms']}PN")
-    if req.get("max_price"):
-        parts.append(f"tối đa {int(req['max_price']):,}đ".replace(",", "."))
+    if district:
+        parts.append(str(district))
+    if beds:
+        parts.append(f"{int(beds) if float(beds).is_integer() else beds}PN")
+    if top:
+        parts.append(f"tối đa {int(top):,}đ".replace(",", "."))
     return ", ".join(parts) or "nhu cầu phù hợp"
 
 
