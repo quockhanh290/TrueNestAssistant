@@ -319,7 +319,9 @@ def build_bridge_text(html_text, options, links=None, lang="vi") -> tuple[str, l
     # keep at most one blank line in a row.
     text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)
     text = text.replace("👆", "").replace("👇", "")
-    text = re.sub(r"\bbấm\b", "gõ số", text, flags=re.IGNORECASE)
+    # FBLINK2 12/12: "bấm sao chép chữ" (intake/fb_link.py TEXT_VI) is a tap inside Facebook, not a bot button:
+    # the approved sentence reaches Zalo/WA word for word.
+    text = re.sub(r"\bbấm\b(?!\s+sao chép chữ)", "gõ số", text, flags=re.IGNORECASE)
     text = unicodedata.normalize("NFC", text.strip())
     if links:
         text = text + ("\n\n" if text else "") + "\n".join(links)

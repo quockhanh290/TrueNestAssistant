@@ -104,6 +104,13 @@ const ACK_WORDS = new Set([
   "em", "anh", "chị", "bạn", "mình", "ơi", "yes", "no", "không", "ko", "k", "vậy", "à", "ừm", "um",
   "hi", "hello", "hey", "chào", "alo", "good", "morning", "bye", "tạm", "biệt"]);
 
+// FBLINK2 12/12: same rule as whatsapp_bridge/batch.py has_fb_link (a short Facebook link goes to the bot).
+const FB_LINK_RE = /(?<![a-z0-9-])(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com|fb\.me|fb\.watch)(?![a-z0-9.-]*[a-z0-9])/i;
+
+function hasFbLink(text) {
+  return FB_LINK_RE.test(String(text || ""));
+}
+
 function isOffTopicChat(text) {
   const value = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
   if (!value || RENTAL_WORD_RE.test(value)) return false;
@@ -135,7 +142,8 @@ class Batch {
   // markers) when the batch has photos or the note is long; a short note with no photo stays
   // chat noise. The bot's AI classifies off-topic lines, as on the Telegram channel.
   get forward_text() {
-    const keep = this.notes.filter((n) => this.photos.length > 0 || n.length > SHORT_MAX);
+    // FBLINK2 12/12: a short Facebook link is handed over too (the bot answers a link alone).
+    const keep = this.notes.filter((n) => this.photos.length > 0 || n.length > SHORT_MAX || hasFbLink(n));
     return [...this.texts, ...keep].join("\n");
   }
   get parsed() { return parseListing(this.combined_text); }
@@ -383,7 +391,8 @@ class Batcher {
         return acts;
       }
       if (!b) {
-        if (!hasListingMarkers(text) && text.length <= SHORT_MAX && !(ev.meta && ev.meta.status_notice)) {
+        if (!hasListingMarkers(text) && text.length <= SHORT_MAX && !(ev.meta && ev.meta.status_notice)
+            && !hasFbLink(text)) {
           // Production answers greetings before the batcher; keep direct batch use silent.
           if (isSocialGreeting(text)) return [["ignore_chat", ev]];
           if (isOffTopicChat(text)) return [["offtopic", ev]];
@@ -457,4 +466,4 @@ class Batcher {
 }
 
 module.exports = { Batcher, Batch, batchToDict, batchFromDict,
-                   parseListing, hasListingMarkers, isPairingCode, isSocialGreeting, isOffTopicChat };
+                   parseListing, hasListingMarkers, isPairingCode, isSocialGreeting, isOffTopicChat, hasFbLink };
