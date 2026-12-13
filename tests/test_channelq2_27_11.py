@@ -165,10 +165,18 @@ class TestEditingPerChannel(_Base2):
     async def test_zalo_text_never_lands_in_a_telegram_edit(self):
         uid, zl = await self._telegram_edit()
         before = self.price(zl)
+        editing = dict(self.raw(uid, "editing"))
+        n = len(self.outbox)
         await self.typed(uid, "25tr", "zalo")
-        self.assertIsNotNone(self.raw(uid, "editing"))
-        self.assertEqual(self.price(zl), before)
+        # the Telegram edit step is not consumed by the Zalo text
+        self.assertEqual(self.raw(uid, "editing"), editing)
         self.assertNotEqual(before, 25_000_000)
+        # FIXEDIT 13/12 (Khanh «Đổi luôn»): "25tr" is a correction of the Zalo summary card still waiting to be
+        # saved (confirming:zalo, same listing), so that card changes at once (it used to ask Đổi/Giữ, price kept);
+        # measured 13/12: the change goes through _continue_confirm_correction of the Zalo slot, not the edit step.
+        self.assertEqual(self.price(zl), 25_000_000)
+        self.assertTrue(any((e.get("text") or "").startswith("Em cập nhật rồi nhé ✓")
+                            for e in self.outbox[n:]), self.outbox[n:])
 
     async def test_telegram_answer_edits(self):
         uid, zl = await self._telegram_edit()
