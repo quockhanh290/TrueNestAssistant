@@ -629,7 +629,8 @@ H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["ma
 
 H_CSS = """
 /* phần đã khuất (.off do IntersectionObserver gắn): dừng mọi hoạt ảnh lặp, trình duyệt không phải vẽ lại ngầm */
-.off *,.off *::before,.off *::after{animation-play-state:paused!important}
+/* chỉ nhắm đúng các hoạt ảnh lặp (luật «.off *» bắt tính lại kiểu cả khối mỗi lần vào/ra màn hình = giật khi cuộn) */
+.off .phone::after,.off .tm.typing i,.off .pring::after,.off .hot::after,.off .tap::after,.off [data-next]::after{animation-play-state:paused!important}
 /* hero kiểu phòng trưng bày (C): nền đêm, vòng cung 5 màn app, kèm giới thiệu TrueNest + 2 trợ lý */
 .hh{background:var(--night-bg);color:var(--night-ink);overflow:hidden;padding:30px 0 0}
 .hh .eyebrow{color:var(--night-ink-2)}
@@ -733,7 +734,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 /* hạ xong thì tin thật đã nằm đúng chỗ bên dưới, lớp nổi mờ đi .18 giây (chỉ opacity, không vẽ lại); nhãn chạm mờ trước khi hạ */
 .pop.dn .tap{opacity:0;transition:opacity .2s}
 /* chat → chat: màn mới bắt đầu y hệt màn cũ nên đổi tức thì, không mờ chồng hai màn (Khanh 13/12) */
-.try.cut .dev .zw>*{transition:none!important}
+/* chỉ gắn lên đúng hai màn cũ/mới: gắn lên cả máy với luật kết thúc bằng * bắt tính lại kiểu cho mọi phần tử của máy = khung giật */
+.try .dev .zw>.cut{transition:none!important}
 /* màn mini app: từng khối của màn từ trên cao hạ xuống mặt máy */
 .sl{position:absolute;z-index:7;outline:1px solid transparent;outline-offset:1px;background-repeat:no-repeat;pointer-events:none;animation:land .55s cubic-bezier(.25,.8,.3,1) both}
 .sl.cd{background:var(--surface);animation-name:landc}
@@ -762,7 +764,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 @media (prefers-reduced-motion:reduce){.try .dev,.try.tilt .dev{transition:none;transform:translate(-25%,-25%) scale(.5)}.dimv{display:none}.pop{display:none}
   .tgw .was{display:none}.tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}.try .hot{opacity:1}}
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
-.tgw{position:absolute;inset:0}
+.tgw{position:absolute;inset:0;contain:strict}
 .tgw[data-next]{cursor:pointer}
 /* chat kiểu Telegram, cùng số đo với khung máy ở landing hiện tại (đơn vị --u = 1% bề rộng màn) */
 .tgw .tap{position:absolute;z-index:3;left:50%;top:calc(var(--u)*19);transform:translateX(-50%);white-space:nowrap;font:600 calc(var(--u)*3.7)/1 'Be Vietnam Pro',sans-serif;padding:calc(var(--u)*2.4) calc(var(--u)*3.6);border-radius:99px;background:var(--primary);color:var(--on-primary);box-shadow:0 0 0 3px var(--signal);}
@@ -812,7 +814,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);}
 .hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);pointer-events:none;animation:hotr 1.6s ease-out infinite;outline:4px solid transparent;outline-offset:6px}
 @keyframes hotr{0%{opacity:.95;transform:scale(1)}75%{opacity:0;transform:scale(1.07)}100%{opacity:0;transform:scale(1.07)}}
-.tgw [data-next]::after{animation-play-state:paused}.try.dim .tgw [data-next]::after{animation-play-state:running}
+/* vòng nhấn trong chat: chỉ bước đang hiện có hoạt ảnh (bước ẩn không giữ hoạt ảnh nào); trước đây mọi bước giữ hoạt ảnh tạm dừng, bật/tắt .dim bắt trình duyệt tính lại ~140 hoạt ảnh một lượt = khung giật lúc đổi màn */
+.tgw [data-next]::after{animation:none}.try.dim .tgw.on [data-next]::after{animation:hotr 1.6s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{animation:none}}
 /* chữ nét trong máy nghiêng (Khanh 13/12: «răng cưa»): có perspective thì Chrome vẽ nội dung máy ở độ phân giải thấp (đo độ nét còn ~1/2).
    Dựng máy to GẤP ĐÔI (--pw2) rồi thu .5 trong chính phép 3D: trình duyệt vẽ ở độ phân giải gấp đôi, cỡ nhìn thấy giữ nguyên.
@@ -1475,8 +1478,11 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  function show(i){var nx0=zw.querySelector(':scope>[data-i="'+i+'"]');
    if(nx0.tagName==='IMG'&&!nx0._ok){var k0=++tok;tnReady(nx0).then(function(){nx0._ok=1;if(k0===tok)show(i)});return}
    cur=i;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
-   if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')&&pv.dataset.h===nx.dataset.h){t.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
-   var vt=pv&&pv.querySelector('video.tgv');vt=vt&&vt.src?vt.currentTime:0;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
+   if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')&&pv.dataset.h===nx.dataset.h){pv.classList.add('cut');nx.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){pv.classList.remove('cut');nx.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
+   // cùng một bot: chuyển CHÍNH video đang chạy sang màn mới (đổi chỗ hai thẻ video), không mở trình phát mới mỗi bước = hết khung giật
+   var va=pv&&pv!==nx&&pv.querySelector('video.tgv'),vb=nx.querySelector('video.tgv'),vt=0;
+   if(va&&vb&&va!==vb&&va.src&&va.dataset.src===vb.dataset.src){var ph=document.createComment('');va.replaceWith(ph);vb.replaceWith(va);ph.replaceWith(vb);vt=-1}
+   else if(va&&va.src)vt=va.currentTime;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt>0){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}

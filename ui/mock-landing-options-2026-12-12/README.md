@@ -346,3 +346,18 @@ Rà bằng script (chú thích xưng hô, giờ tin lùi/nhảy không có nhãn
 - Nhãn «MẪU H · 12/12» ở góc dưới đè lên chữ trên điện thoại → hiện 4 giây đầu rồi ẩn.
 - Bản một tệp: ảnh/poster dùng nhiều lần nhúng một lần trong `window.TNI`.
 - Còn lại: lúc dựng màn app cuối của máy bấm thử có 1 khung ~80 ms ở CPU chậm 4 lần (~20 ms trên máy thật).
+
+### 13/12 (22) — hết khung giật lúc đổi màn trong máy bấm thử
+Ghi vết trình duyệt (kèm lý do tính lại kiểu) đúng lúc đổi màn, tìm ra 4 nguyên nhân:
+- Lớp `cut` (đổi chat → chat tức thì) gắn lên cả máy với luật `.try.cut .dev .zw>*` → trình duyệt tính lại kiểu cho ~520 phần tử của máy, hai lần mỗi lượt đổi. Giờ chỉ gắn lên đúng hai màn cũ/mới.
+- Vòng nhấn trong chat: mọi bước (cả bước ẩn) giữ hoạt ảnh tạm dừng, bật/tắt `.dim` bắt tính lại ~140 hoạt ảnh. Giờ chỉ bước đang hiện có hoạt ảnh.
+- Luật `.off *` (dừng hoạt ảnh phần đã khuất, thêm ở (21)) cũng bắt tính lại cả khối mỗi lần vào/ra màn hình → nhắm đúng các hoạt ảnh lặp.
+- Đổi chat → chat cùng bot: mở trình phát video giới thiệu mới mỗi bước → chuyển chính video đang chạy sang màn mới. Màn chat có `contain:strict` (bố cục không lan ra cả trang).
+
+Khung > 50 ms trong một lượt tự chạy (iPhone 13 giả lập):
+
+| máy | CPU ×1 | CPU ×2 | CPU ×4 trước | CPU ×4 sau |
+|---|---|---|---|---|
+| Môi giới (9 bước) | 0 | 0 | 2 (tới 100 ms) | 0–1 |
+| Người thuê phần 2 (8 bước) | 0 | 0 | 5 (tới 117 ms) | 1–4 |
+| Môi giới phần 2, Người thuê | 0 | 0 | — | 0 |
