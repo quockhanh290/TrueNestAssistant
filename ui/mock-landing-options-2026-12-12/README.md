@@ -261,3 +261,11 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 ### 13/12 (13) — Bước 6 cuộn xuống phần chi tiết rồi mới bật nút
 - Dựng màn trang căn tiếng Anh xong, phần trên thanh nút cuộn xuống 800 px (Vị trí, Điều khoản thuê, Chi phí hằng tháng, đầu Tiện ích) như khách tự vuốt; thanh «Add to list / Book a viewing» ghim đáy đứng yên, rồi 2 nút mới bật ra.
 - Ảnh cả trang `shared/img/app/h-en-long.webp` (780×3200) chụp từ `/s/DvFKul1LHQo5` trên DB demo, ẩn thanh ghim đáy (`.fx`). Khai báo trong `SCROLL` của `build_dg.py`; JS `scrollShot()` đặt lớp `.scv` trên ảnh màn, chuyển cảnh 1,6 s.
+
+### 13/12 (14) — Bấm thử phần 2: sau khi chốt giờ (`#thu-sau`, `data-try="sau"`)
+- Khanh 13/12: thêm báo lịch xem, follow up với khách và phản hồi cho cả hai bên. 9 bước, máy đổi qua lại chat Daisy (môi giới, tiếng Việt) và chat Ember (Ivan, tiếng Anh):
+  Ember báo chốt giờ → tối hôm trước nhắc kèm 7 câu nên hỏi → Daisy nhắc 30 phút trước → Ember hỏi từng căn («Might take it») → chip thêm ý («Done») →
+  tóm tắt + chấm sao môi giới («5★») → Daisy nhận tóm tắt phản hồi của khách + hỏi kết quả căn («🔑 Chốt») → Daisy chúc mừng, mời ghi giao dịch → Ember hỏi Ivan đã cọc chưa.
+- Câu chữ từ code (danh sách nguồn ở chú thích `TRY2` trong `build_dg.py`); mô tả bot Ember tiếng Anh lấy từ `deploy/vps/set_bot_profile_staging.py` RENTER[""].
+- **Lưu ý thật:** chuỗi nhắc/phản hồi phía khách chỉ chạy khi khách đặt lịch qua Ember. Khách đặt trên trang `/s/` bằng trình duyệt (như phần 1) không nhận tin Telegram nào, và Daisy chỉ hỏi kết quả kiểu chung (Đã xem / Khách thích), không có nút Chốt / Sắp chốt. Phần 2 vì vậy ghi rõ «lần này Ivan đặt lịch qua Ember».
+- Khung bấm thử: mỗi bước có thể mang bot riêng (phần tử thứ 5 của bước: `D`, `E`, `Ee`), «đã thấy / tin trước» giữ riêng từng cuộc chat; đổi giữa hai bot thì chuyển màn mờ dần (không cắt). Tin có thể mang giờ riêng (phần tử thứ 4).

@@ -860,6 +860,15 @@ BOT_DESC = {
           "🔒 Bảo mật – Liên hệ khách mở khi chốt lịch.\n"
           "📱 Gọn trong Mini App.\n\n"
           "✨ Bớt việc thủ công, thêm thời gian chốt khách."),
+    "Ee": ("Hi, I'm Ember, your Da Nang rental helper (beta).\n\n"
+           "😩 Posted in a group and got buried in agent comments, DMs and homes that don't fit?\n"
+           "📝 Tell me your needs once.\n"
+           "🏠 Only homes matching your area, budget and bedrooms, from up to 5 agents at a time.\n"
+           "🖼️ Photos and comparison in one place: keep what you like, skip the rest.\n"
+           "📅 Book a viewing in the app; the agent confirms the time.\n"
+           "🔒 Both sides' contact details show once it's confirmed.\n"
+           "✏️ Check or update your request in the mini app.\n\n"
+           "Free for renters."),
     "E": ("Chào bạn, mình là Ember, trợ lý thuê nhà ở Đà Nẵng (bản thử).\n\n"
           "😩 Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý?\n"
           "📝 Bạn chỉ cần nói nhu cầu một lần.\n"
@@ -872,7 +881,7 @@ BOT_DESC = {
 }
 
 
-BOT_NAME = {"D": "daisy", "E": "ember"}
+BOT_NAME = {"D": "daisy", "E": "ember", "Ee": "ember"}
 
 
 def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), was=None):
@@ -896,8 +905,8 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
                 ('<span data-next role="button" tabindex="0">%s</span>' % E(b)) if b == hot else '<span>%s</span>' % E(b)
                 for b in r) + "</div>" for r in rows) + "</div>"
         qt = " qt" if (text == EN_MSG and not rows) else ""  # bản chép để copy: hiện nhẹ trong chat, không bật ra (trùng chữ lời nhắn)
-        return '<div class="tm bot%s%s%s"><div>%s</div><i class="tt">%s09:41</i></div>%s' % (
-            cls, qt, " ed" if ed else "", body, "đã sửa " if ed else "", kb)
+        return '<div class="tm bot%s%s%s"><div>%s</div><i class="tt">%s%s</i></div>%s' % (
+            cls, qt, " ed" if ed else "", body, "đã sửa " if ed else "", m[3] if len(m) > 3 else "09:41", kb)
 
     for j, m in enumerate(msgs):
         isnew = (m[0], m[1]) not in seen
@@ -910,7 +919,7 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
         # ảnh giới thiệu của bot thật (/setdescriptionpic: slide MP4 960×540, docs/brand/bots/); video chỉ nạp + chạy ở màn đang xem
         media = ('<video class="tgv" muted loop playsinline preload="none" poster="../shared/img/bot/%s-intro.webp" data-src="../shared/img/bot/%s-intro.mp4"></video>'
                  % (bn, bn)) if bn else ""
-        out.insert(0, '<div class="tgd">%s<div class="tgdt"><b>Bot này có thể làm gì?</b>%s</div></div>' % (media, E(desc).replace("\n", "<br>")))
+        out.insert(0, '<div class="tgd">%s<div class="tgdt"><b>%s</b>%s</div></div>' % (media, "What can this bot do?" if head[0] == "Ee" else "Bot này có thể làm gì?", E(desc).replace("\n", "<br>")))
     av = '<img src="../shared/img/bot/%s-av.webp" alt="">' % bn if bn else head[0]
     return ('<div class="tgc"><div class="tgh"><i>%s</i><div>%s<small>bot</small></div></div><div class="tgs">%s</div>'
             '<div class="tgm">Message</div></div>' % (av, E(head[1]), "".join(out)))
@@ -934,18 +943,23 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
     steps = steps or TRY
     blocks = BLOCKS if blocks is None else blocks
     shots, hots = [], []
-    seen = set(seen0)
-    last = []
-    for i, (scr, hot, who, cap) in enumerate(steps):
+    # mỗi bước có thể là chat của bot khác (phần bấm thử thứ hai đổi qua lại Daisy ↔ Ember): giữ «đã thấy» và «tin trước» riêng từng cuộc chat
+    heads = {"D": ("D", "Daisy · Trợ lý ảo TrueNest"), "E": ("E", "Ember · Trợ lý thuê nhà TrueNest"), "Ee": ("Ee", "Ember · TrueNest Rental Assistant")}
+    seen = {head[0]: set(seen0)}
+    last = {}
+    for i, st in enumerate(steps):
+        scr, hot, who, cap = st[:4]
+        hd = heads[st[4]] if len(st) > 4 else head
         on = " on" if i == 0 else ""
         if isinstance(scr, list):
-            prev = set(seen); seen = seen | {(m[0], m[1]) for m in scr}  # cả cuộc chat là một: tin đã hiện ở bước trước không bật lại
+            sn = seen.setdefault(hd[0], set()); ls = last.get(hd[0], [])
+            prev = set(sn); sn |= {(m[0], m[1]) for m in scr}  # cả cuộc chat là một: tin đã hiện ở bước trước không bật lại
             keys = {(m[0], m[1]) for m in scr}
-            was = {j: last[j] for j in range(min(len(scr), len(last))) if (last[j][0], last[j][1]) not in keys and last[j][0] == "bot"}
-            last = scr
+            was = {j: ls[j] for j in range(min(len(scr), len(ls))) if (ls[j][0], ls[j][1]) not in keys and ls[j][0] == "bot"}
+            last[hd[0]] = scr
             whole = ' data-next role="button" tabindex="0" aria-label="Chạm để sang bước sau"' if hot == "*" else ""
             tip = '<span class="tap">%s</span>' % E(hint) if hot == "*" else ""
-            shots.append('<div class="tgw%s" data-i="%d"%s>%s%s</div>' % (on, i, whole, tg_chat(scr, hot, prev, head, was), tip))
+            shots.append('<div class="tgw%s" data-i="%d" data-h="%s"%s>%s%s</div>' % (on, i, hd[0], whole, tg_chat(scr, hot, prev, hd, was), tip))
         else:
             img, rect = scr
             bw, bh = Image.open(ROOT / "shared" / "img" / img).size
@@ -965,7 +979,7 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
                 hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau"%s style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
                             % (i, z, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
-                   "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(steps))
+                   "Môi giới" if who == "mg" else "Người thuê", E(st[3])) for i, st in enumerate(steps) for who in [st[2]])
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
     return ('<div class="try" data-try="%s" data-hint="%s"><div class="dev scope-light"><div class="sc">' % (tid, E(hint)) + SBAR +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
@@ -1023,6 +1037,60 @@ PARTS = {
     "app/h-book-fit.webp": ("surface", [(60, 904, 252, 960, 28), (263, 903, 510, 961, 29), (60, 972, 292, 1028, 28), (304, 968, 492, 1028, 30),
                                         (60, 1044, 404, 1124, 22), (60, 1140, 424, 1220, 22), (60, 1236, 392, 1316, 22)]),
 }
+
+
+# ---- bấm thử phần 2 (Khanh 13/12): sau khi chốt giờ — nhắc lịch, phản hồi sau buổi xem, follow up, cho cả hai bên.
+# Chuỗi này chỉ chạy khi khách đặt lịch qua Ember (renter_contact_intents); khách đặt trên trang /s/ bằng trình duyệt thì không có tin Telegram nào.
+# Câu chữ lấy từ code: renter/feat_renter_outbox._booked_body + renter_text (en), renter/renter_prep.build_texts,
+# reminders/feat_remind_viewings._pre30_text/_pre30_markup, renter/feat_renter.debrief_ask_content/_debrief_optional/debrief_done_content,
+# renter/broker_review, renter/renter_debrief._broker_summary (BROKER_VIEWING_TEXT), feat_remind_viewings (DEAL30 D6, khách từ TrueNest),
+# broker_clients/feat_viewings.vw_outcome_home, feat_renter_outbox (deal_check). Ivan dùng tiếng Anh nên Ember nói tiếng Anh.
+S_E_CONF = ("bot", "Nguyễn Hải Yến confirmed your viewing 🎉\n🕒 10:00 13/12\n🏠 Song Han Residence\n📞 0900000101\n"
+            "I'll remind you the evening before and 30 minutes before. Can't make it? Tap <b>View schedule</b> to let them know.",
+            [["View schedule"]], "09:42")
+S_E_EVE = ("bot", "Tomorrow (13/12) you have 1 viewing:\n• 10:00 — Song Han Residence · agent Nguyễn Hải Yến\n\n"
+           "Worth asking the landlord or agent on the spot:\n"
+           "1. What does the rent include (management fee, internet, cleaning, parking)?\n"
+           "2. Are electricity and water charged at the state (EVN) rate or a service rate? How much per kWh / m³?\n"
+           "3. How many months' deposit? What are the conditions for getting it back when you move out?\n"
+           "4. Is there an English or bilingual contract?\n"
+           "5. Will the landlord register your temporary residence?\n"
+           "6. Are pets allowed? Can guests stay overnight?\n"
+           "7. If something breaks during your stay, who repairs it and who pays?",
+           [["View schedule"], ["Show these questions again"]], "20:00")
+S_E_DEB = ("bot", "Your 10:00 13/12 viewing with Nguyễn Hải Yến: how was this home? One tap per home.\n\n🏠 Song Han Residence · VND 28M · Available",
+           [["Liked", "Didn't like"], ["Might take it", "Could not view"]], "11:00")
+S_E_SAVED = ("bot", "Saved: Might take it. Add details if you like (or skip):",
+             [["As pictured", "Bright", "Quiet"], ["Helpful agent", "Noisy"], ["Damp or musty smell", "Not worth the price"], ["Add a note", "Done"]], "11:00")
+S_E_SUM = ("bot", "Summary of the homes you viewed:\n• Song Han Residence — Might take it", [["See more homes"], ["Hide this message"]], "11:01")
+S_E_RATE = ("bot", "How was Nguyễn Hải Yến at your 10:00 13/12 viewing? If you rent through this agent, your stars are added anonymously to their public score.",
+            [["1★", "2★", "3★", "4★", "5★"], ["Skip"]], "11:01")
+S_E_DEAL = ("bot", "How is it going with Song Han Residence?",
+            [["Deposit paid / signed"], ["Still negotiating"], ["Not renting it"], ["Open this home"]], "15:00")
+S_D_DONE = DONE[:2] + (DONE[2], "21:15")
+S_D_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Ivan Petrov\nĐiện thoại: 0900000209\nThời gian: 10:00, 13/12/2026\nCăn xem:\n• 3PN · Sông Hàn Residence",
+           [["Xem lịch trong app"], ["Tắt thông báo này"]], "09:30")
+S_D_SUM = ("bot", "Khách Ivan Petrov đã xem 1 căn của chị lúc 10:00 13/12:\n• 3PN · Sông Hàn Residence — Có thể chốt",
+           [["👀 Xem khách"], ["📱 Mở trong app"]], "11:01")
+S_D_OUT = ("bot", "💬 Sáng nay chị dẫn Ivan Petrov (khách từ TrueNest) đi xem căn 3PN · Sông Hàn Residence (căn 1/1). Khách thế nào ạ?",
+           [["🔑 Chốt", "⏳ Sắp chốt", "🤔 Cân nhắc"], ["👋 Loại", "🚫 Khách không đến"], ["📱 Mở trong app"]], "12:00")
+S_D_CHOT = ("bot", "Căn 3PN · Sông Hàn Residence: đã ghi khách đã chốt ✓\n🎉 Chúc mừng chị chốt được căn này nhé!\n🔑 Ghi giao dịch luôn nhé?",
+            [["📝 Ghi giao dịch"]], "12:01")
+TRY2 = [
+ ([S_E_CONF], "*", "kh", "Ivan nhận tin: lịch xem đã chốt.", "Ee"),
+ ([S_E_CONF, S_E_EVE], "*", "kh", "Tối hôm trước: nhắc giờ, kèm 7 câu nên hỏi.", "Ee"),
+ ([S_D_DONE, S_D_PRE], "*", "mg", "30 phút trước giờ xem, Daisy nhắc chị.", "D"),
+ ([S_E_CONF, S_E_EVE, S_E_DEB], "Might take it", "kh", "Xem xong, Ember hỏi Ivan thấy căn thế nào.", "Ee"),
+ ([S_E_CONF, S_E_EVE, S_E_SAVED], "Done", "kh", "Thêm vài điểm nếu muốn, bỏ qua cũng được.", "Ee"),
+ ([S_E_CONF, S_E_EVE, S_E_SUM, S_E_RATE], "5★", "kh", "Ivan chấm sao, gộp ẩn danh vào điểm công khai.", "Ee"),
+ ([S_D_DONE, S_D_PRE, S_D_SUM, S_D_OUT], "🔑 Chốt", "mg", "Phản hồi của Ivan về tới Daisy; chị ghi kết quả.", "D"),
+ ([S_D_DONE, S_D_PRE, S_D_SUM, S_D_CHOT], "*", "mg", "Daisy chúc mừng, mời ghi giao dịch.", "D"),
+ ([S_E_CONF, S_E_EVE, S_E_SUM, S_E_RATE, S_E_DEAL], None, "kh", "Vài giờ sau, Ember hỏi Ivan đã cọc chưa.", "Ee"),
+]
+
+
+def try2():
+    return h_try(TRY2, {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {S_D_DONE[:2]}, "Chạm để đọc tiếp", "sau")
 
 
 def r_try():
@@ -1179,7 +1247,7 @@ H_JS = """
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
-   if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')){t.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
+   if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')&&pv.dataset.h===nx.dataset.h){t.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    var vt=pv&&pv.querySelector('video.tgv');vt=vt&&vt.src?vt.currentTime:0;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);}
@@ -1262,6 +1330,15 @@ def build_h():
              '<li><i>2</i>Lưu xong, Daisy báo căn hợp với khách nào và soạn sẵn lời nhắn theo tiếng của khách</li>'
              '<li><i>3</i>Khách mở link, tự chọn ngày và buổi xem</li><li><i>4</i>Daisy báo ngay, bạn chốt giờ trong chat</li></ol></div>'
              + h_try() + '</div></section>\n')
+    hero += ('<section class="tr" id="thu-sau"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử phần 2 · sau khi chốt giờ</p>'
+             '<h2 style="margin-top:6px">Nhắc lịch, phản hồi, follow up: hai bên cùng nắm</h2>'
+             '<p class="t">Vẫn căn Sông Hàn và Ivan, lần này Ivan đặt lịch qua Ember. Máy đổi qua lại giữa chat của chị (Daisy) và chat của Ivan (Ember, tiếng Anh). '
+             'Lời bot là câu thật. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
+             '<ol class="steps"><li><i>1</i>Ivan nhận tin chốt giờ; tối hôm trước Ember nhắc kèm câu nên hỏi chủ nhà</li>'
+             '<li><i>2</i>30 phút trước giờ xem, Daisy nhắc chị</li>'
+             '<li><i>3</i>Xem xong, Ivan chấm từng căn và chấm sao môi giới; phản hồi về thẳng Daisy</li>'
+             '<li><i>4</i>Chị ghi kết quả một chạm; Ember hỏi lại Ivan đã cọc chưa</li></ol></div>'
+             + try2() + '</div></section>\n')
     mg = h_demo("mg", "Cho môi giới · Daisy", "Đỡ việc, thêm khách, nắm số", H_GROUPS)
     kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
     rtry = ('<section class="tr" id="thu-kh"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử Ember (sắp mở) · màn chụp từ app thật</p>'
