@@ -365,7 +365,8 @@ def test_matches_tile_and_count_line_are_one_number_nine(h, mini):
     line = m.page.evaluate(COUNT_JS)
     assert line is not None, "no count line"
     assert re.findall(r"\d+", line) == ["9"], f"count line {line!r} must carry only the number 9"
-    assert "phu hop" not in fold(m.text()), "the old wording 'căn phù hợp' is still on the screen"
+    # REDFIX4 13/12: the "no 'căn phù hợp'" check is gone. PHUHOP (d874de89, 06/12, Khanh quyết) turned the
+    # user-facing "hợp với" back into "phù hợp với", so the title "Căn phù hợp với khách" is the approved wording.
 
 
 def test_matches_groups_are_headed_and_other_group_counts_three(h, mini):

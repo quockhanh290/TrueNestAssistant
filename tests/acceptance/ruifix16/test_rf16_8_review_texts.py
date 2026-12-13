@@ -86,8 +86,10 @@ def test_8_zh_review_ask_is_not_a_performance_review():
 
 @pytest.mark.parametrize("lang", ["ru", "zh", "ko"])
 def test_8_guard_ask_keeps_slots_and_private_note(lang):
+    # REDFIX4 13/12: PUBRATE (50cc805e, 11/12, câu 5 ngôn ngữ Khanh duyệt) replaced the "only TrueNest sees it" note
+    # with the anonymous public score note, so "TrueNest" is no longer in the question; the slots stay.
     s = _t(lang, "ask")
-    assert "{broker}" in s and "{at}" in s and "TrueNest" in s, (lang, s)
+    assert "{broker}" in s and "{at}" in s, (lang, s)
 
 
 @pytest.mark.parametrize("lang", ["ru", "zh", "ko"])
