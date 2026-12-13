@@ -221,3 +221,6 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Đổi bước chat → chat từng mờ chồng hai màn (.35 giây) lúc tin đang trượt, ra bóng ma: màn mới bắt đầu y hệt màn cũ nên đổi tức thì (`.try.cut`).
 - Bản nổi mờ dần 0,25 giây ngay trên khung chat (hai lớp chữ chồng nhau, trước đây lớp tối che đi): giờ xuất phát ngay tại chỗ tin (đang trống) với scale .97, hiện tức thì rồi nổi lên.
 - Hạ xong: tin thật đã nằm đúng chỗ bên dưới, lớp nổi tắt bằng opacity .12 giây (không còn vẽ lại bóng mỗi khung); bước kế và tin kế chỉ bắt đầu khi lớp nổi đã tắt hẳn (750 / 740 ms), hết cảnh tin nhân đôi lúc chat trượt lên.
+
+### 13/12 (4) — bản một tệp để xem trên điện thoại
+- `python3 mot_tep.py` (sau build_dg.py) gộp h-chot thành `h-mot-tep/index.html` tự chứa (~2,7 MB, không commit) để mở thẳng trên điện thoại.
