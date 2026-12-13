@@ -1050,6 +1050,11 @@ R_BLOCKS = {
 SCROLL = {"app/h-en-fit.webp": ("app/h-en-long.webp", 1600, 1509)}
 PARTS = {
     "app/h-en-fit.webp": ("bg", [(30, 1527, 240, 1624, 24), (254, 1527, 752, 1624, 24)]),
+    "app/h2-after.webp": ("surface", [(64, 732, 314, 820, 44)]),
+    "app/h2-sheet.webp": ("bg", [(32, 1517, 382, 1609, 28)]),
+    "app/h2-liked.webp": ("surface", [(64, 836, 716, 924, 44)]),
+    "app/h2-deal.webp": ("bg", [(32, 1525, 748, 1617, 28)]),
+    "r-booked.webp": ("bg", [(247, 931, 459, 993, 31)]),
     "app/h-book-fit.webp": ("surface", [(60, 904, 252, 960, 28), (263, 903, 510, 961, 29), (60, 972, 292, 1028, 28), (304, 968, 492, 1028, 30),
                                         (60, 1044, 404, 1124, 22), (60, 1140, 424, 1220, 22), (60, 1236, 392, 1316, 22)]),
 }
@@ -1071,10 +1076,12 @@ S_D_DEAL = ("bot", "Đã lưu giao dịch Ivan Petrov: hoa hồng 14tr 🎉 Căn
 MG2_CTX = [DAY12, S_D_DONE, DAY13]
 TRY_MG2 = [
  (MG2_CTX + [S_D_PRE], "*", "mg", "Chủ nhật 09:30: Daisy nhắc 30 phút trước giờ xem."),
- (MG2_CTX + [S_D_PRE, S_D_FB], "👍 Khách thích", "mg", "12:00: xem xong, Daisy hỏi khách phản ứng thế nào."),
- (MG2_CTX + [S_D_PRE, S_D_LIKED], "Ghi deal", "mg", "Ghi một chạm. Khách chốt thì ghi deal luôn."),
- (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK], "*", "mg", "Daisy hỏi hoa hồng, bạn gõ số."),
- (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK, S_D_AMT, S_D_DEAL], None, "mg", "Giao dịch đã ghi, căn tự chuyển sang Đã cho thuê."),
+ (MG2_CTX + [S_D_PRE, S_D_FB], "📱 Mở buổi xem trong app", "mg", "12:00: xem xong, Daisy hỏi khách phản ứng thế nào."),
+ (("app/h2-after.webp", [0.0821, 0.4461, 0.3205, 0.0536]), None, "mg", "Buổi xem trong app: ghi kết quả một chạm."),
+ (("app/h2-sheet.webp", [0.041, 0.9244, 0.4487, 0.0561]), None, "mg", "Ghi lại ý kiến của khách."),
+ (("app/h2-liked.webp", [0.0821, 0.5094, 0.8359, 0.0536]), None, "mg", "Khách chốt thì ghi giao dịch luôn."),
+ (("app/h2-deal.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Khách, căn đã điền sẵn; gõ hoa hồng."),
+ (("app/h2-done.webp", None), None, "mg", "Đã ghi hoa hồng; căn tự chuyển sang Đã cho thuê."),
 ]
 # Người thuê (Ember) nối tiếp demo Ember có sẵn (2PN Sơn Trà, The Monarchy, môi giới Linh Trần, 09:00 04/11), tiếng Việt.
 # Nguồn: renter/renter_prep.build_texts (tối hôm trước, 30 phút trước), renter/feat_renter.debrief_ask_content/_debrief_optional,
@@ -1090,7 +1097,7 @@ R2_EVE = ("bot", "Ngày mai (04/11) bạn có 1 buổi xem:\n• 09:00 — The M
 R2_SOON = ("bot", "Còn 30 phút nữa là tới buổi xem lúc 09:00 với Linh Trần. Nhớ 4 điều này:\n"
            "✅ Xem sổ hồng hoặc giấy uỷ quyền của người cho thuê.\n✅ Không đặt cọc giữ chỗ cho căn mình chưa xem tận mắt.\n"
            "✅ Mọi khoản tiền đã thoả thuận phải ghi vào hợp đồng.\n✅ Khi nhận nhà, chụp ảnh hiện trạng từng phòng.", [["Xem lịch"]], "08:30")
-R2_DEB = ("bot", "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 The Monarchy · 14 triệu · Còn trống",
+R2_DEB = ("bot", "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 The Monarchy · 11 triệu · Còn trống",
           [["Ưng", "Không ưng"], ["Có thể chốt", "Không xem được"]], "10:00")
 R2_OPT = ("bot", "Đã ghi: Có thể chốt. Thêm vài điểm nếu muốn (bỏ qua cũng được):",
           [["Đúng như ảnh", "Sáng", "Yên tĩnh"], ["Môi giới nhiệt tình", "Ồn"], ["Mùi/ẩm", "Giá chưa xứng"], ["Gõ thêm ghi chú", "Xong"]], "10:00")
@@ -1102,7 +1109,8 @@ R2_YAY = ("bot", "Chúc mừng bạn với The Monarchy! Mình dừng gửi căn
 R2_CTX = [("day", "3 tháng 11"), R_REQ, R_NEW, R_SCH, R_OK]
 TRY_KH2 = [
  (R2_CTX + [R2_EVE], "*", "kh", "20:00 tối hôm trước: nhắc giờ, kèm câu nên hỏi tại chỗ."),
- (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON], "*", "kh", "30 phút trước giờ xem: 4 điều nên nhớ."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON], "Xem lịch", "kh", "30 phút trước giờ xem: 4 điều nên nhớ."),
+ (("r-booked.webp", [0.5146, 0.9227, 0.4417, 0.0614]), None, "kh", "Lịch đã đặt: giờ, môi giới, câu nên hỏi; tới nơi gọi một chạm."),
  (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_DEB], "Có thể chốt", "kh", "Xem xong, mỗi căn một chạm."),
  (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_OPT], "Xong", "kh", "Thêm vài ý nếu muốn, bỏ qua cũng được."),
  (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_THX, R2_RATE], "5★", "kh", "Chấm sao môi giới, gộp ẩn danh vào điểm công khai."),
@@ -1214,7 +1222,7 @@ H_JS = """
      +(h.dataset.parts&&hit?'<i class="pring" style="left:'+(hit.x-x0)+'px;top:'+(hit.y-y0)+'px;width:'+hit.w+'px;height:'+hit.h+'px;border-radius:'+hit.r+'px"></i>':'');
    lift([el],null,parts.length?Math.min(maxS,1.12):maxS,{raw:1,w:x1-x0,x:o.x-bx+x0,y:o.y-by+y0,fw:(x1-x0)>zW*.8?.98:0});
    var cvc=h.dataset.cover;if(cvc){pop._slots=parts.map(function(q){var c=document.createElement('i');c.className='pslot '+cvc;
-     c.style.cssText='left:'+q.x+'px;top:'+q.y+'px;width:'+q.w+'px;height:'+q.h+'px;border-radius:'+q.r+'px';h.parentNode.insertBefore(c,h);return c})}}
+     var g=Math.max(3,zW*.006);c.style.cssText='left:'+(q.x-g)+'px;top:'+(q.y-g)+'px;width:'+(q.w+2*g)+'px;height:'+(q.h+2*g)+'px;border-radius:'+(q.r+g)+'px';h.parentNode.insertBefore(c,h);return c})}}
  // màn dài (trang căn): phần trên thanh nút cuộn xuống phần chi tiết như người xem tự vuốt, thanh nút ghim đáy đứng yên
  function scrollShot(img,k){if(reduce)return Promise.resolve(true);var v=document.createElement('div'),im=document.createElement('img');
    var f=zw.offsetHeight/(+img.dataset.bh);  // cùng tỉ lệ dọc với ảnh màn (ảnh màn kéo vừa khung, object-fit:fill)
@@ -1363,10 +1371,10 @@ def build_h():
              + h_try() + '</div></section>\n')
     hero += ('<section class="tr" id="thu-sau"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử phần 2 · sau khi chốt giờ</p>'
              '<h2 style="margin-top:6px">Nhắc giờ, ghi kết quả, ghi deal</h2>'
-             '<p class="t">Nối tiếp phần trên: Ivan đã đặt lịch xem sáng Chủ nhật. Lời Daisy là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
+             '<p class="t">Nối tiếp phần trên: Ivan đã đặt lịch xem sáng Chủ nhật. Lời Daisy là câu thật của bot, màn app chụp từ app thật. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
              '<ol class="steps"><li><i>1</i>30 phút trước giờ xem, Daisy nhắc bạn: khách, số điện thoại, căn</li>'
-             '<li><i>2</i>Xem xong, Daisy hỏi khách phản ứng thế nào; ghi một chạm</li>'
-             '<li><i>3</i>Khách chốt thì ghi deal: gõ hoa hồng, căn tự chuyển sang Đã cho thuê</li></ol></div>'
+             '<li><i>2</i>Xem xong, Daisy hỏi kết quả; mở buổi xem trong app, ghi ý kiến khách một chạm</li>'
+             '<li><i>3</i>Khách chốt thì ghi giao dịch ngay đó: khách và căn điền sẵn, gõ hoa hồng; căn tự chuyển sang Đã cho thuê</li></ol></div>'
              + try_mg2() + '</div></section>\n')
     mg = h_demo("mg", "Cho môi giới · Daisy", "Đỡ việc, thêm khách, nắm số", H_GROUPS)
     kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
@@ -1380,8 +1388,8 @@ def build_h():
             + r_try() + '</div></section>\n')
     rtry += ('<section class="tr" id="thu-kh2"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử Ember phần 2 · sau khi có lịch xem</p>'
              '<h2 style="margin-top:6px">Nhắc giờ, hỏi cảm nhận, hỏi lại sau buổi xem</h2>'
-             '<p class="t">Nối tiếp phần trên: bạn có lịch xem căn The Monarchy lúc 09:00. Lời Ember là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
-             '<ol class="steps"><li><i>1</i>Tối hôm trước Ember nhắc giờ, kèm 7 câu nên hỏi chủ nhà; 30 phút trước nhắc 4 điều cần nhớ</li>'
+             '<p class="t">Nối tiếp phần trên: bạn có lịch xem căn The Monarchy lúc 09:00. Lời Ember là câu thật của bot, màn app chụp từ app thật. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
+             '<ol class="steps"><li><i>1</i>Tối hôm trước Ember nhắc giờ, kèm 7 câu nên hỏi chủ nhà; 30 phút trước nhắc 4 điều cần nhớ, mở lịch trong app gọi môi giới một chạm</li>'
              '<li><i>2</i>Xem xong, mỗi căn một chạm; thêm vài ý nếu muốn</li>'
              '<li><i>3</i>Chấm sao môi giới, gộp ẩn danh vào điểm công khai</li>'
              '<li><i>4</i>Chiều hôm đó Ember hỏi bạn tới bước nào; thuê xong thì dừng gửi căn mới</li></ol></div>'

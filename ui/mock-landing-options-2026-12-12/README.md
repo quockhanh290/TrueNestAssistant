@@ -285,3 +285,13 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Phần 2 môi giới: nhắc 30 phút sang ngày 13/12 (09:30), hỏi kết quả 12:00, ghi deal 16:20.
 - Ember: đầu chat 3/11; phần 2 tối hôm trước 20:00 cùng ngày 3/11, nhắc 30 phút và các bước sau sang 4/11.
 - Nhãn ngày mới hiện thẳng (không bật ra khỏi máy).
+
+### 13/12 (17) — Phần 2 có màn mini app
+- Khanh 13/12: «phần 2 mock trong mini app không thấy màn nào». Thêm màn app thật, mở từ chính nút web_app trong tin bot.
+- **Môi giới** (7 bước): nhắc 30 phút → «Khách phản ứng thế nào?» chạm «📱 Mở buổi xem trong app» → màn Buổi xem (đã qua giờ hẹn) «Đã xem» → bảng «Lưu phản hồi» (gõ ý khách) «👍 Khách thích» →
+  «Ghi nhận giao dịch» → form Ghi nhận giao dịch (khách, căn điền sẵn, hoa hồng 14.000.000) «Lưu hoa hồng» → «Đã ghi hoa hồng… Đã chuyển căn sang Đã cho thuê».
+  Ảnh `shared/img/app/h2-*.webp` chụp 13/12 trên webapp dev + DB demo, buổi xem `vw:d6ad9ffc64eb` của Ivan đặt lại 10:00 13/12; giờ máy chủ giả bằng libfaketime (12:00) và giờ trình duyệt bằng `page.clock`, để màn hiện «đã qua giờ hẹn» đúng câu chuyện.
+  Ảnh 780×1688 bớt 47 hàng nền trơn (chỗ trống) cho bằng khung 780×1641 như các màn khác.
+- **Người thuê** (8 bước): tin 30 phút có nút «Xem lịch» → màn Lịch đã đặt (`r-booked.webp`, cùng bộ dữ liệu The Monarchy / Linh Trần) chạm «Gọi Linh Trần» → các bước sau buổi xem như cũ.
+  Giá The Monarchy sửa thành 11 triệu theo màn app (trước ghi 14 triệu là số tự điền).
+- Chỗ gốc của nút bật ra được che rộng thêm vài px để không lộ viền nút.
