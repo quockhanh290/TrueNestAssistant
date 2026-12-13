@@ -769,10 +769,6 @@ H_CSS = """
 .trybar .dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s}
 .trybar .dots i.on{width:16px;background:var(--primary)}
 .trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
-.done{position:absolute;z-index:5;left:8%;right:8%;bottom:7%;padding:14px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg);text-align:center;
-  font-size:calc(var(--pw)*.052);line-height:1.35;opacity:0;transform:translateY(8px);transition:.35s;pointer-events:none}
-.done.on{opacity:1;transform:none}
-.done .num{display:block;font-size:min(1.6em,calc(var(--pw)*.085));text-wrap:balance}
 @media (min-width:900px){
   .hh{padding:80px 0 0}
   .hh h1{font-size:64px;max-width:960px}
@@ -845,7 +841,7 @@ SBAR = ('<div class="sbar"><b>9:41</b><span><svg viewBox="0 0 17 12" fill="curre
         '<rect x="2" y="2" width="19" height="8" rx="2"/><path d="M24.2 4v4c.9-.3 1.6-1.1 1.6-2s-.7-1.7-1.6-2z" opacity=".45"/></svg></span></div>')
 
 
-def h_try(steps=None, blocks=None, done=None, head=("D", "Daisy · Trợ lý ảo TrueNest"), seen0=(), hint="Chạm để Daisy đọc tin", tid="mg"):
+def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"), seen0=(), hint="Chạm để Daisy đọc tin", tid="mg"):
     from PIL import Image
     steps = steps or TRY
     blocks = BLOCKS if blocks is None else blocks
@@ -873,11 +869,10 @@ def h_try(steps=None, blocks=None, done=None, head=("D", "Daisy · Trợ lý ả
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(steps))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
-    done = done or '<span class="num">Không gõ chữ nào</span>Từ tin Zalo tới lịch xem đã chốt.'
     return ('<div class="try" data-try="%s" data-hint="%s"><div class="dev scope-light"><div class="sc">' % (tid, E(hint)) + SBAR +
-            '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div><div class="done">%s</div></div>%s'
+            '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
-        "".join(shots), "".join(hots), done, caps, dots, len(steps))
+        "".join(shots), "".join(hots), caps, dots, len(steps))
 
 
 # demo bấm thử phía người thuê (Ember): chữ là câu thật của bot (TN_DEMOS k1, k2, k45 ở landing đang chạy), màn là ảnh mini app người thuê
@@ -923,7 +918,7 @@ R_BLOCKS = {
 
 
 def r_try():
-    return h_try(R_TRY, R_BLOCKS, '<span class="num">Không gõ chữ nào</span>Từ tin báo căn mới tới lịch xem đã xác nhận.',
+    return h_try(R_TRY, R_BLOCKS,
                  ("E", "Ember · Trợ lý thuê nhà TrueNest"), {R_REQ[:2]}, "Chạm để xem", "kh")
 
 
@@ -950,7 +945,7 @@ H_JS = """
 [].forEach.call(document.querySelectorAll('[data-try]'),function(t){
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
      shots=zw.querySelectorAll(':scope>[data-i]:not(.hot)'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
-     n=t.querySelector('[data-n]'),done=t.querySelector('.done'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
+     n=t.querySelector('[data-n]'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
      reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
  pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
@@ -1038,7 +1033,7 @@ H_JS = """
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;var nx=zw.querySelector(':scope>[data-i="'+i+'"]');if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
-   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;done.classList.toggle('on',i===N-1);play(i);}
+   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);}
  function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
    rip.style.left=(b.left+b.width/2-a.left)+'px';rip.style.top=(b.top+b.height/2-a.top)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
  function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
