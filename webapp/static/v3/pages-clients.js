@@ -202,7 +202,7 @@
         if (xpostBusy) return;
         xpostBusy = true; xp.disabled = true; PF.haptic.tap();
         API.postXbroker(id, xpostKey).then(function (res) {
-          xpostBusy = false; PF.haptic.success(); UI.toast(SV(res && res.no_recipients && res.message_vi) || T('Đã đăng tìm liên môi giới')); handle.reload();
+          xpostBusy = false; PF.haptic.success(); UI.toast((res && res.no_recipients && res.message_vi && SV(res.message_vi)) || T('Đã đăng tìm liên môi giới')); handle.reload();
         }, function (er) {
           xpostBusy = false; xpostKey = API.newKey(); xp.disabled = false; PF.haptic.error();
           if (UI.isTier(er)) { UI.sheet(T('Cần nâng cấp gói'), function (b, sh) { b.innerHTML = U3.fix(UI.tierPrompt(er)); b.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; }
