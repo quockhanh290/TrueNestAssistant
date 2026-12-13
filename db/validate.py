@@ -60,9 +60,12 @@ def client_money(value, field):
     return amount
 
 
-def commission_money(value, field="commission_vnd"):
+def commission_money(value, field="commission_vnd", *, optional=False):
+    """optional=True (NOCOMM 13/12: fee on rent switched on) lets an empty commission through as None."""
     amount = to_number(value, field, money=True)
     if amount is None:
+        if optional:
+            return None
         raise FieldError(field, "required")
     if amount <= 0:
         raise FieldError(field, "must_be_positive")

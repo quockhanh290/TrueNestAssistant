@@ -2332,6 +2332,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_lease_pick(update, ctx)
         elif rest == "skip_auto":
             await feat_deals.deal_skip_auto(update, ctx)
+        elif rest == "save_auto":                      # NOCOMM 13/12: own client «Ghi nhận giao dịch cho khách này?»
+            await feat_deals.deal_save_auto(update, ctx)
         elif rest.startswith("ed:"):
             await feat_deals.deal_edit_card(update, ctx)
         elif rest.startswith(("amt:", "dt:", "nt:")):
