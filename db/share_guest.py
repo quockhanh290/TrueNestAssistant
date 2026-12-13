@@ -51,7 +51,10 @@ def _language(conn, booking, token_lang):
     except sqlite3.OperationalError:
         pass
     lang = row[0] if row else None
-    return lang if lang in LANGS else (token_lang if token_lang in LANGS else "vi")
+    if lang in LANGS:
+        return lang
+    from .share import booking_language          # NOTICELANG 13/12: a link with lang "" falls back to the booking's consent_lang
+    return booking_language(booking, {"lang": token_lang})
 
 
 def enqueue(viewing_id, event, slot_at=None, now=None, path=None):
@@ -63,7 +66,7 @@ def enqueue(viewing_id, event, slot_at=None, now=None, path=None):
     try:
         with closing(connect(path)) as conn:
             booking = conn.execute(
-                "SELECT b.id,b.token,b.renter_telegram_id,p.lang AS page_lang FROM share_bookings b"
+                "SELECT b.id,b.token,b.renter_telegram_id,b.consent_lang,p.lang AS page_lang FROM share_bookings b"
                 " LEFT JOIN share_pages p ON p.token=b.token WHERE b.viewing_id=?"
                 " ORDER BY b.created_at DESC LIMIT 1", (viewing_id,)).fetchone()
             if not booking or not booking["renter_telegram_id"]:

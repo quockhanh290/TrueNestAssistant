@@ -457,7 +457,7 @@ def _viewing_card_result(uid, vid, result, success_kind, contact):
     notice = viewing_rules.time_notice_text(viewing, homes)
     booking = db.share.booking_for_viewing(vid)
     page = db.share.get_share_page_any(booking.get("token")) if booking else None
-    lang = (page or {}).get("lang") or "vi"
+    lang = db.share.booking_language(booking, page)      # NOTICELANG 13/12: same order as the notice text itself
     markup = _contact_keyboard(contact, notice, lang=lang)
     preview = None
     if homes and homes[0].get("thumb"):

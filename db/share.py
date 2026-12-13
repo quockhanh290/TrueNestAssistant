@@ -32,6 +32,17 @@ def page_language(page, requested=None):
     stored = (page or {}).get("lang")
     return stored if stored in LANGS else "vi"
 
+def booking_language(booking, page):
+    """NOTICELANG 13/12: the language of anything written to the renter behind a booking. The link's own language when it
+    has one; a link made from @bot pins none (lang ""), then the language the renter was viewing when they booked
+    (share_bookings.consent_lang); else vi."""
+    from .send_message import LANGS
+    stored = (page or {}).get("lang")
+    if stored in LANGS:
+        return stored
+    seen = (booking or {}).get("consent_lang")
+    return seen if seen in LANGS else "vi"
+
 def page_client_pronoun(page):
     client_id = (page or {}).get("client_id")
     if not client_id:
