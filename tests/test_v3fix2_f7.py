@@ -34,7 +34,7 @@ def test_q15a_terms_group_fields(tmp_path):
     assert lm is not None and lm.attrs.get("type") == "text", lm and lm.attrs  # inputmode numeric + chip: kiểm ở trình duyệt thật (test_v3fix_deals)
     for n in ("6 tháng", "12 tháng", "24 tháng"):
         assert n in t, "thiếu chip %s" % n
-    assert "30%" not in t and "Lưu hoa hồng" in t
+    assert "30%" not in t and "Lưu giao dịch" in t
 
 
 @needs_node

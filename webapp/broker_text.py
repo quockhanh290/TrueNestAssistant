@@ -702,6 +702,7 @@ G4_EN = {
     "Hiện chưa có môi giới nào có căn phù hợp. Yêu cầu vẫn được giữ mở, em sẽ báo khi có môi giới đề xuất căn.": "No agent has a matching listing yet. Your request stays open and TrueNest will tell you when an agent offers one.",
     "Khách này đã hủy": "This client is cancelled",
     "Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.": "Tap Reopen client first, then you can book viewings, record commission or send listings.",
+    "Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi giao dịch hay gửi căn.": "Tap Reopen client first, then you can book viewings, record deals or send listings.",  # NOCOMM 13/12
     "Ghi chú": "Notes",
     "Căn đã xem": "Viewed",
     "Chưa có lịch xem nào với khách này.": "No viewings with this client yet.",
@@ -1584,7 +1585,9 @@ G5_EN = {
     "Đặt lịch khác": "Book another",
     # 5. Ghi nhan giao dich (/deals/new)
     "Lưu hoa hồng": "Save commission",
+    "Lưu giao dịch": "Save transaction",  # NOCOMM 13/12
     "form hoa hồng": "commission form",
+    "form giao dịch": "transaction form",  # NOCOMM 13/12
     "Căn đã chốt": "Closed listing",
     "Chọn căn đã chốt": "Choose the closed listing",
     "Không gắn căn": "No listing",
@@ -1606,10 +1609,14 @@ G5_EN = {
     "Nội dung ghi chú": "Note",
     "Khoản này đã ghi trước đó": "Already recorded",
     "Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa.": "This client and listing already have a commission in the last 30 days, so it wasn't recorded again.",
+    "Cùng khách và cùng căn đã có giao dịch trong 30 ngày qua nên không ghi thêm lần nữa.": "This client and listing already have a transaction in the last 30 days, so it wasn't recorded again.",  # NOCOMM 13/12
     "Xem hoa hồng ›": "View commissions ›",
     "Đã ghi hoa hồng": "Commission recorded",
+    "Đã ghi giao dịch": "Transaction recorded",  # NOCOMM 13/12
     "Đã ghi nhận hoa hồng. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.": "Commission recorded. The referral fee is waived during the trial period.",
+    "Đã ghi nhận giao dịch. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.": "Transaction recorded. The referral fee is waived during the trial period.",  # NOCOMM 13/12
     "Đã ghi nhận hoa hồng.": "Commission recorded.",
+    "Đã ghi nhận giao dịch.": "Transaction recorded.",  # NOCOMM 13/12
     "Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.": "This deal is <b>waiting for its referral fee</b>. Transfer it as instructed, then send the receipt photo to the bot.",
     "Chờ trả phí giới thiệu": "Referral fee due",
     "Hoa hồng": "Commission",

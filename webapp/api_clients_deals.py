@@ -965,6 +965,7 @@ def list_deals_api(broker_id, month=None, months=None):
             "client_name": _deal_client_name(broker_id, d),
             "listing_id": d.get("listing_id") or "",
             "commission_vnd": amt,
+            "rent_vnd": _deal_rent_vnd(d),       # NOCOMM 13/12: a deal saved without a commission shows its rent
             "paid": paid,
             "fee_paid": paid,
             "platform_fee_vnd": None,
@@ -999,6 +1000,12 @@ def list_deals_api(broker_id, month=None, months=None):
         output["fee_paid_vnd"] = summary["fee_paid_vnd"]
         output["fee_owed_vnd"] = summary["fee_owed_vnd"]
     return output, 200
+
+
+def _deal_rent_vnd(deal):
+    """NOCOMM 13/12: the monthly rent of a deal - the one typed, else the base its fee was worked from; None if neither."""
+    value = int((deal or {}).get("rent_price_vnd") or (deal or {}).get("fee_base_vnd") or 0)
+    return value or None
 
 
 def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
@@ -1070,6 +1077,8 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     fee = deal_fee_vnd(deal)
     state = fee_state(deal, gate.fee_is_shown_for_deal(deal))
     return {"id": result["deal_id"], "commission_vnd": deal.get("commission_vnd"),
+            # NOCOMM 13/12 M8: the done card shows the rent + lease months when no commission was typed
+            "rent_vnd": _deal_rent_vnd(deal), "lease_months": deal.get("lease_months"),
             "fee": ({"platform_fee_vnd": fee, "rate": float(deal.get("fee_rate") or 0), "paid": False,
                     "bank": db.settings.get("PAYMENT_BANK"), "momo": db.settings.get("PAYMENT_MOMO"),
                     "transfer_note": result["deal_id"][-6:]} if show_fee else None),
@@ -1119,6 +1128,7 @@ def get_deal_api(broker_id, deal_id):
             "platform_fee_vnd": deal_fee_vnd(deal) if shown else None,
             "rent_price_vnd": deal.get("rent_price_vnd"),
             "lease_months": deal.get("lease_months"),
+            "rent_vnd": _deal_rent_vnd(deal),
             "move_in_date": move_in, "move_in_source": move_in_source,
             "closed_at": deal.get("closed_at"), "paid": paid,
             "bill_sent_at": deal.get("bill_sent_at"), "received_at": deal.get("received_at"),

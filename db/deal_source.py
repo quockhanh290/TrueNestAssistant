@@ -134,6 +134,10 @@ def pilot_fee_shadow(path=None, since=None):
 FEE_MAX_SHARE = 0.25        # default of TRUENEST_FEE_MAX_SHARE: never more than 25% of one month of rent
 _ROUND_TO = 100_000         # default of TRUENEST_FEE_ROUND_VND
 SHORT_LEASE_MONTHS = 6      # default of TRUENEST_FEE_SHORT_LEASE_MONTHS
+# NOCOMM 13/12 Q3 (Khanh chua chot): the fee reasons under which a TrueNest deal on a home with no listed price MUST
+# carry the monthly rent (bot asks it in chat, mini app requires the field, API refuses without it). Today: only a
+# real charge. Adding "pilot" here is the one change that also asks it during the free trial (shadow fee).
+RENT_REQUIRED_REASONS = ("charged",)
 
 
 def fee_basis(path=None):
@@ -241,7 +245,7 @@ def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, re
         base = declared_base(rent_price_vnd, link.get("client_id") or client_id, path)
         source = "declared"
     if base <= 0:
-        if reason == "charged":
+        if reason in RENT_REQUIRED_REASONS:
             terms["needs_rent"] = True
             return terms
         terms["fee_base_source"] = "missing"

@@ -71,8 +71,16 @@ def _deal_line(broker_id, d):
     cname = client_html(d.get("client_name") or "?")
     state = ("✅" if db.gate.deal_counts_as_settled(d)
              else ("⏳" if d.get("bill_sent_at") is not None else "🔴"))
+    if not d.get("commission_vnd") and _deal_rent(d):    # NOCOMM N14: no commission amount -> the rent
+        return (f"{state} {dt} - {lst}👤 {cname} - "
+                f"Giá thuê mỗi tháng: {fmt_price(_deal_rent(d))}")
     return (f"{state} {dt} - {lst}👤 {cname} - "
             f"{fmt_price(d.get('commission_vnd'))}")
+
+
+def _deal_rent(d):
+    """The monthly rent of a deal: the one typed, else the base its fee was worked from (listed price)."""
+    return int((d or {}).get("rent_price_vnd") or (d or {}).get("fee_base_vnd") or 0)
 
 
 async def cmd_commission(update, ctx):
@@ -183,17 +191,24 @@ def _deal_card_content(uid, deal):
     fee = deal_fee_vnd(deal)       # DEAL30: the fee stored on the deal; an own client has none
     fee_line = (f"Phí giới thiệu: {fmt_price(fee)}\n"
                 if fee > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
+    has_amount = bool(deal.get("commission_vnd"))
+    amount_line = (f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n" if has_amount else
+                   # NOCOMM N14: a deal with no commission amount shows the rent (mini app's approved label)
+                   f"Giá thuê mỗi tháng: {fmt_price(_deal_rent(deal))}\n" if _deal_rent(deal) else "")
     text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(uid, deal)}\n"
-            f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n"
+            f"{amount_line}"
             f"{fee_line}"
             f"Ngày chốt: {vntime.fmt(deal['closed_at'])}\n"
             f"Ghi chú: {client_html(deal.get('notes') or '—')}")
     amount_code, amount_label = _EDIT_FIELDS["commission_vnd"]
     date_code, date_label = _EDIT_FIELDS["closed_at"]
     notes_code, notes_label = _EDIT_FIELDS["notes"]
+    first_row = [InlineKeyboardButton(amount_label, callback_data=f"deal:{amount_code}:{deal_id}"),
+                 InlineKeyboardButton(date_label, callback_data=f"deal:{date_code}:{deal_id}")]
+    if not has_amount:                     # NOCOMM N15: no commission amount, no «Sửa số tiền» (rent/months: app)
+        first_row = first_row[1:]
     kb = InlineKeyboardMarkup([
-        [InlineKeyboardButton(amount_label, callback_data=f"deal:{amount_code}:{deal_id}"),
-         InlineKeyboardButton(date_label, callback_data=f"deal:{date_code}:{deal_id}")],
+        first_row,
         [InlineKeyboardButton(notes_label, callback_data=f"deal:{notes_code}:{deal_id}"),
          InlineKeyboardButton("🗑 Xóa giao dịch", callback_data=f"deal:del:{deal_id}")],
         # APPLINK2 (Khanh 29/11): the whole deal form in one tap, beside the typed edits.
@@ -307,8 +322,11 @@ async def deal_delete_ask(update, ctx):
     fee_text = (f"\nPhí giới thiệu {fmt_price(deal_fee_vnd(deal))}"
                 " sẽ không còn phải trả, admin sẽ được báo."
                 if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
-    await _edit_or_reply(q, f"Xóa giao dịch {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
-                          f"hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}",
+    ask = (f"Xóa giao dịch {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
+           f"hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}" if deal.get("commission_vnd") else
+           # NOCOMM N13: a deal saved without a commission amount
+           f"Xóa giao dịch {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}?{fee_text}")
+    await _edit_or_reply(q, ask,
                           InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xóa", callback_data=f"deal:delok:{deal_id}"),
                                                  InlineKeyboardButton("❌ Giữ lại", callback_data=f"deal:ed:{deal_id}")]]), True)
 
@@ -429,7 +447,7 @@ async def deal_new(update, ctx):
         return
     st_label = {"rented": "đã thuê", "deposited": "đã cọc",
                 "negotiating": "đàm phán"}
-    lines = ["Chọn giao dịch để nhập hoa hồng:"]
+    lines = ["Chọn giao dịch cần ghi:" if _rent_basis() else "Chọn giao dịch để nhập hoa hồng:"]   # NOCOMM N6
     kb = []
     for i, pr in enumerate(pairs[:item_budget(1)], 1):
         c, l = pr["client"], pr["listing"]
@@ -602,12 +620,75 @@ async def deal_tn_start(update, ctx):
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
 
 
+def _rent_basis():
+    """NOCOMM 13/12: True while the fee is on rent (TRUENEST_FEE_ON_RENT) - the bot's deal words drop «hoa hồng»."""
+    from db import deal_source
+    return deal_source.fee_basis() == "rent"
+
+
+def _rent_plan(uid, client_id, listing_id):
+    """NOCOMM 13/12 (Khanh «Bỏ hỏi hoa hồng đi»): what the bot asks when a deal is recorded.
+    "off"    fee on commission (TRUENEST_FEE_ON_RENT off): the old commission step, unchanged;
+    "rent"   TrueNest renter, home with no listed rent, rent required (deal_source.RENT_REQUIRED_REASONS): B1 then B2;
+    "months" TrueNest renter whose fee the lease months move: B2 only;
+    "save"   own client or fee switch off: nothing to ask, the deal is saved."""
+    from db import deal_source
+    if deal_source.fee_basis() != "rent":
+        return "off"
+    try:
+        terms = deal_source.fee_terms(uid, client_id, listing_id, None)
+    except Exception:  # noqa: BLE001 - never block a deal over the preview
+        log.exception("nocomm: fee preview failed")
+        return "save"
+    if terms.get("source") != "truenest" or terms.get("fee_reason") == "switch_off":
+        return "save"
+    return "rent" if terms.get("needs_rent") else "months"
+
+
+# NOCOMM 13/12 N2: B1 (approved 11/12, webapp.api_clients_deals.RENT_REQUIRED_VI) + the mini app's rent example.
+RENT_ASK_VI = "Nhập tiền nhà mỗi tháng để tính phí giới thiệu. (vd: 17tr)"
+# NOCOMM 13/12 N7 (Khanh duyệt nguyên văn): the step is dropped (long message, or «bỏ qua» on a required rent).
+PAUSE_VI = "Em tạm gác bước ghi giao dịch nhé — khi nào cần thì vào 💰 Hoa hồng ạ."
+
+
+def _deal_head(c, l):
+    """N1/N2 heading: «Ghi giao dịch 🎉» + client — home (the 📝 Ghi giao dịch button's own words)."""
+    label = listing_rules.listing_display_name((l or {}).get("parsed") or {})
+    return ("Ghi giao dịch 🎉\n"
+            f"👤 {c.get('name') or '?'}" + (f" — 🏠 {label}" if l else " — Không gắn căn"))
+
+
+def _rent_ask_markup():
+    return InlineKeyboardMarkup([[InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")]])
+
+
 async def _ask_deal_amount(msg_or_q, ctx, uid, c, l, edit):
     p = (l or {}).get("parsed") or {}
     label = listing_rules.listing_display_name(p)
     ctx.user_data["adding_deal"] = {"client_id": c["id"],
                                     "listing_id": l["id"] if l else None,
                                     "client_name": c.get("name") or ""}
+    plan = _rent_plan(uid, c["id"], l["id"] if l else None)
+    if plan != "off":                                  # NOCOMM: fee on rent - the bot never asks the commission
+        ad = ctx.user_data["adding_deal"]
+        if plan == "save":
+            if edit:
+                await msg_or_q.edit_message_text(_deal_head(c, l))
+            message = msg_or_q.message if edit else msg_or_q
+            await _save_add_deal(message, ctx, uid, ad, c, None, None)
+            return
+        if plan == "rent":
+            ad["step"] = "rent"
+            text, kb = _deal_head(c, l) + "\n" + RENT_ASK_VI, _rent_ask_markup()
+        else:
+            ad["step"] = "months"
+            question, kb = _lease_question(uid)
+            text = _deal_head(c, l) + "\n" + question
+        if edit:
+            await msg_or_q.edit_message_text(text, reply_markup=kb)
+        else:
+            await msg_or_q.reply_text(text, reply_markup=kb)
+        return
     text = (f"Hoa hồng giao dịch này bao nhiêu ạ? 🎉\n"
             f"👤 {c.get('name') or '?'}" + (f" — 🏠 {label}" if l else " — Không gắn căn") + "\n"
             f"(vd: 15tr, hoặc gõ “bỏ qua”)")
@@ -639,6 +720,11 @@ async def _handle_add_deal(update, ctx, ad, text):
     pasted listing is not booked as a commission because it mentions 8tr."""
     if ad.get("step") == "months":                  # DEALMONTHS: the amount is read, this answers the lease months
         return await _handle_lease_text(update, ctx, ad, text)
+    if ad.get("step") == "rent":                    # NOCOMM: fee on rent, home with no listed rent - B1 in chat
+        return await _handle_rent_text(update, ctx, ad, text)
+    if ad.get("step") == "confirm":                 # NOCOMM: the own-client question waits for its button;
+        ctx.user_data.pop("adding_deal", None)      # a typed message is not an answer - release, route as usual
+        return False
     uid = update.effective_user.id
     t = text.strip().lower()
     plain_number = re.fullmatch(r"\d+(?:[.,]\d+)?", t)
@@ -692,6 +778,55 @@ async def _handle_add_deal(update, ctx, ad, text):
     return await _save_add_deal(update.message, ctx, uid, ad, c, val, None)
 
 
+async def _handle_rent_text(update, ctx, ad, text):
+    """NOCOMM 13/12: the monthly rent typed in chat (B1, required: a «bỏ qua» drops the deal with N7), then B2."""
+    uid = update.effective_user.id
+    pn = get_pronoun(uid)
+    t = text.strip().lower()
+    if t in ("hủy", "huy", "cancel"):
+        ctx.user_data.pop("adding_deal", None)
+        await update.message.reply_text("Ok, em không lưu giao dịch này ạ.", reply_markup=menu_button_keyboard())
+        return True
+    if t in ("bỏ qua", "bo qua", "skip"):
+        ctx.user_data.pop("adding_deal", None)
+        await update.message.reply_text(PAUSE_VI, reply_markup=menu_button_keyboard())
+        return True
+    plain_number = re.fullmatch(r"\d+(?:[.,]\d+)?", t)
+    if not _looks_like_amount(text) and not plain_number:
+        if len(t) > _AMOUNT_MAX_LEN or "\n" in t:
+            ctx.user_data.pop("adding_deal", None)
+            await update.message.reply_text(PAUSE_VI)
+            return False
+        await update.message.reply_text(
+            f"Em chưa hiểu số tiền, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 15tr)")
+        return True
+    val = money.parse_money(text)
+    if val is None and plain_number:
+        val = float(t.replace(",", "."))
+    if val is None:
+        await update.message.reply_text(
+            f"Em chưa hiểu số tiền, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 15tr)")
+        return True
+    try:
+        rent = deal_rules.deal_extra_value("rent_price_vnd", val)
+    except db.FieldError as exc:
+        if exc.reason == "price_maybe_millions":
+            suggested = f"{exc.suggested_value / 1_000_000:g}" if exc.suggested_value else ""
+            await update.message.reply_text(f"Ý {get_pronoun(uid)} là {suggested} triệu?")
+        else:
+            await update.message.reply_text(
+                f"Giá trị này ngoài khoảng cho phép: 1 triệu đến 200 triệu/tháng. {pn.capitalize()} nhập lại nhé.")
+        return True
+    client_id = ad.get("client_id")
+    if client_id and not await require_owned_client(update.message, ctx, uid, client_id, "adding_deal"):
+        return True
+    ad["rent_price_vnd"] = rent
+    ad["step"] = "months"
+    question, kb = _lease_question(uid)
+    await update.message.reply_text(question, reply_markup=kb)
+    return True
+
+
 def _amount_error_text(uid, exc):
     if exc.reason == "must_be_positive":
         return f"Hoa hồng phải lớn hơn 0, {get_pronoun(uid)} nhập lại giúp em nhé."
@@ -713,7 +848,8 @@ def _lease_moves_fee(uid, ad, commission_vnd):
     try:
         if deal_source.fee_basis() != "rent":
             return False
-        terms = deal_source.fee_terms(uid, ad.get("client_id"), ad.get("listing_id"), commission_vnd)
+        terms = deal_source.fee_terms(uid, ad.get("client_id"), ad.get("listing_id"), commission_vnd,
+                                      rent_price_vnd=ad.get("rent_price_vnd"))    # NOCOMM: preview on the typed rent
     except Exception:  # noqa: BLE001 - never block a deal over the question
         log.exception("dealmonths: fee preview failed")
         return False
@@ -760,7 +896,7 @@ async def _handle_lease_text(update, ctx, ad, text):
         if len(t) > _AMOUNT_MAX_LEN or "\n" in t:
             ctx.user_data.pop("adding_deal", None)
             await update.message.reply_text(
-                "Em tạm gác bước nhập hoa hồng nhé — khi nào cần thì vào 💰 Hoa hồng ạ.")
+                PAUSE_VI if _rent_basis() else "Em tạm gác bước nhập hoa hồng nhé — khi nào cần thì vào 💰 Hoa hồng ạ.")
             return False
         await update.message.reply_text(dm.text_for(dm.step_lang(uid), dm.LEASE_ERROR))
         return True
@@ -800,7 +936,8 @@ async def _save_add_deal(message, ctx, uid, ad, c, val, lease_months):
     try:
         result = write_core.record_deal(
             uid, client_id=client_id, client_name=ad.get("client_name") or "",
-            listing_id=ad.get("listing_id"), commission_vnd=val, lease_months=lease_months)
+            listing_id=ad.get("listing_id"), commission_vnd=val, lease_months=lease_months,
+            rent_price_vnd=ad.get("rent_price_vnd"))
     except db.FieldError as exc:
         if exc.field == "rent_price_vnd" and exc.reason == "required":
             # FEERENT 5 (B1 + B4): a TrueNest client's deal needs the monthly rent; the bot does not ask for it,
@@ -833,7 +970,7 @@ async def _save_add_deal(message, ctx, uid, ad, c, val, lease_months):
     ctx.user_data.pop("adding_deal", None)
     client_name = ad.get("client_name") or (c or {}).get("name") or ""
     saved_text = (f"Đã lưu giao dịch {client_name}: "
-                  f"hoa hồng {fmt_price(val)} 🎉")
+                  f"hoa hồng {fmt_price(val)} 🎉") if val else f"Đã lưu giao dịch {client_name} 🎉"   # NOCOMM N4
     if result.get("listing_rented"):
         listing = db.get_listing(ad.get("listing_id")) or {}
         listing_name = listing_rules.listing_display_name(
@@ -919,6 +1056,26 @@ async def prompt_commission_for_client(uid, client_id, ctx, new_status=None):
             "listing_id": l["id"],
             "client_name": cname,
         }
+        plan = _rent_plan(uid, c["id"], l["id"])
+        if plan != "off":                          # NOCOMM N5: fee on rent - congratulate, then B2 / B1 / ask first
+            ad = ctx.user_data["adding_deal"]
+            head = (f"🎉 Chúc mừng {pn}!\n"
+                    f"Khách <b>{client_html(cname)}</b> đã {st_label} căn "
+                    f"<b>{_listing_short(l)}</b>!\n\n")
+            if plan == "months":
+                ad["step"] = "months"
+                question, kb = _lease_question(uid)
+            elif plan == "rent":
+                ad["step"] = "rent"
+                question = RENT_ASK_VI
+                kb = InlineKeyboardMarkup([[InlineKeyboardButton("⏭️ Bỏ qua", callback_data="deal:skip_auto")]])
+            else:                                  # own client / switch off: Khanh «Hỏi trước» 13/12
+                ad["step"] = "confirm"
+                question = "Ghi nhận giao dịch cho khách này?"
+                kb = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi giao dịch", callback_data="deal:save_auto"),
+                                            InlineKeyboardButton("⏭️ Bỏ qua", callback_data="deal:skip_auto")]])
+            await ctx.bot.send_message(uid, head + html.escape(question), parse_mode="HTML", reply_markup=kb)
+            return
         kb = InlineKeyboardMarkup([[
             InlineKeyboardButton("⏭️ Bỏ qua",
                                  callback_data="deal:skip_auto")]])
@@ -953,8 +1110,26 @@ async def deal_skip_auto(update, ctx):
     q = update.callback_query
     await q.answer()
     ctx.user_data.pop("adding_deal", None)
-    await q.edit_message_text("Ok ạ! Khi nào muốn nhập thì vào 💰 Hoa hồng nhé.",
+    await q.edit_message_text("Ok ạ! Khi nào muốn ghi thì vào 💰 Hoa hồng nhé." if _rent_basis()     # NOCOMM N11
+                              else "Ok ạ! Khi nào muốn nhập thì vào 💰 Hoa hồng nhé.",
                               reply_markup=menu_button_keyboard())
+
+
+async def deal_save_auto(update, ctx):
+    """deal:save_auto - NOCOMM 13/12: «📝 Ghi giao dịch» under «Ghi nhận giao dịch cho khách này?» (own client)."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    ad = ctx.user_data.get("adding_deal")
+    if not ad or ad.get("step") != "confirm":
+        await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.", reply_markup=menu_button_keyboard())
+        return
+    client_id = ad.get("client_id")
+    c = await require_owned_client(q, ctx, uid, client_id, "adding_deal") if client_id else None
+    if client_id and not c:
+        return
+    await q.edit_message_reply_markup(reply_markup=None)
+    await _save_add_deal(q.message, ctx, uid, ad, c, None, None)
 
 
 # ---------------------------------------------------------------- router
@@ -980,7 +1155,12 @@ async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
     if not deals:
         # BWFIX2 F (broker-walk 28/11): an empty month says how to write the first one.
         pn = get_pronoun(uid)
-        lines.append(f"\nTháng này chưa có giao dịch nào. Khi khách chốt thuê, {pn} bấm "
+        if _rent_basis():                          # NOCOMM N12: no commission to type any more
+            lines.append(f"\nTháng này chưa có giao dịch nào. Khi khách chốt thuê, {pn} bấm "
+                         f"<b>📝 Ghi giao dịch</b> bên dưới, chọn khách và căn là xong. "
+                         f"Báo em «căn … cho thuê rồi» thì em cũng hỏi ghi giao dịch luôn.")
+        else:
+            lines.append(f"\nTháng này chưa có giao dịch nào. Khi khách chốt thuê, {pn} bấm "
                      f"<b>📝 Ghi giao dịch</b> bên dưới, chọn khách và căn rồi gõ số hoa hồng "
                      f"(vd: 8tr), em cộng tổng giúp {pn}. "
                      f"Báo em «căn … cho thuê rồi» thì em cũng hỏi ghi giao dịch luôn.")

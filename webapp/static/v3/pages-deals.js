@@ -33,17 +33,20 @@
   function stepsHtml(d, data) {
     var fee = feeStep(d, data || {});
     return '<ol class="tn-card v3-dsteps v3-gap" aria-label="' + esc(T('Các mốc giao dịch')) + '">' +
-      stepHtml('closed', true, T('Chốt thuê'), T('{date} · hoa hồng {amount}', { date: fullDay(d.closed_at), amount: UI.fmtMoney(d.commission_vnd) })) +
+      stepHtml('closed', true, T('Chốt thuê'), hasAmount(d) ? T('{date} · hoa hồng {amount}', { date: fullDay(d.closed_at), amount: UI.fmtMoney(d.commission_vnd) }) : fullDay(d.closed_at)) +
       stepHtml('fee', fee.done, T('Phí giới thiệu'), fee.text) + '</ol>';
   }
 
   /* COMMREC 29/11: deal khong tinh phi (khach rieng, phi 0) khong mang nhan phi; may chu xep no vao nhom closed. */
+  /* NOCOMM 13/12 M9/M10: a deal saved without a commission (fee on rent) shows only the date, and its rent on the right. */
+  function hasAmount(d) { return n0(d.commission_vnd) > 0; }
+  function sideMoney(d) { return hasAmount(d) || !d.rent_vnd ? UI.fmtMoney(d.commission_vnd) : UI.fmtMoney(d.rent_vnd); }
   function noFee(d) { return !d.paid && d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0; }
   function dealRow(d, feeLabel) {
     var sub = [titleOf({ title: d.listing_title }), UI.dayShort(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
     return U3.clientRow({
       to: '/deals/' + encodeURIComponent(d.id), name: d.client_name || TK('Giao dịch', 'Giao dịch|one'), l2: sub,
-      side: '<span class="v3-dl__pr v3-num">' + esc(UI.fmtMoney(d.commission_vnd)) + '</span>' + (feeLabel && !noFee(d) ? UI.pill(d.paid ? T('Đã trả phí') : T('Chờ phí'), d.paid ? 'open' : 'soon') : '')
+      side: '<span class="v3-dl__pr v3-num">' + esc(sideMoney(d)) + '</span>' + (feeLabel && !noFee(d) ? UI.pill(d.paid ? T('Đã trả phí') : T('Chờ phí'), d.paid ? 'open' : 'soon') : '')
     });
   }
 
@@ -102,6 +105,8 @@
     }
     function commissionValid() {
       var input = box.querySelector('[name=commission_amount]');
+      /* NOCOMM 13/12 M11: a deal saved without a commission may stay without one (the field is not required then) */
+      if (input && deal && !hasAmount(deal) && !String(input.value || '').trim()) return true;
       return !!input && window.TrueNestForms.moneyParse(input.value).n > 0;
     }
     function paintCommissionError() {
@@ -116,7 +121,7 @@
     function bodyForChanges() {
       var v = values(), body = {};
       var amount = window.TrueNestForms.moneyParse(v.commission_amount).value;
-      if (amount !== String(deal.commission_vnd)) body.commission_amount = amount;
+      if (amount !== String(deal.commission_vnd) && !(!hasAmount(deal) && !String(v.commission_amount || '').trim())) body.commission_amount = amount;
       var oldDay = dealDay(deal.closed_at);
       if (v.closed_date !== oldDay) body.closed_date = v.closed_date;
       if (v.notes !== (deal.notes || '')) body.notes = v.notes;
@@ -127,7 +132,7 @@
       var sub = [titleOf({ title: d.listing_title }), UI.dayShort(d.closed_at)].filter(Boolean).join(' · ');
       if (!d.can_edit) {
         box.innerHTML = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(d.client_name || T('Khách'), 56) + '<div class="v3-idc__t"><h1 class="v3-h1">' + esc(d.client_name || T('Khách')) + '</h1><div class="v3-idc__pills">' +
-          UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') + '</div></div></div>' + (sub ? '<p class="tn-hint">' + esc(sub) + '</p>' : '') + '</div>' +
+          UI.pill(sideMoney(d), d.paid ? 'open' : 'soon') + '</div></div></div>' + (sub ? '<p class="tn-hint">' + esc(sub) + '</p>' : '') + '</div>' +
           stepsHtml(d, listData) + '<div class="tn-card v3-gap" role="status">' + UI.note('lock', lockedText(d)) + '</div>';
         App.refreshChrome(); return;
       }

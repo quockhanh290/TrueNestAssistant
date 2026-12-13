@@ -1014,6 +1014,7 @@
     if (!pre.client_id && routeQ.client_id) pre.client_id = routeQ.client_id;
     if (!pre.client_label && routeQ.client_label) pre.client_label = routeQ.client_label;
     if (!pre.listing_id && routeQ.listing_id) pre.listing_id = routeQ.listing_id;
+    var commissionField = { name: 'commission_amount', label: 'Hoa hồng nhận được (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' };
     return F.create(ctx, {
       title: 'Ghi nhận giao dịch', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' }, rankByClient: 'client_id',
@@ -1025,7 +1026,13 @@
         return errs;
       },
       load: function () {
-        return validateRoutePrefill(pre, true).then(function (r) {
+        /* NOCOMM 13/12: same rule as v3 - while the fee is on rent the commission is optional (GET /api/terms on_rent) */
+        var onRent = API.terms().then(function (d) {
+          var yes = !!(d && d.numbers && d.numbers.on_rent);
+          commissionField.required = !yes; commissionField.optional = yes;
+        }, function () { /* keep required */ });
+        return Promise.all([validateRoutePrefill(pre, true), onRent]).then(function (all) {
+          var r = all[0];
           return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [] }, labels: preLabels(pre) };
         });
       },
@@ -1036,14 +1043,15 @@
         ] },
         { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Chọn căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
         { title: 'Số tiền', fields: [
-          { name: 'commission_amount', label: 'Hoa hồng nhận được (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
+          commissionField,
           { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
         ] },
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Nội dung ghi chú', type: 'textarea', optional: true, rows: 3 }] }
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
       build: function (v) {
-        var b = { commission_amount: money(v.commission_amount) };
+        var b = {};
+        if (String(v.commission_amount || '').trim()) b.commission_amount = money(v.commission_amount);   // NOCOMM: optional while on rent
         if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ
         if (v.listing_id && v.listing_id.length) b.listing_id = v.listing_id[0];
         if (v.closed_date) b.closed_date = v.closed_date;
