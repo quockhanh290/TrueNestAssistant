@@ -38,6 +38,12 @@ _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
                 "zh": "中文", "ko": "한국어"}
 
 
+def _price_line_nl(parsed_fields, lang):
+    """MKTLINE 13/12: the area price line plus its newline, or empty when no cell has enough data (like the 2-hour message)."""
+    line = market_cells.area_price_line(parsed_fields, lang)
+    return (line + "\n") if line else ""
+
+
 def _token():
     return secrets.token_hex(4)
 
@@ -343,7 +349,7 @@ def _step_view_base(draft, notice=""):
     else:
         head = _summary_text(values, lang)
     body = (head + (("\n" + extras) if extras else "") + "\n"
-            + market_cells.card_line(draft["parsed_fields"], lang) + "\n\n" + note)
+            + _price_line_nl(draft["parsed_fields"], lang) + "\n" + note)
     if draft["parsed_fields"].get(rules.KHO_HOME_KEY):
         body += "\n" + text.get("kho_a1_confirm_times", lang, times=_kho_pair_lines(draft["parsed_fields"], lang))
         body += "\n" + text.get("kho_a1_confirm_contact", lang,
@@ -423,8 +429,8 @@ def _saved_view(request_id, lang):
     request = renter.get_request(request_id) or {}
     need = renter_stock.need_line(request, lang) if request else ""
     body = (text.get("saved", lang) + ("\n🏠 " + html.escape(need, quote=False) if need else "")
-            + "\n" + market_cells.card_line(request.get("parsed_fields"), lang)
-            + "\n\n" + text.get("saved_next", lang, until=_until(request)) + "\n" + text.get("saved_edit_hint", lang)
+            + "\n" + _price_line_nl(request.get("parsed_fields"), lang)
+            + "\n" + text.get("saved_next", lang, until=_until(request)) + "\n" + text.get("saved_edit_hint", lang)
             + "\n\n" + text.get("request_code", lang, code=request_id.split(":", 1)[-1]))
     rows = [[InlineKeyboardButton(text.get("btn_view_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))]]
