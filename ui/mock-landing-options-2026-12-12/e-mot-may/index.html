@@ -157,7 +157,7 @@
 <div class="mock-badge">MẪU E · 12/12</div>
 <script>
 document.querySelectorAll('[data-demo]').forEach(function(b){
-  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid>[data-i]'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
+  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid>[data-i]'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('.info [data-n]');
   var cur=0, t0=0, user=false, DUR=6000, raf, visible=false, tl=null;
   // tab có máy bấm thử (chat → mini app): tự chạy chuỗi khi mở tab, xong chuỗi mới sang tab sau
   function tryOf(i){var d=devs[i];return d&&d.matches('.try')?d:null}

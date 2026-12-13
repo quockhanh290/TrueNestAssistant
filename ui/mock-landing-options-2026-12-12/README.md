@@ -306,3 +306,14 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - **Mỗi sáng** (3): bản tin sáng 08:05 sinh bằng `reminders/feat_remind_digests._morning` trên DB demo (rút phần Việc khách hàng còn 2 dòng) → trang chính (ô 10:00 Ivan) → buổi xem 10:00.
   Nút trong bản tin mở Dashboard, không mở trang chính; bước chat → app cũng là mở app.
 - Ảnh `shared/img/app/h3-*.webp` chụp trên webapp dev, giờ giả 08:05 13/12; DB demo: huỷ buổi xem trùng giờ của Ivan (Mỹ Khê) để trang chính và bản tin chỉ có buổi Sông Hàn.
+
+### 13/12 (19) — đủ 16 tab trưng bày thành chuỗi chat ↔ mini app
+- Khanh 13/12 «Còn các phần khác thì sao? Làm cho đầy đủ hết luôn đi». Mọi tab trong hai khung trưng bày (10 tab Daisy, 6 tab Ember) giờ là máy bấm thử tự chạy (`CHAINS` trong `build_dg.py`).
+- Màn app chụp từ webapp demo thật (máy chủ dev, giờ giả 13–14/12, `WEBAPP_URL=https://truenest.vn` để tin gửi khách có link). Dữ liệu tạo bằng thao tác thật trên app: thêm khách Anna Kowalski bằng «Dán tin khách», gửi 3 căn tiếng Anh, Yến đăng tìm liên môi giới cho Lukas, Hà (môi giới demo khác) đề xuất villa Trường Sa, Yến xác nhận; khách Trần Minh Thư đặt lịch qua trang /m/, Yến chốt 11:00.
+- Màn Ember chụp bằng bộ chụp `ui/v3-renter-code-2026-11-28/test_shoot_r3.py` (harness acceptance, ảnh 2×, tắt cổng điều khoản như `ui/wide-2026-12-07/shoot_r3.py`); hai màn r-home, r-sched dùng lại ảnh cũ.
+- Lời bot chạy đúng hàm trên DB demo: `client_match_notice` (Khách mới), lead xbroker (`lead_recipients` + mẫu câu `notify_matching_brokers`), `build_booking_message` (đặt lịch từ /m/), `_morning` 14/12 (phễu khách xem, căn xem nhiều chưa ai hẹn, bản tin thị trường tuần), `_step_view_base` (Ember đọc lại nhu cầu), `listing_changed_text` (căn đổi giá). Bản tin sáng trong máy chỉ giữ đoạn liên quan tab.
+- Dữ liệu thị trường là bộ mẫu của test (`tests/market_bulletin_fixture.py`, đổi tuần sang 07–13/12), không phải số thật.
+- Đường chat → app không có nút thẳng (bước hiển thị như mở app): Ember sau phản hồi buổi xem → Lịch sử; mục Riêng tư.
+- Sửa kèm: bộ đếm «n / N» của khung trưng bày trỏ nhầm vào bộ đếm của máy bấm thử đầu tiên (`.info [data-n]`).
+- Hai lỗi app thật tìm thấy khi dựng, đã sửa và commit riêng: toast «false» khi đăng tìm liên môi giới; tin «👥 Khách … — nhu cầu phù hợp» không ghi nhu cầu.
+- Ảnh mới: `shared/img/app/h4-*.webp` (31 ảnh, 780×1641).

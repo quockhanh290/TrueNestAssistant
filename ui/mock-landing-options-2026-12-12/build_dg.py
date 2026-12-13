@@ -332,7 +332,7 @@ def e_demo(sid, eyebrow, h2, feats, auto=True):
 
 E_JS = """
 document.querySelectorAll('[data-demo]').forEach(function(b){
-  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid>[data-i]'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
+  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid>[data-i]'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('.info [data-n]');
   var cur=0, t0=0, user=false, DUR=6000, raf, visible=false, tl=null;
   // tab có máy bấm thử (chat → mini app): tự chạy chuỗi khi mở tab, xong chuỗi mới sang tab sau
   function tryOf(i){var d=devs[i];return d&&d.matches('.try')?d:null}
@@ -1061,6 +1061,15 @@ PARTS = {
     "app/h3-detail.webp": ("surface", [(32, 791, 748, 895, 0)]),
     "app/h3-post.webp": ("bg", [(32, 1525, 382, 1617, 28)]),
     "app/h3-hub.webp": ("bg", [(400, 205, 748, 553, 40)]),
+    "app/h4-new0.webp": ("surface", [(60, 383, 217, 455, 18)]),
+    "app/h4-new1.webp": ("bg", [(32, 1525, 748, 1617, 28)]),
+    "app/h4-sel.webp": ("bg", [(32, 1525, 748, 1617, 28)]),
+    "app/h4-review.webp": ("bg", [(398, 1525, 748, 1617, 28)]),
+    "app/h4-xc.webp": ("surface", [(56, 800, 724, 888, 20)]),
+    "app/h4-xp.webp": ("bg", [(32, 1525, 748, 1617, 28)]),
+    "app/h4-xb.webp": ("bg", [(32, 1525, 748, 1617, 28)]),
+    "app/h4-mset.webp": ("surface", [(398, 465, 720, 545, 20)]),
+    "app/h4-vw0.webp": ("surface", [(64, 942, 398, 1030, 44)]),
     "app/h-book-fit.webp": ("surface", [(60, 904, 252, 960, 28), (263, 903, 510, 961, 29), (60, 972, 292, 1028, 28), (304, 968, 492, 1028, 30),
                                         (60, 1044, 404, 1124, 22), (60, 1140, 424, 1220, 22), (60, 1236, 392, 1316, 22)]),
 }
@@ -1161,7 +1170,126 @@ CH_TODAY = [
  (("app/h3-hub.webp", [0.5128, 0.1249, 0.4462, 0.2121]), None, "mg", "Mở app: trang chính hiện đúng việc hôm nay."),
  (("app/h3-vw.webp", None), None, "mg", "Chạm ô lịch xem: mở thẳng buổi xem 10:00."),
 ]
-CHAINS = {"bridge": CH_BRIDGE, "post": CH_POST, "today": CH_TODAY}
+# ---- 13 tab còn lại của phần trưng bày thành chuỗi chat ↔ mini app (Khanh 13/12: «làm cho đầy đủ hết luôn»).
+# Màn app: webapp demo thật (giờ giả 13–14/12) và bộ chụp Ember của repo (ui/v3-renter-code-2026-11-28, harness acceptance);
+# lời bot: chạy đúng hàm của bot trên DB demo (client_match_notice, lead xbroker, build_booking_message, _morning, _step_view_base,
+# listing_changed_text) hoặc chép nguyên câu trong code. Bản tin sáng chỉ giữ phần liên quan tab (đã rút gọn).
+D14 = ("day", "14 tháng 12")
+D3_11 = ("day", "3 tháng 11")
+D4_11 = ("day", "4 tháng 11")
+MN_NOTICE = ("bot", "👥 Khách Anna Kowalski — Sơn Trà, 2PN, tối đa 20.000.000đ. Danh mục cho thuê của chị có 3 căn phù hợp:\n"
+             "1. 2PN · Sea Breeze Tower — 16,5tr\n2. 2PN · Coral Bay Suites — 12,5tr\n3. 2PN · Coral Bay Suites — 11,5tr",
+             [["📱 Xem 3 căn phù hợp"], ["Tắt thông báo này"]], "08:06")
+SD_BRIEF = ("bot", "☀️ Chào buổi sáng chị!\n\n📌 Hôm nay:\n• Lukas Schneider — 09:00 · Villa 3PN · Hà Bổng, Ngũ Hành Sơn\n"
+            "• Trần Minh Thư — 11:00 · 3PN · Sông Hàn Residence\n\n👀 Khách xem căn hôm qua:\n"
+            "• 11 lượt mở link · 0 lượt bấm liên hệ · 1 lịch hẹn\n"
+            "• Xem nhiều, chưa ai đặt lịch: 1PN · Lotus Garden (8 lượt mở / 7 ngày) — Mới có 4 ảnh",
+            [["Xem phễu", "Thêm ảnh"], ["Dashboard"]], "08:05")
+MK_BRIEF = ("bot", "☀️ Chào buổi sáng chị!\n\n📊 Bản tin thị trường:\n📈 Tuần 07/12–13/12: 5 việc nên làm\n"
+            "1. 2PN · Sea Breeze Tower: 16 tr thay vì 16,5 tr mở thêm khách\n2. 2PN · Coral Bay Suites: 12 tr thay vì 12,5 tr mở thêm khách\n"
+            "3. Ghi thời hạn thuê và độ yên tĩnh cho 21 căn\n4. Gửi 2PN · Green Leaf Apartment (10,5 tr) cho khách của bạn\n"
+            "5. Ghi số tháng cọc ngay trong bài đăng\nThị trường: 57,0% khách hỏi thời hạn thuê, chỉ 7,9% tin ghi.\nTính lúc 08:05 sáng nay.",
+            [["Bản tin thị trường tuần"]], "08:05")
+XB_LEAD = ("bot", "🎯 Có lead mới phù hợp với tin của chị!\n\nCần: 4PN · Ngũ Hành Sơn · 35tr-60tr · villa\n\n"
+           "Tin phù hợp:\n• Villa 4PN · Trường Sa, Ngũ Hành Sơn — 50tr (Match 100%)",
+           [["📱 Đề xuất ngay"], ["🔕 Tắt thông báo loại này"]], "08:31")
+XB_RESP = ("bot", "🎉 Có môi giới phản hồi cho khách <b>Lukas Schneider</b> (1/3).", [["👀 Xem đề xuất"]], "09:01")
+MP_BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Trần Minh Thư\n📱 •••••••112 · Khách chọn Zalo, số hiện sau khi chị xác nhận\n"
+           "🏠 3PN · Sông Hàn Residence · 28tr\n📍 Trần Hưng Đạo, An Hải\n📅 Muốn xem: Thứ 2, 14/12 · buổi sáng (từ 09:00)\n📌 Trạng thái tin: đang đăng",
+           [["✅ 09:00", "✅ 10:00", "✅ 11:00"], ["🕙 Giờ khác", "🚫 Từ chối"], ["👀 Xem chi tiết"]], "19:41")
+VW_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Trần Minh Thư\nĐiện thoại: 0905778112\nThời gian: 11:00, 14/12/2026\n"
+          "Căn xem:\n• 3PN · Sông Hàn Residence", [["Xem lịch trong app"], ["Tắt thông báo này"]], "10:30")
+E_NEED = ("me", "Cần căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, vào ở 13/11, mình có nuôi mèo", None, "20:14")
+E_SUM = ("bot", "Mình đã hiểu nhu cầu của bạn như sau:\n🏠 2 phòng ngủ · Sơn Trà · tối đa 15 triệu/tháng · vào ở 13/11\n"
+         "Đúng chưa? Bấm <b>Gửi nhu cầu</b> để mình gửi tới các môi giới có căn khớp.\nĐã ghi thêm: Tôi có thú cưng.\n"
+         "Chưa đủ dữ liệu giá khu này.\n\nGửi rồi bạn vẫn sửa được (tối đa 3 lần) trong mini app, cho tới khi bạn gửi giờ rảnh cho môi giới.",
+         [["Gửi nhu cầu", "Viết lại", "Hủy"]], "20:14")
+E_PRICE = ("bot", "Căn bạn đang xem có thay đổi: Căn hộ 2PN Sơn Trà nay giá 11,5 triệu (trước đó 12,5 triệu).",
+           [["So sánh đề xuất"], ["Vẫn muốn xem", "Bỏ qua căn này"]], "21:10")
+E_KEEP = ("bot", "Đã giữ căn này trong danh sách đề xuất của bạn.", None, "21:11")
+
+CH_MATCH = [
+ (("app/h4-new0.webp", [0.0769, 0.2334, 0.2013, 0.0439]), None, "mg", "Dán tin nhắn của khách vào ô Thêm khách."),
+ (("app/h4-new1.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Daisy điền sẵn tên, số, nhu cầu. Bạn lưu."),
+ ([DAY13, MN_NOTICE], "📱 Xem 3 căn phù hợp", "mg", "Lưu xong, Daisy báo ngay: có 3 căn hợp."),
+ (("app/h4-cmatch.webp", None), None, "mg", "3 căn hợp nhất, kèm lý do khớp."),
+]
+CH_SEND = [
+ (("app/h4-sel.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Chọn 3 căn hợp nhất cho Anna."),
+ (("app/h4-review.webp", [0.5103, 0.9293, 0.4487, 0.0561]), None, "mg", "Xem lại, chọn tiếng Anh, gửi."),
+ (("app/h4-guest.webp", [0.0308, 0.3784, 0.9385, 0.1511]), None, "kh", "Anna mở link: trang tiếng Anh có tên bạn."),
+ ([D14, SD_BRIEF], "Xem phễu", "mg", "Sáng hôm sau: bao nhiêu lượt mở, bấm liên hệ."),
+ (("app/h4-funnel.webp", None), None, "mg", "Phễu khách xem căn trên Dashboard."),
+]
+CH_XB = [
+ (("app/h4-xc.webp", [0.0718, 0.4875, 0.8564, 0.0536]), None, "mg", "Thiếu căn cho Lukas: đăng tìm, không lộ tên, số khách."),
+ ([DAY13, XB_LEAD], "📱 Đề xuất ngay", "mg", "Môi giới có căn khớp nhận tin."),
+ (("app/h4-xp.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Họ xác nhận căn còn trống, gửi đề xuất."),
+ ([DAY13, XB_RESP], "👀 Xem đề xuất", "mg", "Daisy báo bạn: có đề xuất."),
+ (("app/h4-xb.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Ưng căn thì xác nhận."),
+ (("app/h4-xok.webp", None), None, "mg", "Liên hệ hai bên mở cùng lúc."),
+]
+CH_MP = [
+ (("app/h4-mset.webp", [0.5103, 0.2834, 0.4128, 0.0488]), None, "mg", "Trang mang tên bạn: chép link, gắn vào bio."),
+ (("app/h4-mpage.webp", [0.041, 0.4558, 0.9179, 0.3778]), None, "kh", "Khách mở trang, xem căn nổi bật."),
+ (("app/h4-mdet.webp", [0.5115, 0.9317, 0.4474, 0.0561]), None, "kh", "Đủ giá, ảnh, tiện ích; đặt lịch ngay."),
+ (("app/h4-mform.webp", [0.0769, 0.766, 0.8462, 0.0548]), None, "kh", "Chọn ngày, buổi, kênh liên lạc."),
+ ([DAY13, MP_BOOK], None, "mg", "Daisy báo bạn có lịch mới."),
+]
+CH_VW = [
+ ([DAY13, MP_BOOK], "👀 Xem chi tiết", "mg", "Khách đặt lịch qua trang của bạn."),
+ (("app/h4-vw0.webp", [0.0821, 0.574, 0.4282, 0.0536]), None, "mg", "Buổi xem chờ xác nhận."),
+ (("app/h4-vw1.webp", [0.5103, 0.9147, 0.2141, 0.0561]), None, "mg", "Chọn giờ trong buổi khách chọn."),
+ (("app/h4-vw2.webp", [0.0821, 0.5679, 0.4269, 0.0439]), None, "mg", "Đã hẹn: số khách hiện, chép sẵn tin báo giờ."),
+ ([DAY13, MP_BOOK[:2] + (None, "19:41"), D14, VW_PRE], None, "mg", "Hôm sau, Daisy nhắc trước 30 phút."),
+]
+CH_LR = [
+ (("app/h4-lrd.webp", [0.041, 0.8367, 0.9179, 0.0408]), None, "mg", "Mỗi căn có ô Hiệu quả của căn."),
+ (("app/h4-lr.webp", [0.0513, 0.4839, 0.8974, 0.1073]), None, "mg", "84 lượt xem, chưa ai liên hệ: Daisy gợi ý thêm ảnh."),
+ ([D14, SD_BRIEF], "Thêm ảnh", "mg", "Bản tin sáng nhắc căn xem nhiều mà chưa ai hẹn."),
+ (("app/h4-lphoto.webp", None), None, "mg", "Mở thẳng ô ảnh của căn để thêm."),
+]
+CH_MK = [
+ ([D14, MK_BRIEF], "Bản tin thị trường tuần", "mg", "Thứ Hai, bản tin sáng có thêm tin thị trường."),
+ (("app/h4-mk1.webp", [0.0487, 0.0689, 0.2962, 0.039]), None, "mg", "Năm điều đáng biết trong tuần."),
+ (("app/h4-mk2.webp", None), None, "mg", "Việc nên làm cho đúng căn của bạn."),
+]
+CH_RNEED = [
+ ([D3_11, E_NEED], "*", "kh", "Nhắn nhu cầu như nhắn tin."),
+ ([D3_11, E_NEED, E_SUM], "Gửi nhu cầu", "kh", "Ember đọc lại, bạn xác nhận."),
+ ([D3_11, E_NEED, E_SUM[:2] + (None, "20:14"), R_REQ], "Xem / sửa nhu cầu", "kh", "Đã gửi tới môi giới có căn khớp."),
+ (("app/h4-rreq.webp", None), None, "kh", "Xem, sửa nhu cầu trong app."),
+]
+CH_ROFF = [
+ ([D3_11, R_NEW], "So sánh đề xuất", "kh", "Ember báo có 5 căn mới."),
+ (("app/h4-roff.webp", [0.041, 0.1639, 0.9179, 0.1609]), None, "kh", "5 căn từ 4 môi giới, khớp nhất lên đầu."),
+ (("app/h4-rhome.webp", None), None, "kh", "Xem kỹ một căn: giá, độ khớp, môi giới."),
+]
+CH_RCMP = [
+ (("app/h4-rcmp.webp", [0.659, 0.4893, 0.3026, 0.0329]), None, "kh", "So giá, khớp, diện tích cạnh nhau; lưu căn ưng."),
+ ([D3_11, E_PRICE], "Vẫn muốn xem", "kh", "Căn đã lưu giảm giá, Ember báo ngay."),
+ ([D3_11, E_PRICE[:2] + (None, "21:10"), E_KEEP], None, "kh", "Căn vẫn nằm trong danh sách của bạn."),
+]
+CH_RSCH = [
+ (("r-home.webp", [0.041, 0.922, 0.9179, 0.0634]), None, "kh", "Ưng căn nào thì chọn căn đó."),
+ (("r-sched.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "kh", "Chọn giờ rảnh một lần cho cả danh sách."),
+ ([D3_11, R_SCH, R_OK], "Xem lịch", "kh", "Môi giới chốt giờ, Ember báo ngay."),
+ (("app/h4-rbook.webp", None), None, "kh", "Lịch đã đặt: giờ, môi giới, câu nên hỏi."),
+]
+CH_RDEB = [
+ ([D4_11, R2_DEB], "Có thể chốt", "kh", "Xem xong, mỗi căn một chạm."),
+ ([D4_11, R2_DEB[:2] + (None, "10:00"), R2_OPT], "Xong", "kh", "Thêm vài ý nếu muốn."),
+ ([D4_11, R2_DEB[:2] + (None, "10:00"), R2_OPT[:2] + (None, "10:00"), R2_THX], "*", "kh", "Ember ghi lại cảm nhận của bạn."),
+ (("app/h4-rhist.webp", None), None, "kh", "Lịch sử căn đã xem, kèm ghi chú."),
+]
+CH_RPRIV = [
+ ([D3_11, R_SCH, R_OK], "*", "kh", "Số của bạn chỉ tới môi giới khi họ chốt giờ xem."),
+ (("app/h4-rpriv.webp", [0.041, 0.1548, 0.9179, 0.0743]), None, "kh", "Mục Riêng tư: ai đang giữ số của bạn."),
+ (("app/h4-rwho.webp", None), None, "kh", "Hủy lịch là số được gỡ."),
+]
+CHAINS = {"bridge": CH_BRIDGE, "post": CH_POST, "today": CH_TODAY, "match": CH_MATCH, "send": CH_SEND, "xbroker": CH_XB,
+          "mpage": CH_MP, "viewings": CH_VW, "lreport": CH_LR, "market": CH_MK,
+          "r-need": CH_RNEED, "r-offers": CH_ROFF, "r-compare": CH_RCMP, "r-sched": CH_RSCH, "r-debrief": CH_RDEB, "r-privacy": CH_RPRIV}
 
 
 def try_mg2():
@@ -1368,7 +1496,10 @@ def h_demo(sid, eyebrow, h2, groups):
     infos = "".join(ftext(f).replace('<div class="ft">', '<div class="ft%s" data-i="%d">' % (" on" if i == 0 else "", i), 1) for i, f in enumerate(feats))
     def one(i, f):
         if f["id"] in CHAINS:  # chuỗi chat ↔ mini app, tự chạy khi mở tab (Khanh 13/12)
-            return h_try(CHAINS[f["id"]], {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {("day", "13 tháng 12")}, "Chạm để đọc tiếp", "f-" + f["id"],
+            ch = CHAINS[f["id"]]
+            hd = ("E", "Ember · Trợ lý thuê nhà TrueNest") if f["id"].startswith("r-") else ("D", "Daisy · Trợ lý ảo TrueNest")
+            days = {m[:2] for st in ch if isinstance(st[0], list) for m in st[0] if m[0] == "day"}
+            return h_try(ch, {}, hd, days, "Chạm để đọc tiếp", "f-" + f["id"],
                          ' data-i="%d" data-emb%s' % (i, "" if i == 0 else " hidden"))
         return dev(f, extra=' data-i="%d"%s' % (i, "" if i == 0 else " hidden"), sbar=True)
     devs = "".join(one(i, f) for i, f in enumerate(feats))
