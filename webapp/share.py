@@ -2478,7 +2478,8 @@ def _link_listing_ids(page):
 # ---- OGIMG 07/12: link preview (og tags + 1200x630 card, mock C:/tmp/sdesign-0707/mock/og/, phuong an 1) ----
 # SCARD2 12/12 (Khanh: «Thẻ lịch xem xác nhận/chờ xác nhận làm nổi bật hơn đi»): look of the /s/ booking card in the
 # «chờ» / «đã xác nhận» states. "" = the card as before (kept until Khanh picks); "1" = tinted card + status icon;
-# "2" = solid status-colour card + icon disc; "3" = tinted card + icon disc, moved above the photo. CSS: PAGE_CSS «SCARD2».
+# "2" = solid status-colour card + icon disc; "3" = tinted card + icon disc, moved above the photo;
+# "4" (Khanh 12/12 «Thẻ màu cam truenest đi») = PA2 in the brand clay (--b-primary) for both states. CSS: PAGE_CSS «SCARD2».
 BK_LOOK = ""
 OG_RENDER_WAIT = 1.0       # seconds a page load may wait for a missing card; past it the old photo is used
 OG_LANGS = ("vi", "en")    # the preview speaks vi or en; other page languages fall back to en
@@ -2874,7 +2875,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             msgs += share_track.seed_attrs(token, (query or {}).get("b"))
         except Exception:  # noqa: BLE001 - the card is a courtesy; the page itself must still open
             log.warning("share page: booking seed skipped", exc_info=True)
-    if BK_LOOK in ("1", "2", "3"):
+    if BK_LOOK in ("1", "2", "3", "4"):
         msgs += f' data-bk-look="{BK_LOOK}"'
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
@@ -3143,6 +3144,10 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] [data-bk-look="2"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--b-surface);color:var(--bk-c)}
 [data-renter] [data-bk-look="2"] .bk-card__t{font:600 16px/22px var(--f-body);color:var(--b-surface)}
 [data-renter] [data-bk-look="2"] .bk-card .btn--sub{border-color:var(--b-surface)}
+[data-renter] [data-bk-look="4"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="4"] .bk-card[data-bk-card="confirmed"]{background:var(--b-primary);color:var(--b-on-primary)}
+[data-renter] [data-bk-look="4"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--b-surface);color:var(--b-primary)}
+[data-renter] [data-bk-look="4"] .bk-card__t{font:600 16px/22px var(--f-body);color:var(--b-on-primary)}
+[data-renter] [data-bk-look="4"] .bk-card .btn--sub{border-color:var(--b-surface)}
 [data-renter] [data-bk-look="3"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="3"] .bk-card[data-bk-card="confirmed"]{background:var(--bk-soft);border:1.5px solid var(--bk-bd);margin:0 0 var(--s-3)}
 [data-renter] [data-bk-look="3"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--bk-c);color:var(--b-surface)}
 [data-renter] [data-bk-look="3"] .bk-card__t{font:600 16px/22px var(--f-body)}

@@ -144,9 +144,9 @@ def test_scard2_look_css_uses_tokens_only_and_no_left_bar():
     from webapp import share
     css = "\n".join(line for line in share.PAGE_CSS.splitlines() if "bk-look" in line or "bk-card__ic" in line
                     or "bk-card__hd" in line)
-    assert css.count('[data-bk-look="1"]') and css.count('[data-bk-look="2"]') and css.count('[data-bk-look="3"]')
+    assert css.count('[data-bk-look="1"]') and css.count('[data-bk-look="2"]') and css.count('[data-bk-look="3"]') and css.count('[data-bk-look="4"]')
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", css)
     assert "border-left" not in css      # SHAREFIX 05/12 took the left colour bar off this card
     for tok in re.findall(r"var\((--[a-z0-9-]+)\)", css):
-        assert tok.startswith(("--b-soon", "--b-open", "--st-soon", "--st-open", "--b-surface", "--bk-", "--f-body",
+        assert tok.startswith(("--b-soon", "--b-open", "--st-soon", "--st-open", "--b-surface", "--b-primary", "--b-on-primary", "--bk-", "--f-body",
                                "--s-")), tok

@@ -113,7 +113,7 @@ def _shot_one(base, path, out, scheme):
 
 
 def test_shots_look_options(h, monkeypatch):
-    """SCARD2 12/12: the three look options (share.BK_LOOK 1/2/3), «chờ» and «đã xác nhận», light + dark."""
+    """SCARD2 12/12: the look options (share.BK_LOOK 1/2/3/4), «chờ» and «đã xác nhận», light + dark."""
     from webapp import share
     out = Path(os.environ["SCARD_SHOT_DIR"]) / "phuong-an"
     out.mkdir(parents=True, exist_ok=True)
@@ -125,7 +125,7 @@ def test_shots_look_options(h, monkeypatch):
         for stem, state in (("cho", "pending"), ("xacnhan", "confirmed")):
             if state == "confirmed":
                 h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
-            for look in ("1", "2", "3"):
+            for look in os.environ.get("SCARD_LOOKS", "1234"):   # PA4 = brand clay (Khanh 12/12)
                 for mod in {share, sys.modules.get("share")} - {None}:   # server.py imports it as top-level `share`
                     monkeypatch.setattr(mod, "BK_LOOK", look)
                 for scheme in ("light", "dark"):
