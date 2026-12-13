@@ -1064,7 +1064,16 @@ async def on_start(update, context):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     _end_note_wait(context, uid=uid)  # RUIFIX9 + RUIFIX11
+    try:      # WEBNOTIFY 12/12: a private /start = the bot may write to this user (db.share_guest.chat_started)
+        from db import share_notify
+        share_notify.record_start(uid)
+    except Exception:  # noqa: BLE001 - the record is a courtesy; /start itself must answer
+        __import__("logging").getLogger(__name__).warning("renter /start not recorded", exc_info=True)
     args = getattr(context, "args", None) or []
+    if args and str(args[0]).startswith("b_"):
+        from renter import feat_share_notify      # WEBNOTIFY 12/12: «Nhận báo qua Telegram» of a web booking
+        if await feat_share_notify.start_from_booking(update, str(args[0]), _reply, _lang(update)):
+            return
     if args and str(args[0]).startswith("m_"):
         if await _start_from_broker_page(update, str(args[0])):
             return
