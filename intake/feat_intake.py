@@ -44,6 +44,7 @@ from media import photo_store
 from intake import bundle70
 from intake import review_queue
 from intake import pending_ask
+from intake import fb_link
 from intake.bridge_relay import relay_as
 from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
@@ -4350,6 +4351,11 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         await msg.reply_text(
             f"Tin chuyển tiếp này trống, {get_pronoun(uid)} kiểm tra lại giúp em nhé 😅",
             reply_to_message_id=msg.message_id)
+        return
+    if fwd_source in ("Zalo", "WhatsApp") and fb_link.is_link_only(clean):
+        # FBLINK2 12/12: a Facebook link alone over the bridge gets the FBLINK sentence (never opened, no AI),
+        # back on the broker's own Zalo/WA chat as every other reply of this update (CHANNELQ relay).
+        await ctx.bot.send_message(msg.chat.id, fb_link.reply_text(uid), reply_to_message_id=msg.message_id)
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
         return
