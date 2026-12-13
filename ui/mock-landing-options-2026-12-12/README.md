@@ -227,3 +227,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 
 ### 13/12 (5) — khung giới thiệu bot ở đầu chat
 - Như Telegram, đầu lịch sử chat có khung «Bot này có thể làm gì?» với đúng mô tả đang đặt cho bot thật (`deploy/vps/set_bot_profile_staging.py`: Daisy `BROKER[""]`, Ember `RENTER["vi"]`, bỏ dòng «Bản thử» của Daisy). Chat trống thì thấy trọn khung; tin tới nhiều thì khung bị đẩy lên khỏi màn như cuộn thật.
+
+### 13/12 (6) — ảnh giới thiệu + ảnh đại diện bot, phóng to bước đặt lịch
+- Khung «Bot này có thể làm gì?» có slide giới thiệu thật của bot (`/setdescriptionpic`, MP4 960×540 từ `docs/brand/bots/`, chép vào `shared/img/bot/`). Video chỉ nạp và chạy ở màn đang xem, các màn khác dừng; đổi màn thì tiếp đúng giây đang chạy. Thanh đầu chat dùng ảnh đại diện thật (Daisy/Ember) thay chữ D/E.
+- Bước «Ivan chọn ngày và buổi xem» trước chỉ phóng nút «Morning»: giờ phóng cả khối Ngày + 3 buổi (`rect[4:8]` → `data-z`), nút Morning có vòng nhấn bên trong.
+- `mot_tep.py`: video nhúng một lần vào `window.TNV` (bản một tệp ~4,1 MB).

@@ -600,7 +600,7 @@ TRY = [
   "Sang phía Ivan: mở link."),
  (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh",
   "Trang căn bằng tiếng Anh."),
- (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512]), None, "kh",
+ (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512, 0.041, 0.512, 0.64, 0.302]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
  (CTX + [SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
   "Daisy báo, chị chốt giờ."),
@@ -728,6 +728,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
   background:var(--primary);color:var(--on-primary);}
 .pop .pim{position:relative;overflow:hidden;border-radius:12px;box-shadow:var(--shadow-lg),0 0 0 3px var(--signal);background:var(--bg)}
 .pop .pim img{position:absolute;max-width:none}
+.pop .pim.z{box-shadow:var(--shadow-lg)}.pop .pring{position:absolute;border-radius:12px;box-shadow:0 0 0 3px var(--signal);pointer-events:none}
+.pop .pring::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);animation:hotr 1.6s ease-out infinite}
 .pop .prs{animation:prs .3s ease}
 @keyframes prs{50%{transform:scale(.93)}}
 .rip{position:absolute;z-index:6;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--signal);opacity:0;pointer-events:none}
@@ -746,7 +748,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .tgh{flex:none;height:calc(var(--u)*14.4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:calc(var(--u)*3);padding:0 calc(var(--u)*3.6);
   font:600 calc(var(--u)*4)/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .tgh i{width:calc(var(--u)*9.7);height:calc(var(--u)*9.7);border-radius:50%;background:var(--primary);color:var(--on-primary);flex:none;display:grid;place-items:center;font:700 calc(var(--u)*4.1)/1 'Be Vietnam Pro',sans-serif;font-style:normal}
-.tgd{flex:none;align-self:center;width:84%;margin-bottom:calc(var(--u)*1.5);padding:calc(var(--u)*3) calc(var(--u)*3.4);border-radius:calc(var(--u)*3.9);background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:calc(var(--u)*3.15);line-height:1.38}
+.tgd{flex:none;align-self:center;width:84%;margin-bottom:calc(var(--u)*1.5);overflow:hidden;border-radius:calc(var(--u)*3.9);background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:calc(var(--u)*3.15);line-height:1.38}
+.tgdt{padding:calc(var(--u)*3) calc(var(--u)*3.4)}.tgv{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--surface-2)}.dev .sc .tgh i img{position:static;width:100%;height:100%;border-radius:50%;display:block;object-fit:cover;opacity:1}
 .tgd b{display:block;text-align:center;font-weight:600;margin-bottom:calc(var(--u)*1.6)}
 .tgh small{display:block;font-weight:400;color:var(--ink-2);font-size:calc(var(--u)*3.2)}
 .tgs{flex:1;min-height:0;padding:calc(var(--u)*2) calc(var(--u)*2.6);display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*1.3);overflow:hidden}
@@ -841,6 +844,9 @@ BOT_DESC = {
 }
 
 
+BOT_NAME = {"D": "daisy", "E": "ember"}
+
+
 def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), was=None):
     """was: {vị trí: tin cũ} — tin bot sửa tại chỗ (edit_message_text): tin cũ hiện trước, mờ đi, tin mới thay đúng chỗ, giờ có «đã sửa»."""
     was = was or {}
@@ -871,10 +877,15 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
             out.append(one(was[j], " was", None))
         out.append(one(m, " nw" if isnew else "", hot, isnew and j in was))
     desc = BOT_DESC.get(head[0])
+    bn = BOT_NAME.get(head[0])
     if desc:
-        out.insert(0, '<div class="tgd"><b>Bot này có thể làm gì?</b>%s</div>' % E(desc).replace("\n", "<br>"))
+        # ảnh giới thiệu của bot thật (/setdescriptionpic: slide MP4 960×540, docs/brand/bots/); video chỉ nạp + chạy ở màn đang xem
+        media = ('<video class="tgv" muted loop playsinline preload="none" poster="../shared/img/bot/%s-intro.webp" data-src="../shared/img/bot/%s-intro.mp4"></video>'
+                 % (bn, bn)) if bn else ""
+        out.insert(0, '<div class="tgd">%s<div class="tgdt"><b>Bot này có thể làm gì?</b>%s</div></div>' % (media, E(desc).replace("\n", "<br>")))
+    av = '<img src="../shared/img/bot/%s-av.webp" alt="">' % bn if bn else head[0]
     return ('<div class="tgc"><div class="tgh"><i>%s</i><div>%s<small>bot</small></div></div><div class="tgs">%s</div>'
-            '<div class="tgm">Message</div></div>' % (head[0], E(head[1]), "".join(out)))
+            '<div class="tgm">Message</div></div>' % (av, E(head[1]), "".join(out)))
 
 
 # phần tử trong ảnh màn mini app (px trên ảnh 780×1641): «c» = nền card (vẽ bằng màu surface), «e» = phần tử cắt từ ảnh; x0 y0 x1 y1 bo-góc
@@ -913,8 +924,10 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
             shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-bw="%d" data-bh="%d" data-blocks="%s">'
                          % (on.strip(), i, img, E(cap), bw, bh, blocks.get(img, "")))
             if rect:
-                hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau" style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
-                            % (i, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
+                # rect[4:8] (nếu có): vùng phóng to quanh nút, để người xem thấy cả ngữ cảnh (ví dụ ngày + buổi), không chỉ một nút
+                z = ' data-z="%s"' % " ".join("%.4f" % v for v in rect[4:8]) if len(rect) >= 8 else ""
+                hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau"%s style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
+                            % (i, z, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(c)) for i, (_, _, who, c) in enumerate(steps))
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
@@ -1048,10 +1061,13 @@ H_JS = """
    if(geo.air){pop.style.transition='none';pop.style.transform='scale(.97)';void pop.offsetWidth;pop.style.transition='';}
    pop.classList.add('on');pop.style.transform=fin;}
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
-     p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,el=document.createElement('div'),o=loc(h);
-   el.className='pim';el.style.width=w+'px';el.style.height=(h.offsetHeight+2*p)+'px';
-   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zw.offsetWidth+'px;height:'+zw.offsetHeight+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:fill">';
-   lift([el],null,maxS,{raw:1,w:w,x:o.x-p,y:o.y-p});}
+     p=6,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,hh=h.offsetHeight+2*p,el=document.createElement('div'),o=loc(h),
+     z=(h.dataset.z||'').split(' ').filter(Boolean).map(Number),zW=zw.offsetWidth,zH=zw.offsetHeight;
+   if(z.length===4){x=z[0]*zW;y=z[1]*zH;w=z[2]*zW;hh=z[3]*zH}
+   el.className='pim'+(z.length===4?' z':'');el.style.width=w+'px';el.style.height=hh+'px';
+   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zW+'px;height:'+zH+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:fill">'
+     +(z.length===4?'<i class="pring" style="left:'+(h.offsetLeft-x-3)+'px;top:'+(h.offsetTop-y-3)+'px;width:'+(h.offsetWidth+6)+'px;height:'+(h.offsetHeight+6)+'px"></i>':'');
+   lift([el],null,maxS,{raw:1,w:w,x:o.x-h.offsetLeft+x,y:o.y-h.offsetTop+y});}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
  async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
    var o=loc(zw),W=zw.offsetWidth,H=zw.offsetHeight,fx=W/(+img.dataset.bw||780),fy=H/(+img.dataset.bh||1641),src=img.getAttribute('src'),made=[],at=0;
@@ -1106,6 +1122,7 @@ H_JS = """
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
  function show(i){cur=i;var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
    if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')){t.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
+   var vt=pv&&pv.querySelector('video.tgv');vt=vt&&vt.src?vt.currentTime:0;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);}
  function ripple(el){var a=sc.getBoundingClientRect(),b=(el||sc).getBoundingClientRect();
