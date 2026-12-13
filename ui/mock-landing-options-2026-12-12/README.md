@@ -248,3 +248,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 ### 13/12 (10) — status bar ở mọi khung máy, vòng nhấn hết răng cưa
 - Rà cả trang H: 25 khung máy (7 hero, 2 demo bấm thử, 16 ở hai phần tính năng). 16 khung ở phần tính năng chưa có status bar: `dev(..., sbar=True)` thêm SBAR 9:41 + tai thỏ, ảnh nằm dưới thanh (`.dev.sb`).
 - Vòng sáng lan quanh nút (`::after`, có `will-change`) là lớp riêng mà mép vòng trùng mép lớp → trong phép 3D mép bậc thang. Sửa: bỏ `will-change`, thêm viền trong suốt (`outline` + `outline-offset`) cho vòng và các nút được làm nổi để mép vòng nằm lọt trong lớp; phóng 6 lần thấy mép mịn.
+
+### 13/12 (11) — Bước 6 và 7 chỉ bật các nút
+- Bước 6 (trang căn tiếng Anh) chỉ nhấc 2 nút «Add to list» và «Book a viewing»; bước 7 (đặt lịch) chỉ nhấc 4 chip ngày + 3 nút buổi, không nhấc nền thẻ.
+- `PARTS` trong `build_dg.py` giữ ô từng nút (px trên ảnh 780 px, tách tự động theo màu nền); mỗi nút là một mảnh `.pp` riêng, chỗ gốc che bằng `.pslot` cùng màu nền (`--bg` hoặc `--surface`). Nhóm nút phóng tối đa ×1,12 để không đè chữ xung quanh.
+- Vòng sáng trên ảnh (`.hot`) luôn ẩn, chỉ hiện vòng trên nút bật ra.

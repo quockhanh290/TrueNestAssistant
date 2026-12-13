@@ -601,9 +601,9 @@ TRY = [
   "Lời nhắn tiếng Anh viết sẵn, chép gửi Ivan."),
  (CTX + [SENT], LINK, "mg",
   "Sang phía Ivan: mở link."),
- (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585, 0.015, 0.484, 0.97, 0.514]), None, "kh",
+ (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh",
   "Trang căn bằng tiếng Anh."),
- (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512, 0.041, 0.512, 0.64, 0.302]), None, "kh",
+ (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
  (CTX + [SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
   "Daisy báo, chị chốt giờ."),
@@ -705,7 +705,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .try.tilt .dev{transform:translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:0}
-.try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
+.try .hot{opacity:0;transition:opacity .3s}  /* ô chạm vẫn bấm được; vòng nhấn hiện trên khối nổi, không hiện lại ở chỗ gốc */
 .pop{position:absolute;z-index:8;outline:2px solid transparent;outline-offset:2px;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
   transition:transform .55s cubic-bezier(.45,0,.4,1),opacity .12s linear .55s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .6s cubic-bezier(.3,1.12,.4,1),opacity 0s}
@@ -805,6 +805,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{inset:-6px;box-shadow:0 0 0 6px var(--signal)}
 .try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring,.try .dev .pop .tap,.try .dev .pop .pim{outline:6px solid transparent;outline-offset:8px}
 .try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{outline:8px solid transparent;outline-offset:10px}
+.try .pslot{position:absolute;z-index:3;background:var(--bg);pointer-events:none}.try .pslot.surface{background:var(--surface)}
+.try .dev .pop .pim.parts{background:none;box-shadow:none;overflow:visible;border-radius:0}.pop .pp{position:absolute;overflow:hidden;box-shadow:var(--shadow-lg);outline:6px solid transparent;outline-offset:8px}.pop .pp img{position:absolute;max-width:none}
 .try .dev .rip{width:120px;height:120px;margin:-60px 0 0 -60px}
 .try .dev .tm,.try .dev .kr span,.try .dev .tgd{border-width:2px}
 .cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:1.6em;white-space:nowrap}
@@ -947,7 +949,10 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
                          % (on.strip(), i, img, E(cap), bw, bh, blocks.get(img, "")))
             if rect:
                 # rect[4:8] (nếu có): vùng phóng to quanh nút, để người xem thấy cả ngữ cảnh (ví dụ ngày + buổi), không chỉ một nút
-                z = ' data-z="%s"' % " ".join("%.4f" % v for v in rect[4:8]) if len(rect) >= 8 else ""
+                z = ""
+                if img in PARTS:  # chỉ nhấc các nút của màn (Khanh 13/12), che chỗ gốc bằng màu nền
+                    cov, ps = PARTS[img]
+                    z = ' data-cover="%s" data-parts="%s"' % (cov, ";".join("%.4f %.4f %.4f %.4f %.4f" % (a / bw, b / bh, c / bw, d / bh, r / bw) for a, b, c, d, r in ps))
                 hots.append('<button class="hot" data-i="%d" hidden aria-label="Chạm để sang bước sau"%s style="left:%.1f%%;top:%.1f%%;width:%.1f%%;height:%.1f%%"></button>'
                             % (i, z, rect[0] * 100, rect[1] * 100, rect[2] * 100, rect[3] * 100))
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
@@ -998,6 +1003,14 @@ R_BLOCKS = {
  "e 18 636 462 670 0;c 14 672 462 766 16;e 22 674 458 762 0;e 18 778 262 818 0;c 14 820 462 920 16;e 26 824 452 896 0;e 14 930 466 1002 30",
 "r-booked.webp": "e 164 6 308 50 0;c 20 78 460 268 18;e 30 88 292 176 0;e 262 88 452 142 16;e 28 184 452 262 0;e 20 286 94 320 0;"
  "c 20 326 460 440 18;e 26 332 454 436 0;e 20 460 462 522 0;c 20 530 460 732 18;e 32 542 442 720 0;e 20 750 152 788 0;c 20 790 460 918 18;e 32 800 448 916 0;e 14 924 466 1004 0",
+}
+
+
+# các nút nhấc khỏi màn mini app (px trên ảnh 780×1641, tách tự động theo nền; x0 y0 x1 y1 bo-góc), màu nền để che chỗ gốc
+PARTS = {
+    "app/h-en-fit.webp": ("bg", [(30, 1527, 240, 1624, 24), (254, 1527, 752, 1624, 24)]),
+    "app/h-book-fit.webp": ("surface", [(60, 904, 252, 960, 28), (263, 903, 510, 961, 29), (60, 972, 292, 1028, 28), (304, 968, 492, 1028, 30),
+                                        (60, 1044, 404, 1124, 22), (60, 1140, 424, 1220, 22), (60, 1236, 392, 1316, 22)]),
 }
 
 
@@ -1056,7 +1069,7 @@ H_JS = """
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
  function unlift(keep){if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)
-   var gs=(pop._src||[]).map(function(e){return e.closest('.ghost')}).filter(Boolean);pop._src=null;setTimeout(function(){gs.forEach(function(g){g.classList.remove('ghost')})},reduce?0:550)}
+   var gs=(pop._src||[]).map(function(e){return e.closest('.ghost')}).filter(Boolean),sl=pop._slots||[];pop._src=null;pop._slots=null;setTimeout(function(){sl.forEach(function(c){c.remove()});gs.forEach(function(g){g.classList.remove('ghost')})},reduce?0:550)}
  function flip(box,fn){if(reduce){fn();return}var kids=[].slice.call(box.children),y=new Map();
    kids.forEach(function(e){if(e.offsetParent)y.set(e,e.offsetTop)});fn();var mv=[];
    y.forEach(function(v,e){if(!e.parentNode||!e.offsetParent)return;var d=v-e.offsetTop;if(Math.abs(d)<.5)return;
@@ -1082,14 +1095,21 @@ H_JS = """
    var fin='translate3d('+tx+'px,'+ty+'px,110px) scale('+S+')';t.classList.add('dim');
    if(geo.air){pop.style.transition='none';pop.style.transform='scale(.97)';void pop.offsetWidth;pop.style.transition='';}
    pop.classList.add('on');pop.style.transform=fin;}
- function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),
-     p=12,x=h.offsetLeft-p,y=h.offsetTop-p,w=h.offsetWidth+2*p,hh=h.offsetHeight+2*p,el=document.createElement('div'),o=loc(h),
-     z=(h.dataset.z||'').split(' ').filter(Boolean).map(Number),zW=zw.offsetWidth,zH=zw.offsetHeight;
-   if(z.length===4){x=z[0]*zW;y=z[1]*zH;w=z[2]*zW;hh=z[3]*zH}
-   el.className='pim'+(z.length===4?' z':'');el.style.width=w+'px';el.style.height=hh+'px';
-   el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zW+'px;height:'+zH+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:fill">'
-     +(z.length===4?'<i class="pring" style="left:'+(h.offsetLeft-x-3)+'px;top:'+(h.offsetTop-y-3)+'px;width:'+(h.offsetWidth+6)+'px;height:'+(h.offsetHeight+6)+'px"></i>':'');
-   lift([el],null,maxS,{raw:1,w:w,x:o.x-h.offsetLeft+x,y:o.y-h.offsetTop+y,fw:z.length===4?.98:0});}
+ // nhấc phần tử khỏi màn mini app. data-parts (Khanh 13/12): chỉ nhấc TỪNG NÚT (không kèm nền thẻ), mỗi nút một mảnh ảnh bo góc có bóng riêng;
+ // chỗ gốc của từng nút được che bằng màu nền (data-cover) trong lúc nổi để không thấy hai bản. Không có data-parts: nhấc riêng ô chạm.
+ function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),src=img.getAttribute('src'),
+     zW=zw.offsetWidth,zH=zw.offsetHeight,o=loc(h),el=document.createElement('div'),bx=h.offsetLeft,by=h.offsetTop,
+     parts=(h.dataset.parts||'').split(';').filter(Boolean).map(function(q){var v=q.split(' ').map(Number);return{x:v[0]*zW,y:v[1]*zH,w:(v[2]-v[0])*zW,h:(v[3]-v[1])*zH,r:v[4]*zW}});
+   if(!parts.length){var p=12;parts=[{x:bx-p,y:by-p,w:h.offsetWidth+2*p,h:h.offsetHeight+2*p,r:24}]}
+   var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;parts.forEach(function(q){x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h)});
+   var cx=bx+h.offsetWidth/2,cy=by+h.offsetHeight/2,hit=null;
+   el.className='pim'+(h.dataset.parts?' parts':'');el.style.width=(x1-x0)+'px';el.style.height=(y1-y0)+'px';
+   el.innerHTML=parts.map(function(q){if(!hit&&cx>=q.x&&cx<=q.x+q.w&&cy>=q.y&&cy<=q.y+q.h)hit=q;
+     return '<div class="pp" style="left:'+(q.x-x0)+'px;top:'+(q.y-y0)+'px;width:'+q.w+'px;height:'+q.h+'px;border-radius:'+q.r+'px"><img alt="" src="'+src+'" style="width:'+zW+'px;height:'+zH+'px;left:'+(-q.x)+'px;top:'+(-q.y)+'px;object-fit:fill"></div>'}).join('')
+     +(h.dataset.parts&&hit?'<i class="pring" style="left:'+(hit.x-x0)+'px;top:'+(hit.y-y0)+'px;width:'+hit.w+'px;height:'+hit.h+'px;border-radius:'+hit.r+'px"></i>':'');
+   lift([el],null,parts.length?Math.min(maxS,1.12):maxS,{raw:1,w:x1-x0,x:o.x-bx+x0,y:o.y-by+y0,fw:(x1-x0)>zW*.8?.98:0});
+   var cvc=h.dataset.cover;if(cvc){pop._slots=parts.map(function(q){var c=document.createElement('i');c.className='pslot '+cvc;
+     c.style.cssText='left:'+q.x+'px;top:'+q.y+'px;width:'+q.w+'px;height:'+q.h+'px;border-radius:'+q.r+'px';h.parentNode.insertBefore(c,h);return c})}}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
  async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
    var o=loc(zw),W=zw.offsetWidth,H=zw.offsetHeight,fx=W/(+img.dataset.bw||780),fy=H/(+img.dataset.bh||1641),src=img.getAttribute('src'),made=[],at=0;
