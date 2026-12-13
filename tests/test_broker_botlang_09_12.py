@@ -124,6 +124,8 @@ def test_bot_table_holds_only_already_approved_english():
     known = {v["en"] for v in _texts().values() if "en" in v}
     known |= {v["en"] for v in groupgate_text.TEXTS.values() if "en" in v}
     known |= {broker_offtopic.REDIRECT["en"], broker_offtopic.REDIRECT_BESIDE["en"]}
+    from core import bot_text_en_enall, bot_text_en_intake      # ENALL / ENALL2 12/12: Khanh duyệt trước
+    known |= {en for _, en in bot_text_en_enall.PAIRS} | {en for _, en in bot_text_en_intake.PAIRS}
     table = dict(bl.table())
     assert table, "the table must not be empty (consent texts at least)"
     assert set(table.values()) <= known
