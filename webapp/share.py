@@ -1620,7 +1620,7 @@ function bkDraw(x,mode,r){
     var t=r.text||'',lab=r.at_label||'',at=lab?t.indexOf(lab):-1;
     var split=bkLook==='4'&&r.at_time&&at>0&&/^[\\s.。!]*$/.test(t.slice(at+lab.length));
     hd.appendChild(ic);hd.appendChild(bkEl('p','bk-card__t',split?t.slice(0,at).replace(/\\s+$/,''):t));card.appendChild(hd);
-    if(split){   /* SCARD2 PA4: the confirmed time on its own line, big, in the number font: hour first, then the day */
+    if(split||(bkLook==='4'&&r.state==='pending'&&r.at_time)){   /* SCARD2 PA4: the time on its own line, big, number font: hour first, then the day */
       var wn=bkEl('p','bk-card__when');wn.setAttribute('data-bk-when','');
       wn.appendChild(bkEl('b','bk-card__hm',r.at_time));wn.appendChild(bkEl('span','bk-card__day',r.at_day||''));
       card.appendChild(wn);
@@ -2484,10 +2484,10 @@ def _link_listing_ids(page):
 
 # ---- OGIMG 07/12: link preview (og tags + 1200x630 card, mock C:/tmp/sdesign-0707/mock/og/, phuong an 1) ----
 # SCARD2 12/12 (Khanh: «Thẻ lịch xem xác nhận/chờ xác nhận làm nổi bật hơn đi»): look of the /s/ booking card in the
-# «chờ» / «đã xác nhận» states. "" = the card as before (kept until Khanh picks); "1" = tinted card + status icon;
+# «chờ» / «đã xác nhận» states. "" = the old white card; default "4" (Khanh 12/12); "1" = tinted card + status icon;
 # "2" = solid status-colour card + icon disc; "3" = tinted card + icon disc, moved above the photo;
 # "4" (Khanh 12/12 «Thẻ màu cam truenest đi») = PA2 in the brand clay (--b-primary) for both states. CSS: PAGE_CSS «SCARD2».
-BK_LOOK = ""
+BK_LOOK = "4"   # Khanh chọn 12/12 «PA4b + thẻ chờ hiện giờ»
 OG_RENDER_WAIT = 1.0       # seconds a page load may wait for a missing card; past it the old photo is used
 OG_LANGS = ("vi", "en")    # the preview speaks vi or en; other page languages fall back to en
 
@@ -3710,6 +3710,14 @@ def _status_reply(state, lang):
         out["at_day"] = f"{share_text.weekday_short(lang, at.weekday())} {at:%d/%m}"
     else:
         out["text"] = share_text.text(lang, key)
+    if out["state"] == "pending" and out.get("pending_at") and out.get("band") in ("morning", "afternoon", "evening"):
+        # SCARD2 12/12 (Khanh «PA4b + thẻ chờ hiện giờ»): the day and part of day the renter booked, in the words the
+        # booking form showed («Chiều · từ 13:00»); the broker still picks the exact hour, so «từ», never a bare hour
+        import datetime
+        at = datetime.datetime.fromtimestamp(out["pending_at"], vntime.VN_TZ)
+        out["at_time"] = share_text.text(lang, "r_band_from", hour=f"{at:%H:%M}")
+        out["at_day"] = (f'{share_text.text(lang, "r_band_" + out["band"])} · '
+                         f"{share_text.weekday_short(lang, at.weekday())} {at:%d/%m}")
     out["call_hint"] = share_text.text(lang, "r_bk_call_hint")
     return out
 

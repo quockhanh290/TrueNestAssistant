@@ -131,13 +131,26 @@ def test_page_script_merges_the_seed_into_the_booking_list():
         assert word not in js.split("var bkSeed", 1)[1].split("function bkHost", 1)[0]
 
 
-def test_scard2_card_look_default_is_the_card_as_before(h):
-    """SCARD2 12/12: three look options sit behind share.BK_LOOK; until Khanh picks, the page is unchanged."""
+def test_scard2_card_look_default_is_pa4b(h):
+    """SCARD2 12/12: Khanh chose «PA4b + thẻ chờ hiện giờ»: share.BK_LOOK = "4" is on every /s/ page."""
     from webapp import share
-    assert share.BK_LOOK == ""
+    assert share.BK_LOOK == "4"
     b = _web_book()
     status, page = _get(f"/s/{b['token']}?lang=vi&b={b['code']}")
-    assert status == 200 and 'class="rt-app"' in page and not re.search(r'class="rt-app"[^>]*data-bk-look', page)
+    assert status == 200 and re.search(r'class="rt-app"[^>]*data-bk-look="4"', page)
+
+
+def test_scard2_pending_status_carries_the_booked_day_and_band(h):
+    """The «chờ» card shows the day + part of day the renter booked, in the booking form's words; no bare hour."""
+    from webapp import share
+    from db import share as share_db
+    b = _web_book()
+    st = share_db.booking_status(b["token"], b["code"])
+    assert st["state"] == "pending" and st["pending_at"] and st["band"] in ("morning", "afternoon", "evening")
+    out = share._status_reply(st, "vi")
+    assert out["at_time"].startswith("từ ") and re.fullmatch(r"từ \d\d:\d\d", out["at_time"]), out
+    assert out["at_day"].split(" · ")[0] in ("Sáng", "Chiều", "Tối") and re.search(r"\d\d/\d\d$", out["at_day"]), out
+    assert "at_label" not in out and out["text"] == "Yêu cầu đang chờ môi giới xác nhận."
 
 
 def test_scard2_look_css_uses_tokens_only_and_no_left_bar():
