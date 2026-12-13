@@ -48,8 +48,13 @@ def _line(kind, row, broker_id, number=1):
             return None
         raw_name = client.get("name") or "khách"
         name = escape(raw_name)
-        return row["id"], f"Yêu cầu tìm nhà cho {name} có {row['n_resp']} phản hồi chưa xem.", InlineKeyboardButton(
-            f"{number}. Xem", callback_data=f"mresp:view:{row['id']}")
+        # Yêu cầu liên môi giới (x2) xem đề xuất trên bảng ở mini app, như tin «Có môi giới phản hồi»;
+        # mresp:view chỉ đọc phản hồi kiểu cũ nên báo «chưa có ai phản hồi» cho yêu cầu x2.
+        if db.xbroker.is_xbroker_request(row["id"]):
+            button = InlineKeyboardButton(f"{number}. Xem", web_app=WebAppInfo(url=webapp_url(f"/xbroker/board/{row['id']}")))
+        else:
+            button = InlineKeyboardButton(f"{number}. Xem", callback_data=f"mresp:view:{row['id']}")
+        return row["id"], f"Yêu cầu tìm nhà cho {name} có {row['n_resp']} phản hồi chưa xem.", button
     client = db.get_client(row["id"], broker_id=broker_id)
     if not client:
         return None

@@ -537,8 +537,7 @@ async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         lines.append(
             f"{i}. 💰 {html.escape(r['requirements_summary'] or '')}{mark}")
         kb.append([
-            InlineKeyboardButton(f"{i}. 👀 Xem phản hồi",
-                                 callback_data=f"mresp:view:{r['id']}"),
+            _responses_button(f"{i}. 👀 Xem phản hồi", r["id"]),
             InlineKeyboardButton(f"{i}. Đóng yêu cầu",
                                  callback_data=f"mreq:close:{r['id']}"),
         ])
@@ -574,8 +573,7 @@ async def _all_requests_overview(q, uid, pn):
         lines.append(
             f"{i}. 💰 {html.escape(r['requirements_summary'] or '')}{mark}")
         kb.append([
-            InlineKeyboardButton(f"{i}. 👀 Xem phản hồi",
-                                 callback_data=f"mresp:view:{r['id']}"),
+            _responses_button(f"{i}. 👀 Xem phản hồi", r["id"]),
             InlineKeyboardButton(f"{i}. Đóng yêu cầu",
                                  callback_data=f"mreq:close:{r['id']}"),
         ])
@@ -1695,6 +1693,13 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await reply(
         "Em đã gửi danh sách tin phù hợp vào tin nhắn riêng,"
         f" {pn} check nhé! 📩")
+
+
+def _responses_button(text, request_id):
+    """Nút xem phản hồi: yêu cầu liên môi giới (x2) mở bảng đề xuất trong mini app, yêu cầu cũ giữ mresp:view."""
+    if db.xbroker.is_xbroker_request(request_id):
+        return InlineKeyboardButton(text, web_app=WebAppInfo(url=webapp_url(f"/xbroker/board/{request_id}")))
+    return InlineKeyboardButton(text, callback_data=f"mresp:view:{request_id}")
 
 
 async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
