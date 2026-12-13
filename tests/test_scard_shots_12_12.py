@@ -87,3 +87,50 @@ def _shots_no_card(base, path):
             return page.locator("[data-bk-card]").count()
         finally:
             browser.close()
+
+
+def _shot_one(base, path, out, scheme):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                                      is_mobile=True, has_touch=True, color_scheme=scheme)
+            page = ctx.new_page()
+            errs = []
+            page.on("pageerror", lambda e: errs.append(str(e)[:200]))
+            page.goto(base + path, wait_until="domcontentloaded")
+            page.wait_for_selector("[data-bk-card]:not([data-bk-card='loading'])", timeout=20000)
+            page.wait_for_timeout(800)
+            card = page.locator("[data-bk-card]").first
+            box = card.bounding_box()
+            got = {"state": card.get_attribute("data-bk-card"), "top": box and box["y"], "errs": errs,
+                   "icon": page.locator(".bk-card__ic").count()}
+            page.screenshot(path=str(out))
+            return got
+        finally:
+            browser.close()
+
+
+def test_shots_look_options(h, monkeypatch):
+    """SCARD2 12/12: the three look options (share.BK_LOOK 1/2/3), «chờ» and «đã xác nhận», light + dark."""
+    from webapp import share
+    out = Path(os.environ["SCARD_SHOT_DIR"]) / "phuong-an"
+    out.mkdir(parents=True, exist_ok=True)
+    b = _web_book()
+    seen = {}
+    with Web() as w:
+        base = "http://127.0.0.1:%d" % w.srv.server_address[1]
+        path = f"/s/{b['token']}?lang=vi&b={b['code']}"
+        for stem, state in (("cho", "pending"), ("xacnhan", "confirmed")):
+            if state == "confirmed":
+                h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+            for look in ("1", "2", "3"):
+                for mod in {share, sys.modules.get("share")} - {None}:   # server.py imports it as top-level `share`
+                    monkeypatch.setattr(mod, "BK_LOOK", look)
+                for scheme in ("light", "dark"):
+                    got = _shot_one(base, path, out / f"pa{look}-{stem}-{scheme}.png", scheme)
+                    seen[(look, stem, scheme)] = got
+                    assert got["state"] == state and got["icon"] == 1 and not got["errs"], got
+                    assert got["top"] is not None and got["top"] < 844, got
+    print("SCARD2", seen)

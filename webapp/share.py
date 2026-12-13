@@ -1546,8 +1546,17 @@ var bookStore={
     a.unshift(e);this.write(a);
   }
 };
+var bkLook=app.getAttribute('data-bk-look')||'';   /* SCARD2 12/12: card look option (BK_LOOK); "" = the card as before */
 function bkHost(l){
   var an=document.querySelector('[data-bk-anchor="'+l+'"]');   /* M-MAUD 11/12: one-home link without its form */
+  if(an&&bkLook==='3'){   /* SCARD2 option 3: the card sits above the photo, the first thing under the header */
+    var gal=an.closest('.detail');gal=gal&&gal.querySelector('[data-gallery]');
+    if(gal){
+      var gh=gal.previousElementSibling;
+      if(gh&&gh.hasAttribute('data-bk-host')){return gh;}
+      gh=document.createElement('div');gh.setAttribute('data-bk-host','');gh.hidden=true;gal.parentNode.insertBefore(gh,gal);return gh;
+    }
+  }
   if(an){
     var ah=an.previousElementSibling;
     if(ah&&ah.hasAttribute('data-bk-host')){return ah;}
@@ -1604,8 +1613,15 @@ function bkDraw(x,mode,r){
     card.appendChild(bkEl('p','bk-card__t',msg('net-title')));
     var rb=bkEl('button','btn btn--sub bk-card__btn',msg('retry'));rb.type='button';rb.setAttribute('data-bk-retry','');
     card.appendChild(rb);
+  }else if(bkLook&&(r.state==='pending'||r.state==='confirmed')){
+    /* SCARD2 12/12: the look options add a status icon in front of the sentence (no new words) */
+    var hd=bkEl('div','bk-card__hd'),ic=bkEl('span','bk-card__ic');ic.setAttribute('aria-hidden','true');
+    ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-'+(r.state==='pending'?'clock':'check')+'"/></svg>';
+    hd.appendChild(ic);hd.appendChild(bkEl('p','bk-card__t',r.text||''));card.appendChild(hd);
   }else{
     card.appendChild(bkEl('p','bk-card__t',r.text||''));
+  }
+  if(mode==='ok'){
     if(x.ask&&r.can_cancel){
       var ask=bkEl('p','meta',msg('cancel-confirm'));ask.setAttribute('data-cancel-confirm','');card.appendChild(ask);
       var row=bkEl('div','bk-card__row');
@@ -2460,6 +2476,10 @@ def _link_listing_ids(page):
 
 
 # ---- OGIMG 07/12: link preview (og tags + 1200x630 card, mock C:/tmp/sdesign-0707/mock/og/, phuong an 1) ----
+# SCARD2 12/12 (Khanh: «Thẻ lịch xem xác nhận/chờ xác nhận làm nổi bật hơn đi»): look of the /s/ booking card in the
+# «chờ» / «đã xác nhận» states. "" = the card as before (kept until Khanh picks); "1" = tinted card + status icon;
+# "2" = solid status-colour card + icon disc; "3" = tinted card + icon disc, moved above the photo. CSS: PAGE_CSS «SCARD2».
+BK_LOOK = ""
 OG_RENDER_WAIT = 1.0       # seconds a page load may wait for a missing card; past it the old photo is used
 OG_LANGS = ("vi", "en")    # the preview speaks vi or en; other page languages fall back to en
 
@@ -2854,6 +2874,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             msgs += share_track.seed_attrs(token, (query or {}).get("b"))
         except Exception:  # noqa: BLE001 - the card is a courtesy; the page itself must still open
             log.warning("share page: booking seed skipped", exc_info=True)
+    if BK_LOOK in ("1", "2", "3"):
+        msgs += f' data-bk-look="{BK_LOOK}"'
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app" data-token="{_esc(token)}" {msgs}>
@@ -3108,6 +3130,22 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .zqr__t{margin:0;font:var(--t-card)}
 [data-renter] button.chip{font-family:inherit;cursor:pointer}
 [data-renter] .bk-card{margin-bottom:var(--s-3)}
+/* SCARD2 12/12: booking card look options (BK_LOOK); colours only via tokens: the status pair soon (chờ) / open (đã xác nhận) */
+[data-renter] .bk-card__hd{display:flex;align-items:center;gap:10px}
+[data-renter] .bk-card__ic{flex:none;display:grid;place-items:center}
+[data-renter] .bk-card__ic svg{width:22px;height:22px}
+[data-renter] [data-bk-look] .bk-card[data-bk-card="pending"]{--bk-c:var(--b-soon);--bk-soft:var(--st-soon-soft);--bk-bd:var(--st-soon-bd)}
+[data-renter] [data-bk-look] .bk-card[data-bk-card="confirmed"]{--bk-c:var(--b-open);--bk-soft:var(--st-open-soft);--bk-bd:var(--st-open-bd)}
+[data-renter] [data-bk-look="1"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="1"] .bk-card[data-bk-card="confirmed"]{background:var(--bk-soft);border:1.5px solid var(--bk-bd)}
+[data-renter] [data-bk-look="1"] .bk-card__ic{color:var(--bk-c)}
+[data-renter] [data-bk-look="1"] .bk-card__t{font:600 16px/22px var(--f-body)}
+[data-renter] [data-bk-look="2"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="2"] .bk-card[data-bk-card="confirmed"]{background:var(--bk-c);color:var(--b-surface)}
+[data-renter] [data-bk-look="2"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--b-surface);color:var(--bk-c)}
+[data-renter] [data-bk-look="2"] .bk-card__t{font:600 16px/22px var(--f-body);color:var(--b-surface)}
+[data-renter] [data-bk-look="2"] .bk-card .btn--sub{border-color:var(--b-surface)}
+[data-renter] [data-bk-look="3"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="3"] .bk-card[data-bk-card="confirmed"]{background:var(--bk-soft);border:1.5px solid var(--bk-bd);margin:0 0 var(--s-3)}
+[data-renter] [data-bk-look="3"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--bk-c);color:var(--b-surface)}
+[data-renter] [data-bk-look="3"] .bk-card__t{font:600 16px/22px var(--f-body)}
 [data-renter] .spec-grid .spec{min-width:0}
 [data-renter] .spec-grid .spec__v{max-width:100%;overflow-wrap:anywhere}
 [data-renter] .spec-grid .spec__l{max-width:100%;overflow-wrap:anywhere}

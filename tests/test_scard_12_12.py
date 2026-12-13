@@ -129,3 +129,24 @@ def test_page_script_merges_the_seed_into_the_booking_list():
     assert "data-bk-seed" in js and "add.concat(a)" in js and "bkSeedGone" in js
     for word in ("fetch(", "window.Telegram"):
         assert word not in js.split("var bkSeed", 1)[1].split("function bkHost", 1)[0]
+
+
+def test_scard2_card_look_default_is_the_card_as_before(h):
+    """SCARD2 12/12: three look options sit behind share.BK_LOOK; until Khanh picks, the page is unchanged."""
+    from webapp import share
+    assert share.BK_LOOK == ""
+    b = _web_book()
+    status, page = _get(f"/s/{b['token']}?lang=vi&b={b['code']}")
+    assert status == 200 and 'class="rt-app"' in page and not re.search(r'class="rt-app"[^>]*data-bk-look', page)
+
+
+def test_scard2_look_css_uses_tokens_only_and_no_left_bar():
+    from webapp import share
+    css = "\n".join(line for line in share.PAGE_CSS.splitlines() if "bk-look" in line or "bk-card__ic" in line
+                    or "bk-card__hd" in line)
+    assert css.count('[data-bk-look="1"]') and css.count('[data-bk-look="2"]') and css.count('[data-bk-look="3"]')
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", css)
+    assert "border-left" not in css      # SHAREFIX 05/12 took the left colour bar off this card
+    for tok in re.findall(r"var\((--[a-z0-9-]+)\)", css):
+        assert tok.startswith(("--b-soon", "--b-open", "--st-soon", "--st-open", "--b-surface", "--bk-", "--f-body",
+                               "--s-")), tok
