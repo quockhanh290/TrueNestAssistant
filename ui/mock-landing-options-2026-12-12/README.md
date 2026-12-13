@@ -257,3 +257,7 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 ### 13/12 (12) — Khung link ở bước 5 không còn nét đứt
 - Link `truenest.vn/s/…` trong tin Daisy là phần tử inline với khung 3 px; trong máy vẽ 2× rồi thu ×0,46 và nghiêng, khung còn ~1,4 px nên vỡ thành nét đứt.
 - Sửa: link thành `inline-block` có lớp riêng, khung 6 px (gấp đôi như các vòng khác trong máy 2×), thêm viền trong suốt để chống răng cưa.
+
+### 13/12 (13) — Bước 6 cuộn xuống phần chi tiết rồi mới bật nút
+- Dựng màn trang căn tiếng Anh xong, phần trên thanh nút cuộn xuống 800 px (Vị trí, Điều khoản thuê, Chi phí hằng tháng, đầu Tiện ích) như khách tự vuốt; thanh «Add to list / Book a viewing» ghim đáy đứng yên, rồi 2 nút mới bật ra.
+- Ảnh cả trang `shared/img/app/h-en-long.webp` (780×3200) chụp từ `/s/DvFKul1LHQo5` trên DB demo, ẩn thanh ghim đáy (`.fx`). Khai báo trong `SCROLL` của `build_dg.py`; JS `scrollShot()` đặt lớp `.scv` trên ảnh màn, chuyển cảnh 1,6 s.

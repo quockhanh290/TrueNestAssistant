@@ -789,6 +789,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .sbar svg{display:block;height:calc(var(--u)*3.1);width:auto}
 .try .zw{top:calc(var(--u)*10.5)}
 .try .dev .zw>img{object-fit:fill}
+.try .scv{position:absolute;left:0;top:0;width:100%;overflow:hidden;z-index:2;pointer-events:none}
+.try .scv img{display:block;width:100%;max-width:none;transition:transform 1.6s cubic-bezier(.45,.05,.2,1);will-change:transform}
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);}
 .hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);pointer-events:none;animation:hotr 1.6s ease-out infinite;outline:4px solid transparent;outline-offset:6px}
 @keyframes hotr{0%{opacity:.95;transform:scale(1)}75%{opacity:0;transform:scale(1.07)}100%{opacity:0;transform:scale(1.07)}}
@@ -947,8 +949,13 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
         else:
             img, rect = scr
             bw, bh = Image.open(ROOT / "shared" / "img" / img).size
-            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-bw="%d" data-bh="%d" data-blocks="%s">'
-                         % (on.strip(), i, img, E(cap), bw, bh, blocks.get(img, "")))
+            sc_ = ""
+            if img in SCROLL:  # dựng xong thì cuộn xuống phần chi tiết rồi mới bật nút (Khanh 13/12)
+                lng, sy, sbar = SCROLL[img]
+                lh = Image.open(ROOT / "shared" / "img" / lng).size[1]
+                sc_ = ' data-scroll="../shared/img/%s" data-sy="%d" data-lh="%d" data-sbar="%d"' % (lng, sy, lh, sbar)
+            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-bw="%d" data-bh="%d" data-blocks="%s"%s>'
+                         % (on.strip(), i, img, E(cap), bw, bh, blocks.get(img, ""), sc_))
             if rect:
                 # rect[4:8] (nếu có): vùng phóng to quanh nút, để người xem thấy cả ngữ cảnh (ví dụ ngày + buổi), không chỉ một nút
                 z = ""
@@ -1009,6 +1016,8 @@ R_BLOCKS = {
 
 
 # các nút nhấc khỏi màn mini app (px trên ảnh 780×1641, tách tự động theo nền; x0 y0 x1 y1 bo-góc), màu nền để che chỗ gốc
+# màn cuộn được: (ảnh cả trang 780 px, cuộn bao nhiêu px, mép trên thanh nút ghim đáy trên ảnh màn) — thanh nút đứng yên, phần trên cuộn
+SCROLL = {"app/h-en-fit.webp": ("app/h-en-long.webp", 1600, 1509)}
 PARTS = {
     "app/h-en-fit.webp": ("bg", [(30, 1527, 240, 1624, 24), (254, 1527, 752, 1624, 24)]),
     "app/h-book-fit.webp": ("surface", [(60, 904, 252, 960, 28), (263, 903, 510, 961, 29), (60, 972, 292, 1028, 28), (304, 968, 492, 1028, 30),
@@ -1112,6 +1121,11 @@ H_JS = """
    lift([el],null,parts.length?Math.min(maxS,1.12):maxS,{raw:1,w:x1-x0,x:o.x-bx+x0,y:o.y-by+y0,fw:(x1-x0)>zW*.8?.98:0});
    var cvc=h.dataset.cover;if(cvc){pop._slots=parts.map(function(q){var c=document.createElement('i');c.className='pslot '+cvc;
      c.style.cssText='left:'+q.x+'px;top:'+q.y+'px;width:'+q.w+'px;height:'+q.h+'px;border-radius:'+q.r+'px';h.parentNode.insertBefore(c,h);return c})}}
+ // màn dài (trang căn): phần trên thanh nút cuộn xuống phần chi tiết như người xem tự vuốt, thanh nút ghim đáy đứng yên
+ function scrollShot(img,k){if(reduce)return Promise.resolve(true);var v=document.createElement('div'),im=document.createElement('img');
+   var f=zw.offsetHeight/(+img.dataset.bh);  // cùng tỉ lệ dọc với ảnh màn (ảnh màn kéo vừa khung, object-fit:fill)
+   v.className='scv';v.style.height=(img.dataset.sbar*f)+'px';im.src=img.dataset.scroll;im.alt='';im.style.height=(img.dataset.lh*f)+'px';v.appendChild(im);zw.appendChild(v);
+   return wait(300,k).then(function(ok){if(!ok)return false;im.style.transform='translateY('+(-img.dataset.sy*f)+'px)';return wait(1900,k)})}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
  async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
    var o=loc(zw),W=zw.offsetWidth,H=zw.offsetHeight,fx=W/(+img.dataset.bw||780),fy=H/(+img.dataset.bh||1641),src=img.getAttribute('src'),made=[],at=0;
@@ -1161,10 +1175,10 @@ H_JS = """
      if(!lifted&&!reduce){if(!await wait(350,k))return;
        if(s.matches('[data-next]')){lift([tm0],'<span class="tap">'+(t.dataset.hint||'')+'</span>',1.08,null,1)}
        else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}}
-   } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
+   } else {if(!await build(s,k))return;if(!await wait(250,k))return;if(s.dataset.scroll&&!await scrollShot(s,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
- function show(i){cur=i;var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
+ function show(i){cur=i;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
    if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')){t.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    var vt=pv&&pv.querySelector('video.tgv');vt=vt&&vt.src?vt.currentTime:0;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
