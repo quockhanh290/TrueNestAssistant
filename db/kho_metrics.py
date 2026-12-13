@@ -25,7 +25,8 @@ KEEP_DAYS = 90
 BOT_UA = re.compile(r"(?i)bot|crawl|spider|preview|facebookexternalhit|whatsapp")
 KINDS = ("visit", "list", "detail", "contact")
 SOURCE_LABELS = {"facebook": "Facebook", "zalo": "Zalo", "google": "Google", "direct": "Link trực tiếp", "other": "Khác"}
-FUNNEL = (("view", "Xem kho"), ("detail", "Xem chi tiết căn"), ("contact", "Bấm liên hệ"),
+FUNNEL = (("view", "Xem danh mục"),   # KHOCAN2 06/12: «kho» -> «danh mục» (test đổi khi đó, nhãn này sót)
+          ("detail", "Xem chi tiết căn"), ("contact", "Bấm liên hệ"),
           ("request", "Tạo yêu cầu"), ("accepted", "Môi giới nhận"), ("viewing", "Đặt lịch xem"),
           ("deal", "Chốt thuê"))
 PRICE_BANDS = (("<7tr", None, 7_000_000), ("7–10tr", 7_000_000, 10_000_000), ("10–15tr", 10_000_000, 15_000_000),

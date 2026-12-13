@@ -257,14 +257,25 @@ def _codes(uid):
     return body, (body.get("fields") or {})
 
 
+_LOADED = {}   # uid -> (profile, codes_body, codes) the page loaded in phase one
+
+
 def add_form_submit(tmp_path, uid, post_reply=None):
     """Render /listings/new, add one photo, press Lưu căn.
 
     post_reply None: phase one, the POST gets no reply (599) and the posted body
-    is returned. Otherwise (status, body) is replayed as the POST answer."""
-    s_prof, profile = web_call("GET", "/api/profile", None, uid)
-    assert s_prof == 200, (s_prof, profile)
-    codes_body, codes = _codes(uid)
+    is returned. Otherwise (status, body) is replayed as the POST answer.
+
+    REDFIX4 13/12: the replay reuses the profile + codes the page loaded in phase one. The real page loaded them
+    BEFORE its POST; re-reading them after the POST failed for strike 4, because the permanent lock now refuses
+    every GET with 403 account_blocked (BANNEDREAD d2d5fb87, 06/12, on purpose)."""
+    if post_reply is not None and uid in _LOADED:
+        profile, codes_body, codes = _LOADED[uid]
+    else:
+        s_prof, profile = web_call("GET", "/api/profile", None, uid)
+        assert s_prof == 200, (s_prof, profile)
+        codes_body, codes = _codes(uid)
+        _LOADED[uid] = (profile, codes_body, codes)
     replies = {
         "GET /api/profile": [200, json.dumps(profile, ensure_ascii=False)],
         "GET /api/listing-codes": [200, json.dumps(codes_body, ensure_ascii=False)],

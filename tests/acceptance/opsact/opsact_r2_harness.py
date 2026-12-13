@@ -347,7 +347,9 @@ class BeforeSQL:
     before its write. A SELECT-then-UPDATE implementation cannot pass."""
 
     def __init__(self, monkeypatch, head, change):
-        self.head, self.change, self.fired = head.lower(), change, 0
+        # REDFIX4 13/12: head may be a tuple; the hook fires at the first statement matching any of them
+        heads = (head,) if isinstance(head, str) else tuple(head)
+        self.heads, self.change, self.fired = tuple(h.lower() for h in heads), change, 0
         hook = self
 
         class Cur(sqlite3.Cursor):
@@ -373,7 +375,7 @@ class BeforeSQL:
 
     def see(self, sql):
         low = " ".join(str(sql).lower().replace('"', "").replace("(", " (").split())
-        if not self.fired and low.startswith(self.head + " "):
+        if not self.fired and any(low.startswith(h + " ") for h in self.heads):
             self.fired = 1
             self.change()
 
