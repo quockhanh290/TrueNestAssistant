@@ -232,3 +232,6 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Khung «Bot này có thể làm gì?» có slide giới thiệu thật của bot (`/setdescriptionpic`, MP4 960×540 từ `docs/brand/bots/`, chép vào `shared/img/bot/`). Video chỉ nạp và chạy ở màn đang xem, các màn khác dừng; đổi màn thì tiếp đúng giây đang chạy. Thanh đầu chat dùng ảnh đại diện thật (Daisy/Ember) thay chữ D/E.
 - Bước «Ivan chọn ngày và buổi xem» trước chỉ phóng nút «Morning»: giờ phóng cả khối Ngày + 3 buổi (`rect[4:8]` → `data-z`), nút Morning có vòng nhấn bên trong.
 - `mot_tep.py`: video nhúng một lần vào `window.TNV` (bản một tệp ~4,1 MB).
+
+### 13/12 (7) — phóng rộng bước trang căn tiếng Anh
+- Bước 6/9 trước chỉ phóng nút «Book a viewing»: giờ phóng nửa dưới trang (tên căn, giá 28M, dòng «Matches…», thông số, môi giới, 2 nút), vòng nhấn ở «Book a viewing». Vùng phóng rộng gần hết khung nên cho phép bề rộng tới 98% máy (`geo.fw`), vẫn không tràn ra ngoài máy.

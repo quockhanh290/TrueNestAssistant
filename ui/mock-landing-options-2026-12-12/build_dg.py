@@ -598,7 +598,7 @@ TRY = [
   "Lời nhắn tiếng Anh viết sẵn, chép gửi Ivan."),
  (CTX + [SENT], LINK, "mg",
   "Sang phía Ivan: mở link."),
- (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh",
+ (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585, 0.015, 0.484, 0.97, 0.514]), None, "kh",
   "Trang căn bằng tiếng Anh."),
  (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512, 0.041, 0.512, 0.64, 0.302]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
@@ -1055,7 +1055,7 @@ H_JS = """
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
    pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
    var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
-   var S=Math.min(maxS,DW*.9/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
+   var S=Math.min(maxS,DW*(geo.fw||.9)/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+16,hi=DH-h*S/2-22,
        c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
    var fin='translate3d('+tx+'px,'+ty+'px,55px) scale('+S+')';t.classList.add('dim');
    if(geo.air){pop.style.transition='none';pop.style.transform='scale(.97)';void pop.offsetWidth;pop.style.transition='';}
@@ -1067,7 +1067,7 @@ H_JS = """
    el.className='pim'+(z.length===4?' z':'');el.style.width=w+'px';el.style.height=hh+'px';
    el.innerHTML='<img alt="" src="'+img.getAttribute('src')+'" style="width:'+zW+'px;height:'+zH+'px;left:'+(-x)+'px;top:'+(-y)+'px;object-fit:fill">'
      +(z.length===4?'<i class="pring" style="left:'+(h.offsetLeft-x-3)+'px;top:'+(h.offsetTop-y-3)+'px;width:'+(h.offsetWidth+6)+'px;height:'+(h.offsetHeight+6)+'px"></i>':'');
-   lift([el],null,maxS,{raw:1,w:w,x:o.x-h.offsetLeft+x,y:o.y-h.offsetTop+y});}
+   lift([el],null,maxS,{raw:1,w:w,x:o.x-h.offsetLeft+x,y:o.y-h.offsetTop+y,fw:z.length===4?.98:0});}
  // màn mini app dựng dần: cắt ảnh theo từng khối (data-bands), mỗi khối từ trên cao hạ xuống đúng chỗ
  async function build(img,k){var bl=(img.dataset.blocks||'').split(';').filter(Boolean);if(reduce||!bl.length)return true;
    var o=loc(zw),W=zw.offsetWidth,H=zw.offsetHeight,fx=W/(+img.dataset.bw||780),fy=H/(+img.dataset.bh||1641),src=img.getAttribute('src'),made=[],at=0;
