@@ -39,8 +39,9 @@ def market(tmp_path):
     return make
 
 
-def test_en_table_has_the_same_114_keys_and_holes():
-    assert len(C.MARKET_TEXT) == 114 and set(C.MARKET_TEXT_EN) == set(C.MARKET_TEXT)
+def test_en_table_has_the_same_152_keys_and_holes():
+    # MARKETVIZ2 13/12: 114 - 2 (mk2.wk.areas.demand/supply) + 40 câu mk3 duyệt = 152
+    assert len(C.MARKET_TEXT) == 152 and set(C.MARKET_TEXT_EN) == set(C.MARKET_TEXT)
     assert _gaps(C.MARKET_TEXT, C.MARKET_TEXT_EN) == []
 
 
@@ -202,26 +203,16 @@ def test_pages_market_js_picks_table_by_ui_lang_and_keeps_vi_literals():
     text = open(path, encoding="utf-8").read()
     assert "UI.lang() === 'en'" in text and "window.TN_MARKET_TEXT_EN" in text
     assert "window.Telegram" not in text and "location." not in text and "fetch(" not in text
-    for en in ("To do", "Figures", "Rental market", "See the Premium plan", "District", "Bedrooms", "listings · 30 days",
-               "renters gave a budget", "Asking", "Most", "Renters pay", "few renters", "Last week: ", "This week",
-               "the bulletin"):
+    # MARKETVIZ2 13/12: chữ của thẻ Số liệu (giá chào, khách trả, tuần trước...) nay do máy chủ dựng từ bảng câu
+    # duyệt (db/market/blocks.py), màn chỉ còn chữ khung.
+    for en in ("To do", "Figures", "Rental market", "See the Premium plan", "District", "Bedrooms", "the bulletin"):
         assert "'" + en in text or en + "'" in text or en + " " in text, en
 
 
-def test_weekly_table_listing_count_singular_and_plural():
-    import shutil
-    import subprocess
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("không có node")
+def test_weekly_figures_texts_come_from_approved_table_not_screen():
+    # MARKETVIZ2 13/12: bảng tuần cũ (và hàm listingsText) bị bỏ; số tin nằm trong câu duyệt mk3.wk.price.src / mk3.lk.src.
     path = os.path.join(os.path.dirname(HERE), "webapp", "static", "v3", "pages-market.js")
     src = open(path, encoding="utf-8").read()
-    fn = re.search(r"function listingsText\(n\) \{.*?\}\n", src).group(0)
-    num = re.search(r"function number\(value\) \{.*?\n  \}\n", src, re.S).group(0)
-    code = ("var UI={lang:function(){return LANG;}};var EN;" + num + fn +
-            "var out=[];['vi','en'].forEach(function(l){EN=l==='en';[1,0,2,1234].forEach(function(n){out.push(listingsText(n));});});"
-            "console.log(JSON.stringify(out));")
-    res = subprocess.run([node, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=30)
-    got = json.loads(res.stdout)
-    assert got[:4] == ["1 tin", "0 tin", "2 tin", "1.234 tin"]
-    assert got[4:] == ["1 listing", "0 listings", "2 listings", "1,234 listings"]
+    assert "function listingsText" not in src and "<table" not in src
+    assert C.MARKET_TEXT_EN["mk3.wk.price.src"] == "{n} apartment and studio listings this week"
+    assert C.MARKET_TEXT["mk3.wk.price.src"] == "{n} tin căn hộ và studio tuần này"

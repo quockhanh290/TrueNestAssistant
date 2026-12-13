@@ -15,8 +15,7 @@ PARAMS = {
     "LEASE_FOREIGN_MIN_N": 10,
     "GAP_MIN_N": 30,
     "GAP_MIN_M": 2.0,
-    "AREA_MIN_N": 30,
-    "AREA_GAP_PTS": 15.0,
+    "AREA_MIN_CLIENTS": 5,     # MARKETVIZ2 13/12: thẻ Khu cần ≥ 5 khách nêu khu
     "FOREIGN_MIN_N": 30,
     "FOREIGN_ASK_MIN": 20.0,
     "FOREIGN_FIELD_MAX": 10.0,
@@ -71,21 +70,30 @@ def _gap(week, p):
             "gap": math.floor(2 * gap + 0.5) / 2, "share_ge": share}
 
 
-def _area(week, p):
-    supply_n = _val(week, "supply_n") or 0
-    if supply_n < p["AREA_MIN_N"]:
-        return None
-    best = None
+def area_rows(week, min_clients=None):
+    """MARKETVIZ2 13/12 (Khanh duyệt): thước khu = số khách trên 100 tin của khu.
+    khách = số bài khách nêu khu đó (district_demand_pct × số bài có nêu khu / 100),
+    tin = số lượt tin chào ở khu (district_supply_pct × số tin / 100); k = khách / tin × 100.
+    Chỉ khu có ≥ min_clients khách và ≥ 1 tin; xếp k giảm dần (bằng nhau giữ thứ tự DISTRICTS)."""
+    floor = PARAMS["AREA_MIN_CLIENTS"] if min_clients is None else min_clients
+    rows = []
     for district in DISTRICTS:
         demand, supply = _val(week, "district_demand_pct", district), _val(week, "district_supply_pct", district)
-        if demand is None or supply is None or _n(week, "district_demand_pct", district) < p["AREA_MIN_N"]:
+        if demand is None or supply is None:
             continue
-        diff = round(demand - supply, 6)
-        if diff >= p["AREA_GAP_PTS"] and (best is None or diff > best[0]):
-            best = (diff, district, demand, supply)
-    if best is None:
-        return None
-    return {"district": best[1], "demand_pct": best[2], "supply_pct": best[3]}
+        clients = int(round(demand * _n(week, "district_demand_pct", district) / 100.0))
+        listings = int(round(supply * _n(week, "district_supply_pct", district) / 100.0))
+        if listings <= 0 or clients < floor:
+            continue
+        rows.append({"district": district, "k": round(100.0 * clients / listings, 1),
+                     "clients": clients, "listings": listings})
+    rows.sort(key=lambda row: -row["k"])
+    return rows
+
+
+def _area(week, p):
+    rows = area_rows(week, p["AREA_MIN_CLIENTS"])
+    return dict(rows[0]) if rows else None
 
 
 def _foreign(week, p, demand_n):

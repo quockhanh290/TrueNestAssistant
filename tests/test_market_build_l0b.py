@@ -253,7 +253,7 @@ def test_ham_thuan_du_5_theo_thu_tu_rank_lien():
     assert [x["rank"] for x in out] == [1, 2, 3, 4, 5]
     by = {x["kind"]: x["params"] for x in out}
     assert by["gap"]["bed"] == "2" and by["gap"]["gap"] == 4.0 and by["gap"]["share_ge"] == 39.0  # 3+ lệch hơn nhưng 10 khách
-    assert by["area"]["district"] == "Sơn Trà"                 # hiệu 34 điểm lớn nhất
+    assert by["area"]["district"] == "Sơn Trà"                 # MARKETVIZ2 13/12: 106 khách / 4.508 tin = 2,4 trên 100 tin
     assert by["trend"]["topic"] == "deposit"                   # elevator z 7,5 nhưng không nhãn
     assert by["foreign"]["foreign_pct"] == pytest.approx(58.9, abs=TOL)
     assert {k: by["lease"][k] for k in ("ask_pct", "field_pct", "foreign_pct")} == \
@@ -313,16 +313,15 @@ def test_phat_hien_gia_lech_khach_tra_cao_hon_thi_bo_va_lam_tron_05():
 
 
 def test_phat_hien_khu():
+    # MARKETVIZ2 13/12 (Khanh duyệt): khu có số khách trên 100 tin cao nhất, cần ≥ 5 khách nêu khu
+    # (bản cũ của test này kiểm luật «hiệu phần khách − phần tin ≥ 15 điểm, ≥ 30 bài nêu khu»).
     w = base_week()
-    w[("district_supply_pct", "Sơn Trà")] = M(48.1, 15545)   # hiệu 14,9 < 15
-    out = pick(week=w)
-    assert "area" in kinds(out)
-    assert {x["kind"]: x["params"] for x in out}["area"]["district"] == "Ngũ Hành Sơn"   # hiệu 18
-    w[("district_supply_pct", "Ngũ Hành Sơn")] = M(40.0, 15545)
-    assert "area" not in kinds(pick(week=w))
+    w[("district_supply_pct", "Sơn Trà")] = M(48.1, 15545)   # Sơn Trà 106 / 7.477 = 1,4; Ngũ Hành Sơn 91 / 5.596 = 1,6
+    out = {x["kind"]: x["params"] for x in pick(week=w)}
+    assert out["area"]["district"] == "Ngũ Hành Sơn" and out["area"]["k"] == 1.6
     w = base_week()
     for d in ("Sơn Trà", "Ngũ Hành Sơn", "Hải Châu"):
-        w[("district_demand_pct", d)] = M(w[("district_demand_pct", d)]["value"], 29)   # < 30 bài nêu khu
+        w[("district_demand_pct", d)] = M(2.0, 169)          # 2% × 169 = 3 khách < 5
     assert "area" not in kinds(pick(week=w))
 
 
@@ -352,8 +351,8 @@ def test_phat_hien_xu_huong():
 def test_khong_do_rank_lien_khi_bo_phat_hien_giua():
     w = base_week()
     w[("budget_median", "2")] = M(19.0, 41)          # bỏ gap
-    w[("district_supply_pct", "Sơn Trà")] = M(60.0, 15545)
-    w[("district_supply_pct", "Ngũ Hành Sơn")] = M(50.0, 15545)  # bỏ area
+    for d in ("Sơn Trà", "Ngũ Hành Sơn", "Hải Châu"):
+        w[("district_demand_pct", d)] = M(2.0, 169)  # bỏ area: < 5 khách nêu khu (MARKETVIZ2 13/12)
     w[("budget_median", "1")] = M(11.5, 94)
     out = pick(week=w)
     assert kinds(out) == ["lease", "foreign", "trend"]
@@ -363,10 +362,10 @@ def test_khong_do_rank_lien_khi_bo_phat_hien_giua():
 def test_nguong_la_tham_so_co_ten():
     p = _ins().PARAMS
     for k in ("MIN_DEMAND_N", "LEASE_ASK_MIN", "LEASE_FIELD_MAX", "LEASE_FOREIGN_MIN_N", "GAP_MIN_N", "GAP_MIN_M",
-              "AREA_MIN_N", "AREA_GAP_PTS", "FOREIGN_MIN_N", "FOREIGN_ASK_MIN", "FOREIGN_FIELD_MAX", "Z_MIN",
+              "AREA_MIN_CLIENTS", "FOREIGN_MIN_N", "FOREIGN_ASK_MIN", "FOREIGN_FIELD_MAX", "Z_MIN",
               "TREND_MIN_PREV_N"):
         assert k in p, k
-    assert "area" not in kinds(pick(AREA_GAP_PTS=40.0))      # tham số truyền vào thay ngưỡng mặc định
+    assert "area" not in kinds(pick(AREA_MIN_CLIENTS=200))   # tham số truyền vào thay ngưỡng mặc định
     assert "area" in kinds(pick())
 
 
