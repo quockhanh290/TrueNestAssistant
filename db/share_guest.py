@@ -24,12 +24,12 @@ EVENTS = ("confirmed", "moved", "declined", "expired", "cancelled",
 BATCH = 20
 
 def chat_started(tg_id, path=None):
-    """True when the renter bot can message this Telegram user: they made a request, hold a draft, or the bot
-    already sent them something. (/start itself is not recorded anywhere, so a user who only pressed Start and
-    did nothing else counts as not reachable: safe side.)"""
+    """True when the renter bot can message this Telegram user: they pressed Start (WEBNOTIFY 12/12: the bot records
+    every /start in renter_bot_starts), made a request, hold a draft, or the bot already sent them something."""
     if not tg_id:
         return False
-    probes = ("SELECT 1 FROM renter_requests WHERE renter_telegram_id=? LIMIT 1",
+    probes = ("SELECT 1 FROM renter_bot_starts WHERE renter_telegram_id=? LIMIT 1",
+              "SELECT 1 FROM renter_requests WHERE renter_telegram_id=? LIMIT 1",
               "SELECT 1 FROM renter_drafts WHERE renter_telegram_id=? LIMIT 1",
               "SELECT 1 FROM renter_message_queue WHERE renter_telegram_id=? AND sent_at IS NOT NULL LIMIT 1")
     with closing(connect(path)) as conn:

@@ -37,7 +37,7 @@ EXEMPTIONS = [
     {"what": "english lookup keys", "reason": "webapp/broker_text.py EN and the L2_EN/G*_EN batches: the dict key is the Vietnamese source text of the mini app (webapp/static/v3/i18n-en.js, same literal) and must match it character for character; the value is English with no address word"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
-RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
+RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "webapp/share_track.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("db/send_message.py", "fill_template"),
                 ("db/send_message.py", "client_pronoun"),

@@ -965,8 +965,29 @@ def main() -> int:
     setup_logging(CFG.tn_var)
     log.info("khoi dong bot dieu hanh, admin=%s", CFG.admin_id)
     ensure_topics()
-    build_app(token).run_polling(allowed_updates=["message", "callback_query"])
-    return 0
+    return run_with_retry(token)
+
+
+START_RETRY_DELAYS = (2, 5, 10, 20, 30)
+
+
+def run_with_retry(token, delays=START_RETRY_DELAYS, sleep=time.sleep, build=None) -> int:
+    """OPSNOISE 12/12: 21:52 VN the bot died on a Telegram ConnectError at start (network blip). Retry the start with
+    growing pauses (5 retries, 2-30 s) before giving up; any other error still ends the process at once."""
+    from telegram.error import NetworkError, TimedOut
+    build = build or build_app
+    attempt = 0
+    while True:
+        try:
+            build(token).run_polling(allowed_updates=["message", "callback_query"])
+            return 0
+        except (NetworkError, TimedOut) as exc:
+            if attempt >= len(delays):
+                log.error("khong ket noi duoc Telegram sau %d lan thu: %s", attempt + 1, type(exc).__name__)
+                raise
+            log.warning("loi mang luc khoi dong (%s), thu lai sau %ss", type(exc).__name__, delays[attempt])
+            sleep(delays[attempt])
+            attempt += 1
 
 
 if __name__ == "__main__":
