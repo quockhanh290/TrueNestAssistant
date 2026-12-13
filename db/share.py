@@ -1233,6 +1233,9 @@ def booking_status(token, code, now=None, path=None):
     can_cancel = state == "pending" or (state == "confirmed" and now < float(row["scheduled_at"] or 0))
     out = {"state": state, "listing_id": row.get("listing_id"), "scheduled_at": fixed,
            "call_after": call_after, "show_call": show_call, "can_cancel": can_cancel}
+    if state == "pending":   # SCARD2 12/12: the renter's own day + part of day (hour = the band's first, as booked)
+        out["pending_at"] = float(row["scheduled_at"]) if row.get("scheduled_at") else None
+        out["band"] = row.get("preferred_band") or ""
     # BOOKALL 08/12: still waiting for the broker after 2 AWAKE hours (the broker's night window does not count);
     # the /s/ page uses it to offer the broker's direct contact.  late_at = when it turned late.
     if state == "pending":
