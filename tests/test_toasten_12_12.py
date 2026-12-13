@@ -45,21 +45,21 @@ TABLE = [
     ("B16", "{Pn} đã gửi rồi, đang chờ bên kia phản hồi ạ.", "Already sent. Waiting for the other side to reply."),
     ("B17", "Tối đa 3 căn thôi ạ!", "Up to 3 listings only!"),
     ("B17", "Tối đa {n} căn thôi ạ!", "Up to {n} listings only!"),
-    ("B18", "Tin này không nằm trong danh sách chọn.", "This listing isn't in the selection list."),
+    ("B18", "Tin này không nằm trong danh sách chọn.", "This listing isn't in the list to pick from."),
     ("B19", "{Pn} tích ít nhất 1 căn nhé!", "Tick at least 1 listing!"),
     ("B20", "Đã gửi rồi.", "Already sent."),
-    ("B21", "Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Bấm Bật chế độ thư ký để dùng lại. Muốn gỡ hẳn bot: Cài đặt > Chat Automation.", "Secretary mode is off and the connection data is deleted. Tap Turn on secretary mode to use it again. To remove the bot completely: Settings > Chat Automation."),
+    ("B21", "Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Bấm Bật chế độ thư ký để dùng lại. Muốn gỡ hẳn bot: Cài đặt > Chat Automation.", "I've turned secretary mode off and deleted the connection data. Tap Turn on secretary mode to use it again. To remove the bot completely: Settings > Chat Automation."),
     ("B22", "Chế độ thư ký đang tắt.", "Secretary mode is off."),
-    ("B23", "Chế độ thư ký đang thử nội bộ, em sẽ báo {pn} khi mở rộng.", "Secretary mode is in internal testing. We'll let you know when it opens up."),
+    ("B23", "Chế độ thư ký đang thử nội bộ, em sẽ báo {pn} khi mở rộng.", "Secretary mode is in internal testing. I'll let you know when it opens up."),
     ("B24", "Đã bật chế độ thư ký ✅", "Secretary mode is on ✅"),
-    ("B25", "Thẻ này không còn khả dụng.", "This card isn't available any more."),
+    ("B25", "Thẻ này không còn khả dụng.", "This card is no longer available."),
     ("B26", "Để bật xong chế độ thư ký, {pn} vào Cài đặt > Chat Automation và thêm bot này.", "To finish turning on secretary mode, go to Settings > Chat Automation and add this bot."),
     ("B27", "Chế độ thư ký đang bật.", "Secretary mode is on."),
-    ("B28", "Chưa gửi được cho khách. Nội dung đã được soạn sẵn ở trên.", "Couldn't send it to the client. The message is drafted above."),
+    ("B28", "Chưa gửi được cho khách. Nội dung đã được soạn sẵn ở trên.", "Couldn't send to the client. The text is ready above."),
     ("B29", "Đã bỏ qua.", "Skipped."),
     ("B30", "Hiện không còn căn nào của {pn} phù hợp với khách này.", "None of your listings match this client right now."),
-    ("B31", "Em chưa soạn được tin nhắn.", "Couldn't draft the message."),
-    ("B32", "Khách đã cung cấp đủ thông tin cần thiết.", "The client has already given all the info needed."),
+    ("B31", "Em chưa soạn được tin nhắn.", "I couldn't draft the message."),
+    ("B32", "Khách đã cung cấp đủ thông tin cần thiết.", "The client gave all the details needed."),
     ("B33", "Chưa có nội dung để gửi.", "Nothing to send yet."),
     ("B34", "{Pn} đã có khách cùng tên trong mục Quản lý khách.", "You already have a client with this name in Clients."),
     ("B35", "Em chưa lưu được khách này. {Pn} có thể thêm khách trực tiếp trong mục Quản lý khách nhé.", "Couldn't save this client. You can add them directly in Clients."),
@@ -91,6 +91,8 @@ TABLE = [
     ("B60", "Câu hỏi này không còn hiệu lực ạ.", "This question is no longer valid."),
 ]
 
+# B18, B21, B23, B25, B28, B31, B32: ENALL (approved earlier) already had an English for the same key; ENALL2 merge 12/12
+# kept the ENALL English (one key, one English) and dropped the TOASTEN row from the data file.
 # A5 already had an approved bot English (dot 1) before this table; the data file keeps it (one key, one English).
 A5_BOT_EN = "I can't repost this listing yet: you have a fee more than 7 days overdue. Once it's paid, I'll post it again."
 
@@ -203,7 +205,7 @@ def test_secretary_not_allowed_message_is_translated_on_send_message_too(broker)
     vi = feat_secretary.T_NOT_ALLOWED.format(pn="chị") if "{pn}" in feat_secretary.T_NOT_ALLOWED \
         else feat_secretary.T_NOT_ALLOWED
     new = lang_request.rewrite("sendMessage", RequestData([R.from_input("chat_id", broker), R.from_input("text", vi)]))
-    assert new is not None and _text(new) == "Secretary mode is in internal testing. We'll let you know when it opens up."
+    assert new is not None and _text(new) == "Secretary mode is in internal testing. I'll let you know when it opens up."
 
 
 @pytest.mark.parametrize("kind,en", [("A", "Already chosen"), ("G", "Already sent"), ("K", "Already deleted")])

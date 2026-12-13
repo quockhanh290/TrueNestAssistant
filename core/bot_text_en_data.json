@@ -1632,10 +1632,6 @@
 "Up to {n} listings only!"
 ],
 [
-"Tin này không nằm trong danh sách chọn.",
-"This listing isn't in the selection list."
-],
-[
 "{Pn} tích ít nhất 1 căn nhé!",
 "Tick at least 1 listing!"
 ],
@@ -1644,24 +1640,12 @@
 "Already sent."
 ],
 [
-"Em đã tắt chế độ thư ký và xóa dữ liệu kết nối. Bấm Bật chế độ thư ký để dùng lại. Muốn gỡ hẳn bot: Cài đặt > Chat Automation.",
-"Secretary mode is off and the connection data is deleted. Tap Turn on secretary mode to use it again. To remove the bot completely: Settings > Chat Automation."
-],
-[
 "Chế độ thư ký đang tắt.",
 "Secretary mode is off."
 ],
 [
-"Chế độ thư ký đang thử nội bộ, em sẽ báo {pn} khi mở rộng.",
-"Secretary mode is in internal testing. We'll let you know when it opens up."
-],
-[
 "Đã bật chế độ thư ký ✅",
 "Secretary mode is on ✅"
-],
-[
-"Thẻ này không còn khả dụng.",
-"This card isn't available any more."
 ],
 [
 "Để bật xong chế độ thư ký, {pn} vào Cài đặt > Chat Automation và thêm bot này.",
@@ -1672,20 +1656,8 @@
 "Secretary mode is on."
 ],
 [
-"Chưa gửi được cho khách. Nội dung đã được soạn sẵn ở trên.",
-"Couldn't send it to the client. The message is drafted above."
-],
-[
 "Đã bỏ qua.",
 "Skipped."
-],
-[
-"Em chưa soạn được tin nhắn.",
-"Couldn't draft the message."
-],
-[
-"Khách đã cung cấp đủ thông tin cần thiết.",
-"The client has already given all the info needed."
 ],
 [
 "Chưa có nội dung để gửi.",
