@@ -1621,7 +1621,7 @@ window.TrueNestI18nEN = {
  "Tôi đồng ý": "I agree",
  "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.": "I agree that TrueNest processes my personal data under the Privacy policy.",
  "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the {rate} referral fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
- "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the referral fee of {rate} of one month's rent, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
+ "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the referral fee of {rate} of one month's rent per 12 months of lease, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
  "Tùy chỉnh": "Customize",
  "Tạm khoá đến {date}": "Paused until {date}",
  "Tạm khoá đề xuất": "Proposing paused",

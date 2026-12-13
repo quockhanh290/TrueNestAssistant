@@ -33,8 +33,8 @@ _PIECE_RULES = (
     (r"và (\d+) căn nữa", "và {n} căn nữa"),
     (r" \(chuyển tiếp từ (.+)\)", " (chuyển tiếp từ {forward_source})"),
     # 12/12: the fee line of the re-consent notice, filled by db.consent.fee_notice_text
-    (r"phí giới thiệu khách (\S+) một tháng tiền nhà; thời gian tính phí (\d+) ngày",
-     "phí giới thiệu khách {rate} một tháng tiền nhà; thời gian tính phí {n} ngày"),
+    (r"phí giới thiệu khách (\S+) một tháng tiền nhà cho mỗi 12 tháng thuê; thời gian tính phí (\d+) ngày",
+     "phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê; thời gian tính phí {n} ngày"),
     (r"phí giới thiệu khách (\S+) hoa hồng; thời gian tính phí (\d+) ngày",
      "phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày"),
 )

@@ -128,7 +128,7 @@ FEETOGGLE_TEXT = {
                      "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ."),
     "notice_on_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of commission on deals with "
                      "clients TrueNest introduced within {window} days. The fee only applies to deals you record from now on."),
-    "notice_on_rent_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of one month's rent "
+    "notice_on_rent_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of one month's rent per 12 months of lease "
                           "on deals with clients TrueNest introduced within {window} days. The fee only applies to deals "
                           "you record from now on."),
     "notice_button_vi": "Xem điều khoản phí",
@@ -391,7 +391,7 @@ def plan_note_vi(path=None):
     n = numbers(path)
     note = "Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."
     if fee_charging_now(path):
-        basis = "một tháng tiền nhà" if n["on_rent"] else "hoa hồng"
+        basis = "một tháng tiền nhà cho mỗi 12 tháng thuê" if n["on_rent"] else "hoa hồng"
         note += f" Phí khách TrueNest ({n['rate_text']} {basis}) áp dụng cho mọi gói."
     return note
 
@@ -402,7 +402,7 @@ def fee_on_text(broker_id, at, path=None):
     from .vntime import fmt
     n = numbers(path)
     return FEETOGGLE_TEXT["notice_on_vi"].format(
-        date=fmt(at), rate=n["rate_text"] + (" một tháng tiền nhà" if n["on_rent"] else " hoa hồng"),
+        date=fmt(at), rate=n["rate_text"] + (" một tháng tiền nhà cho mỗi 12 tháng thuê" if n["on_rent"] else " hoa hồng"),
         window=n["window_days"],
         pn=broker_pronoun(broker_id, path=path))
 

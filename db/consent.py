@@ -380,7 +380,7 @@ def fee_notice_text(version, lang="vi", broker_id=None, path=None):
     changes = terms_sync.changes_text(info["changes"], on_rent=info["numbers"].get("on_rent"))
     if not changes:                       # a version made by a direct settings.set: no old values kept, list the new ones
         n = info["numbers"]
-        basis = "một tháng tiền nhà" if n.get("on_rent") else "hoa hồng"
+        basis = "một tháng tiền nhà cho mỗi 12 tháng thuê" if n.get("on_rent") else "hoa hồng"
         changes = f"phí giới thiệu khách {n['rate_text']} {basis}; thời gian tính phí {n['window_days']} ngày"
     text = TEXTS["T-RECONSENT-FEE"]["vi"]
     word = broker_pronoun(broker_id, path=path)

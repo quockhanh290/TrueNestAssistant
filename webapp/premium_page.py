@@ -131,7 +131,7 @@ def page(q_lang=None, accept_language=None):
             fee_n = broker_terms.numbers()
             fee_note = _NOTE_FEE_EN.format(rate=fee_n["rate_text"])
             if fee_n["on_rent"]:                   # FEERENT 5 (A13): the basis words follow the admin switch
-                fee_note = fee_note.replace("of commission", "of one month's rent")
+                fee_note = fee_note.replace("of commission", "of one month's rent per 12 months of lease")
             note += fee_note
     accounts = [str(v).strip() for v in (settings.get("PAYMENT_BANK"), settings.get("PAYMENT_MOMO"))
                 if str(v or "").strip()]

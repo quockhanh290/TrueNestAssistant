@@ -122,7 +122,11 @@ def payment_instructions_text(deal):
     pronoun = get_pronoun(deal.get("broker_id"))
     pct = round(fee_rate_of(deal) * 100)
     # FEERENT 5: the sentence follows the basis saved ON THE DEAL, not the live switch
-    head = (f"💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà) giúp em nhé:\n\n"
+    # FEEMONTH 13/12 (C8, Khanh duyệt nguyên văn): a deal on the by-month rule names its lease months (blank = 12)
+    months = (deal.get("lease_months") or deal.get("fee_full_months")) if deal.get("fee_full_months") else None
+    head = (f"💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà, hợp đồng {months} tháng) giúp em nhé:\n\n"
+            if deal.get("fee_basis") == "rent" and months else
+            f"💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà) giúp em nhé:\n\n"
             if deal.get("fee_basis") == "rent" else
             f"💰 {pronoun.capitalize()} chuyển phí platform ({pct}% hoa hồng) giúp em nhé:\n\n")
     return (

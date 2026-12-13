@@ -1444,6 +1444,10 @@
 "invite info"
 ],
 [
+"💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà, hợp đồng {months} tháng) giúp em nhé:",
+"💰 Please transfer the referral fee ({pct}% of one month's rent, {months}-month lease):"
+],
+[
 "💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà) giúp em nhé:",
 "💰 Please transfer the referral fee ({pct}% of one month's rent):"
 ],
@@ -1464,8 +1468,8 @@
 "Deal recorded. No referral fee applies to this deal."
 ],
 [
-"💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} một tháng tiền nhà; giai đoạn thử nghiệm được miễn.",
-"💰 <b>Commission</b>\n\nTrack commission from closed deals. Clients introduced by TrueNest carry a fee of {rate} of one month's rent; it's waived during the trial period."
+"💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} một tháng tiền nhà cho mỗi 12 tháng thuê; giai đoạn thử nghiệm được miễn.",
+"💰 <b>Commission</b>\n\nTrack commission from closed deals. Clients introduced by TrueNest carry a fee of {rate} of one month's rent per 12 months of lease; it's waived during the trial period."
 ],
 [
 "💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} trên hoa hồng thực nhận; giai đoạn thử nghiệm được miễn.",
@@ -1524,8 +1528,8 @@
 "None of your listings match this client right now."
 ],
 [
-"phí giới thiệu khách {rate} một tháng tiền nhà; thời gian tính phí {n} ngày",
-"referral fee {rate} of one month's rent; fee period {n} days"
+"phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê; thời gian tính phí {n} ngày",
+"referral fee {rate} of one month's rent per 12 months of lease; fee period {n} days"
 ],
 [
 "Mở phiếu đầy đủ",

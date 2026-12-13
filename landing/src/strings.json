@@ -1009,8 +1009,8 @@
     "en": "<strong>Premium</strong>: <span class=\"num\">{{n:premium_price_vnd}}</span>/month, one <span class=\"num\">14</span>-day trial. Adds: search in plain words, posts in Chinese, Korean and Russian too, message templates for clients (ready-made and your own), unlimited cross-agent requests (posting and receiving), your own public personal agent page, up to <span class=\"num\">{{n:listing_rate_premium_per_hour}}</span> new listings an hour."
   },
   "dk.028": {
-    "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{n:fee_rate_pct}}% {{when:fee_off_rent}}hoa hồng{{/when}}{{when:fee_on_rent}}một tháng tiền nhà{{/when}}) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
-    "en": "Premium does not waive the referral fee. The fee ({{n:fee_rate_pct}}% {{when:fee_off_rent}}of commission{{/when}}{{when:fee_on_rent}}of one month's rent{{/when}}) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
+    "vi": "Gói Premium không miễn phí giới thiệu khách. Phí giới thiệu khách ({{n:fee_rate_pct}}% {{when:fee_off_rent}}hoa hồng{{/when}}{{when:fee_on_rent}}một tháng tiền nhà cho mỗi 12 tháng thuê{{/when}}) chỉ áp dụng cho khách giao dịch với anh/chị thông qua hệ thống TrueNest, ở mọi gói, kể cả Premium; khách anh/chị tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho anh/chị không bị tính phí.",
+    "en": "Premium does not waive the referral fee. The fee ({{n:fee_rate_pct}}% {{when:fee_off_rent}}of commission{{/when}}{{when:fee_on_rent}}of one month's rent per 12 months of lease{{/when}}) applies only to clients who deal with you through the TrueNest system, on every plan including Premium; clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee."
   },
   "dk.029": {
     "vi": "Gói Premium được thanh toán trước cho từng kỳ 30 ngày và không tự động gia hạn. Khi hết hạn, tài khoản tự chuyển về gói Miễn phí. TrueNest không hoàn tiền cho kỳ đã thanh toán.",
@@ -1521,8 +1521,8 @@
     "en": "Get renters through the TrueNest system who match your rental listings*"
   },
   "idx.190": {
-    "vi": "{{when:fee_off_rent}}* Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.{{/when}}{{when:fee_on_rent}}* Phí {{n:fee_rate_pct}}% một tháng tiền nhà áp dụng đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.{{/when}}",
-    "en": "{{when:fee_off_rent}}* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days.{{/when}}{{when:fee_on_rent}}* A fee of {{n:fee_rate_pct}}% of one month's rent applies to clients TrueNest introduced who sign within {{n:fee_window_days}} days.{{/when}}"
+    "vi": "{{when:fee_off_rent}}* Phí {{n:fee_rate_pct}}% áp dụng trên hoa hồng thực nhận đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.{{/when}}{{when:fee_on_rent}}* Phí {{n:fee_rate_pct}}% một tháng tiền nhà cho mỗi 12 tháng thuê áp dụng đối với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng {{n:fee_window_days}} ngày.{{/when}}",
+    "en": "{{when:fee_off_rent}}* A {{n:fee_rate_pct}}% fee applies to your actual commission for clients TrueNest introduced who sign within {{n:fee_window_days}} days.{{/when}}{{when:fee_on_rent}}* A fee of {{n:fee_rate_pct}}% of one month's rent per 12 months of lease applies to clients TrueNest introduced who sign within {{n:fee_window_days}} days.{{/when}}"
   },
   "dk.125": {
     "vi": "Quyền sử dụng nội dung",

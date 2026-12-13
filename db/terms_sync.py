@@ -95,7 +95,7 @@ def change_text(key, old, new, lang="vi", on_rent=None):
             return f"Premium plan {_vnd(old, 'en')} → {_vnd(new, 'en')}/month"
         if key == "TRUENEST_FEE_RATE":
             return (f"referral fee {_pct(old, 'en')} → {_pct(new, 'en')} of "
-                    + ("one month's rent" if _on_rent(on_rent) else "commission"))
+                    + ("one month's rent per 12 months of lease" if _on_rent(on_rent) else "commission"))
         if key == "TRUENEST_FEE_FLOOR_VND":
             return f"minimum fee {_vnd(old, 'en')} → {_vnd(new, 'en')}"
         if key == "TRUENEST_FEE_CAP_VND":
@@ -107,7 +107,7 @@ def change_text(key, old, new, lang="vi", on_rent=None):
         return f"gói Premium {_vnd(old)} → {_vnd(new)}/tháng"
     if key == "TRUENEST_FEE_RATE":
         return (f"phí giới thiệu khách {_pct(old)} → {_pct(new)} "
-                f"{'một tháng tiền nhà' if _on_rent(on_rent) else 'hoa hồng'}")
+                f"{'một tháng tiền nhà cho mỗi 12 tháng thuê' if _on_rent(on_rent) else 'hoa hồng'}")
     if key == "TRUENEST_FEE_FLOOR_VND":
         return f"phí tối thiểu {_vnd(old)} → {_vnd(new)}"
     if key == "TRUENEST_FEE_CAP_VND":

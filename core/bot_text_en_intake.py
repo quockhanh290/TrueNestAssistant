@@ -3928,6 +3928,8 @@ PAIRS = [
      " The TrueNest client fee ({n['rate_text']} {basis}) applies on every plan."),
     ('một tháng tiền nhà',
      "one month's rent"),
+    ('một tháng tiền nhà cho mỗi 12 tháng thuê',
+     "one month's rent per 12 months of lease"),
     ('📱 {phone} · Khách chọn {channel}, số hiện sau khi {you} xác nhận',
      '📱 {phone} · Client chose {channel}; number shown once you confirm'),
     ('📱 {phone} · Khách chọn {channel}',
