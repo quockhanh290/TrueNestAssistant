@@ -1604,6 +1604,24 @@ async def _dispatch_callback(update, context):
         # an unchanged repeat answer (after Choose again) is still an answer: it locks the message again
         await _edit(query, "✓ " + chosen + "\n\n" + text.get("deal_check_thanks", lang), None)
         return True
+    if action == "rn":
+        # FEERENEW 13/12: «sắp hết hạn, có ở tiếp không?»; only the deal's renter may answer (db.deal_renewal)
+        from db import deal_renewal
+        hexid, _sep, code = rest.partition(":")
+        answer = deal_renewal.CODES.get(code)
+        deal_id = deal_renewal.deal_id_of(hexid)
+        request = _owned(deal_renewal.request_of(deal_id), uid)
+        lang = _lang(update, request=request)
+        if not answer or not request:
+            return await _stale(query, lang)
+        try:
+            deal_renewal.record_renter_answer(uid, deal_id, answer)
+        except (LookupError, PermissionError, ValueError):
+            return await _stale(query, lang)
+        chosen = _callback_label(query, data)
+        await query.answer()
+        await _edit(query, "✓ " + chosen + "\n\n" + text.get("deal_check_thanks", lang), None)
+        return True
     if action == "pq":
         rid = "rr:" + rest
         request = renter.get_request(rid)
@@ -2113,6 +2131,7 @@ RENTER_LOCK_CALLBACK = "rb:lk:ok"
 RENTER_UNLOCK_CALLBACK = "rb:lk:again"
 RENTER_LOCK_REGISTRY = (
     ("rb:dc:", "A", None),
+    ("rb:rn:", "A", None),        # FEERENEW 13/12
     ("rb:pc:n:", "A", None),
     ("rb:pc:y:", "G", None),
     ("rb:more:", "M", lambda lang: text.get("lock_more_opened", lang)),

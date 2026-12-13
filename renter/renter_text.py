@@ -4112,7 +4112,7 @@ COPY0707_CHANGED_KEYS = tuple(sorted(set(_COPY0707["vi"]) | set(_COPY0707["en"])
 SLOTS_EXAMPLE.update({"fields": "2PN · Sơn Trà", "need": "2 phòng ngủ · Sơn Trà", "send": "Gửi nhu cầu",
                       "until": "13/12", "btn": "Xem lịch", "phone": "0901234567", "beds": "2"})
 
-_NO_DOUBLE_CAN_KINDS = frozenset(("followup_progress_ask", "deal_check_ask"))
+_NO_DOUBLE_CAN_KINDS = frozenset(("followup_progress_ask", "deal_check_ask", "renew_ask"))
 
 # Numbers in the copy come from the live settings and constants, filled at send time.
 _SETTING_SLOTS = ("edits_max", "request_days", "week_limit", "no_offer_wait", "silent_hours", "expire_hours",
@@ -4496,3 +4496,25 @@ _VI.update({kind: _renter_vi(value) for kind, value in _RCREATE["vi"].items()})
 for _lang in ("ru", "zh", "ko"):
     _TEXT[_lang].update(_RCREATE[_lang])
 
+
+# FEERENEW 13/12 (C9 vi / C10 en, Khanh duyệt nguyên văn): the renter's lease of a TrueNest deal ends in about 7 days.
+# English is the source; ru / zh / ko are translated from it like the deal_check question. After the tap the renter
+# gets the existing deal_check_thanks line.
+RENEW_KINDS = ("renew_ask", "renew_stay", "renew_leave")
+KINDS = KINDS + RENEW_KINDS
+_RENEW_TRANSLATIONS = {
+    "en": {"renew_ask": "Your lease for {home} ends soon (around {date}). Will you stay on?",
+           "renew_stay": "🏠 Staying on", "renew_leave": "Not staying"},
+    "vi": {"renew_ask": "Hợp đồng thuê căn {home} của [[you]] sắp hết hạn (khoảng {date}). [[You]] có ở tiếp không?",
+           "renew_stay": "🏠 Ở tiếp", "renew_leave": "Không ở tiếp"},
+    "ru": {"renew_ask": "Ваша аренда {home} скоро заканчивается (примерно {date}). Вы останетесь?",
+           "renew_stay": "🏠 Остаюсь", "renew_leave": "Не остаюсь"},
+    "zh": {"renew_ask": "您在 {home} 的租约即将到期（大约 {date}）。您会续住吗？",
+           "renew_stay": "🏠 继续住", "renew_leave": "不续住"},
+    "ko": {"renew_ask": "{home} 임대 계약이 곧 끝납니다(대략 {date}). 계속 거주하시나요?",
+           "renew_stay": "🏠 계속 거주", "renew_leave": "계속 거주 안 함"},
+}
+for _lang, _translations in _RENEW_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    _TEXT[_lang].update(_translations)

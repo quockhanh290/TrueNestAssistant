@@ -455,6 +455,7 @@ def plan_auto_more(now, path=None):
 
 NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0, broker_review.ASK_KIND: 0,
                    "notice:deal_check": 0, "notice:followup_remind": 0, "notice:followup_movein": 0,
+                   "notice:renew_ask": 0,                     # FEERENEW 13/12: dated question, never held back
                    renter_prep.EVENING_KIND: 0, renter_prep.SOON_KIND: 0,
                    "notice:booked": 1,
                    "notice:slots_gone": 2}
@@ -464,8 +465,9 @@ DEAL_CHECK_KIND = "notice:deal_check"      # DEAL30 D8
 STOCK_INVITE_GAP_S = 600               # KHOINVITE 09/12: proposals and the stock suggestion never in the same minute
 DEAL_CHECK_GAP_S = 3 * 3600                # DEAL30 D9: not within 3 hours after a message sent to the same renter
 REVIEW_ASK_KIND = broker_review.ASK_KIND      # B8
+RENEW_ASK_KIND = "notice:renew_ask"         # FEERENEW 13/12 (db.deal_renewal.KIND): months after the request closed
 ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND, DEAL_CHECK_KIND,
-               "notice:followup_movein", broker_review.ASK_KIND)
+               "notice:followup_movein", broker_review.ASK_KIND, RENEW_ASK_KIND)
 
 
 def queue_deal_check(request_id, listing_id, path=None):
@@ -488,6 +490,9 @@ def _still_due(conn, row, request, now):
         return renter_kept.ask_due(conn, request)
     if request["status"] in ("closed", "expired") and kind not in ENDED_KINDS:
         return False
+    if kind == RENEW_ASK_KIND:
+        from db import deal_renewal
+        return deal_renewal.still_due(conn, row)
     if kind in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
         from renter import renter_followup
         if not renter_followup.notice_still_due(conn, row, request):

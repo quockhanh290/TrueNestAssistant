@@ -21,7 +21,8 @@ KINDS = ("home_picked", "home_unpicked", "broker_chosen", "times_sent", "times_u
          "invite_reminded", "invite_expired", "invite_closed", "viewing_confirmed", "contact_opened",
          "viewing_declined", "viewing_rescheduled", "viewing_cancelled", "viewing_closed", "home_rated",
          "broker_rated", "followup_answered", "deal_check_answered", "deal_created", "deal_cancelled",
-         "listing_status_changed", "home_outcome", "confirmed_late", "question_asked", "question_answered")
+         "listing_status_changed", "home_outcome", "confirmed_late", "question_asked", "question_answered",
+         "renewal_answered", "renewal_mismatch")
 ACTORS = ("renter", "broker", "admin", "system")
 ACTOR_VI = {"renter": "Khách", "broker": "Môi giới", "admin": "Quản trị", "system": "Hệ thống"}
 
@@ -53,6 +54,10 @@ SPEC = {
     "confirmed_late": ("Môi giới xác nhận trễ", ("awake_minutes",)),     # BOOKALL 08/12: > 2 giờ thức sau khi khách đặt
     "question_asked": ("Khách hỏi thêm về căn", ()),             # SASKQ 08/12: /s/ link of a TrueNest renter; no free text kept
     "question_answered": ("Môi giới trả lời câu hỏi về căn", ()),
+    # FEERENEW 13/12: the renter's answer to «sắp hết hạn, có ở tiếp không?» and the admin flag when the broker then
+    # says «Khách không gia hạn» (db.deal_renewal)
+    "renewal_answered": ("Khách trả lời hỏi gia hạn", ("answer", "deal_id")),
+    "renewal_mismatch": ("Lệch gia hạn: khách báo ở tiếp, môi giới báo không gia hạn", ("deal_id",)),
 }
 assert tuple(SPEC) == KINDS
 
