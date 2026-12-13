@@ -214,3 +214,10 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Nguyên nhân giật khi tin «chìm» về màn: bản nổi lấy bề rộng làm tròn (offsetWidth) nên xuống dòng khác tin thật (cao hơn một dòng), và còn bóng đổ lớn; lúc đổi sang tin thật khung hình nhảy. Sửa: bề rộng lấy số lẻ thật (getComputedStyle), bóng + viền nhấn + nhãn chạm mờ dần trong lúc hạ (`.pop.dn`). Đo: bản nổi lúc chạm đất và tin thật chỉ lệch ~1 px mép dưới.
 - Màn kế chỉ bắt đầu khi tin đã hạ xong (không còn hai việc chồng nhau). Nhấn nút chỉ co giãn (bỏ filter).
 - Nhanh hơn: nổi lên 0,9 → 0,7 giây, hạ 0,85 → 0,6 giây, nhấn 260 → 180 ms, đọc tin giữa chuỗi 2,4 → 2,1 giây, nghỉ 0,9 → 0,65 giây.
+
+### 13/12 (3) — rà khung hình từng 16 ms (CDP screencast) và sửa các chỗ khựng
+- Hàng nút bật ra có bóng vuông (bóng đặt trên khung `.kb` không bo góc): bỏ, bóng chỉ còn trên từng nút bo góc.
+- Hạ xong nhãn «Chạm để…» hiện lại đậm một khung (gỡ `.dn` trước khi lớp nổi tắt): giờ chỉ gỡ khi bật lần sau.
+- Đổi bước chat → chat từng mờ chồng hai màn (.35 giây) lúc tin đang trượt, ra bóng ma: màn mới bắt đầu y hệt màn cũ nên đổi tức thì (`.try.cut`).
+- Bản nổi mờ dần 0,25 giây ngay trên khung chat (hai lớp chữ chồng nhau, trước đây lớp tối che đi): giờ xuất phát ngay tại chỗ tin (đang trống) với scale .97, hiện tức thì rồi nổi lên.
+- Hạ xong: tin thật đã nằm đúng chỗ bên dưới, lớp nổi tắt bằng opacity .12 giây (không còn vẽ lại bóng mỗi khung); bước kế và tin kế chỉ bắt đầu khi lớp nổi đã tắt hẳn (750 / 740 ms), hết cảnh tin nhân đôi lúc chat trượt lên.
