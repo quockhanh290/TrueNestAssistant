@@ -2210,6 +2210,9 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("xrk:"):
         from listings import feat_xrent
         await feat_xrent.xrent_cb(update, ctx)
+    elif data.startswith("rnw:"):                      # FEERENEW 13/12: renewal months / «Khách không gia hạn»
+        from broker_clients import feat_renewal
+        await feat_renewal.renewal_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
         if act in ("lok", "lno"):      # BOOKALL 08/12: answer one home of a visit

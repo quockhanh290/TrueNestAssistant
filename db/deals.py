@@ -257,6 +257,8 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                 log.exception("listing rental transition failed for %s", listing_id)
                 listing_transition_failed = True
         pair_events.on_deal_created_own(broker_id, client_id, listing_id, deal_id, listing_rented, now, path)
+        from . import deal_renewal               # FEERENEW: the renewal question ~7 days before the lease ends
+        deal_renewal.schedule(deal_id, path)
         if return_result:
             return {"deal_id": deal_id, "listing_rented": listing_rented,
                     "listing_transition_failed": listing_transition_failed,
@@ -502,6 +504,8 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
                    source=source, snapshot=snapshot, at=now,
                    fee_rate=new["fee_rate"])
         conn.commit()
+        from . import deal_renewal               # FEERENEW: an unsent renewal question follows the new dates
+        deal_renewal.schedule(deal_id, path)
         return {"changed": changed, "deal": dict(new)}
 
 

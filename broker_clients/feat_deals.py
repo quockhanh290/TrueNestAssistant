@@ -727,6 +727,9 @@ async def _handle_add_deal(update, ctx, ad, text):
     answer (or a skip); False when it clearly is something else -- then the
     step is released and bot.on_text routes the message as usual, so e.g. a
     pasted listing is not booked as a commission because it mentions 8tr."""
+    if ad.get("step") == "renew":                   # FEERENEW: typed months for the renewal question
+        from broker_clients import feat_renewal
+        return await feat_renewal.handle_text(update, ctx, ad, text)
     if ad.get("step") == "months":                  # DEALMONTHS: the amount is read, this answers the lease months
         return await _handle_lease_text(update, ctx, ad, text)
     if ad.get("step") == "rent":                    # NOCOMM: fee on rent, home with no listed rent - B1 in chat

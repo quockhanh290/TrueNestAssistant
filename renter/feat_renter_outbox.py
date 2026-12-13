@@ -164,6 +164,19 @@ def _content(row, request):
             web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key, ui="v3")))])
         return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
                 InlineKeyboardMarkup(rows))
+    if kind == "notice:renew_ask":
+        # FEERENEW 13/12: one question about 7 days before the lease of a TrueNest deal ends (db.deal_renewal)
+        from db import deal_renewal
+        hexid = str(payload.get("deal_id") or "").split(":", 1)[-1]
+        try:
+            ends = dt.date.fromisoformat(str(payload.get("ends") or ""))
+        except ValueError:
+            return "", None
+        rows = [[InlineKeyboardButton(renter_text.get("renew_" + name, lang), callback_data=f"rb:rn:{hexid}:{code}")
+                 for code, name in (("s", "stay"), ("l", "leave"))]]
+        return (renter_text.get("renew_ask", lang, home=deal_renewal.home_label(payload.get("listing_id")),
+                                date=renter_text.day_text(ends, lang)),
+                InlineKeyboardMarkup(rows))
     if kind == "notice:debrief_remind":
         broker, _titles = renter_notify.booking_details(request["id"], payload.get("broker_id"))
         broker_name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "")
