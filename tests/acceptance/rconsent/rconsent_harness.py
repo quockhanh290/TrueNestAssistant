@@ -60,7 +60,7 @@ RC1 = {
     "vi": "Chào bạn, mình là Ember, trợ lý tìm nhà thuê của TrueNest. Để tìm căn hợp với bạn, mình lưu nhu cầu thuê "
           "bạn gửi, tên Telegram, ngôn ngữ, và thông tin liên lạc nếu bạn nhập. Tin bạn gửi được AI Claude (Anthropic, "
           "Hoa Kỳ) đọc để hiểu nhu cầu. Môi giới nhận nhu cầu của bạn, không kèm thông tin liên lạc; thông tin liên lạc "
-          "chỉ được chia cho môi giới khi môi giới xác nhận giờ xem. Bạn xem hoặc xoá hồ sơ bất cứ lúc nào ở «Riêng tư "
+          "chỉ được chia cho môi giới khi môi giới xác nhận giờ xem. Bạn xem hoặc xóa hồ sơ bất cứ lúc nào ở «Riêng tư "
           "& hồ sơ». Chi tiết ở Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn bấm «Tôi đồng ý» để bắt đầu.",
     "en": "Hi, I'm Ember, TrueNest's rental assistant. To find homes that fit you, I keep the rental needs you send, "
           "your Telegram name, your language, and your contact details if you enter them. Your messages are read by "
@@ -85,7 +85,7 @@ RC4 = {"vi": "Bạn bấm «Tôi đồng ý» giúp mình trước, rồi gửi 
        "ko": "먼저 「동의합니다」를 누르신 뒤 방금 메시지를 다시 보내 주세요. 그 메시지는 저장하지 않았습니다."}
 RC5 = {"vi": "Bạn bấm «Tôi đồng ý» trước giúp mình nhé.", "en": "Please tap «I agree» first.",
        "ru": "Сначала нажмите «Принимаю».", "zh": "请先点击「我同意」。", "ko": "먼저 「동의합니다」를 눌러 주세요."}
-RC6 = {"vi": "Cảm ơn bạn đã đồng ý. Bạn đổi ý thì vào «Riêng tư & hồ sơ» xoá hồ sơ bất cứ lúc nào.",
+RC6 = {"vi": "Cảm ơn bạn đã đồng ý. Bạn đổi ý thì vào «Riêng tư & hồ sơ» xóa hồ sơ bất cứ lúc nào.",
        "en": "Thanks for agreeing. If you change your mind, you can delete your profile under «Privacy & profile» at "
              "any time.",
        "ru": "Спасибо за согласие. Если передумаете, удалите профиль в разделе «Приватность и профиль» в любой момент.",

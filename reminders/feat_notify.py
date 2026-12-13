@@ -420,8 +420,9 @@ def build_booking_message(broker_id, booking, nudge=False):
     6-hour reminder line (Q5) in front of the same lines and keyboard."""
     if booking.get("dropped"):         # BOOKALL 08/12: the guest dropped one home of a visit (B07)
         return build_dropped_message(broker_id, booking)
-    prefs = db.get_notify_prefs(broker_id)
-    if not prefs.get("notify_booking", True):
+    # VIEWFIX 12/12 (Khanh «Vẫn báo khách đặt lịch»): the booking itself always goes out; the switch only stops
+    # the reminder (nudge) about it.
+    if nudge and not db.get_notify_prefs(broker_id).get("notify_booking", True):
         return None
     try:
         lst = db.get_listing(booking.get("listing_id")) if booking.get("listing_id") else None

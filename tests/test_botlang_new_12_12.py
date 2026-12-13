@@ -83,6 +83,7 @@ def test_english_clause_2_1_on_rent_has_floor_cap_half_fee_and_renewal(h):
     setting("TRUENEST_FEE_SHORT_LEASE_MONTHS", 4)
     setting("TRUENEST_FEE_MAX_SHARE", 0.2)
     text = "\n".join(c["text"] for a in broker_terms.articles(lang="en") for c in a["clauses"])
-    assert ("of one month's rent as listed on TrueNest, at least 800.000 ₫ but no more than 20% of the rent, and at most "
-            "20.000.000 ₫. Leases under 4 months: half fee. Renewals are not charged again.") in text
+    # TERMS1212 mục 4 (Khanh 12/12): English money uses thousands commas, like the Premium price
+    assert ("of one month's rent as listed on TrueNest, at least 800,000 ₫ but no more than 20% of the rent, and at most "
+            "20,000,000 ₫. Leases under 4 months: half fee. Renewals are not charged again.") in text
     assert "client introduction fee" not in text.split("you pay TrueNest a fee")[1].split(chr(10))[0]

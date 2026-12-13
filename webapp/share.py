@@ -3542,8 +3542,33 @@ def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
               "merged": bool(created.get("merged")),
               "origin": "m" if bp_db.is_m_page(token) else "",
              "viewing_id": pending["viewing_id"]})
-    except Exception:
-        pass
+    except Exception as exc:
+        # RENTERFIX 12/12: the booking is saved, but the broker would never hear of it; say so (no renter phone)
+        log.exception("booking %s: broker push not queued", created.get("booking_code"))
+        try:
+            from tgkit import admin_notify
+            from core.utils import viewing_detail_url, webapp_url
+            from db import brokers as brokers_db
+            # OPSBOOK 12/12 (Khanh duyet ban A): home, hour and broker name; no renter phone, no technical error
+            home = listing_label or listing_rules.listing_display_name((listing or {}).get("parsed") or {}) or "một căn"
+            when = _share_date_text(preferred_date)
+            try:
+                scheduled = (db.get_viewing(pending["viewing_id"]) or {}).get("scheduled_at")
+                if scheduled:
+                    at = vntime.from_ts(scheduled)
+                    when = f"{at:%H:%M} " + _share_date_text(at.date().isoformat())
+            except Exception:  # noqa: BLE001 - fall back to the date the renter picked
+                pass
+            broker_name = brokers_db.broker_display_name(db.get_broker(page["broker_id"])) or "môi giới"
+            url = viewing_detail_url(pending["viewing_id"]) or webapp_url("/viewings", tab="pending")
+            markup = ({"inline_keyboard": [[{"text": "📱 Mở buổi xem trong app", "web_app": {"url": url}}]]}
+                      if url.startswith("https://") else None)
+            admin_notify.send_sync(
+                "⚠️ Khách đã đặt lịch xem %s lúc %s nhưng môi giới %s chưa nhận được tin báo. Nhắn môi giới giúp."
+                % (home, when, broker_name),
+                via="ops", reply_markup=markup)
+        except Exception:  # noqa: BLE001 - telling ops never changes the renter's answer
+            log.warning("booking %s: ops alert not sent", created.get("booking_code"), exc_info=True)
     return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"],
             "booking_code": created["booking_code"], "merged": bool(created.get("merged")),
             "bookings": created.get("bookings") or [

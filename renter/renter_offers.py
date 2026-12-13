@@ -220,7 +220,9 @@ def _availability_text(listing, lang, today):
 
 def safe_title(parsed, lang):
     """Return the language-aware public listing title used on renter screens."""
-    found = buildings.find_building(parsed.get("building_name"))
+    # VIEWFIX 12/12: the PARSER5 lookup (find_home_building) skips generic one-word OSM names, so «Sea Breeze
+    # Tower» is no longer cut to the OSM entry «Tower»; a name outside the catalogue still gives type + area.
+    found = buildings.find_home_building(parsed.get("building_name"))
     if found:
         return found["name"]
     property_type = parsed.get("property_type")

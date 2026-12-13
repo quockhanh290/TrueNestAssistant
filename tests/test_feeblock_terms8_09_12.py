@@ -139,7 +139,7 @@ def test_older_sentences_were_changed_as_approved():
     assert d["dk.120"]["vi"] == ('Khi thay đổi điều khoản chung hoặc chấm dứt tài khoản, TrueNest thông báo qua Daisy và '
                                  'ghi ngày cập nhật trên trang này; thay đổi có hiệu lực từ ngày ghi, và môi giới cần '
                                  'đồng ý lại phiên bản mới để tiếp tục nhận khách TrueNest mới. Việc thay đổi số tiền '
-                                 'trong điều khoản phí vẫn áp dụng sau <span class="num">7</span> ngày kể từ ngày '
+                                 'hoặc cách tính trong điều khoản phí vẫn áp dụng sau <span class="num">7</span> ngày kể từ ngày '
                                  'TrueNest thông báo.')
     assert "trước <span" not in d["dk.120"]["vi"]
 
@@ -170,7 +170,7 @@ def test_source_daily_cap_is_a_live_landing_number_with_the_setting_default():
 def test_the_legal_terms_copy_carries_the_cap_and_the_new_sentences(db):
     from account import legal_docs
     from db import consent
-    assert consent.TOS_VERSION == "2026-12-10"
+    assert consent.TOS_VERSION == "2026-12-12"     # TERMS1212 12/12
     settings.set("SHARE_START_DAILY_CAP", 7, actor=ADMIN, path=db)
     d = _strings()
     for lang, title in (("vi", TITLE_VI), ("en", TITLE_EN)):

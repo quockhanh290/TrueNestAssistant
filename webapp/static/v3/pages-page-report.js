@@ -17,7 +17,13 @@
   function isEn() { return !!(UI.lang && UI.lang() === 'en'); }
   function T2(vi) { return isEn() && OV[vi] ? OV[vi][0] : T(vi); }
   function TN2(vi, n) { return isEn() && OV[vi] ? (n === 1 && OV[vi][1] ? OV[vi][1] : OV[vi][0]).split('{n}').join(String(n)) : TN(vi, n); }
-  function ic(name, size) { return UI.ICON && UI.ICON[name] ? UI.ICON[name](size || 20) : ''; }
+  /* READYFIX 12/12 (A3): bảng icon chung (ui2.js) chưa có eyeOff; giữ nét Lucide eye-off tại chỗ, cùng khung với UI.ICON. */
+  var LOCAL_ICON = { eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>' };
+  function ic(name, size) {
+    if (UI.ICON && UI.ICON[name]) return UI.ICON[name](size || 20);
+    var s = size || 20;
+    return LOCAL_ICON[name] ? '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LOCAL_ICON[name] + '</svg>' : '';
+  }
   function tileIcon(icon, acc) { try { return UI.tile(icon, acc, 22, 13); } catch (e) { return ''; } }
   function num(n) { return Number(n || 0).toLocaleString(UI.lang && UI.lang() === 'en' ? 'en-US' : 'vi-VN'); }
   function bold(x) { return '<b>' + esc(x) + '</b>'; }
@@ -231,7 +237,8 @@
       if (e.target.closest('[data-act="copy"]') && last && last.slug) {
         PF.haptic.tap();
         PF.copyText(PF.absUrl ? PF.absUrl('/m/' + last.slug) : '/m/' + last.slug).then(function (ok) {
-          if (ok) { PF.haptic.success(); UI.toast(T('Đã chép link trang.')); } else { PF.haptic.error(); }
+          if (ok) { PF.haptic.success(); UI.toast(T('Đã chép link trang.')); }
+          else { PF.haptic.error(); UI.toast(isEn() ? 'Could not copy. Open the page and copy the link by hand.' : 'Không chép được, mở trang rồi chép tay link giúp em nhé.'); }   /* READYFIX 12/12 (A2): câu có sẵn của nút chép link ở pages-broker-page.js */
         });
       }
     });

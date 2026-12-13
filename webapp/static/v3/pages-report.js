@@ -120,7 +120,7 @@
   function mountCard(slot, id) {
     slot.setAttribute('data-lr-card', '');
     return UI.load(slot, function () { return API.listingReport(id, DEFAULT_RANGE); }, function (d) { return cardHtml(id, d); },
-      { what: 'báo cáo căn', skeleton: cardSkeleton(), errorHtml: cardError });
+      { what: T('báo cáo căn'), skeleton: cardSkeleton(), errorHtml: cardError });
   }
 
   /* ------------------------------------------------------------------ màn B: các mục */
@@ -277,7 +277,7 @@
       var asked = range;
       return API.listingReport(id, asked).then(function (d) { shown = asked; return d; });   /* REPORTTAB: nhớ tab đã tải được */
     }, function (d) { return screenHtml(id, d, shown); }, {
-      what: 'báo cáo căn', notFound: 'listings', skeleton: screenSkeleton(), errorHtml: U3.loadError('báo cáo căn', 'listings')
+      what: T('báo cáo căn'), notFound: 'listings', skeleton: screenSkeleton(), errorHtml: U3.loadError(T('báo cáo căn'), 'listings')
     });
     function reloadQuiet() {
       var wrap = ctx.el.querySelector('.lr-wrap'); if (wrap) wrap.classList.add('is-busy');

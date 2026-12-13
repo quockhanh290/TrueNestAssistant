@@ -30,7 +30,7 @@ VI_TEXT_SHA = {
     "T-HOLD": "0e44607a1ff082e1", "T-HOLD-SHORT": "9977e1642771a4bb", "T-RECONSENT-FEE": "6496d42befe378ff",
     "T-START": "c015cc0af2bbbfd7", "T-THANKS": "8b6a27688889f719",
 }
-VI_DOC_SHA = {"tos": "fdde955a62206cda", "privacy": "50a6bb639b0e59cd"}  # tos: MATCHFREE 7fc9dcec Khanh duyet 12/12
+VI_DOC_SHA = {"tos": "e05a1b4b6802828a", "privacy": "dc8f20439470e75d"}  # TERMS1212 12/12: Khanh duyet nguyen van, ban 2026-12-12
 ODD = ("", "xx", "EN", "vi ", "fr")
 
 
@@ -61,7 +61,7 @@ def test_vietnamese_legal_documents_are_byte_identical(tmp_path):
     from db.core import init_db
     path = str(tmp_path / "legal.db")
     init_db(path)
-    assert (consent.TOS_VERSION, consent.PRIVACY_VERSION) == ("2026-12-10", "2026-12-10"), \
+    assert (consent.TOS_VERSION, consent.PRIVACY_VERSION) == ("2026-12-12", "2026-12-12"), \
         "nang phien ban: do lai hash ban Viet (tools/enregress_consent_hash.py)"
     for doc, want in VI_DOC_SHA.items():
         assert _sha(consent._render_text(doc, "vi", path)) == want, doc
