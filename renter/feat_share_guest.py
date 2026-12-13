@@ -106,6 +106,11 @@ def content(booking, payload):
             lines.append(_T[lang]["area"].format(area=area))
     lines.append(_T[lang]["foot_expired" if event == "expired_late" else "foot_" + event])
     url = f"{config.WEBAPP_URL.rstrip('/')}/s/{booking['token']}?lang={lang}"
+    # SCARD 12/12: the button carries this renter's booking code, so the page opened in Telegram draws the booking card
+    from webapp import share_track
+    code = share_track.bot_link_code(booking)
+    if code:
+        url += f"&b={code}"
     return "\n".join(lines), url, _T[lang]["button"]
 
 

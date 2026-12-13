@@ -80,7 +80,7 @@ def test_confirm_sends_time_and_area_to_the_renter_and_no_phone(h):
     assert text.startswith("Viewing confirmed for "), text            # share_text r_bk_confirmed (en)
     assert "14:00" in text and "Area: " in text, text
     assert not leaks(text) and not leaks(sent[0]["markup"].inline_keyboard[0][0].web_app.url)
-    assert _url(sent[0]).endswith(f"/s/{b['token']}?lang=en"), _url(sent[0])
+    assert f"/s/{b['token']}?lang=en&b={b['code']}" in _url(sent[0]), _url(sent[0])   # SCARD 12/12: + booking code
     assert sent[0]["markup"].inline_keyboard[0][0].text == "Open my booking"
     assert [r["sent_at"] is not None for r in _rows(h)] == [True]
 
@@ -181,7 +181,7 @@ def test_broker_cancel_of_a_confirmed_viewing_tells_the_renter_with_one_hint_and
     lines = sent[1]["text"].split("\n")
     assert lines == ["This viewing was cancelled.", "You can send a new request on your booking page."], lines   # r_bk_cancelled (en) + flowfixc-6
     assert sent[1]["markup"].inline_keyboard[0][0].text == "Open my booking"
-    assert _url(sent[1]).endswith(f"/s/{b['token']}?lang=en"), _url(sent[1])
+    assert f"/s/{b['token']}?lang=en&b=" in _url(sent[1]), _url(sent[1])   # SCARD 12/12: + booking code
     assert not leaks(sent[1]["text"])
     assert state_of(dict(b, raw=None))["state"] == "cancelled"
     h.move_clock(60)

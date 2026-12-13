@@ -110,6 +110,41 @@ def web_notify(token, payload, lang, telegram_user_id=None, path=None):
     return {"start": start}
 
 
+def bot_link_code(booking):
+    """SCARD 12/12: the booking code the renter bot puts on its «Mở lịch của tôi» button (/s/<token>?b=<code>), so the
+    /s/ page opened from the bot draws this renter's own booking card. The same 256-bit code /lich/ and
+    /s/<token>/booking-status already take (db.share._booking_code); no new key, no new right."""
+    from db import share as share_db
+    if not isinstance(booking, dict) or not booking.get("id") or not booking.get("token"):
+        return ""
+    return share_db._booking_code(booking["id"], booking["token"])
+
+
+def seed_attrs(token, code, path=None):
+    """SCARD 12/12: data-bk-seed on the app frame of /s/<token>?b=<code>: the bookings of the visit this code belongs to
+    ([{l: listing id, c: code, v: viewing id}]), which the page adds to its own booking list (tn_bk_<token>) so the
+    existing card code draws them from /booking-status. Checked here: the code must belong to THIS page and the page must
+    be open (db.share._booking_by_code); anything else (wrong, another page's, closed, malformed) = "" = the page as before.
+    """
+    from contextlib import closing
+    from db import share as share_db
+    from db import share_notify
+    from db.core import connect
+    if not isinstance(code, str) or not share_notify.TRACK_CODE_RE.match(code) or not isinstance(token, str):
+        return ""
+    row = share_db._booking_by_code(token, code, path=path)
+    if not row:
+        return ""
+    with closing(connect(path)) as conn:
+        rows = conn.execute("SELECT id,listing_id FROM share_bookings WHERE token=? AND viewing_id=? ORDER BY created_at,id",
+                            (token, row["viewing_id"])).fetchall()
+    seed = [{"l": r["listing_id"] or "", "c": share_db._booking_code(r["id"], token), "v": row["viewing_id"] or ""}
+            for r in rows if r["listing_id"]][:20]
+    if not any(s["c"] == code for s in seed) and row.get("listing_id"):
+        seed.insert(0, {"l": row["listing_id"], "c": code, "v": row["viewing_id"] or ""})
+    return f' data-bk-seed="{_esc(json.dumps(seed))}"' if seed else ""
+
+
 SENT_CSS = """
 /* WEBNOTIFY 12/12 (Khanh duyet A+B, mock bao-khach-web-12-12 A/B): colours only via tokens, no shadow */
 [data-renter] .nt-card{align-self:stretch;text-align:left;margin:12px 0 0;padding:16px;border:1px solid var(--c-border);border-radius:16px;background:var(--c-surface)}

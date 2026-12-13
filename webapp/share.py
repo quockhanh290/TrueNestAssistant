@@ -1520,10 +1520,25 @@ if(dy>48){closeSheets();}
 },{passive:true});
 })();
 var bkHook=null;   /* BOOKALL: the many-homes script listens to every status answer */
+/* SCARD 12/12: data-bk-seed = this renter's bookings when the page was opened from the renter bot (/s/<token>?b=<code>,
+   checked by the server). They join the stored list; blocked storage keeps them in memory for the visit, and a seed the
+   page forgets (cancelled, unknown) stays forgotten until the next open. */
+var bkSeed=[],bkSeedGone={};
+try{bkSeed=JSON.parse(app.getAttribute('data-bk-seed')||'[]');if(!Array.isArray(bkSeed)){bkSeed=[];}}catch(e){bkSeed=[];}
 var bookStore={
   key:'tn_bk_'+shareToken,
-  read:function(){try{var a=JSON.parse(localStorage.getItem(this.key)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}},
-  write:function(items){try{localStorage.setItem(this.key,JSON.stringify(items.slice(0,20)));}catch(e){}},
+  read:function(){
+    var a=[];try{a=JSON.parse(localStorage.getItem(this.key)||'[]');if(!Array.isArray(a)){a=[];}}catch(e){a=[];}
+    var add=[];   /* the bot's booking first: one card per home, the newest request wins */
+    bkSeed.forEach(function(s){
+      if(s&&s.l&&s.c&&!bkSeedGone[s.c]&&!a.some(function(x){return x&&x.c===s.c;})){add.push({l:s.l,c:s.c,v:s.v||'',t:0});}
+    });
+    return add.concat(a);
+  },
+  write:function(items){
+    bkSeed.forEach(function(s){if(s&&!items.some(function(x){return x&&x.c===s.c;})){bkSeedGone[s.c]=1;}});
+    try{localStorage.setItem(this.key,JSON.stringify(items.slice(0,20)));}catch(e){}
+  },
   add:function(l,c,extra){
     var a=this.read().filter(function(x){return x.c!==c;});
     var e={l:l,c:c,t:Date.now()};
@@ -2833,6 +2848,12 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             msgs += _m_sent_attrs(page["broker_id"], lang)
         from webapp import share_track       # WEBNOTIFY 12/12: the two blocks of the sent screen (Vietnamese only for now)
         msgs += share_track.sent_attrs(lang)
+    if (query or {}).get("b"):
+        try:      # SCARD 12/12: opened from the renter bot's button: this renter's booking card (code checked server side)
+            from webapp import share_track
+            msgs += share_track.seed_attrs(token, (query or {}).get("b"))
+        except Exception:  # noqa: BLE001 - the card is a courtesy; the page itself must still open
+            log.warning("share page: booking seed skipped", exc_info=True)
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app" data-token="{_esc(token)}" {msgs}>
