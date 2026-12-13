@@ -253,3 +253,7 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Bước 6 (trang căn tiếng Anh) chỉ nhấc 2 nút «Add to list» và «Book a viewing»; bước 7 (đặt lịch) chỉ nhấc 4 chip ngày + 3 nút buổi, không nhấc nền thẻ.
 - `PARTS` trong `build_dg.py` giữ ô từng nút (px trên ảnh 780 px, tách tự động theo màu nền); mỗi nút là một mảnh `.pp` riêng, chỗ gốc che bằng `.pslot` cùng màu nền (`--bg` hoặc `--surface`). Nhóm nút phóng tối đa ×1,12 để không đè chữ xung quanh.
 - Vòng sáng trên ảnh (`.hot`) luôn ẩn, chỉ hiện vòng trên nút bật ra.
+
+### 13/12 (12) — Khung link ở bước 5 không còn nét đứt
+- Link `truenest.vn/s/…` trong tin Daisy là phần tử inline với khung 3 px; trong máy vẽ 2× rồi thu ×0,46 và nghiêng, khung còn ~1,4 px nên vỡ thành nét đứt.
+- Sửa: link thành `inline-block` có lớp riêng, khung 6 px (gấp đôi như các vòng khác trong máy 2×), thêm viền trong suốt để chống răng cưa.
