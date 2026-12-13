@@ -105,7 +105,8 @@ def _shot_one(base, path, out, scheme):
             card = page.locator("[data-bk-card]").first
             box = card.bounding_box()
             got = {"state": card.get_attribute("data-bk-card"), "top": box and box["y"], "errs": errs,
-                   "icon": page.locator(".bk-card__ic").count()}
+                   "icon": page.locator(".bk-card__ic").count(),
+                   "when": page.locator("[data-bk-when]").all_inner_texts()}
             page.screenshot(path=str(out))
             return got
         finally:
@@ -129,7 +130,8 @@ def test_shots_look_options(h, monkeypatch):
                 for mod in {share, sys.modules.get("share")} - {None}:   # server.py imports it as top-level `share`
                     monkeypatch.setattr(mod, "BK_LOOK", look)
                 for scheme in ("light", "dark"):
-                    got = _shot_one(base, path, out / f"pa{look}-{stem}-{scheme}.png", scheme)
+                    name = os.environ.get("SCARD_STEM") or f"pa{look}"   # SCARD_STEM=pa4b: PA4 with the big time line
+                    got = _shot_one(base, path, out / f"{name}-{stem}-{scheme}.png", scheme)
                     seen[(look, stem, scheme)] = got
                     assert got["state"] == state and got["icon"] == 1 and not got["errs"], got
                     assert got["top"] is not None and got["top"] < 844, got

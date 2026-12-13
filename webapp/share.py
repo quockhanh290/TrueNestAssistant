@@ -1617,7 +1617,14 @@ function bkDraw(x,mode,r){
     /* SCARD2 12/12: the look options add a status icon in front of the sentence (no new words) */
     var hd=bkEl('div','bk-card__hd'),ic=bkEl('span','bk-card__ic');ic.setAttribute('aria-hidden','true');
     ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-'+(r.state==='pending'?'clock':'check')+'"/></svg>';
-    hd.appendChild(ic);hd.appendChild(bkEl('p','bk-card__t',r.text||''));card.appendChild(hd);
+    var t=r.text||'',lab=r.at_label||'',at=lab?t.indexOf(lab):-1;
+    var split=bkLook==='4'&&r.at_time&&at>0&&/^[\\s.。!]*$/.test(t.slice(at+lab.length));
+    hd.appendChild(ic);hd.appendChild(bkEl('p','bk-card__t',split?t.slice(0,at).replace(/\\s+$/,''):t));card.appendChild(hd);
+    if(split){   /* SCARD2 PA4: the confirmed time on its own line, big, in the number font: hour first, then the day */
+      var wn=bkEl('p','bk-card__when');wn.setAttribute('data-bk-when','');
+      wn.appendChild(bkEl('b','bk-card__hm',r.at_time));wn.appendChild(bkEl('span','bk-card__day',r.at_day||''));
+      card.appendChild(wn);
+    }
   }else{
     card.appendChild(bkEl('p','bk-card__t',r.text||''));
   }
@@ -3148,6 +3155,9 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] [data-bk-look="4"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--b-surface);color:var(--b-primary)}
 [data-renter] [data-bk-look="4"] .bk-card__t{font:600 16px/22px var(--f-body);color:var(--b-on-primary)}
 [data-renter] [data-bk-look="4"] .bk-card .btn--sub{border-color:var(--b-surface)}
+[data-renter] [data-bk-look="4"] .bk-card__when{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:-4px 0 2px;padding-left:50px;color:var(--b-on-primary);font-variant-numeric:tabular-nums}
+[data-renter] [data-bk-look="4"] .bk-card__hm{font:700 34px/38px var(--f-num);letter-spacing:-.5px}
+[data-renter] [data-bk-look="4"] .bk-card__day{font:700 18px/24px var(--f-num)}
 [data-renter] [data-bk-look="3"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="3"] .bk-card[data-bk-card="confirmed"]{background:var(--bk-soft);border:1.5px solid var(--bk-bd);margin:0 0 var(--s-3)}
 [data-renter] [data-bk-look="3"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--bk-c);color:var(--b-surface)}
 [data-renter] [data-bk-look="3"] .bk-card__t{font:600 16px/22px var(--f-body)}
@@ -3694,6 +3704,10 @@ def _status_reply(state, lang):
         at = datetime.datetime.fromtimestamp(out["scheduled_at"], vntime.VN_TZ)
         label = f"{share_text.weekday_short(lang, at.weekday())} {at:%d/%m %H:%M}"
         out["text"] = share_text.text(lang, key, at=label)
+        # SCARD2 12/12 (Khanh «Cho thông tin ngày giờ nổi bật hơn đi»): the same label in parts, so the card can draw
+        # the time big on its own line; no new words (the page draws it only when the sentence ends with the label)
+        out["at_label"], out["at_time"] = label, f"{at:%H:%M}"
+        out["at_day"] = f"{share_text.weekday_short(lang, at.weekday())} {at:%d/%m}"
     else:
         out["text"] = share_text.text(lang, key)
     out["call_hint"] = share_text.text(lang, "r_bk_call_hint")

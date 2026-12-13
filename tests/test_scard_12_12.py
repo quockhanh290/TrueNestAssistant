@@ -148,5 +148,5 @@ def test_scard2_look_css_uses_tokens_only_and_no_left_bar():
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", css)
     assert "border-left" not in css      # SHAREFIX 05/12 took the left colour bar off this card
     for tok in re.findall(r"var\((--[a-z0-9-]+)\)", css):
-        assert tok.startswith(("--b-soon", "--b-open", "--st-soon", "--st-open", "--b-surface", "--b-primary", "--b-on-primary", "--bk-", "--f-body",
+        assert tok.startswith(("--b-soon", "--b-open", "--st-soon", "--st-open", "--b-surface", "--b-primary", "--b-on-primary", "--bk-", "--f-body", "--f-num",
                                "--s-")), tok
