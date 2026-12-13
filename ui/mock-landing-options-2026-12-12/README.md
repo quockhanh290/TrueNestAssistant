@@ -196,3 +196,11 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
   - Mảnh mini app hạ từ độ cao 50px (trước 80px), nên không phình quá mép màn.
 - **Không bao giờ hai bản cùng tin** (Khanh: «4/9 hiện 2 tin nhắn gửi khách»). Trước đây khối nổi hạ về chỗ rồi còn hiện thêm 0,1–0,3 giây chồng lên tin thật. Nay khối nổi tắt ngay khi hạ xong, cùng lúc tin thật hiện.
 - **Bỏ ô kết «5 chạm / Không gõ chữ nào»** (Khanh: ô hiện ra trước tin cuối, sau đó tin vẫn hiện). Cả hai demo nay kết bằng chính tin cuối của bot.
+- **Hết nhấp nháy lúc đầu, chạy khi thấy trọn máy, bảng tuỳ chọn mẫu** (Khanh 13/12):
+  - Máy giữ tối liền suốt chuỗi tin trong một bước. Trước đây mỗi tin làm máy tối rồi sáng rồi tối, nên nút «Chạm để Daisy đọc tin» trông nhấp nháy.
+  - Demo chỉ bắt đầu khi thấy ≥ 92% máy (hoặc 92% chiều cao màn hình nếu máy cao hơn).
+  - Nút «⚙ Mẫu» ở góc phải dưới (chỉ có trong bản mẫu), cho chọn hai thứ:
+    - góc nghiêng: trái (đang dùng), nhẹ, phải, ngửa ra sau, ngửa + xoay, đứng thẳng;
+    - hero: như hiện tại, dựng màn (4 dải), bật ra (thẻ chính của màn ở giữa nổi khỏi máy rồi hạ lại; vùng thẻ trong `popr`).
+
+    Cũng mở thẳng được bằng `?tilt=...` và `?hero=...`.

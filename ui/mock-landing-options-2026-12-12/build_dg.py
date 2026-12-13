@@ -646,7 +646,8 @@ H_CSS = """
 .wall .phone[data-slot="2"]{--x:calc(var(--x2)*-1);--y:var(--y2);--r:9deg;--s:var(--s2);--z:3}
 .wall .phone[data-slot="-3"]{--x:calc(var(--x2)*1.5);--y:140px;--r:-14deg;--s:.6;--z:1;--o:0}
 .wall .phone[data-slot="3"]{--x:calc(var(--x2)*-1.5);--y:140px;--r:14deg;--s:.6;--z:1;--o:0}
-.wall .scr{position:relative}.wall .hb{position:absolute;left:0;right:0;background-size:100% auto;background-repeat:no-repeat;font-style:normal;animation:hbin .6s cubic-bezier(.2,.8,.3,1) both;will-change:transform,opacity}
+.wall .scr{position:relative}.wall .hpo{position:absolute;z-index:3;border-radius:10px;background-repeat:no-repeat;font-style:normal;pointer-events:none;transition:transform .6s cubic-bezier(.2,1.25,.35,1),box-shadow .6s;transform-origin:50% 50%}
+.wall .hpo.up{transform:scale(1.14) translateY(-6px);box-shadow:var(--shadow-lg),0 0 0 2px var(--night-signal)}.wall .hb{position:absolute;left:0;right:0;background-size:100% auto;background-repeat:no-repeat;font-style:normal;animation:hbin .6s cubic-bezier(.2,.8,.3,1) both;will-change:transform,opacity}
 @keyframes hbin{from{opacity:0;transform:translateY(-18px) scale(1.04)}to{opacity:1;transform:none}}
 .wall .phone[data-slot="0"]::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 2px var(--night-signal);opacity:0;animation:ring 3.4s ease-in-out infinite}
 @keyframes ring{40%{opacity:.55}100%{opacity:0}}
@@ -683,6 +684,18 @@ H_CSS = """
 .try{position:relative}
 .try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
 .try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}
+body[data-tilt=nhe] .try{--tilt:rotateY(-10deg) rotateX(6deg) rotateZ(-1.5deg)}
+body[data-tilt=phai] .try{--tilt:rotateY(18deg) rotateX(10deg) rotateZ(3deg)}
+body[data-tilt=ngua] .try{--tilt:rotateX(24deg)}
+body[data-tilt=xoay] .try{--tilt:rotateX(26deg) rotateZ(-12deg)}
+body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
+/* bảng tuỳ chọn của bản mẫu (không thuộc trang thật) */
+.mopt{position:fixed;z-index:60;right:8px;bottom:8px;max-width:calc(100vw - 16px);font:500 12px/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
+.mopt>button{border:0;border-radius:99px;padding:9px 13px;background:var(--ink);color:var(--bg);font:600 12px/1 'Be Vietnam Pro',sans-serif;cursor:pointer;box-shadow:var(--shadow-lg);float:right}
+.mopt .pn{clear:both;display:none;margin-bottom:8px;padding:12px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg);width:300px;max-width:100%}
+.mopt.open .pn{display:grid;gap:10px}.mopt .pn b{font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.mopt .rw{display:flex;flex-wrap:wrap;gap:6px}.mopt .rw button{border:0;border-radius:99px;padding:7px 10px;background:var(--surface-2);color:var(--ink);font:500 12px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
+.mopt .rw button.on{background:var(--primary);color:var(--on-primary)}
 .try.tilt .dev{transform:perspective(1000px) var(--tilt) scale(.92)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:.3}
@@ -930,13 +943,27 @@ H_JS = """
  new IntersectionObserver(function(es){vis=es[0].isIntersecting}).observe(w);
  w.addEventListener('mouseenter',function(){hover=true});w.addEventListener('mouseleave',function(){hover=false});
  // bản thử (?hero=dung): máy vừa vào giữa thì màn trong máy dựng lại thành 4 dải hạ xuống, nhẹ và ngắn (~0,7 giây)
- var dung=/[?&]hero=dung/.test(location.search)&&!reduce;
- function rebuild(){if(!dung)return;var ph=w.querySelector('.phone[data-slot="0"]'),sc=ph&&ph.querySelector('.scr'),im=sc&&sc.querySelector('img');if(!im)return;
+ var hm=(location.search.match(/[?&]hero=(\\w+)/)||[])[1]||'off';window.tnHero=function(m){hm=m};
+ // kiểu «bật ra»: thẻ chính của màn nổi khỏi máy về phía người xem rồi hạ lại, trước khi máy trượt đi
+ function popOut(){var ph=w.querySelector('.phone[data-slot="0"]'),sc=ph&&ph.querySelector('.scr'),im=sc&&sc.querySelector('img');if(!im||!ph.dataset.pop)return;
+   [].forEach.call(w.querySelectorAll('.hpo'),function(x){x.remove()});var v=ph.dataset.pop.split(' ').map(Number),f=sc.clientWidth/780,
+     x0=v[0]*f,y0=v[1]*f,ww=(v[2]-v[0])*f,hh=(v[3]-v[1])*f,d=document.createElement('i');d.className='hpo';
+   d.style.cssText='left:'+(sc.offsetLeft+x0)+'px;top:'+(sc.offsetTop+y0)+'px;width:'+ww+'px;height:'+hh+'px;background-image:url('+im.getAttribute('src')+');background-size:'+sc.clientWidth+'px auto;background-position:'+(-x0)+'px '+(-y0)+'px';
+   ph.appendChild(d);setTimeout(function(){d.classList.add('up')},350);setTimeout(function(){d.classList.remove('up')},2300);setTimeout(function(){d.remove()},3000)}
+ function rebuild(){if(hm==='bat'&&!reduce)return popOut();if(hm!=='dung'||reduce)return;var ph=w.querySelector('.phone[data-slot="0"]'),sc=ph&&ph.querySelector('.scr'),im=sc&&sc.querySelector('img');if(!im)return;
    [].forEach.call(sc.querySelectorAll('.hb'),function(x){x.remove()});var W=sc.clientWidth,H=sc.clientHeight,B=4;im.style.opacity=0;
    for(var j=0;j<B;j++){var d=document.createElement('i');d.className='hb';
      d.style.cssText='top:'+(j*H/B)+'px;height:'+(H/B+1)+'px;background-image:url('+im.getAttribute('src')+');background-position:0 '+(-j*H/B)+'px;animation-delay:'+(250+j*110)+'ms';sc.appendChild(d)}
    setTimeout(function(){im.style.opacity='';[].forEach.call(sc.querySelectorAll('.hb'),function(x){x.remove()})},1350)}
  if(!reduce)setInterval(function(){if(vis&&!hover&&!document.hidden){k=(k+1)%N;place();rebuild()}},3200);
+})();
+(function(){var m=document.querySelector('[data-mopt]');if(!m)return;
+ m.querySelector('[data-mo-toggle]').onclick=function(){m.classList.toggle('open')};
+ var q=location.search,ht=(q.match(/[?&]tilt=(\\w+)/)||[])[1],hh=(q.match(/[?&]hero=(\\w+)/)||[])[1];
+ function pick(kind,v){[].forEach.call(m.querySelectorAll('[data-mo="'+kind+'"] button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
+   if(kind==='tilt'){if(v==='trai')delete document.body.dataset.tilt;else document.body.dataset.tilt=v}else if(window.tnHero)window.tnHero(v)}
+ [].forEach.call(m.querySelectorAll('[data-mo] button'),function(b){b.onclick=function(){pick(b.parentNode.dataset.mo,b.dataset.v)}});
+ if(ht)pick('tilt',ht);if(hh)pick('hero',hh);
 })();
 (function(){var els=document.querySelectorAll('section:not(.hh) .wrap>*');if(!('IntersectionObserver' in window))return;
  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
@@ -950,7 +977,7 @@ H_JS = """
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
  pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
- function unlift(){t.classList.remove('dim');pop.classList.remove('on');pop.style.transform='none';
+ function unlift(keep){if(!keep)t.classList.remove('dim');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)
    var gs=(pop._src||[]).map(function(e){return e.closest('.ghost')}).filter(Boolean);pop._src=null;setTimeout(function(){gs.forEach(function(g){g.classList.remove('ghost')})},reduce?0:830)}
  function flip(box,fn){if(reduce){fn();return}var kids=[].slice.call(box.children),y=new Map();
@@ -1024,7 +1051,7 @@ H_JS = """
        // tin chứa nút cần chạm: nếu khối cuối không gồm tin này (thẻ căn dài) thì vẫn cho tin bật ra một lượt trước
        if(qt&&!await wait(1000,k))return;
        var pg=qt?null:g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
-       if(pg&&!reduce){lift(pg,null,1.1,null,1);if(!await wait(2400,k))return;unlift();if(!await wait(900,k))return;}}
+       if(pg&&!reduce){lift(pg,null,1.1,null,1);if(!await wait(2400,k))return;unlift(1);if(!await wait(900,k))return;}}
      if(!await wait(350,k))return;
      if(s.matches('[data-next]')){lift([tm0],'<span class="tap">'+(t.dataset.hint||'')+'</span>',1.08,null,1)}
      else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}
@@ -1046,7 +1073,8 @@ H_JS = """
  t.querySelector('[data-reset]').onclick=function(){auto=false;show(0)};
  t.querySelector('[data-auto]').onclick=function(){auto=true;if(cur===N-1)show(0);else if(!busy)tap();};
  if(!reduce)t.classList.add('tilt');
- var started=false;new IntersectionObserver(function(es){if(es[0].isIntersecting&&!started){started=true;show(0)}},{threshold:.35}).observe(t);
+ // chỉ chạy khi đã thấy (gần) trọn máy, để người xem thấy từ tin đầu tiên
+ var started=false;new IntersectionObserver(function(es){var e=es[0],need=Math.min(.92,innerHeight/Math.max(1,e.boundingClientRect.height)*.92);if(!started&&e.intersectionRatio>=need-.001){started=true;show(0)}},{threshold:[0,.2,.4,.5,.6,.7,.8,.85,.9,.92,1]}).observe(dev);
 });
 """
 
@@ -1075,7 +1103,10 @@ def build_h():
     bot = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r="1.5"/></svg>'
     wall = ("dash.webp", "g-match.webp", "h-detail.webp", "mpage.webp", "market-data.webp", "hub.webp", "post.webp")
     slots = (-2, -1, 0, 1, 2, 3, -3)
-    ph = "".join('<div class="phone bare" data-slot="%d"><div class="scr"><img src="../shared/img/app/%s" alt=""></div></div>' % (sl, x)
+    # vùng thẻ bật ra khỏi máy ở kiểu hero «Bật ra» (px trên ảnh 780×1688): ô số liệu, căn hợp khách, giá, căn nổi bật, giá chào, việc hôm nay, ảnh bài đăng
+    popr = {"dash.webp": "31 515 377 806", "g-match.webp": "39 603 754 754", "h-detail.webp": "26 689 754 832", "mpage.webp": "31 793 754 1417",
+            "market-data.webp": "26 559 754 936", "hub.webp": "26 247 754 559", "post.webp": "39 273 741 520"}
+    ph = "".join('<div class="phone bare" data-slot="%d" data-pop="%s"><div class="scr"><img src="../shared/img/app/%s" alt=""></div></div>' % (sl, popr[x], x)
                  for x, sl in zip(wall, slots))
     hero = ('<section class="hh"><div class="wrap"><p class="eyebrow">TrueNest · nền tảng cho thuê nhà tại Đà Nẵng</p>'
             '<h1>Môi giới đỡ việc.<br><span class="c">Người thuê đỡ mệt.</span></h1>'
@@ -1112,6 +1143,13 @@ def build_h():
             '<li><i>4</i>Môi giới xác nhận, lịch xem nằm ngay trong chat</li></ol></div>'
             + r_try() + '</div></section>\n')
     body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + rtry + kh + "<!-- gen:all --><!-- /gen:all -->\n"
+    tilts = [("trai", "Nghiêng trái (đang dùng)"), ("nhe", "Nghiêng nhẹ"), ("phai", "Nghiêng phải"), ("ngua", "Ngửa ra sau"), ("xoay", "Ngửa + xoay"), ("thang", "Đứng thẳng")]
+    heros = [("off", "Như hiện tại"), ("dung", "Dựng màn"), ("bat", "Bật ra")]
+    body += ('<div class="mopt" data-mopt><button type="button" data-mo-toggle aria-label="Tuỳ chọn mẫu">⚙ Mẫu</button><div class="pn">'
+             '<b>Góc nghiêng máy bấm thử</b><div class="rw" data-mo="tilt">%s</div>'
+             '<b>Hero: máy ở giữa khi đổi màn</b><div class="rw" data-mo="hero">%s</div></div></div>') % (
+        "".join('<button type="button" data-v="%s"%s>%s</button>' % (k, ' class="on"' if i == 0 else "", E(l)) for i, (k, l) in enumerate(tilts)),
+        "".join('<button type="button" data-v="%s"%s>%s</button>' % (k, ' class="on"' if i == 0 else "", E(l)) for i, (k, l) in enumerate(heros)))
     page("H", "h-chot", "Phương án đề xuất", "Bản mẫu landing TrueNest được đề xuất: đầu trang có điện thoại bấm thử được luồng thật từ tin Zalo tới lịch xem "
          "(9 bước: chuyển tiếp tin, thẻ căn điền sẵn mặc định, báo căn hợp khách, soạn lời nhắn tiếng Anh, khách đặt lịch, môi giới chốt giờ; lời bot là câu thật), sau đó một máy chạm để đổi màn cho 10 tính năng môi giới chia 3 nhóm và 6 tính năng người thuê; "
          "danh sách mọi tính năng gập theo nhóm; trang ngắn.", E_CSS + H_CSS, body,
