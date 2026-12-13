@@ -295,3 +295,14 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - **Người thuê** (8 bước): tin 30 phút có nút «Xem lịch» → màn Lịch đã đặt (`r-booked.webp`, cùng bộ dữ liệu The Monarchy / Linh Trần) chạm «Gọi Linh Trần» → các bước sau buổi xem như cũ.
   Giá The Monarchy sửa thành 11 triệu theo màn app (trước ghi 14 triệu là số tự điền).
 - Chỗ gốc của nút bật ra được che rộng thêm vài px để không lộ viền nút.
+
+### 13/12 (18) — 3 tính năng «Đỡ việc» thành chuỗi chat ↔ mini app
+- Khanh 13/12 «làm như phần 2». Tab Cầu Zalo, Đăng bài, Mỗi sáng trong phần trưng bày môi giới giờ là máy bấm thử nhỏ (`data-try="f-bridge|f-post|f-today"`, `data-emb`):
+  mở tab là tự chạy chuỗi, chạy xong mới sang tab sau; chạm chip khác thì dừng chuỗi đang chạy. Các tab khác vẫn là ảnh tĩnh.
+- **Cầu Zalo** (5): màn Liên kết Zalo «Lấy mã liên kết» → mã ZN-… «Gửi lại link vào Telegram» → tin Daisy có mã + nút «Mở Zalo» → «🔗 Đã liên kết Zalo!», tin chuyển từ Zalo, thẻ căn «✅ Đúng rồi, lưu tin» → «Đã lưu ✅».
+  Bản demo không cấu hình tài khoản Zalo nhận tin nên màn app không có nút «Mở Zalo»; tin Daisy dùng bản có nút như khi chạy thật.
+- **Đăng bài** (4): «Đã lưu ✅» → chi tiết căn, dòng «Bài đăng» → màn Bài đăng «Chia sẻ» → toast thật «Đã sao chép, mở Facebook rồi dán bài» (chưa bật chia sẻ kèm ảnh).
+  Lưu ý thật: Daisy không có nút mở thẳng màn Bài đăng sau khi lưu căn; bước chat → app ở đây là mở app (nút menu của bot).
+- **Mỗi sáng** (3): bản tin sáng 08:05 sinh bằng `reminders/feat_remind_digests._morning` trên DB demo (rút phần Việc khách hàng còn 2 dòng) → trang chính (ô 10:00 Ivan) → buổi xem 10:00.
+  Nút trong bản tin mở Dashboard, không mở trang chính; bước chat → app cũng là mở app.
+- Ảnh `shared/img/app/h3-*.webp` chụp trên webapp dev, giờ giả 08:05 13/12; DB demo: huỷ buổi xem trùng giờ của Ivan (Mỹ Khê) để trang chính và bản tin chỉ có buổi Sông Hàn.

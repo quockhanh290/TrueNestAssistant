@@ -811,6 +811,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 /* chữ nét trong máy nghiêng (Khanh 13/12: «răng cưa»): có perspective thì Chrome vẽ nội dung máy ở độ phân giải thấp (đo độ nét còn ~1/2).
    Dựng máy to GẤP ĐÔI (--pw2) rồi thu .5 trong chính phép 3D: trình duyệt vẽ ở độ phân giải gấp đôi, cỡ nhìn thấy giữ nguyên.
    Lề âm trả chỗ trong bố cục về đúng cỡ cũ; các số px bên trong máy nhân đôi để nhìn như cũ. */
+.mid>.try[hidden]{display:none}.mid .try .dev{--pw:inherit}.mid>.try .cap{max-width:var(--pw)}
 .try .dev{--pw2:calc(var(--pw)*2);--u:calc((var(--pw2) - 24px)/100);width:var(--pw2);border-width:12px;border-radius:60px;outline-width:4px;outline-offset:4px;
   margin:0 calc(var(--pw)*-1) calc(var(--pw)*-1298/600) 0}
 .try .dev .sc,.try .dimv{border-radius:48px}
@@ -954,7 +955,7 @@ SBAR = ('<div class="sbar"><b>9:41</b><span><svg viewBox="0 0 17 12" fill="curre
         '<rect x="2" y="2" width="19" height="8" rx="2"/><path d="M24.2 4v4c.9-.3 1.6-1.1 1.6-2s-.7-1.7-1.6-2z" opacity=".45"/></svg></span></div>')
 
 
-def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"), seen0=(), hint="Chạm để Daisy đọc tin", tid="mg"):
+def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"), seen0=(), hint="Chạm để Daisy đọc tin", tid="mg", attrs=""):
     from PIL import Image
     steps = steps or TRY
     blocks = BLOCKS if blocks is None else blocks
@@ -997,7 +998,7 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
     caps = "".join('<p class="cap" data-i="%d"%s><b class="%s">%s</b>%s</p>' % (i, "" if i == 0 else " hidden", who,
                    "Môi giới" if who == "mg" else "Người thuê", E(st[3])) for i, st in enumerate(steps) for who in [st[2]])
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
-    return ('<div class="try" data-try="%s" data-hint="%s"><div class="dev scope-light"><div class="sc">' % (tid, E(hint)) + SBAR +
+    return ('<div class="try" data-try="%s" data-hint="%s"%s><div class="dev scope-light"><div class="sc">' % (tid, E(hint), attrs) + SBAR +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
             '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
         "".join(shots), "".join(hots), caps, dots, len(steps))
@@ -1055,6 +1056,11 @@ PARTS = {
     "app/h2-liked.webp": ("surface", [(64, 836, 716, 924, 44)]),
     "app/h2-deal.webp": ("bg", [(32, 1525, 748, 1617, 28)]),
     "r-booked.webp": ("bg", [(247, 931, 459, 993, 31)]),
+    "app/h3-br0.webp": ("surface", [(64, 524, 716, 596, 36)]),
+    "app/h3-br1.webp": ("surface", [(271, 909, 569, 949, 8)]),
+    "app/h3-detail.webp": ("surface", [(32, 791, 748, 895, 0)]),
+    "app/h3-post.webp": ("bg", [(32, 1525, 382, 1617, 28)]),
+    "app/h3-hub.webp": ("bg", [(400, 205, 748, 553, 40)]),
     "app/h-book-fit.webp": ("surface", [(60, 904, 252, 960, 28), (263, 903, 510, 961, 29), (60, 972, 292, 1028, 28), (304, 968, 492, 1028, 30),
                                         (60, 1044, 404, 1124, 22), (60, 1140, 424, 1220, 22), (60, 1236, 392, 1316, 22)]),
 }
@@ -1117,6 +1123,45 @@ TRY_KH2 = [
  (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_THX, R2_RATE, R2_FU], "Đã đặt cọc / ký", "kh", "Chiều hôm đó: Ember hỏi bạn tới bước nào."),
  (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_THX, R2_RATE, R2_FU, R2_YAY], None, "kh", "Thuê xong, Ember hỏi có dừng gửi căn mới không."),
 ]
+
+
+
+# ---- 3 tính năng «Đỡ việc» thành chuỗi chat ↔ mini app (Khanh 13/12 «làm như phần 2»). Màn app chụp 13/12 trên webapp dev + DB demo (giờ giả 08:05 13/12).
+# Cầu Zalo: /settings/bridges «Lấy mã liên kết» → «Gửi lại link vào Telegram» → tin Daisy (db/bridge_links.link_texts, intake/feat_bridge_link)
+#   → «🔗 Đã liên kết Zalo!» (zalo_bridge/core.js) → tin chuyển từ Zalo (intake/feat_bridge._post_original) + thẻ căn → «Đã lưu».
+# Đăng bài: «Đã lưu» → chi tiết căn, dòng «Bài đăng» → màn Bài đăng «Chia sẻ» (chưa bật chia sẻ kèm ảnh: chép chữ, toast thật).
+# Mỗi sáng: bản tin sáng sinh bằng reminders/feat_remind_digests._morning trên DB demo (rút bớt phần Việc khách hàng còn 2 dòng) → trang chính → buổi xem 10:00.
+A_REQ = ("bot", "Link liên kết Zalo chị vừa xin trong app:\n\n🔗 <b>Liên kết Zalo</b>\n\nMã của chị: <code>ZN-6W6UAH</code>\nHiệu lực 15 phút, dùng 1 lần.\n\n"
+         "1. Chép mã rồi bấm «Mở Zalo»: Zalo mở trang của TrueNest.\n2. Trong Zalo bấm Nhắn tin, dán mã rồi gửi.\n"
+         "3. Nhận tin «Đã liên kết» là xong: tin chị chuyển tiếp trên Zalo sẽ tự về bot Telegram này.", [["Mở Zalo"]], "08:10")
+A_OK = ("bot", "🔗 Đã liên kết Zalo! Tin chuyển tiếp vào tài khoản Zalo nhận tin sẽ về đây như tin chuyển tiếp; bấm lưu trên thẻ thì tin mới vào kho.", None, "08:11")
+A_ZFWD = ("bot", "📥 Tin chuyển từ Zalo — em đọc như tin chuyển tiếp nhé:\n\n" + FWD[1], None, "09:20")
+A_CARD = ("bot", CARD, CARD_ROWS, "09:20")
+A_SAVED = SAVED[:3] + ("09:21",)
+CH_BRIDGE = [
+ (("app/h3-br0.webp", [0.0821, 0.3193, 0.8359, 0.0439]), None, "mg", "Cài đặt › Liên kết Zalo: lấy mã một chạm."),
+ (("app/h3-br1.webp", [0.3526, 0.5564, 0.3718, 0.0195]), None, "mg", "Mã hiện ngay; gửi link vào Telegram nếu cần."),
+ ([("day", "13 tháng 12"), A_REQ], "*", "mg", "Daisy gửi mã và nút Mở Zalo."),
+ ([("day", "13 tháng 12"), A_REQ, A_OK, A_ZFWD, A_CARD], "✅ Đúng rồi, lưu tin", "mg", "Gửi mã trong Zalo là liên kết xong. Bài chuyển tiếp trong Zalo về thành thẻ căn."),
+ ([("day", "13 tháng 12"), A_REQ, A_OK, A_ZFWD, A_SAVED], None, "mg", "Lưu một chạm, không phải mở app khác."),
+]
+B_SAVED = SAVED[:3] + ("09:21",)
+CH_POST = [
+ ([("day", "13 tháng 12"), FWD[:3] + ("09:20",), B_SAVED], "*", "mg", "Căn vừa lưu. Mở app, vào căn đó."),
+ (("app/h3-detail.webp", [0.041, 0.482, 0.9179, 0.0634]), None, "mg", "Chi tiết căn › Bài đăng: bài viết sẵn tiếng Việt, tiếng Anh."),
+ (("app/h3-post.webp", [0.041, 0.9293, 0.4487, 0.0561]), None, "mg", "Chọn kênh, ngôn ngữ; ảnh kèm tên của bạn."),
+ (("app/h3-shared.webp", None), None, "mg", "Bài đã chép, mở Facebook rồi dán."),
+]
+C_BRIEF = ("bot", "☀️ Chào buổi sáng chị!\n\n📌 Hôm nay:\n• 2 yêu cầu chờ chốt — Khách đã gửi giờ xem, chờ chị xác nhận\n• Ivan Petrov — 10:00 · 3PN · Sông Hàn Residence\n\n"
+           "👀 Khách xem căn hôm qua:\n• 22 lượt mở link · 40 lượt bấm liên hệ · 0 lịch hẹn\n• Xem nhiều, chưa ai đặt lịch: 1PN · Lotus Garden (10 lượt mở / 7 ngày) — Mới có 4 ảnh\n\n"
+           "📌 Việc khách hàng:\n1. Khách mới Nguyễn Văn Phúc chưa được gửi tin.\n2. Khách mới Lukas Schneider chưa được gửi tin.",
+           [["1. Gửi", "2. Gửi"], ["Xem phễu", "Thêm ảnh", "Tắt nhắc follow-up"], ["Tắt bản tin sáng", "Dashboard"]], "08:05")
+CH_TODAY = [
+ ([("day", "13 tháng 12"), C_BRIEF], "*", "mg", "08:05: bản tin sáng gom việc hôm nay."),
+ (("app/h3-hub.webp", [0.5128, 0.1249, 0.4462, 0.2121]), None, "mg", "Mở app: trang chính hiện đúng việc hôm nay."),
+ (("app/h3-vw.webp", None), None, "mg", "Chạm ô lịch xem: mở thẳng buổi xem 10:00."),
+]
+CHAINS = {"bridge": CH_BRIDGE, "post": CH_POST, "today": CH_TODAY}
 
 
 def try_mg2():
@@ -1321,7 +1366,12 @@ def h_demo(sid, eyebrow, h2, groups):
         # nhóm: nhãn nằm TRÊN các chip của nhóm (Khanh 12/12: nhãn nằm ngang cạnh chip trông như một nút)
         chips.append('<div class="grp">%s<div class="gc">%s</div></div>' % (('<span class="gl">%s</span>' % E(gname)) if gname else "", "".join(row)))
     infos = "".join(ftext(f).replace('<div class="ft">', '<div class="ft%s" data-i="%d">' % (" on" if i == 0 else "", i), 1) for i, f in enumerate(feats))
-    devs = "".join(dev(f, extra=' data-i="%d"%s' % (i, "" if i == 0 else " hidden"), sbar=True) for i, f in enumerate(feats))
+    def one(i, f):
+        if f["id"] in CHAINS:  # chuỗi chat ↔ mini app, tự chạy khi mở tab (Khanh 13/12)
+            return h_try(CHAINS[f["id"]], {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {("day", "13 tháng 12")}, "Chạm để đọc tiếp", "f-" + f["id"],
+                         ' data-i="%d" data-emb%s' % (i, "" if i == 0 else " hidden"))
+        return dev(f, extra=' data-i="%d"%s' % (i, "" if i == 0 else " hidden"), sbar=True)
+    devs = "".join(one(i, f) for i, f in enumerate(feats))
     return ('<section class="demo" id="%s"><div class="wrap"><div class="hd"><div><p class="eyebrow">%s</p><h2 style="margin-top:6px">%s</h2></div></div>'
             '<div class="box" data-demo data-auto><div class="chips" role="tablist">%s</div><div class="mid">%s</div><div class="info">%s'
             '<p class="cnt mono"><span data-n>1</span> / %d · chạm tên tính năng để đổi màn</p></div></div></div></section>\n') % (
