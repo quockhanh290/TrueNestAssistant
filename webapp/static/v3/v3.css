@@ -914,6 +914,16 @@ details.v3-disc>summary svg{flex:none}
 .v3-dup-ask__row{display:flex;gap:10px;margin-top:10px}
 .v3-dup-ask__row .tn-btn{flex:1;justify-content:center;min-height:44px}
 .v3-dup-skip{color:var(--b-ink-3)}
+/* van ban phap ly (Dieu khoan, Quyen rieng tu): chu khong dinh vien the */
+.tn-card.v3-legal{padding:18px 16px 10px}
+.v3-legal .v3-h1{font:600 22px/28px var(--f-body);margin:0 0 4px}
+.v3-legal .v3-sub{margin:0 0 6px;color:var(--b-ink-3);font-size:14px;line-height:20px}
+.v3-legal h2{font:600 17px/24px var(--f-body);margin:20px 0 8px;color:var(--b-ink)}
+.v3-legal p,.v3-legal li{font-size:15px;line-height:22px}
+.v3-legal ul,.v3-legal ol{padding-left:20px;margin:8px 0}
+.v3-legal .v3-table{overflow-x:auto;margin:8px 0}
+.v3-legal table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
+.v3-legal td{border-top:1px solid var(--b-line);padding:8px 8px 8px 0;vertical-align:top}
 /* cho de xuat lien moi gioi */
 .tn-card.tn-av{padding:14px 16px}
 .v3-xb-head{margin:0 4px 12px}
