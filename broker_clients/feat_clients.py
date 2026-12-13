@@ -2601,13 +2601,14 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(uid)
     client_id, rest = parse_client_cb(q.data, "client:send")
     listing_id = ":".join(rest)  # tg:<hex> may itself contain colons
+    from broker_clients import feat_sendclient
+    q = feat_sendclient.fresh_if_notice(q)      # KEEPMATCH: the match notice stays, the composed message is new
     c = await require_owned_client(q, ctx, uid, client_id)
     l = db.get_listing(listing_id)
     if not c:
         return
     if not l:
         return
-    from broker_clients import feat_sendclient
     import db.send_rules as send_rules
     # BWFIX2 G (broker-walk 28/11): "Gửi N" already names the one home - compose the message at
     # once instead of reopening the picker with it ticked ("⬅️ Chọn lại" there still opens it).

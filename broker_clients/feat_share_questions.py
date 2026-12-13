@@ -74,7 +74,8 @@ async def callback(update, ctx):
         qid = _qid(data, "reply")
         await query.answer()
         row = await asyncio.to_thread(share_questions.get_for_broker, qid, broker_id)
-        if not row:
+        if not row:                     # VIEWFIX 12/12: closed / not found: never silent (existing words)
+            await ctx.bot.send_message(chat_id=broker_id, text=CLOSED_TEXT)
             return
         if row["status"] == "answered":
             await ctx.bot.send_message(chat_id=broker_id, text=ALREADY_TEXT)

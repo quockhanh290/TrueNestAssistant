@@ -14,6 +14,50 @@ from renter import renter_kept
 from renter import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
+NOT_STARTED_PARK_UNTIL = 253402300799.0
+
+
+def mark_not_started(renter_telegram_id, reason="", path=None):
+    with closing(connect(path)) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS renter_bot_not_started ("
+                     "renter_telegram_id INTEGER PRIMARY KEY, parked_at REAL NOT NULL, reason TEXT)")
+        conn.execute("INSERT OR IGNORE INTO renter_bot_not_started VALUES (?,?,?)",
+                     (int(renter_telegram_id), _now(), str(reason)[:120]))
+        conn.commit()
+
+
+def is_not_started(renter_telegram_id, path=None):
+    try:
+        with closing(connect(path)) as conn:
+            return conn.execute("SELECT 1 FROM renter_bot_not_started WHERE renter_telegram_id=?",
+                                (int(renter_telegram_id),)).fetchone() is not None
+    except (sqlite3.OperationalError, TypeError, ValueError):
+        return False
+
+
+def release_not_started(renter_telegram_id, path=None):
+    """A renter interacted with the new bot; make all parked notices due again."""
+    try:
+        with closing(connect(path)) as conn:
+            renter_telegram_id = int(renter_telegram_id)
+            changed = conn.execute(
+                "DELETE FROM renter_bot_not_started WHERE renter_telegram_id=?",
+                (renter_telegram_id,)).rowcount
+            if changed:
+                conn.execute(
+                    "UPDATE renter_message_queue SET next_try_at=0 WHERE renter_telegram_id=? "
+                    "AND sent_at IS NULL AND failed_at IS NULL AND next_try_at=?",
+                    (renter_telegram_id, NOT_STARTED_PARK_UNTIL))
+                # RC8 is claimed before transport; let it be claimed again after interaction.
+                try:
+                    conn.execute("DELETE FROM renter_consent_notice WHERE renter_telegram_id=?",
+                                 (renter_telegram_id,))
+                except sqlite3.OperationalError:
+                    pass
+            conn.commit()
+            return bool(changed)
+    except sqlite3.OperationalError:
+        return False
 
 
 def quiet_until(now, path=None):
@@ -713,10 +757,19 @@ def mark_sent(row_id, now, path=None):
 def mark_failed(row_id, now, error_name, retry_after=0, path=None, error=None):
     """Persist the transport retry policy for one notice."""
     from tgkit import tg_retry
+    from db import outbox_block
+    not_started = error is not None and outbox_block.is_not_started_error(error)
     with closing(connect(path)) as conn:
-        row = conn.execute("SELECT attempts,transient_attempts,kind,payload FROM renter_message_queue WHERE id=?",
+        row = conn.execute("SELECT attempts,transient_attempts,kind,payload,renter_telegram_id "
+                           "FROM renter_message_queue WHERE id=?",
                            (row_id,)).fetchone()
         if not row:
+            return
+        if not_started:
+            mark_not_started(row["renter_telegram_id"], str(error), path)
+            conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
+                         (NOT_STARTED_PARK_UNTIL, row_id))
+            conn.commit()
             return
         transient = tg_retry.is_transient(error) if error is not None else error_name == "RetryAfter"
         attempts = int(row["attempts"] or 0) + (0 if transient else 1)

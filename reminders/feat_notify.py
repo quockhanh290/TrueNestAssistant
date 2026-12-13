@@ -37,9 +37,14 @@ async def send_listing_match_notice(ctx, payload):
         await ctx.bot.send_message(chat_id=broker_id, text=notice["text"],
                                    parse_mode="HTML",
                                    reply_markup=InlineKeyboardMarkup(rows))
-    except Forbidden:
+    except Forbidden as exc:
+        from db import outbox_block
+        not_started = outbox_block.is_not_started_error(exc)
+        if not_started:
+            outbox_block.mark_not_started(broker_id, str(exc))
         for ref_id, window_key in claims:
-            remindlog.mark_skipped("listing_match", ref_id, window_key, "skipped_blocked")
+            remindlog.mark_skipped("listing_match", ref_id, window_key,
+                                   "skipped_not_started" if not_started else "skipped_blocked")
         raise
     except Exception as exc:
         for ref_id, window_key in claims:
@@ -66,9 +71,14 @@ async def send_client_match_notice(ctx, payload):
     try:
         await ctx.bot.send_message(chat_id=broker_id, text=notice["text"], parse_mode="HTML",
                                    reply_markup=InlineKeyboardMarkup(rows))
-    except Forbidden:
+    except Forbidden as exc:
+        from db import outbox_block
+        not_started = outbox_block.is_not_started_error(exc)
+        if not_started:
+            outbox_block.mark_not_started(broker_id, str(exc))
         for ref_id, window_key in claims:
-            remindlog.mark_skipped("listing_match", ref_id, window_key, "skipped_blocked")
+            remindlog.mark_skipped("listing_match", ref_id, window_key,
+                                   "skipped_not_started" if not_started else "skipped_blocked")
         raise
     except Exception as exc:
         for ref_id, window_key in claims:
@@ -410,8 +420,9 @@ def build_booking_message(broker_id, booking, nudge=False):
     6-hour reminder line (Q5) in front of the same lines and keyboard."""
     if booking.get("dropped"):         # BOOKALL 08/12: the guest dropped one home of a visit (B07)
         return build_dropped_message(broker_id, booking)
-    prefs = db.get_notify_prefs(broker_id)
-    if not prefs.get("notify_booking", True):
+    # VIEWFIX 12/12 (Khanh «Vẫn báo khách đặt lịch»): the booking itself always goes out; the switch only stops
+    # the reminder (nudge) about it.
+    if nudge and not db.get_notify_prefs(broker_id).get("notify_booking", True):
         return None
     try:
         lst = db.get_listing(booking.get("listing_id")) if booking.get("listing_id") else None

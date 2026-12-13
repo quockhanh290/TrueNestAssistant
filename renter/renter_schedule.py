@@ -553,6 +553,9 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                                                   "homes": sum(reached.values()), "held": held_homes}, now)
             conn.commit()
     except Exception:
+        # VIEWFIX 12/12: the renter sees the error; the server keeps the trace (was: no log at all)
+        import logging
+        logging.getLogger(__name__).exception("renter viewing times for request %s not saved", request_id)
         return {"error": "write_failed"}, 500
     return {"ok": True, "rebook_refused": rebook_refused}, 200
 

@@ -1355,13 +1355,15 @@ def inventory_refusal(request, broker_id, *, now=None, path=None):
     A responder needs at least one currently sendable listing scoring
     ``MATCH_INVENTORY_MIN`` for the request's client before it may occupy a
     slot.  This deliberately happens before a response row is written.
+    VIEWFIX 12/12: the criteria come from request_criteria, the same reader the proposal screen
+    (request_matching_listings) scores with: request snapshot, and for a renter request the «khoảng» budget
+    (budget_approx) kept in requirements_raw. The raw client row lost that flag, so a 16,5tr home shown at 95%
+    for a «khoảng 16tr» renter was refused here.
     """
-    from .clients import get_client
     from . import matching
 
-    client_id = (request or {}).get("client_id")
-    client = get_client(client_id, path=path) if client_id else None
-    candidates = matching.responder_candidates(broker_id, client or {}, now=now)
+    criteria = request_criteria(request, path=path)
+    candidates = matching.responder_candidates(broker_id, criteria, now=now)
     best = candidates["items"][0]["score"] if candidates["items"] else None
     if best is None:
         from . import near_match

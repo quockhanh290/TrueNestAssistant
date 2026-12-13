@@ -64,6 +64,9 @@ class ReminderSender:
                    max_attempts=1, parse_mode="HTML", on_sent=None, now=None):
         now = now or vntime.now()
         now_ts = vntime.to_ts(now)
+        from db import outbox_block
+        if outbox_block.is_not_started(broker_id):
+            return "deferred_not_started"
         # SIMFIX 2: the broker's own quiet hours hold every automatic message except the viewing reminder
         # (owner 25/10). Nothing is logged: the handler offers it again on the next tick, so it goes out
         # as soon as the quiet hours end, while the handler's own window is still open.
@@ -100,10 +103,14 @@ class ReminderSender:
         try:
             await self.bot.send_message(broker_id, text, reply_markup=markup,
                                         parse_mode=parse_mode)
-        except Forbidden:
+        except Forbidden as exc:
+            not_started = outbox_block.is_not_started_error(exc)
+            if not_started:
+                outbox_block.mark_not_started(broker_id, str(exc))
+            status = "skipped_not_started" if not_started else "skipped_blocked"
             for ref_id, window_key in keys:
-                remindlog.mark_skipped(kind, ref_id, window_key, "skipped_blocked")
-            return "skipped_blocked"
+                remindlog.mark_skipped(kind, ref_id, window_key, status)
+            return status
         except Exception as exc:
             for ref_id, window_key in keys:
                 remindlog.mark_failed(kind, ref_id, window_key, str(exc),

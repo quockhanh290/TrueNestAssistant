@@ -501,7 +501,7 @@
     notify_match: ['users', 'Khi có khách của broker khác khớp căn của __ADDRESS__', 'blue'],
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ', 'orange'],
     notify_trial: ['tag', 'Nhắc khi sắp hết lượt thử ghép liên môi giới, và khi gói Premium hết hạn', 'purple'],
-    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ', 'green'],
+    notify_booking: ['calendar', 'Nhắc khi khách đặt lịch mà chưa phản hồi', 'green'],
     notify_viewing: ['clock', 'Nhắc lịch xem nhà sắp tới', 'red'],
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối', 'teal'],
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý', 'blue']

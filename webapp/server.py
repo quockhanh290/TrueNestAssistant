@@ -11,6 +11,7 @@ Env:
     WEBAPP_HOST  — interface to bind (default 127.0.0.1; cloudflared
                    reaches it via localhost, so the LAN never needs it)
     WEBAPP_URL   — public URL (used by the bot's web_app button)
+    SHARE_REDIRECT_BASE — optional HTTPS origin receiving old /s/ links
     BOT_DB_PATH  — SQLite path (default broker_bot.db next to bot.py)
     TELEGRAM_BOT_TOKEN — Telegram bot token, for initData validation
                    (same var as bot.py; BOT_TOKEN accepted as fallback)
@@ -101,6 +102,35 @@ from account import help_commands  # noqa: E402
 
 log = logging.getLogger("webapp")
 
+
+def _parse_share_redirect_base(raw):
+    """Return a normalized HTTPS origin, or disable the redirect safely."""
+    raw = str(raw or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = urlparse(raw)
+        valid = (
+            parsed.scheme.lower() == "https"
+            and bool(parsed.hostname)
+            and parsed.path in ("", "/")
+            and not parsed.params
+            and not parsed.query
+            and not parsed.fragment
+            and parsed.username is None
+            and parsed.password is None
+            and not any(ch.isspace() for ch in raw)
+        )
+        parsed.port  # also reject malformed ports
+    except ValueError:
+        valid = False
+    if not valid:
+        log.warning(
+            "SHARE_REDIRECT_BASE bi bo qua: can URL https chi co ten mien, khong co duong dan"
+        )
+        return None
+    return raw.rstrip("/")
+
 PORT = int(os.environ.get("WEBAPP_PORT", "8080"))
 HOST = os.environ.get("WEBAPP_HOST", "127.0.0.1")
 # start-all.ps1 and bot.py use TELEGRAM_BOT_TOKEN. Reading only BOT_TOKEN
@@ -109,6 +139,7 @@ BOT_TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN")
              or os.environ.get("BOT_TOKEN", ""))
 RENTER_BOT_TOKEN = os.environ.get("RENTER_BOT_TOKEN", "").strip()
 OPS_BOT_TOKEN = os.environ.get("OPS_BOT_TOKEN", "").strip()
+SHARE_REDIRECT_BASE = _parse_share_redirect_base(os.environ.get("SHARE_REDIRECT_BASE"))
 
 
 def _on_vps(env=None, here=None):
@@ -1827,10 +1858,17 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- routing ------------------------------------------------------
     def do_OPTIONS(self):
+        if self._maybe_share_redirect("OPTIONS"):
+            return
         self._send(200, b"")
 
     def do_GET(self):
         self._guarded("GET")
+
+    def do_HEAD(self):
+        if self._maybe_share_redirect("HEAD"):
+            return
+        self.send_error(501, "Unsupported method ('HEAD')")
 
     def do_PUT(self):
         self._guarded("PUT")
@@ -1852,6 +1890,8 @@ class Handler(BaseHTTPRequestHandler):
         renter_rules.set_app_language(self.headers.get("X-App-Lang"))   # renter picked a language in the mini app
         ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
+            if self._maybe_share_redirect(method):
+                return
             # RANUT 07/12: one request reuses this thread's SQLite connections (the bot's pool since 10/11). Measured on
             # the staging VPS: a fresh connection re-reads the whole schema, GET /api/today opened ~100 of them
             # (1,496 ms); reused, the same call took 64 ms. The block closes them again when the request ends.
@@ -1889,6 +1929,20 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(500, {"error": "server_error"})
                 except Exception:
                     pass
+
+    def _maybe_share_redirect(self, method):
+        """Redirect only a non-empty /s/<token> path to the configured origin."""
+        if not SHARE_REDIRECT_BASE:
+            return False
+        parsed = urlparse(self.path or "")
+        if re.fullmatch(r"/s/[^/]+(?:/.*)?", parsed.path) is None:
+            return False
+        target = SHARE_REDIRECT_BASE + parsed.path
+        if parsed.query:
+            target += "?" + parsed.query
+        self._send(301 if method in ("GET", "HEAD") else 308, b"",
+                   "text/plain; charset=utf-8", {"Location": target})
+        return True
 
     def _handle(self, method):
         self._auth_user = None

@@ -96,6 +96,23 @@ def _debrief_markup(payload):
     return InlineKeyboardMarkup(rows) if rows else None
 
 
+# VIEWFIX 12/12: a /s/ request closed long after its deadline (Khanh approved the words 12/12); queued only while
+# db.share.LATE_EXPIRE_NOTICE_APPROVED is True. Language by broker_lang.
+LATE_EXPIRED_TEXT = {
+    "vi": "⌛ Lịch xem ngày {day} của khách {label} đã tự hủy vì quá hạn đã lâu mà {pn} chưa phản hồi."
+          " Khách được báo đặt lại hoặc gọi trực tiếp.",
+    "en": "⌛ The viewing request from {label} for {day} was cancelled: it expired a while ago with no reply"
+          " from you. The client was told to book again or call directly.",
+}
+
+
+def late_expired_text(chat_id, label, day):
+    from core.broker_lang import broker_lang
+    lang = "en" if broker_lang(chat_id) == "en" else "vi"
+    pn = brokers.broker_pronoun(chat_id) if lang == "vi" else "you"
+    return LATE_EXPIRED_TEXT[lang].format(day=day, label=label, pn=pn)
+
+
 def _booking_viewing_id(payload):
     import db.share
     booking = db.share.get_share_booking(payload.get("booking_id")) if payload.get("booking_id") else None
@@ -154,7 +171,7 @@ async def send_first_block_notices(ctx):
             log.warning("first-block notice to %s failed (%s): %s", broker_id,
                         "handled" if forbidden else "retry in 1h", exc)
             try:
-                broker_terms.mark_first_block_failed(broker_id, forbidden)
+                broker_terms.mark_first_block_failed(broker_id, forbidden, error=exc)
             except Exception as exc2:
                 log.warning("first-block attempt not recorded for %s: %s", broker_id, exc2)
 
@@ -224,6 +241,8 @@ async def send_tick(ctx):
             label = booking.get("name") or "—"
             pn = brokers.broker_pronoun(chat_id)
             text = f"⌛ Lịch xem của khách {label} đã hết hạn vì {pn} chưa phản hồi. Khách được báo đặt lại hoặc gọi trực tiếp."
+            if payload.get("late"):        # VIEWFIX 12/12: queued only once the words are approved
+                text = late_expired_text(chat_id, label, payload.get("day") or "")
             await ctx.bot.send_message(chat_id=chat_id, text=text,
                                        reply_markup=_viewing_markup(booking.get("viewing_id")))
             return
