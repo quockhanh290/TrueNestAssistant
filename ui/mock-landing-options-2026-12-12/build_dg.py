@@ -575,7 +575,7 @@ CARD_ROWS = [["✅ Đúng rồi, lưu tin"], ["✨ Thêm điểm nổi bật"], 
 FWD = ("me", "Cho thuê 3PN Sông Hàn Residence, 28tr/th, full nội thất, view sông, tầng 24, trống ngay, "
               "không nuôi thú cưng. LH 0900000101", "Chuyển tiếp từ Zalo · Chủ nhà Sông Hàn")
 SAVED = ("bot", "Đã lưu ✅ (🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới)\n\nNhập tiếp căn nữa không?", [["➕ Nhập tiếp"], ["✅ Xong"]])
-MATCH = ("bot", "🏠 Căn vừa đăng 3PN · Sông Hàn Residence phù hợp với 1 khách của chị:\n1. Ivan Petrov — nhu cầu phù hợp\n"
+MATCH = ("bot", "🏠 Căn vừa đăng 3PN · Sông Hàn Residence phù hợp với 1 khách của chị:\n1. Ivan Petrov — Sơn Trà, 3PN, tối đa 48.000.000đ\n"
                 "   ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê", [["1. Gửi cho Ivan Petrov"], ["Tắt thông báo này"]])
 LINK = "https://truenest.vn/s/DvFKul1LHQo5"
 EN_MSG = ("Hi Ivan Petrov! I found 1 property matching your needs:\n\n1. 🏠 3BR apartment — Song Han Residence, Tran Hung Dao, "
@@ -1015,6 +1015,8 @@ R_SCH = ("bot", "Đã gửi <b>4 giờ rảnh</b> của bạn tới <b>1 môi gi
          "Muốn đổi giờ: bấm <b>Sửa giờ rảnh</b> bên dưới.", [["Sửa giờ rảnh"]])
 R_OK = ("bot", "Môi giới Linh Trần đã xác nhận lịch xem 🎉\n🕒 09:00 04/11\n🏠 The Monarchy\n📞 0911000111\n"
         "Mình sẽ nhắc bạn tối hôm trước và 30 phút trước giờ xem. Không đi được? Bấm <b>Xem lịch</b> để báo lại.", [["Xem lịch"]])
+# giờ thật cho chuỗi người thuê 3/11: nhắn nhu cầu 08:14 → có căn 10:30 → gửi giờ rảnh 10:48 → môi giới chốt 11:20 → nhắc tối 20:00
+R_REQ, R_NEW, R_SCH, R_OK = (m[:2] + (m[2] if len(m) > 2 else None, t) for m, t in ((R_REQ, "08:14"), (R_NEW, "10:30"), (R_SCH, "10:48"), (R_OK, "11:20")))
 R_TRY = [
  ([("day", "3 tháng 11"), R_REQ, R_NEW], "So sánh đề xuất", "kh", "Ember báo: có 5 căn mới hợp nhu cầu."),
  (("r-offers.webp", [0.041, 0.922, 0.9179, 0.0634]), None, "kh", "5 căn từ 4 môi giới, một danh sách."),
@@ -1199,11 +1201,11 @@ MP_BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Trần Mi
            [["✅ 09:00", "✅ 10:00", "✅ 11:00"], ["🕙 Giờ khác", "🚫 Từ chối"], ["👀 Xem chi tiết"]], "19:41")
 VW_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Trần Minh Thư\nĐiện thoại: 0905778112\nThời gian: 11:00, 14/12/2026\n"
           "Căn xem:\n• 3PN · Sông Hàn Residence", [["Xem lịch trong app"], ["Tắt thông báo này"]], "10:30")
-E_NEED = ("me", "Cần căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, vào ở 13/11, mình có nuôi mèo", None, "20:14")
+E_NEED = ("me", "Cần căn hộ 2PN ở Sơn Trà, tối đa 15 triệu, vào ở 13/11, mình có nuôi mèo", None, "08:14")
 E_SUM = ("bot", "Mình đã hiểu nhu cầu của bạn như sau:\n🏠 2 phòng ngủ · Sơn Trà · tối đa 15 triệu/tháng · vào ở 13/11\n"
          "Đúng chưa? Bấm <b>Gửi nhu cầu</b> để mình gửi tới các môi giới có căn khớp.\nĐã ghi thêm: Tôi có thú cưng.\n"
          "Chưa đủ dữ liệu giá khu này.\n\nGửi rồi bạn vẫn sửa được (tối đa 3 lần) trong mini app, cho tới khi bạn gửi giờ rảnh cho môi giới.",
-         [["Gửi nhu cầu", "Viết lại", "Hủy"]], "20:14")
+         [["Gửi nhu cầu", "Viết lại", "Hủy"]], "08:14")
 E_PRICE = ("bot", "Căn bạn đang xem có thay đổi: Căn hộ 2PN Sơn Trà nay giá 11,5 triệu (trước đó 12,5 triệu).",
            [["So sánh đề xuất"], ["Vẫn muốn xem", "Bỏ qua căn này"]], "21:10")
 E_KEEP = ("bot", "Đã giữ căn này trong danh sách đề xuất của bạn.", None, "21:11")
@@ -1257,7 +1259,7 @@ CH_MK = [
 CH_RNEED = [
  ([D3_11, E_NEED], "*", "kh", "Nhắn nhu cầu như nhắn tin."),
  ([D3_11, E_NEED, E_SUM], "Gửi nhu cầu", "kh", "Ember đọc lại, bạn xác nhận."),
- ([D3_11, E_NEED, E_SUM[:2] + (None, "20:14"), R_REQ], "Xem / sửa nhu cầu", "kh", "Đã gửi tới môi giới có căn khớp."),
+ ([D3_11, E_NEED, E_SUM[:2] + (None, "08:14"), R_REQ], "Xem / sửa nhu cầu", "kh", "Đã gửi tới môi giới có căn khớp."),
  (("app/h4-rreq.webp", None), None, "kh", "Xem, sửa nhu cầu trong app."),
 ]
 CH_ROFF = [

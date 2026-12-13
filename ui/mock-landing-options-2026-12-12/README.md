@@ -317,3 +317,10 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Sửa kèm: bộ đếm «n / N» của khung trưng bày trỏ nhầm vào bộ đếm của máy bấm thử đầu tiên (`.info [data-n]`).
 - Hai lỗi app thật tìm thấy khi dựng, đã sửa và commit riêng: toast «false» khi đăng tìm liên môi giới; tin «👥 Khách … — nhu cầu phù hợp» không ghi nhu cầu.
 - Ảnh mới: `shared/img/app/h4-*.webp` (31 ảnh, 780×1641).
+
+### 13/12 (20) — rà lại mọi chuỗi tìm lỗi cùng loại
+Rà bằng script (chú thích xưng hô, giờ tin lùi/nhảy không có nhãn ngày, nút bật không có trong tin, vùng chạm lệch/quá to, chữ «false/None/undefined/nhu cầu phù hợp») trên 4 máy bấm thử + 16 chuỗi trưng bày, và xem lại 27 ảnh app cũ.
+- Máy bấm thử chính, bước 3: tin «Căn vừa đăng … phù hợp với 1 khách» còn ghi «Ivan Petrov — nhu cầu phù hợp» → ghi như app đã sửa: «Sơn Trà, 3PN, tối đa 48.000.000đ» (số Ivan trong dữ liệu demo).
+- Người thuê 3/11: khách nhắn nhu cầu 20:14 mà tin Ember sau đó ghi 09:41, còn nhắc tối 20:00 «Ngày mai…» đứng sau tin 20:14 → đặt lại giờ: nhắn 08:14, có 5 căn 10:30, gửi giờ rảnh 10:48, môi giới chốt 11:20, nhắc tối 20:00.
+- Không thấy lỗi xưng hô, nút thiếu, vùng chạm lệch trong các chuỗi khác; vùng chạm lớn ở chuỗi Trang /m/ là cả thẻ căn (chạm thẻ mở căn), giữ.
+- Lỗi app cùng loại, sửa riêng: trang Điều khoản/Quyền riêng tư chữ dính viền thẻ (như thẻ «Căn còn trống không ạ?»); nút «Xem» phản hồi của yêu cầu liên môi giới (x2) trong tin tổng hợp và danh sách «Yêu cầu đang mở» dùng nút cũ `mresp:view` → mở bảng đề xuất trong mini app.
