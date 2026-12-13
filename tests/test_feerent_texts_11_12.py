@@ -12,8 +12,11 @@ import pytest  # noqa: E402
 from db import broker_terms, gate, terms_sync  # noqa: E402
 from deal30_harness import ADMIN, OWNER, fee_on, h, record, setting, truenest_renter  # noqa: E402,F401
 
-A1 = ("phí bằng 25% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu 1.000.000 ₫ nhưng không quá 25% tiền "
-      "nhà, tối đa 30.000.000 ₫. Hợp đồng dưới 6 tháng: nửa phí. Gia hạn không tính thêm.")
+# FEEMONTH 13/12 (Khanh duyệt nguyên văn, C1): fee by lease months, no floor, no cap, no half fee, renewal = new deal
+A1 = ("phí bằng 25% một tháng tiền nhà niêm yết của căn trên TrueNest, nhân số tháng thuê chia 12. Hợp đồng không ghi "
+      "số tháng tính 12 tháng; ví dụ hợp đồng 6 tháng trả nửa mức đó, hợp đồng 24 tháng trả gấp đôi. Gia hạn hợp đồng "
+      "với khách đó tính phí như một giao dịch mới, theo số tháng gia hạn, kể cả khi gia hạn sau 90 ngày kể từ Ngày "
+      "giới thiệu.")
 
 
 def _article_text():
@@ -46,9 +49,11 @@ def test_on_article_reads_the_admin_numbers(h, charging):
     setting("TRUENEST_FEE_CAP_VND", 20_000_000)
     setting("TRUENEST_FEE_SHORT_LEASE_MONTHS", 4)
     setting("TRUENEST_FEE_MAX_SHARE", 0.2)
+    setting("TRUENEST_FEE_RATE", 0.30)
     text = _article_text()
-    assert ("phí bằng 25% một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu 800.000 ₫ nhưng không quá 20% "
-            "tiền nhà, tối đa 20.000.000 ₫. Hợp đồng dưới 4 tháng: nửa phí. Gia hạn không tính thêm.") in text
+    # FEEMONTH 13/12: the clause reads the admin rate; floor, cap, half fee and max share no longer appear in it
+    assert "phí bằng 30% một tháng tiền nhà niêm yết của căn trên TrueNest, nhân số tháng thuê chia 12." in text
+    assert "tối thiểu" not in text and "nửa phí" not in text and "20.000.000 ₫" not in text
     n = broker_terms.numbers()
     assert (n["on_rent"], n["floor_text"], n["cap_text"], n["max_share_text"], n["short_months"]) == \
         (True, "800.000 ₫", "20.000.000 ₫", "20%", 4)
@@ -56,12 +61,15 @@ def test_on_article_reads_the_admin_numbers(h, charging):
 
 def test_on_plan_note_notice_and_change_label(h, charging):
     setting("TRUENEST_FEE_ON_RENT", True)
-    assert "Phí khách TrueNest (25% một tháng tiền nhà) áp dụng cho mọi gói." in broker_terms.plan_note_vi()
-    assert "thu phí giới thiệu khách: 25% một tháng tiền nhà cho giao dịch với khách" in \
+    # FEEMONTH 13/12 (C7, Khanh duyệt nguyên văn): every summary adds «cho mỗi 12 tháng thuê» / «per 12 months of lease»
+    assert "Phí khách TrueNest (25% một tháng tiền nhà cho mỗi 12 tháng thuê) áp dụng cho mọi gói." in \
+        broker_terms.plan_note_vi()
+    assert "thu phí giới thiệu khách: 25% một tháng tiền nhà cho mỗi 12 tháng thuê cho giao dịch với khách" in \
         broker_terms.fee_on_text(OWNER, 1_765_000_000)
-    assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23) == "phí giới thiệu khách 25% → 23% một tháng tiền nhà"
+    assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23) == \
+        "phí giới thiệu khách 25% → 23% một tháng tiền nhà cho mỗi 12 tháng thuê"
     assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23, "en") == \
-        "referral fee 25% → 23% of one month's rent"
+        "referral fee 25% → 23% of one month's rent per 12 months of lease"
     assert terms_sync.change_text("TRUENEST_FEE_RATE", 0.25, 0.23, on_rent=False) == \
         "phí giới thiệu khách 25% → 23% hoa hồng"
 
@@ -86,7 +94,8 @@ def test_payment_text_follows_the_deal_not_the_switch(h, charging):
     tn2 = truenest_renter(h, [lid2], tg=88007003, name="Mai")
     _r, new = record(h, client_id=tn2["client_id"], listing_id=lid2)
     assert "(25% hoa hồng)" in payment_instructions_text(old)
-    assert "chuyển phí giới thiệu (25% một tháng tiền nhà)" in payment_instructions_text(new)
+    # FEEMONTH 13/12 (C8): a by-month deal names its lease months; no months recorded = 12
+    assert "chuyển phí giới thiệu (25% một tháng tiền nhà, hợp đồng 12 tháng)" in payment_instructions_text(new)
 
 
 def test_hint_follows_the_switch(h):
@@ -103,13 +112,17 @@ def test_landing_numbers_carry_the_rent_terms(h):
     setting("TRUENEST_FEE_ON_RENT", True)
     n = public_numbers()
     assert (n["fee_on_rent"], n["fee_floor_vnd"], n["fee_cap_vnd"], n["fee_max_share_pct"], n["fee_short_months"]) == \
-        (True, 1_000_000, 30_000_000, 25, 6)
+        (True, 1_000_000, 0, 25, 6)                                     # FEEMONTH 13/12: cap 0 = none
 
 
 def test_landing_strings_have_the_approved_rent_sentence():
     root = pathlib.Path(__file__).resolve().parent.parent
     raw = (root / "landing" / "src" / "strings.json").read_text(encoding="utf-8")
-    assert "một tháng tiền nhà của căn, tối thiểu" in raw and "hợp đồng dưới" in raw and "tháng chỉ một nửa" in raw
+    # FEEMONTH 13/12 (C3, Khanh duyệt nguyên văn): by the actual months, renewal charged like a new lease
+    assert ("một tháng tiền nhà của căn cho mỗi 12 tháng thuê, tính theo số tháng thực tế (6 tháng là một nửa, "
+            "24 tháng là gấp đôi); gia hạn tính phí như ký mới.") in raw
+    assert "không tính phí{{when:fee_on_rent}}, trừ gia hạn{{/when}}." in raw
+    assert "tối thiểu {{n:fee_floor_vnd}}" not in raw and "tháng chỉ một nửa" not in raw
 
 
 def test_deal_api_says_the_approved_rent_sentence(h, charging):
@@ -119,7 +132,9 @@ def test_deal_api_says_the_approved_rent_sentence(h, charging):
         api_clients_deals.__file__).parent.joinpath("broker_text.py").read_text(encoding="utf-8")
     js = (pathlib.Path(api_clients_deals.__file__).parent / "static" / "v3" / "pages-forms-more.js").read_text(
         encoding="utf-8")
-    assert "Hợp đồng dưới " in js and "phí còn một nửa. Bỏ trống = tính đủ phí." in js
+    # FEEMONTH 13/12 (C5): the hint under the lease-months box follows the by-month rule
+    assert "Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng. Bỏ trống = tính 12 tháng." in js
+    assert "phí còn một nửa" not in js
 
 
 # ---- PILOTFREE (Khanh duyệt nguyên văn 11/12, phương án A, «chỉ khi đang thử», landing «nối thêm») ----

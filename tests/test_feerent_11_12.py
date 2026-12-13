@@ -59,12 +59,12 @@ def test_cap_zero_means_no_cap():
 def test_floor_and_cap_settings_exist_with_defaults_and_wait_seven_days(h):
     from db import settings, terms_sync
     assert settings.get("TRUENEST_FEE_FLOOR_VND") == 1 * M
-    assert settings.get("TRUENEST_FEE_CAP_VND") == 30 * M
+    assert settings.get("TRUENEST_FEE_CAP_VND") == 0                       # FEEMONTH 13/12: Khanh bỏ trần (0 = không trần)
     assert {"TRUENEST_FEE_FLOOR_VND", "TRUENEST_FEE_CAP_VND"} <= set(terms_sync.KEYS)
     assert settings.MENU_OF["TRUENEST_FEE_FLOOR_VND"] == "money" == settings.MENU_OF["TRUENEST_FEE_CAP_VND"]
     out = terms_sync.schedule({"TRUENEST_FEE_CAP_VND": 20 * M}, ADMIN)
-    assert out["pending"] and out["changes"] == {"TRUENEST_FEE_CAP_VND": [30 * M, 20 * M]}
-    assert settings.get("TRUENEST_FEE_CAP_VND") == 30 * M                  # not before 7 days
+    assert out["pending"] and out["changes"] == {"TRUENEST_FEE_CAP_VND": [0, 20 * M]}
+    assert settings.get("TRUENEST_FEE_CAP_VND") == 0                       # not before 7 days
     h.clock.advance(7 * 86400 + 1)
     terms_sync.apply_due()
     assert settings.get("TRUENEST_FEE_CAP_VND") == 20 * M
@@ -107,13 +107,16 @@ def test_charged_deal_uses_listed_rent_and_freezes_terms(h, rent):
     deal = _charged_deal(h, rent_price_vnd=5 * M)             # typed rent is ignored when the home has a price
     assert deal["fee_basis"] == "rent" and deal["fee_base_source"] == "listing"
     assert deal["fee_base_vnd"] == 9_500_000 and deal["fee_vnd"] == 2_300_000
-    assert (deal["fee_rate"], deal["fee_floor_vnd"], deal["fee_cap_vnd"]) == (0.25, 1 * M, 30 * M)
+    # FEEMONTH 13/12: default cap is 0 (no cap); the deal freezes the by-month rule (fee_full_months = 12)
+    assert (deal["fee_rate"], deal["fee_floor_vnd"], deal["fee_cap_vnd"]) == (0.25, 1 * M, 0)
+    assert deal["fee_full_months"] == 12
     assert deal_source.deal_fee_vnd(deal, 99 * M) == 2_300_000      # commission no longer moves the fee
 
 
 def test_short_lease_halves_and_edit_recomputes_with_frozen_numbers(h, rent):
     deal = _charged_deal(h, lease_months=3)
-    assert deal["fee_vnd"] == 1_200_000                       # 2.375.000 / 2 = 1.187.500 -> 1.200.000
+    # FEEMONTH 13/12: 25% x 9.500.000 x 3/12 = 593.750 -> rounded down 500.000 (no more half fee)
+    assert deal["fee_vnd"] == 500_000
     setting("TRUENEST_FEE_RATE", 0.40)                        # a later admin change never reaches this deal
     db.update_deal(deal["id"], OWNER, OWNER, "web", lease_months=12)
     assert db.get_deal(deal["id"])["fee_vnd"] == 2_300_000
@@ -122,7 +125,7 @@ def test_short_lease_halves_and_edit_recomputes_with_frozen_numbers(h, rent):
     with closing(sqlite3.connect(config.DB_PATH)) as conn:
         audit = conn.execute("SELECT fee_old, fee_new FROM deal_audit WHERE deal_id=? AND field='lease_months'",
                              (deal["id"],)).fetchone()
-    assert tuple(audit) == (1_200_000, 2_300_000)
+    assert tuple(audit) == (500_000, 2_300_000)              # FEEMONTH 13/12
 
 
 def test_listed_price_change_after_deal_does_not_move_fee(h, rent):
@@ -174,7 +177,8 @@ def test_pilot_never_blocks_and_records_shadow_on_rent(h, rent):
     setting("TRUENEST_FEE_RATE", 0.25)
     assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid, lease_months=2)
-    assert deal["fee_reason"] == "pilot" and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 1_300_000
+    # FEEMONTH 13/12: 25% x 10.000.000 x 2/12 = 416.667 -> rounded down 400.000 (was 1.300.000: floor then half)
+    assert deal["fee_reason"] == "pilot" and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 400_000
     tn2 = truenest_renter(h, [h.listing(building_name="Toà Thử 2")], tg=88007002, name="Lan")
     _r, d2 = record(h, client_id=tn2["client_id"])                          # no home, no rent: still recorded
     assert d2["fee_base_source"] == "missing" and d2["fee_shadow_vnd"] == 0
@@ -235,7 +239,9 @@ def test_deal_freezes_the_three_levels(h, rent):
     setting("TRUENEST_FEE_ROUND_VND", 50_000)
     deal = _charged_deal(h, lease_months=5)
     assert (deal["fee_short_months"], deal["fee_round_vnd"], deal["fee_max_share"]) == (4, 50_000, 0.25)
-    assert deal["fee_vnd"] == 2_350_000
+    # FEEMONTH 13/12: 25% x 9.500.000 x 5/12 = 989.583 -> rounded down to 50.000: 950.000 (short_months unused now)
+    assert deal["fee_vnd"] == 950_000
     setting("TRUENEST_FEE_SHORT_LEASE_MONTHS", 12)                     # later admin change: frozen numbers win
     db.update_deal(deal["id"], OWNER, OWNER, "web", lease_months=3)
-    assert db.get_deal(deal["id"])["fee_vnd"] == 1_200_000              # 1.187.500 -> 1.2tr (<= 25%)
+    # FEEMONTH 13/12: 593.750 -> down to the frozen 50.000 step: 550.000 (the live 100.000 step would give 500.000)
+    assert db.get_deal(deal["id"])["fee_vnd"] == 550_000

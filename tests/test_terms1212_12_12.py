@@ -19,9 +19,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "legal" / "curr
 M1 = {"vi": "Nếu căn không có giá niêm yết trên TrueNest, tiền nhà tính phí là số tiền nhà anh/chị khai khi ghi giao dịch.",
       "en": "If a listing has no price listed on TrueNest, the rent used to calculate the fee is the rent you enter when "
             "you record the transaction."}
-M2 = {"vi": "Phí được làm tròn tới 100.000 ₫ gần nhất và không vượt giới hạn nói trên.",
-      "en": "The fee is rounded to the nearest 100,000 ₫ and never exceeds the limits above."}
-M4_EN = "at least 1,000,000 ₫ but no more than 25% of the rent, and at most 30,000,000 ₫"
+# FEEMONTH 13/12 (Khanh duyệt nguyên văn C1/C2): rounded DOWN, no floor/cap «limits» any more
+M2 = {"vi": "Phí được làm tròn xuống tới bội số 100.000 ₫.",
+      "en": "The fee is rounded down to a multiple of 100,000 ₫."}
+# FEEMONTH 13/12: mục 4 (floor/cap in the English clause) replaced by the by-month formula of C1/C2
+M4 = {"vi": "nhân số tháng thuê chia 12. Hợp đồng không ghi số tháng tính 12 tháng",
+      "en": "multiplied by the lease months and divided by 12. A lease with no months recorded counts as 12 months"}
+RENEW = {"vi": "Gia hạn hợp đồng với khách đó tính phí như một giao dịch mới, theo số tháng gia hạn, kể cả khi gia hạn sau ",
+         "en": "A renewal of the lease with that client is charged like a new transaction, on the renewal months, even "
+               "when it happens more than "}
 M6 = {"vi": "Việc thay đổi số tiền hoặc cách tính trong điều khoản phí vẫn áp dụng sau 7 ngày kể từ ngày TrueNest thông báo.",
       "en": "Changes to the money figures or the way the fee is calculated in the fee terms still apply 7 days after "
             "TrueNest gives notice."}
@@ -101,15 +107,15 @@ def test_terms_carry_every_approved_sentence(h, lang, on_rent):
         assert old not in text, old
     if on_rent:                                                          # mục 1, 2: only where the rent basis is written
         clause = next(p for p in parts if M1[lang] in p)
-        assert clause.endswith((" Gia hạn không tính thêm. " if lang == "vi" else " Renewals are not charged again. ")
+        # FEEMONTH 13/12: the renewal sentence now precedes M1; floor and cap (set above) never reach the text
+        assert clause.endswith((" Ngày giới thiệu. " if lang == "vi" else " the introduction date. ")
                                + M1[lang] + " " + M2[lang])
-        if lang == "en":                                                 # mục 4
-            assert M4_EN in clause and "1.000.000" not in text and "30.000.000" not in text
-        else:
-            assert "tối thiểu 1.000.000 ₫ nhưng không quá 25% tiền nhà, tối đa 30.000.000 ₫" in clause
-        # mục 7 left §4 alone: its «{{fee_rate}} hoa hồng» swap must still turn the basis into rent
-        assert ("Phí giới thiệu khách (25% một tháng tiền nhà)" if lang == "vi"
-                else "The fee (25% of one month's rent)") in text
+        assert M4[lang] in clause and RENEW[lang] in clause
+        assert "30.000.000" not in text and "30,000,000" not in text and "1,000,000" not in text
+        assert ("tối thiểu" not in clause) if lang == "vi" else ("at least" not in clause)
+        # mục 7 left §4 alone: its «{{fee_rate}} hoa hồng» swap must still turn the basis into rent (FEEMONTH C7 tail)
+        assert ("Phí giới thiệu khách (25% một tháng tiền nhà cho mỗi 12 tháng thuê)" if lang == "vi"
+                else "The fee (25% of one month's rent per 12 months of lease)") in text
     else:
         assert M1[lang] not in text and M2[lang] not in text
         assert ("Phí giới thiệu khách (25% hoa hồng)" if lang == "vi" else "The fee (25% of commission)") in text

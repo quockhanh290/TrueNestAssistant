@@ -84,7 +84,7 @@ EXEMPT = {
     "Khách: ": _FRAGMENT, "Nhu cầu: ": _FRAGMENT, "Cần hỏi thêm: ": _FRAGMENT, " sao chép": _FRAGMENT,
     ": bấm gửi để em đưa nội dung cho ": _FRAGMENT, "dọn vào ": _FRAGMENT, "Khách": _FRAGMENT, "căn vừa cho thuê": _FRAGMENT,
     "{VN_WD_FULL[d.weekday()]}, {d.day}/{d.month} lúc {d.strftime('%H:%M')}": _FRAGMENT,
-    "có phí 30% trên hoa hồng thực nhận": _FRAGMENT, " một tháng tiền nhà": _FRAGMENT, "có phí ": _FRAGMENT,
+    "có phí 30% trên hoa hồng thực nhận": _FRAGMENT, " một tháng tiền nhà cho mỗi 12 tháng thuê": _FRAGMENT, "có phí ": _FRAGMENT,   # FEEMONTH 13/12: C7 tail
     "trạng thái: {st_label.get(c['status'], CLIENT_STATUS_LABEL.get(c['status'], c['status']))}": _FRAGMENT,
     "👤 {c.get('name') or '(chưa có tên)'}": "chỉ có tên khách; tên rỗng ra «(no name)» qua cặp «(chưa có tên)»",
     "Căn {id}": "mẫu quá chung (khớp mọi dòng «Căn ...»), để lượt sau",
