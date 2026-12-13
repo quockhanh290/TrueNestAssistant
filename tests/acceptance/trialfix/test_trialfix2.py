@@ -351,36 +351,25 @@ C2_CASES = [
 C2_IDS = [f"{c[0]}-{c[1]}" for c in C2_CASES]
 
 
+# FIXEDIT 13/12 (Khanh duyệt «Đổi luôn»): thẻ đang CHỜ LƯU (r.hand save=False) mà câu bổ sung ghi giá trị khác
+# thì bot đổi ngay nháp, báo «Em cập nhật rồi nhé ✓» + thẻ mới, không hỏi Đổi/Giữ. Câu Đổi/Giữ chỉ còn cho căn ĐÃ LƯU
+# (tests/test_fixedit_13_12.py::test_saved_listing_still_asks_change_or_keep). Thay các test c2 cũ (4/11) khẳng định
+# hỏi Đổi/Giữ trên thẻ chờ lưu.
 @pytest.mark.parametrize("base,mode,text,field,old,new", C2_CASES, ids=C2_IDS)
-def test_c2_conflicting_value_is_not_written_and_bot_asks_change_or_keep(base, mode, text, field, old, new):
+def test_c2_pending_card_conflicting_value_is_written_at_once(base, mode, text, field, old, new):
     res = run_sim(kind="c2", base=base, mode=mode, text=text)
     assert float(res["before"][field]) == old, ("điều kiện thử sai", res["before"])
-    assert float(res["after_send"][field]) == old, ("đã ghi đè lặng lẽ", res["after_send"])
-    assert has_choice(res["msgs_send"]), ("không hỏi lại với nút Đổi / Giữ", res["msgs_send"])
-    assert not claims_update([m for m in res["msgs_send"] if any("Đổi" in b for b in m["buttons"])]), res["msgs_send"]
+    assert float(res["after_send"][field]) == new, ("chưa đổi ngay", res["after_send"])
+    assert not has_choice(res["msgs_send"]), ("vẫn hỏi Đổi / Giữ trên thẻ chờ lưu", res["msgs_send"])
+    assert claims_update(res["msgs_send"]), res["msgs_send"]
     assert res["bg_errors"] == []
 
 
-@pytest.mark.parametrize("base,mode,text,field,old,new", C2_CASES, ids=C2_IDS)
-def test_c2_tap_change_writes_the_new_value(base, mode, text, field, old, new):
-    res = run_sim(kind="c2", base=base, mode=mode, text=text, tap="Đổi")
-    assert res.get("tapped"), ("không có nút Đổi để bấm", res["msgs_send"])
-    assert float(res["after_tap"][field]) == new, res["after_tap"]
-
-
-@pytest.mark.parametrize("base,mode,text,field,old,new", C2_CASES, ids=C2_IDS)
-def test_c2_tap_keep_leaves_the_card_unchanged(base, mode, text, field, old, new):
-    res = run_sim(kind="c2", base=base, mode=mode, text=text, tap="Giữ")
-    assert res.get("tapped"), ("không có nút Giữ để bấm", res["msgs_send"])
-    assert float(res["after_tap"][field]) == old, res["after_tap"]
-    assert float(res["after_send"][field]) == old
-
-
 @pytest.mark.parametrize("mode", ["swipe", "plain"])
-def test_c2_missing_deposit_is_still_filled_while_only_the_price_is_asked(mode):
-    """"12tr cọc 1 tháng" vào thẻ giá 7,5tr chưa có cọc: cọc điền ngay, chỉ giá phải hỏi."""
+def test_c2_missing_deposit_is_filled_together_with_the_new_price(mode):
+    """"12tr cọc 1 tháng" vào thẻ chờ lưu giá 7,5tr chưa có cọc: cọc điền và giá đổi cùng lúc."""
     res = run_sim(kind="c2", base="p75", mode=mode, text="12tr cọc 1 tháng")
-    assert float(res["after_send"]["price_vnd"]) == 7500000, res["after_send"]
+    assert float(res["after_send"]["price_vnd"]) == 12000000, res["after_send"]
     assert float(res["after_send"].get("deposit_months") or 0) == 1, res["after_send"]
 
 
@@ -390,13 +379,10 @@ def test_c2_missing_deposit_is_still_filled_while_only_the_price_is_asked(mode):
     ("studio", "plain", "nhầm, 2PN", "bedrooms", 0, 2),
     ("studio", "swipe", "nhầm, 2PN", "bedrooms", 0, 2),
 ], ids=["fixprice-swipe", "fixprice-plain", "fixbed-plain", "fixbed-swipe"])
-def test_c2_explicit_correction_asks_before_writing(base, mode, text, field, old, new):
-    # đổi theo quyết định Khanh 4/11: sửa/nhầm vẫn hỏi Đổi/Giữ
-    res = run_sim(kind="c2", base=base, mode=mode, text=text, tap="Đổi")
-    assert float(res["after_send"][field]) == old, res["after_send"]
-    assert has_choice(res["msgs_send"]), ("không hỏi lại với nút Đổi / Giữ", res["msgs_send"])
-    assert res.get("tapped"), ("không có nút Đổi để bấm", res["msgs_send"])
-    assert float(res["after_tap"][field]) == new, res["after_tap"]
+def test_c2_explicit_correction_on_pending_card_is_written_at_once(base, mode, text, field, old, new):
+    res = run_sim(kind="c2", base=base, mode=mode, text=text)
+    assert float(res["after_send"][field]) == new, res["after_send"]
+    assert not has_choice(res["msgs_send"]), ("vẫn hỏi Đổi / Giữ trên thẻ chờ lưu", res["msgs_send"])
 
 
 # ------------------------------------------------------------------ 2. f1
@@ -785,9 +771,10 @@ def test_quote12b_update_notice_replies_to_the_card(mode):
 
 
 @pytest.mark.parametrize("mode", ["swipe", "plain"])
-def test_quote12b_conflict_question_replies_to_the_card(mode):
+def test_quote12b_update_reply_quotes_the_card(mode):
+    # FIXEDIT 13/12: thẻ chờ lưu không còn câu hỏi Đổi/Giữ; câu «Em cập nhật rồi» vẫn trích thẻ của căn đó.
     res = run_sim(kind="c2", base="studio", mode=mode, text="2 phòng ngủ")
-    ask = [m for m in res["msgs_send"] if any("Đổi" in b for b in m["buttons"])]
+    ask = [m for m in res["msgs_send"] if "cập nhật rồi" in m["text"].lower()]
     assert ask, res["msgs_send"]
     assert ask[0]["reply_to"] in res["cards_before"], ask[0]
 

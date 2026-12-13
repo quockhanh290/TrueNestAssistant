@@ -542,16 +542,9 @@ def build_cells():
     cells["G5__t_sale_short"] = ("co", "S35", "t_sale_short", E("refuse", "nhóm 5: giá đang có không được mất"))
     cells["G5__t_junk_long"] = ("co", "S35", "t_junk_long", E("refuse", "nhóm 5: giá đang có không được mất"))
     cells["G5__t_big"] = ("co", "S35", "t_big", E("flow", "nhóm 5: giá đang có không được mất"))
-    # đổi theo quyết định Khanh 4/11: câu giá khác luôn hỏi Đổi/Giữ, chưa đổi giá DB.
-    for cid in (
-            "S06__t_corr", "S07__t_corr", "S08__t_corr", "S09__t_corr",
-            "S10__t_corr", "S11__t_corr", "S17__t_corr", "S26__t_corr",
-            "S27__t_corr", "T5_S04__t_corr", "T5_S07__t_corr",
-            "T5_S08__t_corr", "TW_S07__t_corr", "TW_S08__t_corr",
-            "L1_S06__t_ll"):
-        axis, sid, key, _old = cells[cid]
-        cells[cid] = (axis, sid, key, E(
-            "conflict", "Khanh 4/11", to="A", allow=("A",)))
+    # Khanh 4/11 từng đổi các ô này sang "hỏi Đổi/Giữ, chưa đổi giá DB". FIXEDIT 13/12 (Khanh «Đổi luôn»): căn A ở
+    # các ô này là thẻ đang CHỜ LƯU, câu sửa đổi ngay nháp, nên các ô trở về kỳ vọng gốc (vào căn A). Câu Đổi/Giữ chỉ
+    # còn cho căn đã lưu (tests/test_fixedit_13_12.py).
     # đổi theo quyết định Khanh 5/11: có căn/bài khác thì ảnh được giữ và bot hỏi đích.
     for cid in (
             "S09__a_none", "S09__p_none", "S11__a_none", "S11__p_none",

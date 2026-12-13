@@ -877,8 +877,11 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         has = True
 
     from geo.listing_address import format_listing_address
+    # FIXEDIT 13/12 (D): thẻ này chỉ môi giới chủ căn thấy, nên hiện số nhà trước tên đường.
+    from geo.location_fields import street_with_number
+    shown_p = street_with_number(p)
     address = format_listing_address(
-        p, ("building_name", "street", "district", "ward"),
+        shown_p, ("building_name", "street", "district", "ward"),
         guessed_fields=guessed)
     addr_bits = [address] if address else []
     try:

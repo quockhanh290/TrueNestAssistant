@@ -3543,7 +3543,7 @@ PAIRS = [
     ('Tự động gợi ý tin cho khách',
      'Auto-suggest listings to clients'),
     ('Thông báo căn mới khớp khách',
-     'New-listing match alerts'),
+     'Alerts for new listings that fit a client'),
     ('Soạn tin tiếng Trung, Hàn, Nga',
      'Message drafts in Chinese, Korean and Russian'),
     ('Theo dõi hoa hồng',

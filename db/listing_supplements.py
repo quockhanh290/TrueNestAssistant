@@ -53,7 +53,10 @@ def _rule_candidates(text):
                       listing_parser._strip_accents(listing_parser._norm(str(text or ""))))
         if m:
             out["bathrooms"] = float(m.group(1))
-    return out
+    # FIXEDIT 13/12 (D): «địa chỉ 12 Lê Duẩn» — bộ đọc chỉ trả tên đường; số nhà viết ngay trước
+    # tên đường đi vào khoá số nhà riêng như lúc tạo căn (XT2, db/listings.py).
+    from geo import location_fields
+    return location_fields.add_number_from_text(out, str(text or ""))
 
 
 def reply_rules_certainty(card_parsed, text):
@@ -76,7 +79,9 @@ def reply_rules_certainty(card_parsed, text):
 
 def explicit_correction(text):
     """Whether the broker explicitly says an existing value was mistaken."""
-    return bool(re.search(r"(?<!\w)(?:sua|nham)(?!\w)", _fold(text)))
+    # FIXEDIT 13/12 (C): «sai», «không phải», «chưa đúng» cũng là lời sửa.
+    return bool(re.search(
+        r"(?<!\w)(?:sua|nham|sai|khong phai|chua dung)(?!\w)", _fold(text)))
 
 
 def _migrate_conflicts(conn):
@@ -137,8 +142,11 @@ def apply_listing_supplement(broker_id, listing_id, text, *, source="bot", **kw)
 
 def _apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
                              allow_explicit_correction=True,
-                             force_correction=False, candidates=None):
-    """Apply missing values and return non-explicit conflicts without overwriting."""
+                             force_correction=False, candidates=None, overwrite=False):
+    """Apply missing values and return non-explicit conflicts without overwriting.
+
+    overwrite=True (FIXEDIT 13/12, thẻ nháp chờ lưu): giá trị khác trên thẻ được ghi luôn, không
+    thành xung đột Đổi/Giữ; câu trả lời vẫn là câu bổ sung thường (explicit giữ nguyên)."""
     from . import listing_rules
     from .gate import usable_listing
     import db
@@ -167,7 +175,8 @@ def _apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
         if field == "amenities":      # PARSEA: machine-read amenities merge below, never conflict / overwrite
             continue
         current_value = current_parsed.get(field)
-        if not _is_missing(current_value) and current_value != value and not is_explicit:
+        if (not _is_missing(current_value) and current_value != value
+                and not is_explicit and not overwrite):
             conflicts.append({"field": field, "current": current_value,
                               "value": value})
             continue
@@ -286,6 +295,9 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
                 "conflicts": [], "errors": [], "fields": {},
                 "intent": "supplement", "via": "rules", "fallback_reason": None}
     candidates = _rule_candidates(text)
+    # FIXEDIT 13/12 (B): thẻ nháp đang chờ lưu thì câu sửa đổi luôn, không hỏi Đổi/Giữ; câu hỏi đó
+    # chỉ còn cho căn đã lưu (tin mới mâu thuẫn căn cũ). Áp cho nhánh luật, nhánh AI và đường lùi.
+    pending = listing.get("status") == "draft"
     if confirmed_correction:
         result = apply_listing_supplement(
             broker_id, listing_id, text, source=source,
@@ -296,7 +308,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
     if certain:
         result = apply_listing_supplement(
             broker_id, listing_id, text, source=source,
-            allow_explicit_correction=False, candidates=candidates)
+            allow_explicit_correction=False, candidates=candidates, overwrite=pending)
         result.update(intent=("correct" if explicit_correction(text)
                               else "supplement"),
                       via="rules", fallback_reason=None)
@@ -307,7 +319,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
     if fallback_reason:
         result = apply_listing_supplement(
             broker_id, listing_id, text, source=source,
-            allow_explicit_correction=False)
+            allow_explicit_correction=False, overwrite=pending)
         result.update(intent="supplement", via="fallback",
                       fallback_reason=fallback_reason)
         return result
@@ -330,7 +342,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
     if not valid:
         result = apply_listing_supplement(
             broker_id, listing_id, text, source=source,
-            allow_explicit_correction=False)
+            allow_explicit_correction=False, overwrite=pending)
         result.update(intent="supplement", via="fallback",
                       fallback_reason="ai_failed")
         return result
@@ -359,6 +371,6 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
     }
     result = apply_listing_supplement(
         broker_id, listing_id, text, source=source,
-        allow_explicit_correction=False, candidates=filtered)
+        allow_explicit_correction=False, candidates=filtered, overwrite=pending)
     result.update(intent=intent, via="ai", fallback_reason=None)
     return result

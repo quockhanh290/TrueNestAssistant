@@ -743,6 +743,8 @@ def _conflict_value_text(field, value):
         return fmt_price(value)
     if isinstance(value, (list, tuple)):
         return ", ".join(str(listing_rules.listing_value_label(field, v)) for v in value)
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))       # FIXEDIT 13/12 (D): «3», không phải «3.0»
     return str(listing_rules.listing_value_label(field, value))
 
 

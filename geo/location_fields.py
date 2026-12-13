@@ -142,6 +142,27 @@ def house_number_for(street, raw_text):
     return None
 
 
+def add_number_from_text(fields, raw_text):
+    """FIXEDIT 13/12 (D): a reply that names the street with its number ("địa chỉ 12 Lê Duẩn") also
+    carries the number, under the same key creation uses (the readers only return the street name)."""
+    if isinstance(fields.get("street"), str) and "house_number" not in fields:
+        number = house_number_for(fields["street"], raw_text)
+        if number:
+            fields["house_number"] = number
+    return fields
+
+
+def street_with_number(parsed):
+    """FIXEDIT 13/12 (D): for the owning broker's own summary card only — the street written with its
+    number ("12 Lê Duẩn"; "Kiệt 368 Trần Cao Vân" keeps the alley word). Never for a public view."""
+    number = str((parsed or {}).get("house_number") or "").strip()
+    if not number or not parsed.get("street"):
+        return parsed
+    if number.startswith("Số "):
+        number = number[3:].strip()
+    return dict(parsed, street=f"{number} {parsed['street']}")
+
+
 def _building_match(text):
     from geo import buildings
     key = buildings._norm(_clean(text)).strip()
