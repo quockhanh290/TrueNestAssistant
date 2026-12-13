@@ -194,3 +194,4 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
   - Thêm viền trong suốt (`outline: transparent`) quanh máy, lớp nổi và các mảnh mini app, để cạnh nghiêng được khử răng cưa.
   - Bỏ `will-change` trên lớp nổi, để chữ vẽ lại nét ở cỡ cuối.
   - Mảnh mini app hạ từ độ cao 50px (trước 80px), nên không phình quá mép màn.
+- **Không bao giờ hai bản cùng tin** (Khanh: «4/9 hiện 2 tin nhắn gửi khách»). Trước đây khối nổi hạ về chỗ rồi còn hiện thêm 0,1–0,3 giây chồng lên tin thật. Nay khối nổi tắt ngay khi hạ xong, cùng lúc tin thật hiện.
