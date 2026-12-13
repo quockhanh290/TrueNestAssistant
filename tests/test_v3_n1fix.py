@@ -641,7 +641,7 @@ def test_profile_deals_zero_still_shows_label(tmp_path):
 NOTIFY_PREFS_REPLY = [
     {"key": k, "label": lbl, "enabled": on} for k, lbl, on in (
         ("notify_match", "Khách khớp căn đang có", True), ("notify_quality", "Chất lượng tin", True),
-        ("notify_trial", "Lượt thử và hạn gói", True), ("notify_booking", "Khách đặt lịch", True),
+        ("notify_trial", "Lượt thử và hạn gói", True), ("notify_booking", "Nhắc khi khách đặt lịch mà chưa phản hồi", True),
         ("notify_viewing", "Nhắc lịch xem", True), ("notify_digest", "Bản tin sáng, trưa, tối", False),
         ("notify_followup", "Nhắc việc tồn (khách, tin cũ)", True), ("notify_news", "Tin từ TrueNest", False))
 ]

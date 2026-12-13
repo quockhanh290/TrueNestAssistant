@@ -2,7 +2,7 @@
 from pathlib import Path
 
 JS = Path(__file__).resolve().parents[1] / "webapp/static/v3/pages-admin-timeline3.js"
-TEXT = ("Chưa có sự kiện nào. Màn này chỉ ghi các bước của khách đến từ bot khách. Lịch xem, huỷ lịch và deal của "
+TEXT = ("Chưa có sự kiện nào. Màn này chỉ ghi các bước của khách đến từ bot khách. Lịch xem, hủy lịch và deal của "
         "khách riêng của môi giới (đặt từ trang chia sẻ) không hiện ở đây.")
 
 

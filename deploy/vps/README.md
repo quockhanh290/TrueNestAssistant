@@ -307,6 +307,7 @@ Radar không chậm hơn quá 10%.
 Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ kiểm tra; dùng `--into DIR` để tạo
 `DIR/broker_bot.db` và `DIR/photos/` cho diễn tập; chỉ dùng `--apply` khi năm dịch vụ được kiểm tra đều đã dừng
 (thêm `--overwrite` nếu chủ động lưu DB prod cũ thành bản `before-promote`).
+Ngày cắt (Khanh duyệt 12/12): thêm `--hide-broker 8214732977` (lặp lại được cho nhiều ID) để giữ dữ liệu môi giới demo nhưng ẩn căn khỏi khách thật: mọi căn `submitted` của họ chuyển `expired` trên BẢN SAO (môi giới bật lại qua `PUT /api/listing/<id>/status`); số dòng `listing_changes` được giữ nguyên.
 
 ## Thứ tự cài (root, bằng tay)
 1. `bash install.sh --dry-run` rồi `bash install.sh` (chép unit, script, registry, sinh sudoers từ registry, `daemon-reload`; không bật gì).
@@ -329,7 +330,9 @@ Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ ki
   (chạy qua `ssh ... 'bash -s -- --dry-run' < deploy/vps/cutover-prod.sh`; ghi drop-in `/etc/systemd/system/<unit>.d/50-prodprep.conf`,
   không sửa unit trong repo; `--apply` đòi web@prod đang chạy). `disk_guard.sh` tự theo `OPS_HOST_ENV`; `deploy.sh` khởi động lại bot ops
   khi deploy đúng env mà `WorkingDirectory` của nó trỏ tới.
-- Cầu WhatsApp: cổng `BRIDGE_PORT=18090` cứng trong `truenest-wa@.service` cho mọi env → bật WA prod phải đổi cổng riêng trước.
+- Cầu WhatsApp: hai unit đọc cổng theo `/etc/truenest/<env>.env`; mặc định/staging giữ `BRIDGE_PORT=18090` và
+  `WA_TUNNEL_TARGET=http://127.0.0.1:18090`. Trong `prod.env` đặt `BRIDGE_PORT=18091` và
+  `WA_TUNNEL_TARGET=http://127.0.0.1:18091`; route `wa-webhook.*` của hầm prod trỏ `http://127.0.0.1:18091`.
 
 ## Việc Khanh phải cung cấp
 - Tên miền (cho `WEBAPP_URL` và Caddy) và email ACME.

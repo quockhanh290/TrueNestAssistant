@@ -128,7 +128,13 @@ _MK_WEEKLY = {"title": "Week 1–7 Dec vs last week", "demand": {"this": 30, "pr
               "areas": {"lead": "Areas renters search most", "rows": [{"district": "Hai Chau", "demand_pct": 35.0, "supply_pct": 30.0}]}, "foot": "Figures from last week."}
 _MARKET = {"status": "ok",
            "todo": {"lead": "3 things to do this week", "stamp": "Updated 12 Dec", "locked_count": 0, "foot": "Work through them from the top.",
-                    "cards": [{"n": 1, "title": "Add wifi details to 2 listings", "why": "Renters often ask about wifi.", "sure": "High confidence", "button": "Add details", "target": "/listings"}]},
+                    "cards": [{"n": 1, "title": "Add wifi details to 2 listings", "why": "Renters often ask about wifi.", "sure": "High confidence", "button": "Add details", "target": "/listings"}] +
+                    # NENLAM9 12/12: thẻ mới có hình nhỏ (nhãn lấy bảng EN, đơn vị tháng theo i18n)
+                    [{"n": 2, "kind": "lease_gap", "key": "c1:1", "title": "Mai Tran · Sunrise Tower", "button": "Send to client", "target": "/clients/c1/matches",
+                      "why": "The home you sent Mai needs at least 6 months; Mai needs 3. Ask the owner, or send another home.", "nums": {"want": 3, "need": 6}},
+                     {"n": 3, "kind": "lease_edge", "key": "", "title": "Lease term", "button": "Post", "target": "/listings/1/post",
+                      "why": "6 in 10 renters ask about the lease term, but only 1 in 10 listings states it. All 2 of your homes do: put it in the first line.",
+                      "nums": {"ask": 6, "has": 1, "n": 2}}]},
            "market": {"lead": "The market this week", "stamp": "Updated 12 Dec", "foot": "Source: public posts.",
                       "items": [{"title": "2-bed prices dipped slightly", "why": "Median asking price 14M.", "link_card": 1}]},
            "stats": {"lookup": _MK_LOOKUP, "weekly": _MK_WEEKLY}}
@@ -1795,7 +1801,7 @@ _L2_PLANS = {"tier": "premium", "tier_expires_at": 4000000000, "trial_available"
                                                                                  "Tìm kiếm bằng ngôn ngữ tự nhiên", "Liên môi giới không giới hạn", "Tối đa 30 tin mới mỗi giờ"],
                         "note_vi": "Gói Premium không bao gồm việc giới thiệu khách từ hệ thống TrueNest.", "transfer_info": ""}]}
 _L2_NOTIFY = {"prefs": [{"key": k, "label": lab, "enabled": True} for k, lab in [
-    ("notify_match", "Khách khớp căn đang có"), ("notify_booking", "Khách đặt lịch"), ("notify_viewing", "Nhắc lịch xem"), ("notify_followup", "Nhắc việc tồn (khách, tin cũ)"),
+    ("notify_match", "Khách khớp căn đang có"), ("notify_booking", "Nhắc khi khách đặt lịch mà chưa phản hồi"), ("notify_viewing", "Nhắc lịch xem"), ("notify_followup", "Nhắc việc tồn (khách, tin cũ)"),
     ("notify_quality", "Chất lượng tin"), ("notify_trial", "Lượt thử và hạn gói"), ("notify_digest", "Bản tin sáng, trưa, tối"), ("notify_pilot", "Nhắc việc dùng thử"),
     ("notify_news", "Tính năng mới của TrueNest")]], "quiet": {"mode": "off"}}
 _L2_PROFILE = dict(ASCII_REPLIES["/api/profile"], tier="premium", tier_expires_at=1796000000, phone="0900000101", score=82, completeness=95, freshness=60,
@@ -1806,7 +1812,7 @@ L2_SETTINGS_EXPECT = {
     "/profile": ["Premium plan", "· until", "of 7 listings", "Listings rented", "closed", "Trust score", "Listing completeness (60%)", "Listing freshness (40%)",
                  "Invite friends", "Invite friends to TrueNest", "Invited 2 · 1/3 qualified", "Account", "Edit profile", "Upgrade your plan",
                  "Name, phone number, Zalo, Facebook, form of address", "Get more benefits for your account"],
-    "/profile/notifications": ["To do", "Clients matching your listings", "When another agent's client matches one of your listings", "Viewing bookings", "Viewing reminders",
+    "/profile/notifications": ["To do", "Clients matching your listings", "When another agent's client matches one of your listings", "Reminders for unanswered bookings", "Viewing reminders",
                                "Overdue reminders (clients, old listings)", "Listing quality", "Free tries and plan expiry", "Morning, noon and evening digests", "Trial reminders",
                                "New TrueNest features", "Quiet hours", "Off", "Custom", "Times are in Vietnam time.", "Notifications are sent as messages from the bot in Telegram."],
     "/profile/upgrade": ["Current plan: Premium · until", "Unlimited total listings to manage", "Up to 10 new listings per hour", "Up to 30 new listings per hour", "per month",
@@ -2461,7 +2467,13 @@ def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
     namebar = {"Ảnh kèm bài", "Thẻ kem", "Thẻ trong suốt", "Dải kem ghép dưới ảnh, không che ảnh", "Dải kính mờ đè lên mép dưới ảnh",
                "Hiện logo TrueNest", "Gói Premium mới tắt được", " · ", "Xem gói Premium", "Gói Premium mới tắt được ·"}
     new_parts = [x for x in visible(b["html"]) if x.strip() not in {n.strip() for n in namebar}] if path == "/settings/post" else visible(b["html"])
-    assert visible(a["html"]) == new_parts, path
+    old_parts = visible(a["html"])
+    if path == "/profile/notifications":
+        # VIEWFIX 12/12 (Khanh duyet chu): cong tac notify_booking gio chi chan tin nhac, dong phu doi dung mot cau
+        viewfix = "Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà "
+        old_parts = [next((y for y in new_parts if y.startswith(viewfix)), x)
+                     if x == "Khi khách đặt lịch qua trang giới thiệu căn" else x for x in old_parts]
+    assert old_parts == new_parts, path
 
 
 def test_l2c_every_literal_in_pages_settings_has_english_key():

@@ -1538,7 +1538,7 @@ NOTIFY_PREF_LABELS = {
     "notify_match": "Khách khớp căn đang có",
     "notify_quality": "Chất lượng tin",
     "notify_trial": "Lượt thử và hạn gói",
-    "notify_booking": "Khách đặt lịch",
+    "notify_booking": "Nhắc khi khách đặt lịch mà chưa phản hồi",
     "notify_viewing": "Nhắc lịch xem",
     "notify_digest": "Bản tin sáng, trưa, tối",
     "notify_followup": "Nhắc việc tồn (khách, tin cũ)",

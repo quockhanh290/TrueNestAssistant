@@ -69,11 +69,84 @@
   function lead(text, stamp) {
     return '<div class="mk3-lead">' + esc(text) + (stamp ? '<small>' + esc(stamp) + '</small>' : '') + '</div>';
   }
+  /* NENLAM9 12/12: 9 loại thẻ mới (bao-cao.md mục 3) — một câu kết luận + hình nhỏ; màu chỉ qua lớp CSS dùng token. */
+  var NL = { demand: 1, budget_gap: 1, lease_gap: 1, unopened: 1, photos: 1, lease_edge: 1, pets: 1, lease_end: 1, result: 1 };
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+  function span(lo, hi, v) { return clamp((v - lo) / Math.max(0.0001, hi - lo) * 100).toFixed(1); }
+  function track(lo, hi, dots, band) {   /* thước ngang: dots [{v, cls, label}], band [a, b, cls] */
+    var out = '<div class="mk3-tr">' + (band ? '<i class="mk3-tr__band ' + band[2] + '" style="left:' + span(lo, hi, band[0]) + '%;width:' +
+      (span(lo, hi, band[1]) - span(lo, hi, band[0])).toFixed(1) + '%"></i>' : '') +
+      dots.map(function (d) { return '<b class="mk3-tr__dot ' + d.cls + '" style="left:' + span(lo, hi, d.v) + '%"></b>'; }).join('') + '</div>';
+    return out + '<div class="mk3-tr__lb">' + dots.map(function (d) {
+      return '<span class="' + d.cls + '" style="left:' + Math.max(8, Math.min(92, Number(span(lo, hi, d.v)))) + '%">' + esc(d.label) + '</span>';
+    }).join('') + '</div>';
+  }
+  function bars2(rows) {   /* [{label, v, max, text, cls}] */
+    return '<div class="mk3-nlbars">' + rows.map(function (r) {
+      return '<div><span>' + esc(r.label) + '</span><span class="mk3-bar__tr"><i class="' + (r.cls || '') + '" style="width:' +
+        clamp(100 * (Number(r.v) || 0) / r.max).toFixed(0) + '%"></i></span><b>' + esc(r.text) + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function initials(name) {
+    var parts = String(name || '?').trim().split(/\s+/);
+    return ((parts[0] || '?').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  function viz(card) {
+    var n = card.nums || {}, k = card.kind;
+    if (k === 'demand') {
+      var days = n.days || [], top = Math.max.apply(null, [1].concat(days.map(function (d) { return d.n; })));
+      return '<div class="mk3-days">' + days.map(function (d, i) {
+        return '<div class="' + (i === days.length - 1 ? 'is-last' : '') + '"><i style="height:' + Math.max(8, Math.round(36 * d.n / top)) + 'px"></i><span>' + esc(d.day) + ' · ' + number(d.n) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    if (k === 'budget_gap') {
+      var lo = n.budget - 1.5, hi = n.price + 1.5;
+      return track(lo, hi, [{ v: n.budget, cls: 'is-b', label: money(n.budget) }, { v: n.price, cls: 'is-o', label: money(n.price) }], [n.budget, n.price, 'is-gap']);
+    }
+    if (k === 'send' && n.price != null && n.week_median != null) {   /* kiểu A: tô vùng tin đắt hơn căn */
+      var a = Math.min(n.price, n.week_median) - 3, z = Math.max(n.price, n.week_median) + 3;
+      return track(a, z, [{ v: n.price, cls: 'is-o', label: money(n.price) }, { v: n.week_median, cls: 'is-b', label: money(n.week_median) }], [n.price, z, 'is-more']);
+    }
+    if (k === 'photos') {
+      var slots = Math.max(8, (n.min || 5) + 3), out = '<div class="mk3-ph">';
+      for (var i = 0; i < slots; i++) out += '<i class="' + (i < n.photos ? 'is-on' : '') + '"></i>';
+      return out + '</div>';
+    }
+    if (k === 'lease_edge') return bars2([{ label: copy('mk2.wk.fields.ask'), v: n.ask, max: 10, text: n.ask + '/10', cls: 'o' }, { label: copy('mk2.wk.fields.has'), v: n.has, max: 10, text: n.has + '/10' }]);
+    if (k === 'pets') return bars2([{ label: copy('mk2.wk.fields.ask'), v: n.need_per100, max: 100, text: n.need_per100 + '/100', cls: 'o' }, { label: copy('mk2.wk.fields.has'), v: n.per100, max: 100, text: n.per100 + '/100' }]);
+    if (k === 'lease_gap') {
+      return '<div class="mk3-pair2"><div><b>' + esc(L('{n} tháng', '{n} months').replace('{n}', number(n.want))) + '</b></div><div class="is-o"><b>≥ ' + esc(L('{n} tháng', '{n} months').replace('{n}', number(n.need))) + '</b></div></div>';
+    }
+    if (k === 'unopened') {
+      var tones = ['is-p', 'is-t', 'is-b'];
+      return '<div class="mk3-who">' + (n.clients || []).map(function (c, i) {
+        return '<div><span class="mk3-av ' + tones[i % 3] + '">' + esc(initials(c.name)) + '</span><span>' + esc(c.name) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    if (k === 'lease_end' && n.months) {
+      var total = n.months * 30.44, used = Math.max(0, total - n.days_left);
+      return track(0, total, [{ v: used, cls: 'is-o', label: '' }], [0, used, 'is-used']).replace('<div class="mk3-tr__lb">', '<div class="mk3-tr__lb" hidden>');
+    }
+    if (k === 'result') {
+      var mx = Math.max(1, n.before, n.after);
+      return '<div class="mk3-res"><div><b>' + number(n.before) + '</b><i style="height:' + Math.max(6, Math.round(44 * n.before / mx)) + 'px"></i></div>' +
+        '<div class="is-o"><b>' + number(n.after) + '</b><i style="height:' + Math.max(6, Math.round(44 * n.after / mx)) + 'px"></i></div></div>';
+    }
+    return '';
+  }
+  function openAttr(card, target) {
+    return ' href="/v3' + esc(target) + '" data-go="' + esc(target) + '" data-market-open="' + esc(card.kind) + '" data-market-key="' + esc(card.key == null ? '' : card.key) + '"';
+  }
   function cardHtml(card) {
     var target = card.target || '';
-    return '<article class="mk3-act"><span class="mk3-act__n">' + esc(card.n) + '</span><div class="mk3-act__body">' +
-      '<h2>' + esc(card.title) + '</h2><p>' + esc(card.why) + '</p><div class="mk3-act__foot"><span>' + esc(card.sure) + '</span>' +
-      (target ? '<a href="/v3' + esc(target) + '" data-go="' + esc(target) + '">' + esc(card.button) + ' ›</a>' : '') + '</div></div></article>';
+    if (NL[card.kind]) {
+      return '<article class="mk3-act mk3-act--nl" data-kind="' + esc(card.kind) + '"><div class="mk3-act__top"><span class="mk3-act__n">' + esc(card.n) + '</span>' +
+        '<h2>' + esc(card.title) + '</h2>' + (target ? '<a' + openAttr(card, target) + '>' + esc(card.button) + ' ›</a>' : '') + '</div>' +
+        '<p>' + esc(card.why) + '</p>' + viz(card) + '</article>';
+    }
+    return '<article class="mk3-act" data-kind="' + esc(card.kind) + '"><span class="mk3-act__n">' + esc(card.n) + '</span><div class="mk3-act__body">' +
+      '<h2>' + esc(card.title) + '</h2><p>' + esc(card.why) + '</p>' + viz(card) + '<div class="mk3-act__foot"><span>' + esc(card.sure) + '</span>' +
+      (target ? '<a' + openAttr(card, target) + '>' + esc(card.button) + ' ›</a>' : '') + '</div></div></article>';
   }
   function lockedHtml(data) {
     var todo = data.todo || {}, n = Number(todo.locked_count) || 0;
@@ -249,6 +322,10 @@
     ctx.el.addEventListener('click', function (event) {
       var nextTab = event.target.closest('[data-market-tab]');
       if (nextTab) { PF.haptic.select(); App.replace(tabPath(nextTab.getAttribute('data-market-tab'))); return; }
+      var opened = event.target.closest('[data-market-open]');
+      if (opened && API.marketOpen) {   /* đếm bấm (NENLAM9): không chặn điều hướng, lỗi mạng bỏ qua */
+        API.marketOpen(opened.getAttribute('data-market-open'), opened.getAttribute('data-market-key') || '').then(null, function () {});
+      }
       var todoLink = event.target.closest('[data-market-todo]');
       if (todoLink) { PF.haptic.select(); App.replace('/market'); return; }
       var district = event.target.closest('[data-market-district]');

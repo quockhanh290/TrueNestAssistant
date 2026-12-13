@@ -56,7 +56,7 @@
       var acts = '';
       if (canAct && !it.rented && !it.confirmed) {
         acts = '<span class="v3-xb-acts"><button type="button" class="v3-xb-pill" data-short="' + esc(it.id) + '" aria-label="' + esc(T(it.shortlisted ? 'Đã shortlist' : 'Shortlist')) + '" aria-pressed="' + (it.shortlisted ? 'true' : 'false') + '">' +
-          I.heart(20) + '</button><button type="button" class="v3-xb-pill" data-detail="' + esc(it.id) + '">' + esc(T('Chi tiết')) + '</button></span>';
+          I.bookmark(20) + '</button><button type="button" class="v3-xb-pill" data-detail="' + esc(it.id) + '">' + esc(T('Chi tiết')) + '</button></span>';
       }
       var sel = it.shortlisted && !it.confirmed && !it.rented;
       return '<article class="v3-xb-card' + (sel ? ' is-sel' : '') + (it.rented || it.skipped ? ' is-dim' : '') + '" data-xb-item="' + esc(it.id) + '"' + (it.rented ? ' data-rented' : '') + '>' + photo(it) +
@@ -147,7 +147,7 @@
         host.innerHTML = (Det ? Det.render(item.detail, { mode: 'preview' }) : '') +
           '<div class="v3-xb-sheet__actions"><button type="button" class="v3-xb-sheet__skip" data-skip="' + esc(item.id) + '">' +
           esc(T(item.skipped ? 'Hoàn tác bỏ qua' : 'Bỏ qua')) + '</button><button type="button" class="v3-xb-sheet__short" data-sheet-short="' + esc(item.id) + '" aria-label="' +
-          esc(T(item.shortlisted ? 'Bỏ shortlist' : 'Shortlist')) + '" aria-pressed="' + (item.shortlisted ? 'true' : 'false') + '">' + I.heart(20) + '</button></div>';
+          esc(T(item.shortlisted ? 'Bỏ shortlist' : 'Shortlist')) + '" aria-pressed="' + (item.shortlisted ? 'true' : 'false') + '">' + I.bookmark(20) + '</button></div>';
         host.addEventListener('click', function (e) {
           var skip = e.target.closest('[data-skip]'), short = e.target.closest('[data-sheet-short]');
           if (skip) { mark('skip', item.id, !item.skipped); sheet.close(); return; }

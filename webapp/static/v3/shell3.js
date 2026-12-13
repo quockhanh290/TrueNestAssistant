@@ -67,7 +67,7 @@
     var homeLabel = UI.T ? UI.T('Trang chính') : 'Trang chính';
     var homeItem = { to: '/', icon: 'home', label: homeLabel };
     return '<a class="dk-brand" data-go="/" href="#" aria-label="TrueNest">' + LOGO + '<span class="dk-brand__t"><b>TrueNest</b><small>' + UI.esc(name) + '</small></span></a>' +
-      '<nav class="dk-nav" aria-label="Điều hướng chính">' + [homeItem].concat(navItems()).map(function (item) {
+      '<nav class="dk-nav" aria-label="' + (UI.T ? UI.T('Điều hướng chính') : 'Điều hướng chính') + '">' + [homeItem].concat(navItems()).map(function (item) {
         return '<a class="dk-rail__item" data-go="' + UI.esc(item.to) + '" href="#"' + (item.to === state.active ? ' aria-current="page"' : '') + '>' +
           '<span class="dk-rail__icon" aria-hidden="true">' + icon(item.icon, 20) + '</span><span class="dk-rail__label">' + UI.esc(item.label) + '</span>' +
           (item.val ? '<span class="dk-rail__val">' + UI.esc(item.val) + '</span>' : '') + '</a>';
@@ -93,7 +93,7 @@
       empty = doc.createElement('div');
       empty.className = 'dk-empty';
       empty.setAttribute('data-pane', 'detail');
-      empty.innerHTML = '<span class="dk-empty__icon" aria-hidden="true">' + icon('building', 28) + '</span><p>Chọn một mục trong danh sách để xem chi tiết.</p>';
+      empty.innerHTML = '<span class="dk-empty__icon" aria-hidden="true">' + icon('building', 28) + '</span><p>' + (UI.T ? UI.T('Chọn một mục trong danh sách để xem chi tiết.') : 'Chọn một mục trong danh sách để xem chi tiết.') + '</p>';
       host.appendChild(empty);
     }
   }

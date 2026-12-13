@@ -27,7 +27,8 @@ async def callback(update, ctx):
         with closing(connect()) as conn:
             row = conn.execute("SELECT question_src,status FROM renter_questions WHERE id=? AND broker_id=?",
                                (qid, broker_id)).fetchone()
-        if not row:
+        if not row:            # VIEWFIX 12/12: closed / not found: never silent (existing words)
+            await ctx.bot.send_message(chat_id=broker_id, text=INVITE_FAILED_TEXT)
             return
         if row["status"] == "answered":
             await ctx.bot.send_message(chat_id=broker_id, text="Câu hỏi này đã được trả lời rồi.")

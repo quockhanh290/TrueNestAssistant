@@ -262,7 +262,12 @@ class BotDoor(Base):
         bot.install_flood_gate(app)
         bot.install_early_handlers(app)
         bot.install_consent_gate(app)
-        first = min(app.handlers)
+        # TOASTEN 12/12: the only group before the gate is the toast-language recorder (tgkit.lang_request): one
+        # TypeHandler that only remembers callback id -> user and never stops an update.
+        from tgkit import lang_request
+        rec = app.handlers.get(lang_request.REMEMBER_GROUP, [])
+        self.assertEqual([h.callback for h in rec], [lang_request.remember_callback])
+        first = min(g for g in app.handlers if g != lang_request.REMEMBER_GROUP)
         self.assertEqual(first, group_gate.GATE_GROUP)
         self.assertIs(app.handlers[first][0].callback, group_gate.bot_gate)
         self.assertEqual(len(app.handlers[first]), 1)   # never shadows guest mode (-6)

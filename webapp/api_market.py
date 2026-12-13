@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import sqlite3
 from pathlib import Path
 
 from db import gate, vntime
 from db.market.bulletin import log_cards
 from db.market.cards import cards
+from db.market import cards_new, nenlam, signals
 from db.market.build import APT_TYPES
 from db.market import copy as _copy
 from db.market.copy import TOPIC_LABELED, fmt_m, fmt_n, fmt_pct1, week_label
@@ -289,6 +291,13 @@ def get_market_api(broker_id, now=None, lang=None):
     yesterday = (now.date() - dt.timedelta(days=1)).isoformat()
     fresh = bool(market and meta.get("data_day") >= yesterday)
     shown_cards = cards(listings, market, lang=lang) if market else []
+    if fresh:   # NENLAM9 12/12: 9 loại thẻ mới + trộn theo lớp + chống lặp (market_card_log)
+        try:
+            extra = cards_new.new_cards(signals.collect(broker_id, market, now), lang)
+        except Exception:   # tín hiệu riêng lỗi thì vẫn giữ thẻ thị trường, không làm hỏng cả tab
+            logging.getLogger(__name__).exception("nenlam signals broker=%s", broker_id)
+            extra = []
+        shown_cards = nenlam.mix(shown_cards, extra, broker_id, meta.get("data_day"), now)
     visible_cards = shown_cards if tier == "premium" else shown_cards[:1]
     week = ({"start": meta.get("week_start"), "end": meta.get("week_end"),
              "prev_start": meta.get("prev_week_start")} if market else None)
@@ -336,3 +345,16 @@ def get_market_lookup_api(broker_id, district=None, bed=None, now=None, lang=Non
             body["error_en"] = "Invalid number of bedrooms."
         return body, 400
     return _lookup(market, district, bed, lang), 200
+
+
+OPEN_KINDS = frozenset(cards_new.LAYER)
+
+
+def post_market_open_api(broker_id, body, now=None):
+    """NENLAM9 12/12: ghi lần bấm nút của một thẻ «Nên làm» (đếm bấm theo loại; đã bấm thì nghỉ 7 ngày)."""
+    body = body if isinstance(body, dict) else {}
+    kind, key = body.get("kind"), body.get("key", "")
+    if kind not in OPEN_KINDS or not isinstance(key, (str, int)) or len(str(key)) > 80:
+        return {"error": "bad_field", "field": "kind", "error_vi": "Thẻ không hợp lệ."}, 400
+    n = nenlam.mark_opened(broker_id, kind, str(key), _now(now).timestamp())
+    return {"ok": True, "n": n}, 200
