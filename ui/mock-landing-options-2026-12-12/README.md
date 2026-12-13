@@ -244,3 +244,7 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 ### 13/12 (9) — hết răng cưa trong máy nghiêng
 - Đo độ nét (phương sai biên, ảnh DPR 3): máy nghiêng có `perspective` chỉ đạt ~2.200, bỏ perspective ~4.600, bỏ nghiêng ~5.100; video, chuyển động, will-change không ảnh hưởng. Chrome vẽ lớp có phối cảnh ở độ phân giải thấp rồi phóng lên → chữ và khung slide bot răng cưa.
 - Sửa: dựng máy to gấp đôi (`--pw2`, `--u` tính lại, viền 12px, bo 60px) rồi thu `.5` ngay trong phép 3D (`translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)`), lề âm trả chỗ bố cục về cỡ cũ. Các số px trong máy nhân đôi (vòng nhấn 6px, khoảng cách khối nổi, ripple tính theo toạ độ bố cục, translateZ 110px). Cỡ nhìn thấy không đổi, chữ nét như ảnh phẳng.
+
+### 13/12 (10) — status bar ở mọi khung máy, vòng nhấn hết răng cưa
+- Rà cả trang H: 25 khung máy (7 hero, 2 demo bấm thử, 16 ở hai phần tính năng). 16 khung ở phần tính năng chưa có status bar: `dev(..., sbar=True)` thêm SBAR 9:41 + tai thỏ, ảnh nằm dưới thanh (`.dev.sb`).
+- Vòng sáng lan quanh nút (`::after`, có `will-change`) là lớp riêng mà mép vòng trùng mép lớp → trong phép 3D mép bậc thang. Sửa: bỏ `will-change`, thêm viền trong suốt (`outline` + `outline-offset`) cho vòng và các nút được làm nổi để mép vòng nằm lọt trong lớp; phóng 6 lần thấy mép mịn.

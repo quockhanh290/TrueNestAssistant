@@ -99,12 +99,15 @@ def chat_screen(cls="sc chatsc", attr=""):
             '</div></div>')
 
 
-def dev(f, pw=None, cls="", extra=""):
+def dev(f, pw=None, cls="", extra="", sbar=False):
     st = ' style="--pw:%s"' % pw if pw else ""
+    sb = SBAR if sbar else ""  # H (Khanh 13/12): mọi máy có status bar 9:41 như mock hoàn chỉnh
+    if sbar:
+        cls = (cls + " sb").strip()
     if f.get("chat"):
-        inner = chat_screen()
+        inner = chat_screen().replace('<div class="chead">', sb + '<div class="chead">', 1)
     else:
-        inner = '<div class="sc"><img src="../shared/img/%s" alt="%s" loading="lazy"></div>' % (f["img"], E(f["t"]))
+        inner = '<div class="sc">%s<img src="../shared/img/%s" alt="%s" loading="lazy"></div>' % (sb, f["img"], E(f["t"]))
     over = '<img class="over" src="../shared/img/%s" alt="Ảnh căn có dải tên môi giới" loading="lazy">' % f["over"] if f.get("over") else ""
     return '<div class="dev %s"%s%s>%s%s</div>' % (cls, st, extra, inner, over)
 
@@ -707,7 +710,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
   transition:transform .55s cubic-bezier(.45,0,.4,1),opacity .12s linear .55s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .6s cubic-bezier(.3,1.12,.4,1),opacity 0s}
 /* nhãn chạm và nút được nhấn có lớp riêng: mờ / co lại không bắt cả khối nổi vẽ lại mỗi khung */
-.pop .tap,.pop [data-next],.pop .pring{will-change:transform,opacity}
+.pop .tap,.pop [data-next]{will-change:transform,opacity}
 /* hạ về màn: bóng và viền nhấn mờ dần cùng lúc, lúc đổi sang tin thật không còn gì khác nhau (Khanh 13/12) */
 /* hạ xong thì tin thật đã nằm đúng chỗ bên dưới, lớp nổi mờ đi .18 giây (chỉ opacity, không vẽ lại); nhãn chạm mờ trước khi hạ */
 .pop.dn .tap{opacity:0;transition:opacity .2s}
@@ -785,7 +788,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .try .zw{top:calc(var(--u)*10.5)}
 .try .dev .zw>img{object-fit:fill}
 .hot{position:absolute;z-index:4;border:0;padding:0;background:transparent;cursor:pointer;border-radius:14px;box-shadow:0 0 0 3px var(--signal);}
-.hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);pointer-events:none;animation:hotr 1.6s ease-out infinite;will-change:transform,opacity}
+.hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);pointer-events:none;animation:hotr 1.6s ease-out infinite;outline:4px solid transparent;outline-offset:6px}
 @keyframes hotr{0%{opacity:.95;transform:scale(1)}75%{opacity:0;transform:scale(1.07)}100%{opacity:0;transform:scale(1.07)}}
 .tgw [data-next]::after{animation-play-state:paused}.try.dim .tgw [data-next]::after{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){.hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{animation:none}}
@@ -800,6 +803,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring{box-shadow:0 0 0 6px var(--signal)}
 .try .dev .pop .pim{box-shadow:var(--shadow-lg),0 0 0 6px var(--signal)}.try .dev .pop .pim.z{box-shadow:var(--shadow-lg)}
 .try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{inset:-6px;box-shadow:0 0 0 6px var(--signal)}
+.try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring,.try .dev .pop .tap,.try .dev .pop .pim{outline:6px solid transparent;outline-offset:8px}
+.try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{outline:8px solid transparent;outline-offset:10px}
 .try .dev .rip{width:120px;height:120px;margin:-60px 0 0 -60px}
 .try .dev .tm,.try .dev .kr span,.try .dev .tgd{border-width:2px}
 .cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:1.6em;white-space:nowrap}
@@ -830,6 +835,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 @keyframes devin{from{opacity:0;transform:translateY(14px) scale(.98)}}
 @keyframes ftin{from{opacity:0;transform:translateY(8px)}}
 .box .mid .dev:not([hidden]){animation:devin .5s cubic-bezier(.2,.8,.2,1)}
+.dev.sb{--u:calc(var(--pw,240px)*.0094)}.dev.sb::after{display:none}.dev.sb .sc>img{top:calc(var(--u)*10.5);height:calc(100% - var(--u)*10.5)}.dev.sb .sbar{background:var(--bg)}.dev.sb .chatsc .sbar{background:var(--surface)}
 .box .info .ft.on{animation:ftin .45s ease-out}
 @media (prefers-reduced-motion:reduce){.box .mid .dev,.box .info .ft.on{animation:none!important}}
 .allf .fg{box-shadow:none}
@@ -1172,7 +1178,7 @@ def h_demo(sid, eyebrow, h2, groups):
         # nhóm: nhãn nằm TRÊN các chip của nhóm (Khanh 12/12: nhãn nằm ngang cạnh chip trông như một nút)
         chips.append('<div class="grp">%s<div class="gc">%s</div></div>' % (('<span class="gl">%s</span>' % E(gname)) if gname else "", "".join(row)))
     infos = "".join(ftext(f).replace('<div class="ft">', '<div class="ft%s" data-i="%d">' % (" on" if i == 0 else "", i), 1) for i, f in enumerate(feats))
-    devs = "".join(dev(f, extra=' data-i="%d"%s' % (i, "" if i == 0 else " hidden")) for i, f in enumerate(feats))
+    devs = "".join(dev(f, extra=' data-i="%d"%s' % (i, "" if i == 0 else " hidden"), sbar=True) for i, f in enumerate(feats))
     return ('<section class="demo" id="%s"><div class="wrap"><div class="hd"><div><p class="eyebrow">%s</p><h2 style="margin-top:6px">%s</h2></div></div>'
             '<div class="box" data-demo data-auto><div class="chips" role="tablist">%s</div><div class="mid">%s</div><div class="info">%s'
             '<p class="cnt mono"><span data-n>1</span> / %d · chạm tên tính năng để đổi màn</p></div></div></div></section>\n') % (
