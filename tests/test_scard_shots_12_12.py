@@ -122,7 +122,7 @@ def test_shots_look_options(h, monkeypatch):
     seen = {}
     with Web() as w:
         base = "http://127.0.0.1:%d" % w.srv.server_address[1]
-        path = f"/s/{b['token']}?lang=vi&b={b['code']}"
+        path = f"/s/{b['token']}?lang={os.environ.get('SCARD_LANG', 'vi')}&b={b['code']}"
         for stem, state in (("cho", "pending"), ("xacnhan", "confirmed")):
             if state == "confirmed":
                 h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")

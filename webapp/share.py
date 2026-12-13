@@ -1622,7 +1622,10 @@ function bkDraw(x,mode,r){
     hd.appendChild(ic);hd.appendChild(bkEl('p','bk-card__t',split?t.slice(0,at).replace(/\\s+$/,''):t));card.appendChild(hd);
     if(split||(bkLook==='4'&&r.state==='pending'&&r.at_time)){   /* SCARD2 PA4: the time on its own line, big, number font: hour first, then the day */
       var wn=bkEl('p','bk-card__when');wn.setAttribute('data-bk-when','');
-      wn.appendChild(bkEl('b','bk-card__hm',r.at_time));wn.appendChild(bkEl('span','bk-card__day',r.at_day||''));
+      /* only the digits take the number font (Space Grotesk has no full Vietnamese marks); words stay Be Vietnam Pro */
+      var bkNum=function(cls,s){var e=bkEl(cls==='bk-card__hm'?'b':'span',cls);
+        String(s||'').split(/(\\d[\\d:\\/.]*)/).forEach(function(p,i){if(p){e.appendChild(bkEl('span',i%2?'bk-n':'',p));}});return e;};
+      wn.appendChild(bkNum('bk-card__hm',r.at_time));wn.appendChild(bkNum('bk-card__day',r.at_day));
       card.appendChild(wn);
     }
   }else{
@@ -3156,8 +3159,10 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] [data-bk-look="4"] .bk-card__t{font:600 16px/22px var(--f-body);color:var(--b-on-primary)}
 [data-renter] [data-bk-look="4"] .bk-card .btn--sub{border-color:var(--b-surface)}
 [data-renter] [data-bk-look="4"] .bk-card__when{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:-4px 0 2px;padding-left:50px;color:var(--b-on-primary);font-variant-numeric:tabular-nums}
-[data-renter] [data-bk-look="4"] .bk-card__hm{font:700 34px/38px var(--f-num);letter-spacing:-.5px}
-[data-renter] [data-bk-look="4"] .bk-card__day{font:700 18px/24px var(--f-num)}
+[data-renter] [data-bk-look="4"] .bk-card__hm{font:600 34px/38px var(--f-body)}
+[data-renter] [data-bk-look="4"] .bk-card__day{font:600 18px/24px var(--f-body)}
+[data-renter] [data-bk-look="4"] .bk-card__when .bk-n{font-family:var(--f-num);font-weight:700}
+[data-renter] [data-bk-look="4"] .bk-card__hm .bk-n{letter-spacing:-.5px}
 [data-renter] [data-bk-look="3"] .bk-card[data-bk-card="pending"],[data-renter] [data-bk-look="3"] .bk-card[data-bk-card="confirmed"]{background:var(--bk-soft);border:1.5px solid var(--bk-bd);margin:0 0 var(--s-3)}
 [data-renter] [data-bk-look="3"] .bk-card__ic{width:40px;height:40px;border-radius:50%;background:var(--bk-c);color:var(--b-surface)}
 [data-renter] [data-bk-look="3"] .bk-card__t{font:600 16px/22px var(--f-body)}
