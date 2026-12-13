@@ -47,10 +47,10 @@ def test_link_without_lang_and_english_renter_gets_english_notice(h):
     assert "Chào" not in text and "Questions? Call me" in text
 
 
-def test_link_without_lang_and_russian_renter_follows_current_non_vi_handling(h):
-    # time_notice_text only has vi and en wordings: every language that is not vi takes the English one (unchanged rule)
+def test_link_without_lang_and_russian_renter_gets_russian_notice(h):
+    # NOTICELANG2 13/12: ru/ko/zh have their own wording now (see test_noticelang2_13_12.py)
     text = viewings.time_notice_text(_booked("", "ru"), HOME)
-    assert "your viewing is confirmed" in text, text
+    assert "Просмотр подтверждён" in text, text
     assert share_db.booking_language({"consent_lang": "ru"}, {"lang": ""}) == "ru"
 
 
