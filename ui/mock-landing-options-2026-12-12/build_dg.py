@@ -746,6 +746,8 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .tgh{flex:none;height:calc(var(--u)*14.4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:calc(var(--u)*3);padding:0 calc(var(--u)*3.6);
   font:600 calc(var(--u)*4)/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .tgh i{width:calc(var(--u)*9.7);height:calc(var(--u)*9.7);border-radius:50%;background:var(--primary);color:var(--on-primary);flex:none;display:grid;place-items:center;font:700 calc(var(--u)*4.1)/1 'Be Vietnam Pro',sans-serif;font-style:normal}
+.tgd{flex:none;align-self:center;width:84%;margin-bottom:calc(var(--u)*1.5);padding:calc(var(--u)*3) calc(var(--u)*3.4);border-radius:calc(var(--u)*3.9);background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:calc(var(--u)*3.15);line-height:1.38}
+.tgd b{display:block;text-align:center;font-weight:600;margin-bottom:calc(var(--u)*1.6)}
 .tgh small{display:block;font-weight:400;color:var(--ink-2);font-size:calc(var(--u)*3.2)}
 .tgs{flex:1;min-height:0;padding:calc(var(--u)*2) calc(var(--u)*2.6);display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*1.3);overflow:hidden}
 .tgm{flex:none;height:calc(var(--u)*13.8);background:var(--surface);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 calc(var(--u)*3.6);font-size:calc(var(--u)*3.8);color:var(--ink-3)}
@@ -815,6 +817,30 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 """
 
 
+# khung giới thiệu bot ở đầu lịch sử chat, như Telegram hiện cho bot (lấy đúng mô tả đang đặt cho bot thật:
+# deploy/vps/set_bot_profile_staging.py, BROKER[""] và RENTER["vi"]), Khanh hỏi 13/12
+BOT_DESC = {
+    "D": ("🌼 Em là Daisy – trợ lý ảo môi giới cho thuê Đà Nẵng.\n\n"
+          "📥 Lưu tin đăng vào danh mục cho thuê – Chuyển tiếp tin, em tự lưu.\n"
+          "🏡 Gửi căn chuyên nghiệp – Trang riêng từng căn, đủ ảnh, thông tin.\n"
+          "📅 Đặt lịch xem – Khách tự đặt, em chốt lịch.\n"
+          "👥 Quản lý khách – Ghi nhu cầu, em lọc căn phù hợp.\n"
+          "🤝 Kết nối môi giới – Danh mục chưa có căn, em tìm môi giới có căn.\n"
+          "🔒 Bảo mật – Liên hệ khách mở khi chốt lịch.\n"
+          "📱 Gọn trong Mini App.\n\n"
+          "✨ Bớt việc thủ công, thêm thời gian chốt khách."),
+    "E": ("Chào bạn, mình là Ember, trợ lý thuê nhà ở Đà Nẵng (bản thử).\n\n"
+          "😩 Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý?\n"
+          "📝 Bạn chỉ cần nói nhu cầu một lần.\n"
+          "🏠 Chỉ nhận căn khớp khu vực, ngân sách, số phòng, mỗi lượt tối đa 5 môi giới.\n"
+          "🖼️ Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng.\n"
+          "📅 Đặt lịch xem ngay trong app, môi giới chốt giờ.\n"
+          "🔒 Thông tin liên hệ hai bên chỉ hiện khi đã chốt lịch.\n"
+          "✏️ Xem và cập nhật nhu cầu trong mini app.\n\n"
+          "Miễn phí cho người thuê."),
+}
+
+
 def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), was=None):
     """was: {vị trí: tin cũ} — tin bot sửa tại chỗ (edit_message_text): tin cũ hiện trước, mờ đi, tin mới thay đúng chỗ, giờ có «đã sửa»."""
     was = was or {}
@@ -844,6 +870,9 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
         if isnew and j in was:
             out.append(one(was[j], " was", None))
         out.append(one(m, " nw" if isnew else "", hot, isnew and j in was))
+    desc = BOT_DESC.get(head[0])
+    if desc:
+        out.insert(0, '<div class="tgd"><b>Bot này có thể làm gì?</b>%s</div>' % E(desc).replace("\n", "<br>"))
     return ('<div class="tgc"><div class="tgh"><i>%s</i><div>%s<small>bot</small></div></div><div class="tgs">%s</div>'
             '<div class="tgm">Message</div></div>' % (head[0], E(head[1]), "".join(out)))
 

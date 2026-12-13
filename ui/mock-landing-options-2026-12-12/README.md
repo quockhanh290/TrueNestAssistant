@@ -224,3 +224,6 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 
 ### 13/12 (4) — bản một tệp để xem trên điện thoại
 - `python3 mot_tep.py` (sau build_dg.py) gộp h-chot thành `h-mot-tep/index.html` tự chứa (~2,7 MB, không commit) để mở thẳng trên điện thoại.
+
+### 13/12 (5) — khung giới thiệu bot ở đầu chat
+- Như Telegram, đầu lịch sử chat có khung «Bot này có thể làm gì?» với đúng mô tả đang đặt cho bot thật (`deploy/vps/set_bot_profile_staging.py`: Daisy `BROKER[""]`, Ember `RENTER["vi"]`, bỏ dòng «Bản thử» của Daisy). Chat trống thì thấy trọn khung; tin tới nhiều thì khung bị đẩy lên khỏi màn như cuộn thật.
