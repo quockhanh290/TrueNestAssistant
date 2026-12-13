@@ -433,11 +433,12 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest " +
             ((f"phí bằng {rate} một tháng tiền nhà niêm yết của căn trên TrueNest, nhân số tháng thuê chia 12. Hợp "
              "đồng không ghi số tháng tính 12 tháng; ví dụ hợp đồng 6 tháng trả nửa mức đó, hợp đồng 24 tháng trả gấp "
-             "đôi. Gia hạn không tính thêm. Nếu căn không có giá niêm yết trên TrueNest, tiền nhà tính "
+             "đôi. Gia hạn hợp đồng với khách đó tính phí như một giao dịch mới, theo số tháng gia hạn, kể cả khi gia hạn "
+             f"sau {win} ngày kể từ Ngày giới thiệu. Nếu căn không có giá niêm yết trên TrueNest, tiền nhà tính "
              "phí là số tiền nhà <<pn>> khai khi ghi giao dịch. Phí được làm tròn xuống tới bội số "
              "100.000 ₫.") if n.get("on_rent") else
              f"phí bằng {rate} hoa hồng <<pn>> nhận được."),
-            f"Giao dịch chốt sau {win} ngày thì không tính phí.",
+            f"Giao dịch chốt sau {win} ngày thì không tính phí" + (", trừ gia hạn nói ở điều 2.1." if n.get("on_rent") else "."),
             "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
             "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]
          + ([PILOT_FREE_VI] if pilot_on(n, path) else [])),
@@ -504,12 +505,13 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, " +
                 (f"you pay TrueNest a referral fee equal to {rate} of one month's rent as listed on TrueNest, multiplied "
                  "by the lease months and divided by 12. A lease with no months recorded counts as 12 months; for "
-                 "example, a 6-month lease pays half that amount and a 24-month lease pays twice. Renewals are not "
-                 "charged again. If a listing has no price listed on TrueNest, the rent used to calculate the fee is the rent you "
+                 "example, a 6-month lease pays half that amount and a 24-month lease pays twice. A renewal of the "
+                 f"lease with that client is charged like a new transaction, on the renewal months, even when it happens "
+                 f"more than {win} days after the introduction date. If a listing has no price listed on TrueNest, the rent used to calculate the fee is the rent you "
                  "enter when you record the transaction. The fee is rounded down to a multiple "
                  "of 100,000 ₫." if n.get("on_rent") else
                  f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
-                f"A transaction closed after {win} days is not charged.",
+                f"A transaction closed after {win} days is not charged" + (", except a renewal under article 2.1." if n.get("on_rent") else "."),
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
                 "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."]
              + ([PILOT_FREE_EN] if pilot_on(n, path) else [])),
