@@ -204,3 +204,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
     - hero: như hiện tại, dựng màn (4 dải), bật ra (thẻ chính của màn ở giữa nổi khỏi máy rồi hạ lại; vùng thẻ trong `popr`).
 
     Cũng mở thẳng được bằng `?tilt=...` và `?hero=...`.
+
+### 13/12 — hero «Dựng màn» như mock hoàn chỉnh, demo không làm tối
+- Máy hero có status bar 9:41 + tai thỏ; ảnh nằm dưới thanh. Khung hero cao theo máy (`--pw*2.11+28px`) nên máy giữa không bị cắt.
+- «Dựng màn» viết lại: ảnh mờ dần khi máy vào giữa, rồi từng thẻ của màn (dải tách tự động từ ảnh thật, `data-bands`) nhô lên lần lượt; xong thì ảnh hiện tức thì, bỏ dải sau 2 khung hình, không nháy.
+- Demo: bỏ lớp làm tối (`.dimv` opacity 0). Mỗi tin bật ra một lần cùng các nút của nó; tin chứa nút cần chạm ở nguyên trên cao chờ chạm.

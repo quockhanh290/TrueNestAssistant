@@ -634,11 +634,13 @@ H_CSS = """
 .cnt .num{font-size:34px;color:var(--night-ink)}
 .cnt span{font-size:12px;color:var(--night-ink-2)}
 /* vòng cung hero chạy như slideshow (Khanh 12/12): 5 vị trí cung giữ nguyên, các màn trượt qua; máy giữa to nhất, trên cùng */
-.wall{position:relative;height:330px;margin-top:30px;--pw:185px;--x1:-.75;--x2:-1.24;--y1:34px;--y2:78px;--s1:.865;--s2:.757}
+.wall{position:relative;height:calc(var(--pw)*2.11 + 28px);margin-top:30px;--pw:185px;--x1:-.75;--x2:-1.24;--y1:34px;--y2:78px;--s1:.865;--s2:.757}
 .wall .phone{position:absolute;left:50%;top:0;margin-left:calc(var(--pw)/-2);transform-origin:50% 0;box-shadow:0 30px 60px var(--scrim);
   transform:translate(calc(var(--pw)*var(--x,0)),var(--y,0px)) rotate(var(--r,0deg)) scale(var(--s,1));z-index:var(--z,3);opacity:var(--o,1);
   transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .7s ease}
 .wall .phone .scr img{height:100%;object-fit:cover;object-position:top}
+/* máy hero đủ như mock hoàn chỉnh (Khanh 13/12): có status bar 9:41 + tai thỏ, ảnh nằm dưới thanh, không bị cắt */
+.wall .phone{--u:calc(var(--pw)*.0094)}.wall .phone::before{display:none}.wall .phone .scr{position:relative;padding-top:calc(var(--u)*10.5)}.wall .sbar{background:var(--bg)}
 .wall .phone[data-slot="0"]{--x:0;--y:0px;--r:0deg;--s:1;--z:5}
 .wall .phone[data-slot="-1"]{--x:var(--x1);--y:var(--y1);--r:-4deg;--s:var(--s1);--z:4}
 .wall .phone[data-slot="1"]{--x:calc(var(--x1)*-1);--y:var(--y1);--r:4deg;--s:var(--s1);--z:4}
@@ -647,8 +649,8 @@ H_CSS = """
 .wall .phone[data-slot="-3"]{--x:calc(var(--x2)*1.5);--y:140px;--r:-14deg;--s:.6;--z:1;--o:0}
 .wall .phone[data-slot="3"]{--x:calc(var(--x2)*-1.5);--y:140px;--r:14deg;--s:.6;--z:1;--o:0}
 .wall .scr{position:relative}.wall .hpo{position:absolute;z-index:3;border-radius:10px;background-repeat:no-repeat;font-style:normal;pointer-events:none;transition:transform .6s cubic-bezier(.2,1.25,.35,1),box-shadow .6s;transform-origin:50% 50%}
-.wall .hpo.up{transform:scale(1.14) translateY(-6px);box-shadow:var(--shadow-lg),0 0 0 2px var(--night-signal)}.wall .hb{position:absolute;left:0;right:0;background-size:100% auto;background-repeat:no-repeat;font-style:normal;animation:hbin .6s cubic-bezier(.2,.8,.3,1) both;will-change:transform,opacity}
-@keyframes hbin{from{opacity:0;transform:translateY(-18px) scale(1.04)}to{opacity:1;transform:none}}
+.wall .hpo.up{transform:scale(1.14) translateY(-6px);box-shadow:var(--shadow-lg),0 0 0 2px var(--night-signal)}.wall .hb{position:absolute;left:0;right:0;z-index:2;background-repeat:no-repeat;font-style:normal;animation:hbin .55s cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes hbin{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
 .wall .phone[data-slot="0"]::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 2px var(--night-signal);opacity:0;animation:ring 3.4s ease-in-out infinite}
 @keyframes ring{40%{opacity:.55}100%{opacity:0}}
 /* hiện dần lúc vào trang và khi cuộn tới */
@@ -698,7 +700,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .mopt .rw button.on{background:var(--primary);color:var(--on-primary)}
 .try.tilt .dev{transform:perspective(1000px) var(--tilt) scale(.92)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
-.try.dim .dimv{opacity:.3}
+.try.dim .dimv{opacity:0}
 .try .hot{opacity:0;transition:opacity .3s}.try.dim .hot{opacity:1}
 .pop{position:absolute;z-index:8;outline:2px solid transparent;outline-offset:2px;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
   transition:transform .85s cubic-bezier(.3,.7,.3,1),opacity 0s linear .85s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
@@ -786,7 +788,7 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
   .hh{padding:80px 0 0}
   .hh h1{font-size:64px;max-width:960px}
   .asxs{grid-template-columns:1fr 1fr}
-  .wall{height:560px;--pw:260px;--x1:-.913;--x2:-1.673;--y1:44px;--y2:110px;--s1:.904;--s2:.808}
+  .wall{--pw:260px;--x1:-.913;--x2:-1.673;--y1:44px;--y2:110px;--s1:.904;--s2:.808}
   .tr{padding:72px 0 40px}
   .tr .wrap{grid-template-columns:1fr 380px;align-items:center;gap:56px}
   .try{--pw:min(320px,calc((100svh - 150px)*.462))}
@@ -948,13 +950,19 @@ H_JS = """
  function popOut(){var ph=w.querySelector('.phone[data-slot="0"]'),sc=ph&&ph.querySelector('.scr'),im=sc&&sc.querySelector('img');if(!im||!ph.dataset.pop)return;
    [].forEach.call(w.querySelectorAll('.hpo'),function(x){x.remove()});var v=ph.dataset.pop.split(' ').map(Number),f=sc.clientWidth/780,
      x0=v[0]*f,y0=v[1]*f,ww=(v[2]-v[0])*f,hh=(v[3]-v[1])*f,d=document.createElement('i');d.className='hpo';
-   d.style.cssText='left:'+(sc.offsetLeft+x0)+'px;top:'+(sc.offsetTop+y0)+'px;width:'+ww+'px;height:'+hh+'px;background-image:url('+im.getAttribute('src')+');background-size:'+sc.clientWidth+'px auto;background-position:'+(-x0)+'px '+(-y0)+'px';
+   d.style.cssText='left:'+(sc.offsetLeft+x0)+'px;top:'+(sc.offsetTop+im.offsetTop+y0)+'px;width:'+ww+'px;height:'+hh+'px;background-image:url('+im.getAttribute('src')+');background-size:'+sc.clientWidth+'px auto;background-position:'+(-x0)+'px '+(-y0)+'px';
    ph.appendChild(d);setTimeout(function(){d.classList.add('up')},350);setTimeout(function(){d.classList.remove('up')},2300);setTimeout(function(){d.remove()},3000)}
- function rebuild(){if(hm==='bat'&&!reduce)return popOut();if(hm!=='dung'||reduce)return;var ph=w.querySelector('.phone[data-slot="0"]'),sc=ph&&ph.querySelector('.scr'),im=sc&&sc.querySelector('img');if(!im)return;
-   [].forEach.call(sc.querySelectorAll('.hb'),function(x){x.remove()});var W=sc.clientWidth,H=sc.clientHeight,B=4;im.style.opacity=0;
-   for(var j=0;j<B;j++){var d=document.createElement('i');d.className='hb';
-     d.style.cssText='top:'+(j*H/B)+'px;height:'+(H/B+1)+'px;background-image:url('+im.getAttribute('src')+');background-position:0 '+(-j*H/B)+'px;animation-delay:'+(250+j*110)+'ms';sc.appendChild(d)}
-   setTimeout(function(){im.style.opacity='';[].forEach.call(sc.querySelectorAll('.hb'),function(x){x.remove()})},1350)}
+ // «dựng màn» (Khanh 13/12): máy vào giữa thì ảnh mờ dần, rồi từng thẻ của màn (dải tách sẵn từ ảnh thật) nhô lên lần lượt;
+ // xong thì ảnh hiện lại tức thì (cùng điểm ảnh, không nháy) và bỏ các dải sau 2 khung hình
+ var bt=[];function rebuild(){if(hm==='bat'&&!reduce)return popOut();if(hm!=='dung'||reduce)return;var ph=w.querySelector('.phone[data-slot="0"]'),sc=ph&&ph.querySelector('.scr'),im=sc&&sc.querySelector('img');if(!im||!ph.dataset.bands)return;
+   bt.forEach(clearTimeout);bt=[];[].forEach.call(w.querySelectorAll('.hb'),function(x){x.remove()});[].forEach.call(w.querySelectorAll('.scr img'),function(x){x.style.opacity='';x.style.transition=''});
+   var W=im.clientWidth,H=im.clientHeight,f=Math.max(W/780,H/1688),ox=(W-780*f)/2,top=im.offsetTop,src=im.getAttribute('src'),n=0;
+   im.style.transition='opacity .28s ease';im.style.opacity=0;
+   ph.dataset.bands.split(' ').forEach(function(b){var v=b.split('-').map(Number),y0=Math.max(0,v[0]-4)*f,y1=Math.min(1688,v[1]+4)*f;if(y0>=H)return;y1=Math.min(y1,H);
+     var d=document.createElement('i');d.className='hb';
+     d.style.cssText='top:'+(top+y0)+'px;height:'+(y1-y0)+'px;background-image:url('+src+');background-size:'+(780*f)+'px auto;background-position:'+ox+'px '+(-y0)+'px;animation-delay:'+(380+n*85)+'ms';
+     sc.appendChild(d);n++});
+   bt.push(setTimeout(function(){im.style.transition='none';im.style.opacity='';requestAnimationFrame(function(){requestAnimationFrame(function(){[].forEach.call(sc.querySelectorAll('.hb'),function(x){x.remove()});im.style.transition=''})})},380+(n-1)*85+600))}
  if(!reduce)setInterval(function(){if(vis&&!hover&&!document.hidden){k=(k+1)%N;place();rebuild()}},3200);
 })();
 (function(){var m=document.querySelector('[data-mopt]');if(!m)return;
@@ -1033,7 +1041,7 @@ H_JS = """
      var box=s.querySelector('.tgs');[].forEach.call(box.querySelectorAll('.typing'),function(x){x.remove()});
      // tìm khối cần chạm trước, để tin chứa nó không bật ra hai lần
      var tg=s.matches('[data-next]')?null:s.querySelector('[data-next]'),tm0=s.matches('[data-next]')?[].slice.call(s.querySelectorAll('.tgs>.tm')).pop():(tg&&(tg.closest('.kb')||tg.closest('.tm')));
-     for(var q=0;q<nw.length;q++){var m=nw[q],g=[m],ty=null;
+     var lifted=0;for(var q=0;q<nw.length;q++){var m=nw[q],g=[m],ty=null;
        var ed=m.classList.contains('ed'),wv=[];
        if(ed){var pv=m.previousElementSibling;while(pv&&pv.classList.contains('was')){wv.unshift(pv);pv=pv.previousElementSibling}
          if(!await wait(700,k))return;wv.forEach(function(x){x.classList.add('out')});if(!await wait(400,k))return;}
@@ -1050,11 +1058,15 @@ H_JS = """
        // tin mới tới thì bật ra, đọc xong tự vào lại màn hình
        // tin chứa nút cần chạm: nếu khối cuối không gồm tin này (thẻ căn dài) thì vẫn cho tin bật ra một lượt trước
        if(qt&&!await wait(1000,k))return;
-       var pg=qt?null:g.indexOf(tm0)<0?g:(tgGroup(tg).indexOf(m)<0&&m.classList.contains('tm')&&!s.matches('[data-next]')?[m]:null);
-       if(pg&&!reduce){lift(pg,null,1.1,null,1);if(!await wait(2400,k))return;unlift(1);if(!await wait(900,k))return;}}
-     if(!await wait(350,k))return;
-     if(s.matches('[data-next]')){lift([tm0],'<span class="tap">'+(t.dataset.hint||'')+'</span>',1.08,null,1)}
-     else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}
+       if(qt||reduce)continue;
+       // tin bật ra MỘT lần, cùng các nút của nó; tin có nút cần chạm thì ở nguyên trên cao chờ chạm
+       var whole=s.matches('[data-next]'),hasT=whole?q===nw.length-1:!!(tg&&g.some(function(x){return x.contains(tg)}));
+       lift(g,hasT&&whole?'<span class="tap">'+(t.dataset.hint||'')+'</span>':null,1.1,null,1);
+       if(hasT){lifted=1;break}
+       if(!await wait(2400,k))return;unlift(1);if(!await wait(900,k))return;}
+     if(!lifted&&!reduce){if(!await wait(350,k))return;
+       if(s.matches('[data-next]')){lift([tm0],'<span class="tap">'+(t.dataset.hint||'')+'</span>',1.08,null,1)}
+       else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}}
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
@@ -1106,7 +1118,15 @@ def build_h():
     # vùng thẻ bật ra khỏi máy ở kiểu hero «Bật ra» (px trên ảnh 780×1688): ô số liệu, căn hợp khách, giá, căn nổi bật, giá chào, việc hôm nay, ảnh bài đăng
     popr = {"dash.webp": "31 515 377 806", "g-match.webp": "39 603 754 754", "h-detail.webp": "26 689 754 832", "mpage.webp": "31 793 754 1417",
             "market-data.webp": "26 559 754 936", "hub.webp": "26 247 754 559", "post.webp": "39 273 741 520"}
-    ph = "".join('<div class="phone bare" data-slot="%d" data-pop="%s"><div class="scr"><img src="../shared/img/app/%s" alt=""></div></div>' % (sl, popr[x], x)
+    # dải thẻ của từng màn cho kiểu «Dựng màn» (px dọc trên ảnh 780×1688, tách tự động theo hàng nền trống)
+    bands = {"dash.webp": "26-61 127-180 233-273 285-396 400-819 836-1204 1248-1284 1300-1588 1612-1688",
+             "g-match.webp": "25-67 126-189 196-332 346-452 517-557 593-1076 1117-1161 1172-1688",
+             "h-detail.webp": "26-61 122-678 697-759 785-827 846-1316 1340-1485 1504-1553 1567-1670",
+             "mpage.webp": "0-356 372-452 458-488 505-544 580-756 788-1457 1472-1568 1575-1688",
+             "market-data.webp": "12-110 128-228 240-268 273-351 364-477 500-540 548-977 1003-1076 1087-1485 1511-1688",
+             "hub.webp": "83-157 172-217 249-572 628-668 694-806 814-926 986-1024 1052-1688",
+             "post.webp": "26-67 126-190 201-231 256-708 732-1244 1260-1552 1567-1674"}
+    ph = "".join('<div class="phone bare" data-slot="%d" data-pop="%s" data-bands="%s"><div class="scr">%s<img src="../shared/img/app/%s" alt=""></div></div>' % (sl, popr[x], bands[x], SBAR, x)
                  for x, sl in zip(wall, slots))
     hero = ('<section class="hh"><div class="wrap"><p class="eyebrow">TrueNest · nền tảng cho thuê nhà tại Đà Nẵng</p>'
             '<h1>Môi giới đỡ việc.<br><span class="c">Người thuê đỡ mệt.</span></h1>'
