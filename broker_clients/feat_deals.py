@@ -630,6 +630,7 @@ def _rent_plan(uid, client_id, listing_id):
     """NOCOMM 13/12 (Khanh «Bỏ hỏi hoa hồng đi»): what the bot asks when a deal is recorded.
     "off"    fee on commission (TRUENEST_FEE_ON_RENT off): the old commission step, unchanged;
     "rent"   TrueNest renter, home with no listed rent, rent required (deal_source.RENT_REQUIRED_REASONS): B1 then B2;
+    "rent_opt" same, free trial (RENT_ASKED_REASONS): B1 too, but «bỏ qua» still saves the deal (B2 next);
     "months" TrueNest renter whose fee the lease months move: B2 only;
     "save"   own client or fee switch off: nothing to ask, the deal is saved."""
     from db import deal_source
@@ -642,7 +643,9 @@ def _rent_plan(uid, client_id, listing_id):
         return "save"
     if terms.get("source") != "truenest" or terms.get("fee_reason") == "switch_off":
         return "save"
-    return "rent" if terms.get("needs_rent") else "months"
+    if terms.get("needs_rent"):
+        return "rent"
+    return "rent_opt" if terms.get("ask_rent") else "months"
 
 
 # NOCOMM 13/12 N2: B1 (approved 11/12, webapp.api_clients_deals.RENT_REQUIRED_VI) + the mini app's rent example.
@@ -658,7 +661,12 @@ def _deal_head(c, l):
             f"👤 {c.get('name') or '?'}" + (f" — 🏠 {label}" if l else " — Không gắn căn"))
 
 
-def _rent_ask_markup():
+def _rent_ask_markup(optional=False, uid=None):
+    if optional:                                   # free trial: «Bỏ qua» (the months step's own label) keeps the deal
+        from broker_clients import deal_months_text as dm
+        return InlineKeyboardMarkup([[
+            InlineKeyboardButton(dm.text_for(dm.step_lang(uid), dm.SKIP), callback_data="deal:rent_skip"),
+            InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")]])
     return InlineKeyboardMarkup([[InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")]])
 
 
@@ -677,9 +685,10 @@ async def _ask_deal_amount(msg_or_q, ctx, uid, c, l, edit):
             message = msg_or_q.message if edit else msg_or_q
             await _save_add_deal(message, ctx, uid, ad, c, None, None)
             return
-        if plan == "rent":
+        if plan in ("rent", "rent_opt"):
             ad["step"] = "rent"
-            text, kb = _deal_head(c, l) + "\n" + RENT_ASK_VI, _rent_ask_markup()
+            ad["rent_optional"] = plan == "rent_opt"
+            text, kb = _deal_head(c, l) + "\n" + RENT_ASK_VI, _rent_ask_markup(plan == "rent_opt", uid)
         else:
             ad["step"] = "months"
             question, kb = _lease_question(uid)
@@ -788,6 +797,11 @@ async def _handle_rent_text(update, ctx, ad, text):
         await update.message.reply_text("Ok, em không lưu giao dịch này ạ.", reply_markup=menu_button_keyboard())
         return True
     if t in ("bỏ qua", "bo qua", "skip"):
+        if ad.get("rent_optional"):                 # free trial: no rent, the deal is still saved - on to the months
+            ad["step"] = "months"
+            question, kb = _lease_question(uid)
+            await update.message.reply_text(question, reply_markup=kb)
+            return True
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text(PAUSE_VI, reply_markup=menu_button_keyboard())
         return True
@@ -1065,10 +1079,12 @@ async def prompt_commission_for_client(uid, client_id, ctx, new_status=None):
             if plan == "months":
                 ad["step"] = "months"
                 question, kb = _lease_question(uid)
-            elif plan == "rent":
+            elif plan in ("rent", "rent_opt"):
                 ad["step"] = "rent"
+                ad["rent_optional"] = plan == "rent_opt"
                 question = RENT_ASK_VI
-                kb = InlineKeyboardMarkup([[InlineKeyboardButton("⏭️ Bỏ qua", callback_data="deal:skip_auto")]])
+                kb = (_rent_ask_markup(True, uid) if plan == "rent_opt" else
+                      InlineKeyboardMarkup([[InlineKeyboardButton("⏭️ Bỏ qua", callback_data="deal:skip_auto")]]))
             else:                                  # own client / switch off: Khanh «Hỏi trước» 13/12
                 ad["step"] = "confirm"
                 question = "Ghi nhận giao dịch cho khách này?"
@@ -1113,6 +1129,20 @@ async def deal_skip_auto(update, ctx):
     await q.edit_message_text("Ok ạ! Khi nào muốn ghi thì vào 💰 Hoa hồng nhé." if _rent_basis()     # NOCOMM N11
                               else "Ok ạ! Khi nào muốn nhập thì vào 💰 Hoa hồng nhé.",
                               reply_markup=menu_button_keyboard())
+
+
+async def deal_rent_skip(update, ctx):
+    """deal:rent_skip - free trial: «Bỏ qua» under the rent question keeps the deal and goes on to the months."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    ad = ctx.user_data.get("adding_deal")
+    if not ad or ad.get("step") != "rent" or not ad.get("rent_optional"):
+        await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.", reply_markup=menu_button_keyboard())
+        return
+    ad["step"] = "months"
+    question, kb = _lease_question(uid)
+    await q.edit_message_text(question, reply_markup=kb)
 
 
 async def deal_save_auto(update, ctx):

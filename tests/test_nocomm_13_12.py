@@ -164,20 +164,73 @@ def test_api_on_without_commission_is_201_off_is_400(on):
     assert status == 400 and body.get("field") == "commission_amount", body
 
 
-def test_q3_one_switch_asks_rent_during_trial(on, monkeypatch):
-    """Q3 chưa chốt: hôm nay đợt thử không hỏi tiền nhà; đổi RENT_REQUIRED_REASONS là bật."""
-    from db import deal_source, gate
+def _pilot_unpriced(h):
+    from db import gate
     from deal30_harness import ADMIN
-    h = on
-    assert deal_source.RENT_REQUIRED_REASONS == ("charged",)
     assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
     lid = h.listing(building_name="Toà Thử", price_vnd=None)
+    return lid, truenest_renter(h, [lid])
+
+
+def test_q3_trial_asks_rent_in_chat(on):
+    """Khanh «Có hỏi đi»: the free trial asks the rent too (B1), with the months step's own «Bỏ qua» button."""
+    h = on
+    lid, r = _pilot_unpriced(h)
+    asked = h.tap(OWNER, f"deal:pick:{r['client_id']}:{lid}")
+    assert "Nhập tiền nhà mỗi tháng để tính phí giới thiệu. (vd: 17tr)" in _texts(asked), _texts(asked)
+    assert "deal:rent_skip" in _cbs(asked)
+    months = h.text(OWNER, "12tr")
+    assert "Thời hạn thuê bao nhiêu tháng" in _texts(months)
+    h.tap(OWNER, "deal:lm:12")
+    [deal] = _deals(r["client_id"])
+    assert deal["rent_price_vnd"] == 12 * M and deal["fee_reason"] == "pilot" and deal["fee_shadow_vnd"] > 0, deal
+
+
+def test_q3_trial_typed_skip_still_saves_then_asks_months(on):
+    h = on
+    lid, r = _pilot_unpriced(h)
+    h.tap(OWNER, f"deal:pick:{r['client_id']}:{lid}")
+    out = h.text(OWNER, "bỏ qua")
+    assert "Thời hạn thuê bao nhiêu tháng" in _texts(out) and "tạm gác" not in _texts(out), _texts(out)
+    assert _deals(r["client_id"]) == []
+    h.tap(OWNER, "deal:lm:12")
+    [deal] = _deals(r["client_id"])
+    assert deal["rent_price_vnd"] is None and deal["lease_months"] == 12 and deal["fee_reason"] == "pilot", deal
+
+
+def test_q3_trial_skip_button_also_keeps_deal(on):
+    h = on
+    lid, r = _pilot_unpriced(h)
+    h.tap(OWNER, f"deal:pick:{r['client_id']}:{lid}")
+    out = h.tap(OWNER, "deal:rent_skip")
+    assert "Thời hạn thuê bao nhiêu tháng" in _texts(out), _texts(out)
+    h.tap(OWNER, "deal:lm:skip")
+    assert len(_deals(r["client_id"])) == 1
+
+
+def test_q3_charged_skip_still_saves_nothing(on):
+    h = on
+    lid = h.listing(building_name="Toà Thu Phí", price_vnd=None)
     r = truenest_renter(h, [lid])
     asked = h.tap(OWNER, f"deal:pick:{r['client_id']}:{lid}")
-    assert "Thời hạn thuê bao nhiêu tháng" in _texts(asked) and "Nhập tiền nhà" not in _texts(asked)
-    monkeypatch.setattr(deal_source, "RENT_REQUIRED_REASONS", ("charged", "pilot"))
-    asked = h.tap(OWNER, f"deal:pick:{r['client_id']}:{lid}")
-    assert "Nhập tiền nhà mỗi tháng để tính phí giới thiệu. (vd: 17tr)" in _texts(asked)
+    assert "Nhập tiền nhà mỗi tháng" in _texts(asked) and "deal:rent_skip" not in _cbs(asked)
+    out = h.text(OWNER, "bỏ qua")
+    assert "Em tạm gác bước ghi giao dịch nhé" in _texts(out)
+    assert _deals(r["client_id"]) == []
+
+
+def test_q3_api_trial_without_rent_is_201_charged_is_400(on):
+    h = on
+    lid, r = _pilot_unpriced(h)
+    status, body = h.web("POST", "/api/deals", {"client_id": r["client_id"], "listing_id": lid})
+    assert status == 201, body
+    from db import gate
+    from deal30_harness import ADMIN
+    gate.set_pilot_mode(ADMIN, False)
+    lid2 = h.listing(building_name="Toà Thu Phí 2", price_vnd=None)
+    r2 = truenest_renter(h, [lid2])
+    status, body = h.web("POST", "/api/deals", {"client_id": r2["client_id"], "listing_id": lid2})
+    assert status == 400 and body.get("field") == "rent_price_vnd", body
 
 
 # ---------------------------------------------------------------- mini app v3: ô hoa hồng không bắt buộc khi BẬT
