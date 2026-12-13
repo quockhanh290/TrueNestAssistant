@@ -18,12 +18,12 @@ NOTIFY_I18N_APPROVED = True       # Khanh duyệt mọi câu mới 12/12 (điề
 
 COPY = {
     "vi": {"a_t": "Nhận tin báo qua Telegram",
-           "a_p": "Môi giới xác nhận, đổi giờ hay huỷ lịch, bạn sẽ nhận tin ngay trong Telegram. Không cần nhập thêm gì.",
+           "a_p": "Môi giới xác nhận, đổi giờ hay hủy lịch, bạn sẽ nhận tin ngay trong Telegram. Không cần nhập thêm gì.",
            "a_b": "Nhận báo qua Telegram",
            "a_n": "Không dùng Telegram? Quay lại trang này bất cứ lúc nào để xem trạng thái.",
            "b_t": "Trang theo dõi lịch của bạn",
            "b_chip": "Đang chờ",
-           "b_p": "Lưu đường link này. Mở lại bất cứ lúc nào để xem môi giới đã xác nhận, đổi giờ hay huỷ.",
+           "b_p": "Lưu đường link này. Mở lại bất cứ lúc nào để xem môi giới đã xác nhận, đổi giờ hay hủy.",
            "b_copy": "Sao chép link",
            "b_n": "Link này riêng cho bạn, đừng chia sẻ cho người khác."},
     # ---- en / ko / zh / ru: turned on 12/12 with NOTIFY_I18N_APPROVED ----
