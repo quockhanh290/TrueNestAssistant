@@ -278,3 +278,10 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
   tối hôm trước + 7 câu nên hỏi → 30 phút trước + 4 điều cần nhớ → «Có thể chốt» → chip ý thêm, «Xong» → chấm 5★ → «bạn đang ở bước nào?» «Đã đặt cọc / ký» → «Chúc mừng… dừng gửi căn mới?».
 - Giá «14 triệu» của The Monarchy là số mẫu (demo Ember chỉ cho biết tối đa 15 triệu). Câu chữ khác lấy từ code, nguồn ghi ở chú thích `TRY_MG2` / `TRY_KH2`.
 - Tin người dùng gõ tay (không phải chuyển tiếp) hiển thị bằng `("me", chữ, None, giờ)`.
+
+### 13/12 (16) — Nhãn ngày giữa cuộc chat (đoạn chat không liền một mạch)
+- Khanh 13/12: «chia đoạn khách đặt lịch thành 1 ngày mới hoặc 1 giờ khác, kiểu đoạn chat không liên tục». Thêm nhãn ngày kiểu Telegram (`("day", "12 tháng 12")`, lớp `.tday`) và giờ riêng cho từng tin.
+- Phần 1: nhập căn, gửi khách ngày 11/12 lúc 09:41; «Khách vừa đặt lịch xem!» sang ngày 12/12 lúc 19:05, chị chốt 19:06.
+- Phần 2 môi giới: nhắc 30 phút sang ngày 13/12 (09:30), hỏi kết quả 12:00, ghi deal 16:20.
+- Ember: đầu chat 3/11; phần 2 tối hôm trước 20:00 cùng ngày 3/11, nhắc 30 phút và các bước sau sang 4/11.
+- Nhãn ngày mới hiện thẳng (không bật ra khỏi máy).

@@ -590,29 +590,34 @@ BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Ivan Petrov\
         [["✅ 09:00", "✅ 10:00", "✅ 11:00"], ["🕙 Giờ khác", "🚫 Từ chối"], ["👀 Xem chi tiết"], ["Nhắn WhatsApp"]])
 DONE = ("bot", "Đã xác nhận lịch xem ✓\n🕙 Chủ nhật, 13/12 lúc 10:00\n👤 Ivan Petrov · 📱 0900000209 · Khách chọn WhatsApp",
         [["Nhắn WhatsApp"], ["☰ Trang chính"]])
+DAY11 = ("day", "11 tháng 12")
+DAY12 = ("day", "12 tháng 12")
+DAY13 = ("day", "13 tháng 12")
+BOOK = BOOK[:3] + ("19:05",)
+DONE = DONE[:3] + ("19:06",)
 # Mỗi bước: (màn, nút đang chờ chạm, ai làm, chú thích). Màn là list tin chat, hoặc (ảnh app, vùng chạm).
 RECV = ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)
 # cả demo là MỘT cuộc chat liền mạch: mỗi bước giữ các tin trước đó; tin bot sửa tại chỗ (thẻ căn → đã lưu, báo hợp → lời nhắn
 # soạn sẵn → đã ghi gửi) thì thay đúng chỗ, như bot thật dùng edit_message_text
 CTX = [FWD, RECV, SAVED]
 TRY = [
- ([FWD, RECV], "*", "mg",
+ ([DAY11, FWD, RECV], "*", "mg",
   "Chuyển tiếp tin Zalo cho Daisy."),
- ([FWD, RECV, ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
+ ([DAY11, FWD, RECV, ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg",
   "Daisy đọc ra thẻ căn."),
- (CTX + [MATCH], "1. Gửi cho Ivan Petrov", "mg",
+ ([DAY11] + CTX + [MATCH], "1. Gửi cho Ivan Petrov", "mg",
   "Daisy báo: hợp với Ivan."),
- (CTX + [COMPOSE], "✅ Đã gửi cho khách", "mg",
+ ([DAY11] + CTX + [COMPOSE], "✅ Đã gửi cho khách", "mg",
   "Lời nhắn tiếng Anh viết sẵn, chép gửi Ivan."),
- (CTX + [SENT], LINK, "mg",
+ ([DAY11] + CTX + [SENT], LINK, "mg",
   "Sang phía Ivan: mở link."),
  (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh",
   "Trang căn bằng tiếng Anh."),
  (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
- (CTX + [SENT[:2] + (None,), BOOK], "✅ 10:00", "mg",
+ ([DAY11] + CTX + [SENT[:2] + (None,), DAY12, BOOK], "✅ 10:00", "mg",
   "Daisy báo, chị chốt giờ."),
- (CTX + [SENT[:2] + (None,), BOOK[:2] + (None,), DONE], None, "mg",
+ ([DAY11] + CTX + [SENT[:2] + (None,), DAY12, BOOK[:2] + (None, "19:05"), DONE], None, "mg",
   "Đã chốt lịch xem 10:00."),
 ]
 H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["match", "send", "xbroker", "mpage"]),
@@ -682,6 +687,8 @@ H_CSS = """
 /* hiệu ứng kiểu video quảng cáo app: tin hiện dần, «đang gõ», máy nghiêng, tin/nút cần chạm bật ra khỏi máy */
 .zw{position:absolute;inset:0}
 .tgw .nw{display:none}
+.tgs .tday{align-self:center;margin:calc(var(--u)*1.2) 0;padding:calc(var(--u)*.7) calc(var(--u)*2.6);border-radius:99px;background:var(--surface-2);color:var(--ink-2);font-size:calc(var(--u)*2.9);font-weight:600;line-height:1.3}
+.tgw .nw{display:none}.tgw .tday.nw.in{display:block;animation:none}
 .tgw .nw.in{display:block;animation:pop .45s cubic-bezier(.2,1.2,.3,1) backwards}
 .tgw .kb.nw.in{display:flex;animation-delay:.08s}
 .tgw .tm.me.nw.in{animation-name:popr}
@@ -896,6 +903,8 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
 
     def one(m, cls, hot, ed=False):
         side, text = m[0], m[1]
+        if side == "day":  # nhãn ngày giữa cuộc chat, như Telegram: đoạn chat không liền một mạch
+            return '<div class="tday%s">%s</div>' % (cls, E(text))
         if side == "me" and (len(m) < 3 or not m[2]):  # tin gõ tay của người dùng
             return '<div class="tm me%s">%s<i class="tt">%s</i></div>' % (cls, E(text), m[3] if len(m) > 3 else "09:41")
         if side == "me":
@@ -1006,12 +1015,12 @@ R_SCH = ("bot", "Đã gửi <b>4 giờ rảnh</b> của bạn tới <b>1 môi gi
 R_OK = ("bot", "Môi giới Linh Trần đã xác nhận lịch xem 🎉\n🕒 09:00 04/11\n🏠 The Monarchy\n📞 0911000111\n"
         "Mình sẽ nhắc bạn tối hôm trước và 30 phút trước giờ xem. Không đi được? Bấm <b>Xem lịch</b> để báo lại.", [["Xem lịch"]])
 R_TRY = [
- ([R_REQ, R_NEW], "So sánh đề xuất", "kh", "Ember báo: có 5 căn mới hợp nhu cầu."),
+ ([("day", "3 tháng 11"), R_REQ, R_NEW], "So sánh đề xuất", "kh", "Ember báo: có 5 căn mới hợp nhu cầu."),
  (("r-offers.webp", [0.041, 0.922, 0.9179, 0.0634]), None, "kh", "5 căn từ 4 môi giới, một danh sách."),
  (("r-compare.webp", [0.2667, 0.3463, 0.3487, 0.1573]), None, "kh", "So sánh giá, độ khớp cạnh nhau."),
  (("r-home.webp", [0.041, 0.922, 0.9179, 0.0634]), None, "kh", "Xem kỹ căn, chọn căn ưng."),
  (("r-sched.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "kh", "Chọn giờ rảnh, gửi một chạm."),
- ([R_REQ, R_NEW, R_SCH, R_OK], "Xem lịch", "kh", "Môi giới xác nhận, Ember báo ngay."),
+ ([("day", "3 tháng 11"), R_REQ, R_NEW, R_SCH, R_OK], "Xem lịch", "kh", "Môi giới xác nhận, Ember báo ngay."),
  (("r-booked.webp", None), None, "kh", "Lịch xem 09:00, đủ liên hệ."),
 ]
 # phần tử trong ảnh màn người thuê (px trên ảnh 480×1009), xem khung kiểm ở README
@@ -1050,7 +1059,7 @@ PARTS = {
 # Môi giới (Daisy) nối tiếp phần 1: Ivan đặt lịch trên trang /s/ bằng trình duyệt, nên Daisy hỏi kết quả kiểu chung (không phải nút Chốt của khách Ember).
 # Nguồn: reminders/feat_remind_viewings._pre30_text/_pre30_markup, _feedback_text/_feedback_markup; broker_clients/feat_viewings (vw:liked → «Đã ghi: Khách thích ✓»
 # + deal_button_rows), broker_clients/feat_deals._ask_deal_amount + câu «Đã lưu giao dịch…».
-S_D_DONE = DONE[:2] + (DONE[2], "09:41")
+S_D_DONE = DONE
 S_D_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Ivan Petrov\nĐiện thoại: 0900000209\nThời gian: 10:00, 13/12/2026\nCăn xem:\n• 3PN · Sông Hàn Residence",
            [["Xem lịch trong app"], ["Tắt thông báo này"]], "09:30")
 S_D_FB = ("bot", "💬 Sáng nay chị dẫn Ivan Petrov đi xem:\n• 3PN · Sông Hàn Residence\n\nKhách phản ứng thế nào ạ?",
@@ -1059,12 +1068,13 @@ S_D_LIKED = ("bot", "Đã ghi: Khách thích ✓", [["Ghi deal"], ["☰ Trang ch
 S_D_ASK = ("bot", "Hoa hồng giao dịch này bao nhiêu ạ? 🎉\n👤 Ivan Petrov — 🏠 3PN · Sông Hàn Residence\n(vd: 15tr, hoặc gõ “bỏ qua”)", [["❌ Hủy"]], "16:20")
 S_D_AMT = ("me", "14tr", None, "16:21")
 S_D_DEAL = ("bot", "Đã lưu giao dịch Ivan Petrov: hoa hồng 14tr 🎉 Căn 3PN · Sông Hàn Residence đã chuyển sang Đã cho thuê.", None, "16:21")
+MG2_CTX = [DAY12, S_D_DONE, DAY13]
 TRY_MG2 = [
- ([S_D_DONE, S_D_PRE], "*", "mg", "Chủ nhật 09:30: Daisy nhắc 30 phút trước giờ xem."),
- ([S_D_DONE, S_D_PRE, S_D_FB], "👍 Khách thích", "mg", "12:00: xem xong, Daisy hỏi khách phản ứng thế nào."),
- ([S_D_DONE, S_D_PRE, S_D_LIKED], "Ghi deal", "mg", "Ghi một chạm. Khách chốt thì ghi deal luôn."),
- ([S_D_DONE, S_D_PRE, S_D_LIKED, S_D_ASK], "*", "mg", "Daisy hỏi hoa hồng, chị gõ số."),
- ([S_D_DONE, S_D_PRE, S_D_LIKED, S_D_ASK, S_D_AMT, S_D_DEAL], None, "mg", "Giao dịch đã ghi, căn tự chuyển sang Đã cho thuê."),
+ (MG2_CTX + [S_D_PRE], "*", "mg", "Chủ nhật 09:30: Daisy nhắc 30 phút trước giờ xem."),
+ (MG2_CTX + [S_D_PRE, S_D_FB], "👍 Khách thích", "mg", "12:00: xem xong, Daisy hỏi khách phản ứng thế nào."),
+ (MG2_CTX + [S_D_PRE, S_D_LIKED], "Ghi deal", "mg", "Ghi một chạm. Khách chốt thì ghi deal luôn."),
+ (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK], "*", "mg", "Daisy hỏi hoa hồng, chị gõ số."),
+ (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK, S_D_AMT, S_D_DEAL], None, "mg", "Giao dịch đã ghi, căn tự chuyển sang Đã cho thuê."),
 ]
 # Người thuê (Ember) nối tiếp demo Ember có sẵn (2PN Sơn Trà, The Monarchy, môi giới Linh Trần, 09:00 04/11), tiếng Việt.
 # Nguồn: renter/renter_prep.build_texts (tối hôm trước, 30 phút trước), renter/feat_renter.debrief_ask_content/_debrief_optional,
@@ -1089,20 +1099,20 @@ R2_RATE = ("bot", "Linh Trần hỗ trợ buổi xem lúc 09:00 04/11 thế nào
            [["1★", "2★", "3★", "4★", "5★"], ["Bỏ qua"]], "10:01")
 R2_FU = ("bot", "Căn The Monarchy: bạn đang ở bước nào rồi?", [["Đã đặt cọc / ký"], ["Đang thương lượng"], ["Chưa, còn nghĩ"]], "18:00")
 R2_YAY = ("bot", "Chúc mừng bạn với The Monarchy! Mình dừng gửi căn mới cho bạn nhé?", [["Ừ, mình xong rồi"], ["Chưa, tìm tiếp"]], "18:01")
-R2_CTX = [R_REQ, R_NEW, R_SCH, R_OK]
+R2_CTX = [("day", "3 tháng 11"), R_REQ, R_NEW, R_SCH, R_OK]
 TRY_KH2 = [
  (R2_CTX + [R2_EVE], "*", "kh", "20:00 tối hôm trước: nhắc giờ, kèm câu nên hỏi tại chỗ."),
- (R2_CTX + [R2_EVE, R2_SOON], "*", "kh", "30 phút trước giờ xem: 4 điều nên nhớ."),
- (R2_CTX + [R2_EVE, R2_SOON, R2_DEB], "Có thể chốt", "kh", "Xem xong, mỗi căn một chạm."),
- (R2_CTX + [R2_EVE, R2_SOON, R2_OPT], "Xong", "kh", "Thêm vài ý nếu muốn, bỏ qua cũng được."),
- (R2_CTX + [R2_EVE, R2_SOON, R2_THX, R2_RATE], "5★", "kh", "Chấm sao môi giới, gộp ẩn danh vào điểm công khai."),
- (R2_CTX + [R2_EVE, R2_SOON, R2_THX, R2_RATE, R2_FU], "Đã đặt cọc / ký", "kh", "Chiều hôm đó: Ember hỏi bạn tới bước nào."),
- (R2_CTX + [R2_EVE, R2_SOON, R2_THX, R2_RATE, R2_FU, R2_YAY], None, "kh", "Thuê xong, Ember hỏi có dừng gửi căn mới không."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON], "*", "kh", "30 phút trước giờ xem: 4 điều nên nhớ."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_DEB], "Có thể chốt", "kh", "Xem xong, mỗi căn một chạm."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_OPT], "Xong", "kh", "Thêm vài ý nếu muốn, bỏ qua cũng được."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_THX, R2_RATE], "5★", "kh", "Chấm sao môi giới, gộp ẩn danh vào điểm công khai."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_THX, R2_RATE, R2_FU], "Đã đặt cọc / ký", "kh", "Chiều hôm đó: Ember hỏi bạn tới bước nào."),
+ (R2_CTX + [R2_EVE, ("day", "4 tháng 11"), R2_SOON, R2_THX, R2_RATE, R2_FU, R2_YAY], None, "kh", "Thuê xong, Ember hỏi có dừng gửi căn mới không."),
 ]
 
 
 def try_mg2():
-    return h_try(TRY_MG2, {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {S_D_DONE[:2]}, "Chạm để đọc tiếp", "mg2")
+    return h_try(TRY_MG2, {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {DAY12[:2], S_D_DONE[:2]}, "Chạm để đọc tiếp", "mg2")
 
 
 def try_kh2():
@@ -1111,7 +1121,7 @@ def try_kh2():
 
 def r_try():
     return h_try(R_TRY, R_BLOCKS,
-                 ("E", "Ember · Trợ lý thuê nhà TrueNest"), {R_REQ[:2]}, "Chạm để xem", "kh")
+                 ("E", "Ember · Trợ lý thuê nhà TrueNest"), {R_REQ[:2], ("day", "3 tháng 11")}, "Chạm để xem", "kh")
 
 
 H_JS = """
@@ -1234,6 +1244,7 @@ H_JS = """
      // tìm khối cần chạm trước, để tin chứa nó không bật ra hai lần
      var tg=s.matches('[data-next]')?null:s.querySelector('[data-next]'),tm0=s.matches('[data-next]')?[].slice.call(s.querySelectorAll('.tgs>.tm')).pop():(tg&&(tg.closest('.kb')||tg.closest('.tm')));
      var lifted=0;for(var q=0;q<nw.length;q++){var m=nw[q],g=[m],ty=null;
+       if(m.classList.contains('tday')){if(!await wait(300,k))return;flip(box,function(){m.classList.add('in')});if(!await wait(500,k))return;continue}
        var ed=m.classList.contains('ed'),wv=[];
        if(ed){var pv=m.previousElementSibling;while(pv&&pv.classList.contains('was')){wv.unshift(pv);pv=pv.previousElementSibling}
          if(!await wait(700,k))return;wv.forEach(function(x){x.classList.add('out')});if(!await wait(400,k))return;}
