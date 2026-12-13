@@ -269,3 +269,12 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Câu chữ từ code (danh sách nguồn ở chú thích `TRY2` trong `build_dg.py`); mô tả bot Ember tiếng Anh lấy từ `deploy/vps/set_bot_profile_staging.py` RENTER[""].
 - **Lưu ý thật:** chuỗi nhắc/phản hồi phía khách chỉ chạy khi khách đặt lịch qua Ember. Khách đặt trên trang `/s/` bằng trình duyệt (như phần 1) không nhận tin Telegram nào, và Daisy chỉ hỏi kết quả kiểu chung (Đã xem / Khách thích), không có nút Chốt / Sắp chốt. Phần 2 vì vậy ghi rõ «lần này Ivan đặt lịch qua Ember».
 - Khung bấm thử: mỗi bước có thể mang bot riêng (phần tử thứ 5 của bước: `D`, `E`, `Ee`), «đã thấy / tin trước» giữ riêng từng cuộc chat; đổi giữa hai bot thì chuyển màn mờ dần (không cắt). Tin có thể mang giờ riêng (phần tử thứ 4).
+
+### 13/12 (15) — Tách phần 2 thành hai máy: môi giới riêng, khách riêng
+- Khanh 13/12: «flow nhắc lịch, phản hồi, follow up hơi lộn xộn, flow đối với khách hơi kì… nên tách môi giới và khách ra». Bỏ bản đổi qua lại Daisy ↔ Ember (13/12 (14)).
+- **Môi giới** (`#thu-sau`, `data-try="mg2"`, 5 bước, ngay dưới phần 1): nối tiếp Ivan đặt lịch trên trang `/s/`, nên dùng đúng luồng bot thật cho khách đặt qua link:
+  nhắc 30 phút trước → «Khách phản ứng thế nào?» chạm «👍 Khách thích» → «Đã ghi: Khách thích ✓» chạm «Ghi deal» → hỏi hoa hồng, chị gõ «14tr» → «Đã lưu giao dịch… căn đã chuyển sang Đã cho thuê».
+- **Người thuê** (`#thu-kh2`, `data-try="kh2"`, 7 bước, ngay dưới demo Ember): nối tiếp người thuê của demo Ember (The Monarchy, Linh Trần, 09:00 04/11), tiếng Việt:
+  tối hôm trước + 7 câu nên hỏi → 30 phút trước + 4 điều cần nhớ → «Có thể chốt» → chip ý thêm, «Xong» → chấm 5★ → «bạn đang ở bước nào?» «Đã đặt cọc / ký» → «Chúc mừng… dừng gửi căn mới?».
+- Giá «14 triệu» của The Monarchy là số mẫu (demo Ember chỉ cho biết tối đa 15 triệu). Câu chữ khác lấy từ code, nguồn ghi ở chú thích `TRY_MG2` / `TRY_KH2`.
+- Tin người dùng gõ tay (không phải chuyển tiếp) hiển thị bằng `("me", chữ, None, giờ)`.

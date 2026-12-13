@@ -332,16 +332,21 @@ def e_demo(sid, eyebrow, h2, feats, auto=True):
 
 E_JS = """
 document.querySelectorAll('[data-demo]').forEach(function(b){
-  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid .dev'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
-  var cur=0, t0=0, user=false, DUR=6000, raf, visible=false;
-  function show(i,fromUser){cur=i;t0=performance.now();if(fromUser)user=true;
+  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid>[data-i]'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
+  var cur=0, t0=0, user=false, DUR=6000, raf, visible=false, tl=null;
+  // tab có máy bấm thử (chat → mini app): tự chạy chuỗi khi mở tab, xong chuỗi mới sang tab sau
+  function tryOf(i){var d=devs[i];return d&&d.matches('.try')?d:null}
+  function show(i,fromUser){var o=tryOf(cur);if(o&&o._stop)o._stop();cur=i;t0=performance.now();tl=null;if(fromUser)user=true;
+    var nt=tryOf(i);if(nt&&nt._play&&visible)setTimeout(function(){if(cur===i)nt._play()},400);
     chips.forEach(function(c,k){c.setAttribute('aria-selected',k===i);c.querySelector('.pg').style.width='0'});
     devs.forEach(function(d,k){d.hidden=k!==i});infos.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=i+1;
     if(fromUser){var sc=b.querySelector('.chips'),r=chips[i].getBoundingClientRect(),q=sc.getBoundingClientRect();if(sc.scrollWidth>sc.clientWidth&&(r.left<q.left||r.right>q.right))sc.scrollTo({left:sc.scrollLeft+r.left-q.left-20,behavior:'smooth'});}}
   chips.forEach(function(c,k){c.addEventListener('click',function(){show(k,true)})});
-  new IntersectionObserver(function(es){visible=es[0].isIntersecting;t0=performance.now()},{threshold:.4}).observe(b);
+  new IntersectionObserver(function(es){var was=visible;visible=es[0].isIntersecting;t0=performance.now();var nt=tryOf(cur);
+    if(nt&&nt._play&&visible&&!was&&nt._st().cur===0&&!nt._st().busy)nt._play()},{threshold:.4}).observe(b);
   var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function tick(now){if(!user&&visible&&!reduce&&b.hasAttribute('data-auto')){var p=(now-t0)/DUR;
+  function tick(now){if(!user&&visible&&!reduce&&b.hasAttribute('data-auto')){var p=(now-t0)/DUR,tt=tryOf(cur);
+      if(tt&&tt._st){var q=tt._st();if(q.cur<q.N-1||q.busy){tl=null;p=(q.cur+.5)/q.N*.95}else{if(!tl)tl=now;p=.95+(now-tl)/3500*.05}}
       chips[cur].querySelector('.pg').style.width=Math.min(p,1)*100+'%';
       if(p>=1){var nx=(cur+1)%chips.length;show(nx);var sc=b.querySelector('.chips');if(sc.scrollWidth>sc.clientWidth)sc.scrollTo({left:sc.scrollLeft+chips[nx].getBoundingClientRect().left-sc.getBoundingClientRect().left-20,behavior:'smooth'});}}
     raf=requestAnimationFrame(tick);}
@@ -891,6 +896,8 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
 
     def one(m, cls, hot, ed=False):
         side, text = m[0], m[1]
+        if side == "me" and (len(m) < 3 or not m[2]):  # tin gõ tay của người dùng
+            return '<div class="tm me%s">%s<i class="tt">%s</i></div>' % (cls, E(text), m[3] if len(m) > 3 else "09:41")
         if side == "me":
             src = m[2].replace("Chuyển tiếp từ ", "")
             return ('<div class="tm me' + cls + '"><div class="fw">Chuyển tiếp từ<br><b>%s</b></div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
@@ -1039,58 +1046,67 @@ PARTS = {
 }
 
 
-# ---- bấm thử phần 2 (Khanh 13/12): sau khi chốt giờ — nhắc lịch, phản hồi sau buổi xem, follow up, cho cả hai bên.
-# Chuỗi này chỉ chạy khi khách đặt lịch qua Ember (renter_contact_intents); khách đặt trên trang /s/ bằng trình duyệt thì không có tin Telegram nào.
-# Câu chữ lấy từ code: renter/feat_renter_outbox._booked_body + renter_text (en), renter/renter_prep.build_texts,
-# reminders/feat_remind_viewings._pre30_text/_pre30_markup, renter/feat_renter.debrief_ask_content/_debrief_optional/debrief_done_content,
-# renter/broker_review, renter/renter_debrief._broker_summary (BROKER_VIEWING_TEXT), feat_remind_viewings (DEAL30 D6, khách từ TrueNest),
-# broker_clients/feat_viewings.vw_outcome_home, feat_renter_outbox (deal_check). Ivan dùng tiếng Anh nên Ember nói tiếng Anh.
-S_E_CONF = ("bot", "Nguyễn Hải Yến confirmed your viewing 🎉\n🕒 10:00 13/12\n🏠 Song Han Residence\n📞 0900000101\n"
-            "I'll remind you the evening before and 30 minutes before. Can't make it? Tap <b>View schedule</b> to let them know.",
-            [["View schedule"]], "09:42")
-S_E_EVE = ("bot", "Tomorrow (13/12) you have 1 viewing:\n• 10:00 — Song Han Residence · agent Nguyễn Hải Yến\n\n"
-           "Worth asking the landlord or agent on the spot:\n"
-           "1. What does the rent include (management fee, internet, cleaning, parking)?\n"
-           "2. Are electricity and water charged at the state (EVN) rate or a service rate? How much per kWh / m³?\n"
-           "3. How many months' deposit? What are the conditions for getting it back when you move out?\n"
-           "4. Is there an English or bilingual contract?\n"
-           "5. Will the landlord register your temporary residence?\n"
-           "6. Are pets allowed? Can guests stay overnight?\n"
-           "7. If something breaks during your stay, who repairs it and who pays?",
-           [["View schedule"], ["Show these questions again"]], "20:00")
-S_E_DEB = ("bot", "Your 10:00 13/12 viewing with Nguyễn Hải Yến: how was this home? One tap per home.\n\n🏠 Song Han Residence · VND 28M · Available",
-           [["Liked", "Didn't like"], ["Might take it", "Could not view"]], "11:00")
-S_E_SAVED = ("bot", "Saved: Might take it. Add details if you like (or skip):",
-             [["As pictured", "Bright", "Quiet"], ["Helpful agent", "Noisy"], ["Damp or musty smell", "Not worth the price"], ["Add a note", "Done"]], "11:00")
-S_E_SUM = ("bot", "Summary of the homes you viewed:\n• Song Han Residence — Might take it", [["See more homes"], ["Hide this message"]], "11:01")
-S_E_RATE = ("bot", "How was Nguyễn Hải Yến at your 10:00 13/12 viewing? If you rent through this agent, your stars are added anonymously to their public score.",
-            [["1★", "2★", "3★", "4★", "5★"], ["Skip"]], "11:01")
-S_E_DEAL = ("bot", "How is it going with Song Han Residence?",
-            [["Deposit paid / signed"], ["Still negotiating"], ["Not renting it"], ["Open this home"]], "15:00")
-S_D_DONE = DONE[:2] + (DONE[2], "21:15")
+# ---- bấm thử phần 2 (Khanh 13/12: thêm nhắc lịch, phản hồi, follow up; rồi «tách môi giới và khách ra»): hai máy riêng.
+# Môi giới (Daisy) nối tiếp phần 1: Ivan đặt lịch trên trang /s/ bằng trình duyệt, nên Daisy hỏi kết quả kiểu chung (không phải nút Chốt của khách Ember).
+# Nguồn: reminders/feat_remind_viewings._pre30_text/_pre30_markup, _feedback_text/_feedback_markup; broker_clients/feat_viewings (vw:liked → «Đã ghi: Khách thích ✓»
+# + deal_button_rows), broker_clients/feat_deals._ask_deal_amount + câu «Đã lưu giao dịch…».
+S_D_DONE = DONE[:2] + (DONE[2], "09:41")
 S_D_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Ivan Petrov\nĐiện thoại: 0900000209\nThời gian: 10:00, 13/12/2026\nCăn xem:\n• 3PN · Sông Hàn Residence",
            [["Xem lịch trong app"], ["Tắt thông báo này"]], "09:30")
-S_D_SUM = ("bot", "Khách Ivan Petrov đã xem 1 căn của chị lúc 10:00 13/12:\n• 3PN · Sông Hàn Residence — Có thể chốt",
-           [["👀 Xem khách"], ["📱 Mở trong app"]], "11:01")
-S_D_OUT = ("bot", "💬 Sáng nay chị dẫn Ivan Petrov (khách từ TrueNest) đi xem căn 3PN · Sông Hàn Residence (căn 1/1). Khách thế nào ạ?",
-           [["🔑 Chốt", "⏳ Sắp chốt", "🤔 Cân nhắc"], ["👋 Loại", "🚫 Khách không đến"], ["📱 Mở trong app"]], "12:00")
-S_D_CHOT = ("bot", "Căn 3PN · Sông Hàn Residence: đã ghi khách đã chốt ✓\n🎉 Chúc mừng chị chốt được căn này nhé!\n🔑 Ghi giao dịch luôn nhé?",
-            [["📝 Ghi giao dịch"]], "12:01")
-TRY2 = [
- ([S_E_CONF], "*", "kh", "Ivan nhận tin: lịch xem đã chốt.", "Ee"),
- ([S_E_CONF, S_E_EVE], "*", "kh", "Tối hôm trước: nhắc giờ, kèm 7 câu nên hỏi.", "Ee"),
- ([S_D_DONE, S_D_PRE], "*", "mg", "30 phút trước giờ xem, Daisy nhắc chị.", "D"),
- ([S_E_CONF, S_E_EVE, S_E_DEB], "Might take it", "kh", "Xem xong, Ember hỏi Ivan thấy căn thế nào.", "Ee"),
- ([S_E_CONF, S_E_EVE, S_E_SAVED], "Done", "kh", "Thêm vài điểm nếu muốn, bỏ qua cũng được.", "Ee"),
- ([S_E_CONF, S_E_EVE, S_E_SUM, S_E_RATE], "5★", "kh", "Ivan chấm sao, gộp ẩn danh vào điểm công khai.", "Ee"),
- ([S_D_DONE, S_D_PRE, S_D_SUM, S_D_OUT], "🔑 Chốt", "mg", "Phản hồi của Ivan về tới Daisy; chị ghi kết quả.", "D"),
- ([S_D_DONE, S_D_PRE, S_D_SUM, S_D_CHOT], "*", "mg", "Daisy chúc mừng, mời ghi giao dịch.", "D"),
- ([S_E_CONF, S_E_EVE, S_E_SUM, S_E_RATE, S_E_DEAL], None, "kh", "Vài giờ sau, Ember hỏi Ivan đã cọc chưa.", "Ee"),
+S_D_FB = ("bot", "💬 Sáng nay chị dẫn Ivan Petrov đi xem:\n• 3PN · Sông Hàn Residence\n\nKhách phản ứng thế nào ạ?",
+          [["✅ Đã xem", "👍 Khách thích"], ["🚫 Không đến", "❌ Hủy lịch"], ["📱 Mở buổi xem trong app"], ["Tắt thông báo này"]], "12:00")
+S_D_LIKED = ("bot", "Đã ghi: Khách thích ✓", [["Ghi deal"], ["☰ Trang chính"]], "12:01")
+S_D_ASK = ("bot", "Hoa hồng giao dịch này bao nhiêu ạ? 🎉\n👤 Ivan Petrov — 🏠 3PN · Sông Hàn Residence\n(vd: 15tr, hoặc gõ “bỏ qua”)", [["❌ Hủy"]], "16:20")
+S_D_AMT = ("me", "14tr", None, "16:21")
+S_D_DEAL = ("bot", "Đã lưu giao dịch Ivan Petrov: hoa hồng 14tr 🎉 Căn 3PN · Sông Hàn Residence đã chuyển sang Đã cho thuê.", None, "16:21")
+TRY_MG2 = [
+ ([S_D_DONE, S_D_PRE], "*", "mg", "Chủ nhật 09:30: Daisy nhắc 30 phút trước giờ xem."),
+ ([S_D_DONE, S_D_PRE, S_D_FB], "👍 Khách thích", "mg", "12:00: xem xong, Daisy hỏi khách phản ứng thế nào."),
+ ([S_D_DONE, S_D_PRE, S_D_LIKED], "Ghi deal", "mg", "Ghi một chạm. Khách chốt thì ghi deal luôn."),
+ ([S_D_DONE, S_D_PRE, S_D_LIKED, S_D_ASK], "*", "mg", "Daisy hỏi hoa hồng, chị gõ số."),
+ ([S_D_DONE, S_D_PRE, S_D_LIKED, S_D_ASK, S_D_AMT, S_D_DEAL], None, "mg", "Giao dịch đã ghi, căn tự chuyển sang Đã cho thuê."),
+]
+# Người thuê (Ember) nối tiếp demo Ember có sẵn (2PN Sơn Trà, The Monarchy, môi giới Linh Trần, 09:00 04/11), tiếng Việt.
+# Nguồn: renter/renter_prep.build_texts (tối hôm trước, 30 phút trước), renter/feat_renter.debrief_ask_content/_debrief_optional,
+# renter/broker_review (chấm sao), renter/renter_followup (T1 sau «Có thể chốt», chúc mừng), renter_text (bản vi hiệu lực).
+R2_EVE = ("bot", "Ngày mai (04/11) bạn có 1 buổi xem:\n• 09:00 — The Monarchy · môi giới Linh Trần\n\nVài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:\n"
+          "1. Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?\n"
+          "2. Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?\n"
+          "3. Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?\n"
+          "4. Hợp đồng có bản tiếng Anh/song ngữ không?\n"
+          "5. Chủ nhà có đăng ký tạm trú cho bạn không?\n"
+          "6. Có cho nuôi thú cưng, có khách ở qua đêm được không?\n"
+          "7. Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?", [["Xem lịch"], ["Mở lại danh sách câu hỏi"]], "20:00")
+R2_SOON = ("bot", "Còn 30 phút nữa là tới buổi xem lúc 09:00 với Linh Trần. Nhớ 4 điều này:\n"
+           "✅ Xem sổ hồng hoặc giấy uỷ quyền của người cho thuê.\n✅ Không đặt cọc giữ chỗ cho căn mình chưa xem tận mắt.\n"
+           "✅ Mọi khoản tiền đã thoả thuận phải ghi vào hợp đồng.\n✅ Khi nhận nhà, chụp ảnh hiện trạng từng phòng.", [["Xem lịch"]], "08:30")
+R2_DEB = ("bot", "Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.\n\n🏠 The Monarchy · 14 triệu · Còn trống",
+          [["Ưng", "Không ưng"], ["Có thể chốt", "Không xem được"]], "10:00")
+R2_OPT = ("bot", "Đã ghi: Có thể chốt. Thêm vài điểm nếu muốn (bỏ qua cũng được):",
+          [["Đúng như ảnh", "Sáng", "Yên tĩnh"], ["Môi giới nhiệt tình", "Ồn"], ["Mùi/ẩm", "Giá chưa xứng"], ["Gõ thêm ghi chú", "Xong"]], "10:00")
+R2_THX = ("bot", "Cảm ơn bạn, mình đã ghi lại buổi xem này.", None, "10:01")
+R2_RATE = ("bot", "Linh Trần hỗ trợ buổi xem lúc 09:00 04/11 thế nào? Nếu bạn thuê căn qua môi giới này, số sao bạn chấm sẽ được gộp ẩn danh vào điểm công khai của họ.",
+           [["1★", "2★", "3★", "4★", "5★"], ["Bỏ qua"]], "10:01")
+R2_FU = ("bot", "Căn The Monarchy: bạn đang ở bước nào rồi?", [["Đã đặt cọc / ký"], ["Đang thương lượng"], ["Chưa, còn nghĩ"]], "18:00")
+R2_YAY = ("bot", "Chúc mừng bạn với The Monarchy! Mình dừng gửi căn mới cho bạn nhé?", [["Ừ, mình xong rồi"], ["Chưa, tìm tiếp"]], "18:01")
+R2_CTX = [R_REQ, R_NEW, R_SCH, R_OK]
+TRY_KH2 = [
+ (R2_CTX + [R2_EVE], "*", "kh", "20:00 tối hôm trước: nhắc giờ, kèm câu nên hỏi tại chỗ."),
+ (R2_CTX + [R2_EVE, R2_SOON], "*", "kh", "30 phút trước giờ xem: 4 điều nên nhớ."),
+ (R2_CTX + [R2_EVE, R2_SOON, R2_DEB], "Có thể chốt", "kh", "Xem xong, mỗi căn một chạm."),
+ (R2_CTX + [R2_EVE, R2_SOON, R2_OPT], "Xong", "kh", "Thêm vài ý nếu muốn, bỏ qua cũng được."),
+ (R2_CTX + [R2_EVE, R2_SOON, R2_THX, R2_RATE], "5★", "kh", "Chấm sao môi giới, gộp ẩn danh vào điểm công khai."),
+ (R2_CTX + [R2_EVE, R2_SOON, R2_THX, R2_RATE, R2_FU], "Đã đặt cọc / ký", "kh", "Chiều hôm đó: Ember hỏi bạn tới bước nào."),
+ (R2_CTX + [R2_EVE, R2_SOON, R2_THX, R2_RATE, R2_FU, R2_YAY], None, "kh", "Thuê xong, Ember hỏi có dừng gửi căn mới không."),
 ]
 
 
-def try2():
-    return h_try(TRY2, {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {S_D_DONE[:2]}, "Chạm để đọc tiếp", "sau")
+def try_mg2():
+    return h_try(TRY_MG2, {}, ("D", "Daisy · Trợ lý ảo TrueNest"), {S_D_DONE[:2]}, "Chạm để đọc tiếp", "mg2")
+
+
+def try_kh2():
+    return h_try(TRY_KH2, {}, ("E", "Ember · Trợ lý thuê nhà TrueNest"), {m[:2] for m in R2_CTX}, "Chạm để đọc tiếp", "kh2")
 
 
 def r_try():
@@ -1263,6 +1279,10 @@ H_JS = """
  t.querySelector('[data-reset]').onclick=function(){auto=false;show(0)};
  t.querySelector('[data-auto]').onclick=function(){auto=true;if(cur===N-1)show(0);else if(!busy)tap();};
  if(!reduce)t.classList.add('tilt');
+ // máy bấm thử nằm trong phần trưng bày tính năng (data-emb): phần trưng bày gọi _play khi mở tab, _stop khi rời tab; _st cho biết đang ở bước nào
+ t._st=function(){return{cur:cur,N:N,busy:busy}};
+ t._play=function(){auto=true;show(0)};t._stop=function(){auto=false;tok++;unlift();busy=false};
+ if(t.hasAttribute('data-emb'))return;
  // chỉ chạy khi đã thấy (gần) trọn máy, để người xem thấy từ tin đầu tiên
  var started=false;new IntersectionObserver(function(es){var e=es[0],need=Math.min(.92,innerHeight/Math.max(1,e.boundingClientRect.height)*.92);if(!started&&e.intersectionRatio>=need-.001){started=true;show(0)}},{threshold:[0,.2,.4,.5,.6,.7,.8,.85,.9,.92,1]}).observe(dev);
 });
@@ -1331,14 +1351,12 @@ def build_h():
              '<li><i>3</i>Khách mở link, tự chọn ngày và buổi xem</li><li><i>4</i>Daisy báo ngay, bạn chốt giờ trong chat</li></ol></div>'
              + h_try() + '</div></section>\n')
     hero += ('<section class="tr" id="thu-sau"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử phần 2 · sau khi chốt giờ</p>'
-             '<h2 style="margin-top:6px">Nhắc lịch, phản hồi, follow up: hai bên cùng nắm</h2>'
-             '<p class="t">Vẫn căn Sông Hàn và Ivan, lần này Ivan đặt lịch qua Ember. Máy đổi qua lại giữa chat của chị (Daisy) và chat của Ivan (Ember, tiếng Anh). '
-             'Lời bot là câu thật. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
-             '<ol class="steps"><li><i>1</i>Ivan nhận tin chốt giờ; tối hôm trước Ember nhắc kèm câu nên hỏi chủ nhà</li>'
-             '<li><i>2</i>30 phút trước giờ xem, Daisy nhắc chị</li>'
-             '<li><i>3</i>Xem xong, Ivan chấm từng căn và chấm sao môi giới; phản hồi về thẳng Daisy</li>'
-             '<li><i>4</i>Chị ghi kết quả một chạm; Ember hỏi lại Ivan đã cọc chưa</li></ol></div>'
-             + try2() + '</div></section>\n')
+             '<h2 style="margin-top:6px">Nhắc giờ, ghi kết quả, ghi deal</h2>'
+             '<p class="t">Nối tiếp phần trên: Ivan đã đặt lịch xem sáng Chủ nhật. Lời Daisy là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
+             '<ol class="steps"><li><i>1</i>30 phút trước giờ xem, Daisy nhắc chị: khách, số điện thoại, căn</li>'
+             '<li><i>2</i>Xem xong, Daisy hỏi khách phản ứng thế nào; ghi một chạm</li>'
+             '<li><i>3</i>Khách chốt thì ghi deal: gõ hoa hồng, căn tự chuyển sang Đã cho thuê</li></ol></div>'
+             + try_mg2() + '</div></section>\n')
     mg = h_demo("mg", "Cho môi giới · Daisy", "Đỡ việc, thêm khách, nắm số", H_GROUPS)
     kh = h_demo("kh", "Cho người thuê · Ember (sắp mở)", "Tìm nhà gọn trong một cuộc chat", [("", [f["id"] for f in KH])])
     rtry = ('<section class="tr" id="thu-kh"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử Ember (sắp mở) · màn chụp từ app thật</p>'
@@ -1349,6 +1367,14 @@ def build_h():
             '<li><i>3</i>Chọn giờ rảnh, gửi một chạm; số của bạn chưa lộ</li>'
             '<li><i>4</i>Môi giới xác nhận, lịch xem nằm ngay trong chat</li></ol></div>'
             + r_try() + '</div></section>\n')
+    rtry += ('<section class="tr" id="thu-kh2"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử Ember phần 2 · sau khi có lịch xem</p>'
+             '<h2 style="margin-top:6px">Nhắc giờ, hỏi cảm nhận, hỏi lại sau buổi xem</h2>'
+             '<p class="t">Nối tiếp phần trên: bạn có lịch xem căn The Monarchy lúc 09:00. Lời Ember là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
+             '<ol class="steps"><li><i>1</i>Tối hôm trước Ember nhắc giờ, kèm 7 câu nên hỏi chủ nhà; 30 phút trước nhắc 4 điều cần nhớ</li>'
+             '<li><i>2</i>Xem xong, mỗi căn một chạm; thêm vài ý nếu muốn</li>'
+             '<li><i>3</i>Chấm sao môi giới, gộp ẩn danh vào điểm công khai</li>'
+             '<li><i>4</i>Chiều hôm đó Ember hỏi bạn tới bước nào; thuê xong thì dừng gửi căn mới</li></ol></div>'
+             + try_kh2() + '</div></section>\n')
     body = hero + "<!-- gen:why --><!-- /gen:why -->\n" + mg + rtry + kh + "<!-- gen:all --><!-- /gen:all -->\n"
     tilts = [("trai", "Nghiêng trái (đang dùng)"), ("nhe", "Nghiêng nhẹ"), ("phai", "Nghiêng phải"), ("ngua", "Ngửa ra sau"), ("xoay", "Ngửa + xoay"), ("thang", "Đứng thẳng")]
     heros = [("off", "Như hiện tại"), ("dung", "Dựng màn"), ("bat", "Bật ra")]

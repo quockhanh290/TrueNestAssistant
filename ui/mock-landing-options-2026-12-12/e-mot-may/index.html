@@ -157,16 +157,21 @@
 <div class="mock-badge">MẪU E · 12/12</div>
 <script>
 document.querySelectorAll('[data-demo]').forEach(function(b){
-  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid .dev'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
-  var cur=0, t0=0, user=false, DUR=6000, raf, visible=false;
-  function show(i,fromUser){cur=i;t0=performance.now();if(fromUser)user=true;
+  var chips=[].slice.call(b.querySelectorAll('.chip')), devs=b.querySelectorAll('.mid>[data-i]'), infos=b.querySelectorAll('.info .ft'), n=b.querySelector('[data-n]');
+  var cur=0, t0=0, user=false, DUR=6000, raf, visible=false, tl=null;
+  // tab có máy bấm thử (chat → mini app): tự chạy chuỗi khi mở tab, xong chuỗi mới sang tab sau
+  function tryOf(i){var d=devs[i];return d&&d.matches('.try')?d:null}
+  function show(i,fromUser){var o=tryOf(cur);if(o&&o._stop)o._stop();cur=i;t0=performance.now();tl=null;if(fromUser)user=true;
+    var nt=tryOf(i);if(nt&&nt._play&&visible)setTimeout(function(){if(cur===i)nt._play()},400);
     chips.forEach(function(c,k){c.setAttribute('aria-selected',k===i);c.querySelector('.pg').style.width='0'});
     devs.forEach(function(d,k){d.hidden=k!==i});infos.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=i+1;
     if(fromUser){var sc=b.querySelector('.chips'),r=chips[i].getBoundingClientRect(),q=sc.getBoundingClientRect();if(sc.scrollWidth>sc.clientWidth&&(r.left<q.left||r.right>q.right))sc.scrollTo({left:sc.scrollLeft+r.left-q.left-20,behavior:'smooth'});}}
   chips.forEach(function(c,k){c.addEventListener('click',function(){show(k,true)})});
-  new IntersectionObserver(function(es){visible=es[0].isIntersecting;t0=performance.now()},{threshold:.4}).observe(b);
+  new IntersectionObserver(function(es){var was=visible;visible=es[0].isIntersecting;t0=performance.now();var nt=tryOf(cur);
+    if(nt&&nt._play&&visible&&!was&&nt._st().cur===0&&!nt._st().busy)nt._play()},{threshold:.4}).observe(b);
   var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function tick(now){if(!user&&visible&&!reduce&&b.hasAttribute('data-auto')){var p=(now-t0)/DUR;
+  function tick(now){if(!user&&visible&&!reduce&&b.hasAttribute('data-auto')){var p=(now-t0)/DUR,tt=tryOf(cur);
+      if(tt&&tt._st){var q=tt._st();if(q.cur<q.N-1||q.busy){tl=null;p=(q.cur+.5)/q.N*.95}else{if(!tl)tl=now;p=.95+(now-tl)/3500*.05}}
       chips[cur].querySelector('.pg').style.width=Math.min(p,1)*100+'%';
       if(p>=1){var nx=(cur+1)%chips.length;show(nx);var sc=b.querySelector('.chips');if(sc.scrollWidth>sc.clientWidth)sc.scrollTo({left:sc.scrollLeft+chips[nx].getBoundingClientRect().left-sc.getBoundingClientRect().left-20,behavior:'smooth'});}}
     raf=requestAnimationFrame(tick);}
