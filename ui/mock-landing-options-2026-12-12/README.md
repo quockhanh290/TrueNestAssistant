@@ -235,3 +235,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 
 ### 13/12 (7) — phóng rộng bước trang căn tiếng Anh
 - Bước 6/9 trước chỉ phóng nút «Book a viewing»: giờ phóng nửa dưới trang (tên căn, giá 28M, dòng «Matches…», thông số, môi giới, 2 nút), vòng nhấn ở «Book a viewing». Vùng phóng rộng gần hết khung nên cho phép bề rộng tới 98% máy (`geo.fw`), vẫn không tràn ra ngoài máy.
+
+### 13/12 (8) — tin chìm vào màn êm hơn
+- Đo vị trí khối nổi từng khung khi hạ: đường cong cũ (.3,.7,.3,1) dồn chuyển động vào 0,2 giây đầu (2,5 px/khung) rồi kéo đuôi ~20 khung nhích < 0,5 px, trên điện thoại chữ nhảy từng điểm ảnh nên trông như thiếu khung hình. Đổi sang ease-in-out (.45,0,.4,1) 0,55 giây: tăng dần, đỉnh ~2,4 px/khung, đuôi < 0,5 px còn ~5 khung. Bật lên: .6 giây (.3,1.12,.4,1), đuôi ngắn hơn.
+- Nhãn chạm, nút được nhấn, vòng nhấn có lớp riêng (`will-change`): mờ / co lại lúc chạm không bắt cả khối nổi vẽ lại mỗi khung.
+- Mốc thời gian theo: tin thật hiện 550 ms, sang bước kế 700 ms, tin kế trong chuỗi 690 ms.
