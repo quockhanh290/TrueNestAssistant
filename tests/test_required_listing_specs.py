@@ -190,7 +190,9 @@ def test_real_callback_path_saves_after_button_taps_and_opens_next_draft():
         q.data = f"editval:{first}:property_type:studio:0:s:a"
         asyncio.run(feat_listings.edit_value_cb(Update(q, uid), ctx))
         assert db.get_listing(first)["status"] == "submitted"
-        saved_messages = [(text, markup) for text, markup in q.edited
+        # SAVEMSG 12/12: a tapped save no longer overwrites the tapped message; «Đã lưu» is a new message
+        assert not any("Đã lưu" in text for text, _ in q.edited)
+        saved_messages = [(text, markup) for text, markup in ctx.bot.sent
                            if "Đã lưu" in text]
         assert len(saved_messages) == 1
         saved_text, saved_markup = saved_messages[0]
