@@ -209,3 +209,8 @@ Mỗi bước một câu ≤ 31 ký tự, một dòng (đo ở 360px: dài nhấ
 - Máy hero có status bar 9:41 + tai thỏ; ảnh nằm dưới thanh. Khung hero cao theo máy (`--pw*2.11+28px`) nên máy giữa không bị cắt.
 - «Dựng màn» viết lại: ảnh mờ dần khi máy vào giữa, rồi từng thẻ của màn (dải tách tự động từ ảnh thật, `data-bands`) nhô lên lần lượt; xong thì ảnh hiện tức thì, bỏ dải sau 2 khung hình, không nháy.
 - Demo: bỏ lớp làm tối (`.dimv` opacity 0). Mỗi tin bật ra một lần cùng các nút của nó; tin chứa nút cần chạm ở nguyên trên cao chờ chạm.
+
+### 13/12 (2) — chạm và hạ tin về màn mượt hơn, nhanh hơn
+- Nguyên nhân giật khi tin «chìm» về màn: bản nổi lấy bề rộng làm tròn (offsetWidth) nên xuống dòng khác tin thật (cao hơn một dòng), và còn bóng đổ lớn; lúc đổi sang tin thật khung hình nhảy. Sửa: bề rộng lấy số lẻ thật (getComputedStyle), bóng + viền nhấn + nhãn chạm mờ dần trong lúc hạ (`.pop.dn`). Đo: bản nổi lúc chạm đất và tin thật chỉ lệch ~1 px mép dưới.
+- Màn kế chỉ bắt đầu khi tin đã hạ xong (không còn hai việc chồng nhau). Nhấn nút chỉ co giãn (bỏ filter).
+- Nhanh hơn: nổi lên 0,9 → 0,7 giây, hạ 0,85 → 0,6 giây, nhấn 260 → 180 ms, đọc tin giữa chuỗi 2,4 → 2,1 giây, nghỉ 0,9 → 0,65 giây.
