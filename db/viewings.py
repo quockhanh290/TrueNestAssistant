@@ -290,14 +290,14 @@ def _notice_context(viewing, path=None):
     booking = share.booking_for_viewing(viewing.get("id"), path=path)
     page = share.get_share_page_any(booking.get("token"), path=path) if booking else None
     broker = brokers.get_broker(viewing.get("broker_id"), path=path) or {}
-    lang = (page or {}).get("lang") or "vi"
+    lang = share.booking_language(booking, page)      # NOTICELANG 13/12: link lang, else the renter's consent_lang, else vi
     # No name on file: address the renter like every other renter text (unknown gender -> "anh/chị").
     fallback = send_message.client_pronoun(None) if lang == "vi" else "there"
     return {
         "name": (booking or {}).get("name") or viewing.get("client_name") or fallback,
         "broker": brokers.broker_display_name(broker) or "môi giới",
         "phone": broker.get("phone") or broker.get("zalo") or "",
-        "lang": (page or {}).get("lang") or "vi",
+        "lang": lang,
     }
 
 
