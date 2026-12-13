@@ -915,6 +915,7 @@ details.v3-disc>summary svg{flex:none}
 .v3-dup-ask__row .tn-btn{flex:1;justify-content:center;min-height:44px}
 .v3-dup-skip{color:var(--b-ink-3)}
 /* cho de xuat lien moi gioi */
+.tn-card.tn-av{padding:14px 16px}
 .v3-xb-head{margin:0 4px 12px}
 .v3-xb-head__l1{font-size:17px;font-weight:600;color:var(--b-ink)}
 .v3-xb-head__d{font-size:13px;color:var(--b-ink-3);margin-top:2px}
