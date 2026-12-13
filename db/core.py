@@ -1167,7 +1167,9 @@ def _migrate_deal_terms(conn):
                      ("fee_basis", "TEXT"), ("fee_base_vnd", "INTEGER"), ("fee_base_source", "TEXT"),
                      ("fee_floor_vnd", "INTEGER"), ("fee_cap_vnd", "INTEGER"),
                      # FEERENT 4: the three admin levels frozen on a "rent" deal
-                     ("fee_short_months", "INTEGER"), ("fee_round_vnd", "INTEGER"), ("fee_max_share", "REAL")):
+                     ("fee_short_months", "INTEGER"), ("fee_round_vnd", "INTEGER"), ("fee_max_share", "REAL"),
+                     # FEEMONTH 13/12: fee by lease months (12 = one month of rent); NULL = the old half-fee rule
+                     ("fee_full_months", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""

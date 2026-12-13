@@ -14,7 +14,7 @@ QUESTION_EN = "How many months is the lease? Tap one or type the number of month
 QUESTION_EN_APPROVED = True           # Khanh duyet nguyen van vi + en 12/12
 
 # Reused verbatim from the mini app deal form (webapp/static/v3/pages-forms-more.js, forms3.js).
-HALF_NOTE = "Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí."
+HALF_NOTE = "Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng. Bỏ trống = tính 12 tháng."   # FEEMONTH 13/12 (cho Khanh duyet nguyen van)
 MONTHS_LABEL = "{n} tháng"
 LEASE_LABEL = "Thời hạn thuê (tháng)"
 LEASE_ERROR = "Thời hạn thuê từ 1 đến 60 tháng"

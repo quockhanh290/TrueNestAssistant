@@ -91,8 +91,8 @@ def test_on_unpriced_home_asks_rent_in_chat_then_months_then_saves(on):
     out = h.tap(OWNER, "deal:lm:3")
     [deal] = _deals(r["client_id"])
     assert deal["commission_vnd"] is None and deal["rent_price_vnd"] == 12 * M and deal["lease_months"] == 3
-    assert deal["fee_base_vnd"] == 12 * M and deal["fee_vnd"] == 1_500_000, deal      # 3tr, hợp đồng < 6 tháng: nửa
-    assert "Đã lưu giao dịch Hoa Renter 🎉" in _texts(out) and "1,5tr" in _texts(out)
+    assert deal["fee_base_vnd"] == 12 * M and deal["fee_vnd"] == 700_000, deal      # FEEMONTH: 25% x 12tr x 3/12 = 750k, làm tròn xuống
+    assert "Đã lưu giao dịch Hoa Renter 🎉" in _texts(out) and "700k" in _texts(out)
 
 
 def test_on_skip_on_required_rent_saves_nothing(on):

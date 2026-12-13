@@ -146,7 +146,7 @@
       var row = body.querySelector('[data-row="lease_months"]'); if (!row) return;
       var p = document.createElement('p');
       p.className = 'tn-hint'; p.setAttribute('data-rent-note', '');
-      p.textContent = T('Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí.', { n: n.short_months });
+      p.textContent = T('Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng. Bỏ trống = tính 12 tháng.');   // FEEMONTH 13/12
       row.appendChild(p);
       var old = T('Điều khoản (chỉ để ghi)');
       [].forEach.call(body.querySelectorAll('h2,h3,h4,legend,[class*="title"],[class*="head"]'), function (el) {

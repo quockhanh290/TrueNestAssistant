@@ -208,8 +208,8 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
             " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason,"
             " rent_price_vnd, move_in_date, lease_months, fee_shadow_vnd,"
             " fee_basis, fee_base_vnd, fee_base_source, fee_floor_vnd, fee_cap_vnd,"
-            " fee_short_months, fee_round_vnd, fee_max_share)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " fee_short_months, fee_round_vnd, fee_max_share, fee_full_months)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (deal_id, broker_id, client_id, client_name, listing_id,
              commission_vnd, closed_at or now, notes, now, now,
              terms["source"], terms["renter_request_id"], terms["viewing_id"],
@@ -217,7 +217,8 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
              rent_price_vnd, move_in_date, lease_months, terms.get("fee_shadow_vnd", 0),
              terms.get("fee_basis"), terms.get("fee_base_vnd"), terms.get("fee_base_source"),
              terms.get("fee_floor_vnd"), terms.get("fee_cap_vnd"),
-             terms.get("fee_short_months"), terms.get("fee_round_vnd"), terms.get("fee_max_share")),
+             terms.get("fee_short_months"), terms.get("fee_round_vnd"), terms.get("fee_max_share"),
+             terms.get("fee_full_months")),
         )
         price_cut_possible = False
         if terms["source"] == "truenest" and listing_id:
@@ -436,7 +437,7 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
         if is_rent and old["source"] == "truenest" and old["fee_reason"] in ("charged", "pilot") and (
                 "lease_months" in changed or ("rent_price_vnd" in changed and old["fee_base_source"] in ("declared", "missing"))):
             # FEERENT 11/12: recompute from the numbers frozen on the deal (rate, floor, cap); the commission never matters.
-            from .deal_source import declared_base, recompute_rent_fee
+            from .deal_source import FULL_LEASE_MONTHS, declared_base, recompute_rent_fee
             lease = supplied["lease_months"] if "lease_months" in changed else old["lease_months"]
             base = old["fee_base_vnd"]
             if "rent_price_vnd" in changed and old["fee_base_source"] in ("declared", "missing"):
@@ -453,7 +454,8 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
                                   "fee_cap_vnd": int(_st.get("TRUENEST_FEE_CAP_VND", path)),
                                   "fee_short_months": int(_st.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path)),
                                   "fee_round_vnd": int(_st.get("TRUENEST_FEE_ROUND_VND", path)),
-                                  "fee_max_share": float(_st.get("TRUENEST_FEE_MAX_SHARE", path))}
+                                  "fee_max_share": float(_st.get("TRUENEST_FEE_MAX_SHARE", path)),
+                                  "fee_full_months": FULL_LEASE_MONTHS}
                         for col, val in frozen.items():
                             sets.append(f"{col} = ?")
                             values.append(val)

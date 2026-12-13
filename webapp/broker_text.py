@@ -1600,7 +1600,7 @@ G5_EN = {
     "Ngày chốt chưa đúng.": "That closing date isn't valid.",
     "Điều khoản (chỉ để ghi)": "Terms (for the record only)",
     "Điều khoản": "Terms",
-    "Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí.": "Leases under {n} months: the fee is halved. Leave blank = full fee.",
+    "Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng. Bỏ trống = tính 12 tháng.": "The fee follows the lease months: 6 months is half the 12-month fee. Leave blank = counted as 12 months.",
     "Giá thuê mỗi tháng": "Rent per month",
     "17tr": "17M",
     "Ngày dọn vào": "Move-in date",

@@ -53,7 +53,7 @@ def test_amount_then_months_question_with_quick_picks_nothing_saved_yet(h, tn):
     out = h.text(OWNER, "15tr")
     text = _texts(out)
     assert "Thời hạn thuê bao nhiêu tháng" in text, text
-    assert "Hợp đồng dưới 6 tháng: phí còn một nửa" in text, text
+    assert "Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng." in text, text   # FEEMONTH 13/12
     cbs = _cbs(out)
     for n in (3, 6, 12, 24):
         assert f"deal:lm:{n}" in cbs, cbs
@@ -66,7 +66,7 @@ def test_short_lease_button_halves_the_fee(h, tn):
     out = h.tap(OWNER, "deal:lm:3")
     deal = _only_deal(tn)
     assert deal and deal["lease_months"] == 3 and deal["commission_vnd"] == 15 * M
-    assert deal["fee_vnd"] == 1_200_000, deal                    # 2.375.000 / 2 -> 1.200.000
+    assert deal["fee_vnd"] == 500_000, deal                      # FEEMONTH: 25% x 9,5tr x 3/12 = 593.750 -> down 500.000
     assert "Đã lưu giao dịch" in _texts(out)
     assert "adding_deal" not in h.ctx(OWNER).user_data
 
@@ -77,7 +77,7 @@ def test_typed_months_and_bad_months(h, tn):
     assert "Thời hạn thuê từ 1 đến 60 tháng" in _texts(bad) and _only_deal(tn) is None
     h.text(OWNER, "4")
     deal = _only_deal(tn)
-    assert deal["lease_months"] == 4 and deal["fee_vnd"] == 1_200_000
+    assert deal["lease_months"] == 4 and deal["fee_vnd"] == 700_000      # FEEMONTH: 791.667 -> down 700.000
 
 
 def test_long_lease_and_skip_pay_full_fee(h, tn):
@@ -93,7 +93,7 @@ def test_trial_still_records_months_fee_zero_no_payment_reminder(h, tn):
     assert "deal:lm:3" in _cbs(asked)
     out = h.tap(OWNER, "deal:lm:3")
     deal = _only_deal(tn)
-    assert deal["lease_months"] == 3 and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 1_200_000
+    assert deal["lease_months"] == 3 and deal["fee_vnd"] == 0 and deal["fee_shadow_vnd"] == 500_000
     assert BANK not in _texts(out), _texts(out)
 
 
@@ -121,7 +121,7 @@ def test_english_broker_sees_one_language(h, tn, monkeypatch):
         return [b.text for e in out for row in (getattr(e.get("markup"), "inline_keyboard", None) or []) for b in row]
     out = h.text(OWNER, "15tr")
     assert dm.QUESTION_EN in _texts(out), _texts(out)
-    assert "Leases under 6 months: the fee is halved" in _texts(out)
+    assert "The fee follows the lease months: 6 months is half the 12-month fee." in _texts(out)   # FEEMONTH 13/12
     assert {"3 months", "6 months", "12 months", "24 months", "Skip", "❌ Cancel"} <= set(labels(out)), labels(out)
     assert "tháng" not in _texts(out)
     bad = h.text(OWNER, "abc")

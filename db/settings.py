@@ -92,16 +92,18 @@ REGISTRY: dict[str, Spec] = {
                             "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
                             "%", 0, 0.5, money=True, scale=100),
     "TRUENEST_FEE_FLOOR_VND": _s("int", 1_000_000, "money", "Phí giới thiệu tối thiểu",
-                                 "Sàn của phí giới thiệu tính theo tiền nhà (không bao giờ quá 25% tiền nhà).",
+                                 "Sàn của phí giới thiệu tính theo tiền nhà (không bao giờ quá 25% tiền nhà). "
+                                 "Không dùng từ 13/12: phí tính theo số tháng thuê.",
                                  "₫", 0, 5_000_000, money=True),
-    "TRUENEST_FEE_CAP_VND": _s("int", 30_000_000, "money", "Phí giới thiệu tối đa",
+    "TRUENEST_FEE_CAP_VND": _s("int", 0, "money", "Phí giới thiệu tối đa",   # FEEMONTH 13/12: Khanh bỏ trần 30 tr
                                "Trần của phí giới thiệu tính theo tiền nhà (0 = không trần).",
                                "₫", 0, 200_000_000, money=True),
     "TRUENEST_FEE_ON_RENT": _s("bool", False, "money", "Tính phí theo tiền nhà",
                                "Bật thì phí giới thiệu của deal mới tính theo một tháng tiền nhà (thay vì theo hoa hồng).",
                                money=True),
     "TRUENEST_FEE_SHORT_LEASE_MONTHS": _s("int", 6, "money", "Hợp đồng ngắn được nửa phí (dưới N tháng)",
-                                          "Hợp đồng thuê dưới số tháng này thì phí giới thiệu giảm một nửa.",
+                                          "Hợp đồng thuê dưới số tháng này thì phí giới thiệu giảm một nửa. "
+                                          "Không dùng từ 13/12: phí tính theo số tháng thuê.",
                                           "tháng", 1, 24, money=True),
     "TRUENEST_FEE_ROUND_VND": _s("int", 100_000, "money", "Làm tròn phí tới",
                                  "Phí giới thiệu tính theo tiền nhà được làm tròn tới bội số này.",
