@@ -414,7 +414,7 @@ F6_PATH = "/viewings/new?client_id=c1&listing_id=L1"
 F7_PATH = "/deals/new?client_id=c1"
 
 # Chữ nút chính v3 (đặc tả N4 + quyết định Khanh). F7: dữ liệu giữ y v2 (hoa hồng + ngày chốt) nên chữ v2.
-MAIN = {"F4": "Lưu khách", "F5": "Lưu thay đổi", "F6": "Đặt lịch xem", "F7": "Lưu hoa hồng", "F8": "Lưu hồ sơ",
+MAIN = {"F4": "Lưu khách", "F5": "Lưu thay đổi", "F6": "Đặt lịch xem", "F7": "Lưu giao dịch", "F8": "Lưu hồ sơ",
         "F9n": "Lưu mẫu", "F9e": "Lưu mẫu"}
 # (đường dẫn, trả lời, bước điền hợp lệ, lệnh ghi, form sửa?)
 FORMS = {
@@ -1137,7 +1137,7 @@ def test_f7_done_with_fee_rows_and_buttons(tmp_path):
     r = v3(tmp_path, F7_PATH, replies=with_reply(R7, "POST /api/deals", res),
            steps=[{"type": ["commission_amount", "14tr"]}, PRESS])
     t = text_of(last(r))
-    for want in ("Đã ghi hoa hồng", "Chờ trả phí giới thiệu", "14.000.000", "4.200.000", "VCB 0123", "TN D1", "Đã thuê"):
+    for want in ("Đã ghi giao dịch", "Chờ trả phí giới thiệu", "14.000.000", "4.200.000", "VCB 0123", "TN D1", "Đã thuê"):
         assert want in t, want
     assert n2.bottom(r["buttons"]) == ("Xem hoa hồng", "Ghi khoản khác")
 

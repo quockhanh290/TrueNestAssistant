@@ -96,6 +96,12 @@ def deals_closed_between(broker_id, start_ts, end_ts, path=None):
 DUPLICATE_DEAL_WINDOW_S = 30 * 86400
 
 
+def commission_optional(path=None):
+    """NOCOMM 13/12: True while the fee is on rent - a deal may be saved without a commission amount."""
+    from .deal_source import fee_basis
+    return fee_basis(path) == "rent"
+
+
 def deal_field_values(commission_vnd, closed_at=None):
     """Validate and normalise the typed deal fields (bot and web, RD).
 
@@ -103,7 +109,9 @@ def deal_field_values(commission_vnd, closed_at=None):
     first refusal, whichever side the deal comes from.  Returns
     ``(commission_vnd, closed_at)`` or raises ``FieldError``."""
     # "15tr5" goes through the same money reader as the bot's commission step
-    commission_vnd = commission_money(commission_vnd)
+    # NOCOMM 13/12 (Khanh «Bỏ hỏi hoa hồng đi»): with the fee on rent (TRUENEST_FEE_ON_RENT) the commission is
+    # optional - the bot no longer asks it, the mini app keeps the field as «không bắt buộc». Switch off: required.
+    commission_vnd = commission_money(commission_vnd, optional=commission_optional())
     closed_at = to_epoch(closed_at, "closed_at")
     # Deals are dated in Vietnam wall time.  A time later today is valid;
     # only a *future Vietnam date* is refused.

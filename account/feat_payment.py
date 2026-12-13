@@ -109,7 +109,8 @@ def pilot_ended_text(plan, pronoun=None, *, broker_id=None):
 
 def payment_instructions_text(deal):
     """Bank details + amount message sent right after a deal is recorded."""
-    if db.gate.deal_fee_waived(deal):
+    if db.gate.deal_fee_waived(deal) or (not fee_is_shown_for_deal(deal) and deal.get("fee_basis") == "rent"):
+        # NOCOMM 13/12 N18: a fee-on-rent deal has no commission total to mention - same sentence as the waived deal
         return "Đã ghi nhận giao dịch. Trong giai đoạn thử nghiệm, TrueNest miễn phí giới thiệu khách ạ."
     if not fee_is_shown_for_deal(deal):
         return "Đã ghi nhận giao dịch và tổng hoa hồng rồi ạ. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn."

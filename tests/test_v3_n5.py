@@ -389,7 +389,7 @@ def test_v3_registers_n5_routes_only(tmp_path):
 
 @needs_node
 @pytest.mark.parametrize("path,form_field,main", [
-    ("/deals/new?client_id=c1", "commission_amount", "Lưu hoa hồng"),
+    ("/deals/new?client_id=c1", "commission_amount", "Lưu giao dịch"),
     ("/viewings/new?client_id=c1&listing_id=L1", "time", "Đặt lịch xem"),
     ("/tools/templates/new", "content", "Lưu mẫu"),
 ])
