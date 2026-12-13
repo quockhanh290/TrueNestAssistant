@@ -221,7 +221,7 @@ EXPECTED_WEEK = {  # (week_start, metric, dim) -> (value, n); n = mẫu số v�
 EXPECTED_INSIGHTS = [  # (rank, kind, params con phải có)
     (1, "lease", {"ask_pct": 56.8, "field_pct": 5.0, "foreign_pct": 50.0}),
     (2, "gap", {"bed": "2", "budget_median": 16.0, "supply_median": 20.0, "gap": 4.0, "share_ge": 22.7}),
-    (3, "area", {"district": "Sơn Trà", "demand_pct": 50.0, "supply_pct": 20.0}),
+    (3, "area", {"district": "Sơn Trà", "k": 250.0, "clients": 20, "listings": 8}),   # MARKETVIZ2 13/12: 20 khách / 8 tin × 100
     (4, "foreign", {"foreign_pct": 68.2, "wifi": 30.0, "quiet": 20.0, "workspace": 10.0, "field_wifi": 5.0}),
     (5, "trend", {"topic": "deposit", "pct": 22.7, "prev_pct": 3.3}),
 ]

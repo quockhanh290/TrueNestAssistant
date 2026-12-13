@@ -196,8 +196,11 @@ def test_page_map_lists_market_route_with_two_taps():
 
 def test_every_percent_on_screen_uses_the_approved_rounding():
     # Khanh 11/12 (đổi lần 2, nhắn thẳng): một số lẻ mọi chỗ — 71,2% · 57,0% · 5,8%.
+    # MARKETVIZ2 13/12: % trên tab Thị trường/Số liệu do máy chủ định dạng (db/market/blocks.py dùng fmt_pct1);
+    # màn không còn tự định dạng %.
     src = _read(V3 / "pages-market.js")
-    assert "function pct(value) { return pctBar(value); }" in src
-    assert ".toFixed(1).replace('.', ',') + '%'" in src and "Math.round(r))" not in src
-    for name in ("db/market/bulletin.py", "webapp/api_market.py"):
+    assert "Math.round(r))" not in src and ".toFixed(1).replace('.', ',') + '%'" not in src
+    blocks = _read(ROOT / "db" / "market" / "blocks.py")
+    assert 'return fmt_pct1(value, lang) + "%"' in blocks
+    for name in ("db/market/bulletin.py", "webapp/api_market.py", "db/market/blocks.py"):
         assert not re.search(r"pct=fmt_m\(", _read(ROOT / name)), name

@@ -15,22 +15,8 @@
     return Number(value).toLocaleString(EN ? 'en-US' : 'vi-VN', { maximumFractionDigits: 1 });
   }
   function money(value) { return value == null ? '—' : number(value) + L(' tr', 'M'); }
-  /* Khanh 11/12: một số lẻ mọi chỗ (71,2% · 57,0% · 5,8%) — mọi % trên màn dùng chung pctBar. */
-  function pct(value) { return pctBar(value); }
-  function fill(key, values) {
-    var text = copy(key);
-    Object.keys(values || {}).forEach(function (name) { text = text.split('{' + name + '}').join(values[name]); });
-    return text;
-  }
-  /* Khanh duyệt 12/12: «{n} listings», 1 thì «1 listing»; Việt giữ «{n} tin». */
-  function listingsText(n) { return EN ? (Number(n) === 1 ? '1 listing' : number(n) + ' listings') : number(n) + ' tin'; }
   function cap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''; }
   function bedName(bed) { return cap(copy('mk2.bed.' + bed)); }
-  function pctBar(value) {
-    if (value == null) return '—';
-    var out = (Math.round(Number(value) * 10) / 10).toFixed(1).replace('.', ',') + '%';
-    return EN ? out.replace(',', '.') : out;
-  }
   function routeTab(path) {
     if (path === '/market/thitruong') return 'market';
     if (path === '/market/solieu') return 'stats';
@@ -101,7 +87,8 @@
     }
     if (k === 'budget_gap') {
       var lo = n.budget - 1.5, hi = n.price + 1.5;
-      return track(lo, hi, [{ v: n.budget, cls: 'is-b', label: money(n.budget) }, { v: n.price, cls: 'is-o', label: money(n.price) }], [n.budget, n.price, 'is-gap']);
+      /* MARKETVIZ2 13/12 luật màu chung: khách (ngân sách) = cam, căn/tin = xanh */
+      return track(lo, hi, [{ v: n.budget, cls: 'is-o', label: money(n.budget) }, { v: n.price, cls: 'is-b', label: money(n.price) }], [n.budget, n.price, 'is-gap']);
     }
     if (k === 'send' && n.price != null && n.week_median != null) {   /* kiểu A: tô vùng tin đắt hơn căn */
       var a = Math.min(n.price, n.week_median) - 3, z = Math.max(n.price, n.week_median) + 3;
@@ -162,14 +149,92 @@
     return lead(todo.lead, todo.stamp) + cards.map(cardHtml).join('') + lockedHtml(data) +
       (todo.foot ? '<p class="mk3-foot">' + esc(todo.foot) + '</p>' : '');
   }
+  /* MARKETVIZ2 13/12 (Khanh duyệt kiểu A mọi khối): mỗi khối một thẻ — nhãn, một câu kết luận, hình nhỏ, dòng nguồn.
+     Câu và số do máy chủ dựng từ bảng câu duyệt (db/market/blocks.py); ở đây chỉ vẽ. Tông: o = khách (cam), b = tin (xanh),
+     n = trung tính, h = tuần trước (chấm rỗng); màu chỉ qua lớp CSS dùng token. */
+  function at(lo, hi, v) { return span(lo, hi, v) + '%'; }
+  function legendHtml(items) {
+    if (!items || !items.length) return '';
+    return '<div class="mk4-legend">' + items.map(function (it) {
+      return '<span>' + (it.tone ? '<i class="t-' + esc(it.tone) + '"></i>' : '') + esc(it.text) + '</span>';
+    }).join('') + '</div>';
+  }
+  function vizHtml(v) {
+    if (!v) return '';
+    if (v.type === 'tiles') {
+      return '<div class="mk4-tiles">' + (v.tiles || []).map(function (t) {
+        return '<div class="mk4-tile"><span>' + esc(t.label) + '</span><b>' + esc(t.value) + '</b><small>' +
+          (t.delta ? '<em>' + esc(t.delta) + '</em><br>' : '') + esc(t.prev || '') + '</small></div>';
+      }).join('') + '</div>';
+    }
+    if (v.type === 'bars') {
+      return legendHtml(v.legend) + '<div class="mk3-nlbars mk4-bars">' + (v.rows || []).map(function (r) {
+        return '<div><span>' + esc(r.label) + '</span><span class="mk3-bar__tr"><i class="t-' + esc(r.tone) + '" style="width:' +
+          clamp(100 * (Number(r.v) || 0) / (v.max || 100)).toFixed(1) + '%"></i></span><b>' + esc(r.text) + '</b></div>';
+      }).join('') + '</div>';
+    }
+    if (v.type === 'track') {
+      return track(v.lo, v.hi, (v.dots || []).map(function (d) { return { v: d.v, cls: 't-' + d.tone, label: d.label }; }),
+        v.band ? [v.band[0], v.band[1], 'is-gap'] : null);
+    }
+    if (v.type === 'cols') {
+      var top = Math.max.apply(null, [1].concat((v.cols || []).map(function (c) { return Number(c.v) || 0; })));
+      return '<div class="mk4-res">' + (v.cols || []).map(function (c) {
+        return '<div class="t-' + esc(c.tone) + '"><b>' + esc(c.text) + '</b><i style="height:' + Math.max(6, Math.round(48 * (Number(c.v) || 0) / top)) +
+          'px"></i><span>' + esc(c.label) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    if (v.type === 'ruler') {
+      var out = '<div class="mk4-ruler"><div class="tr">';
+      if (v.band) out += '<i class="band" style="left:' + at(v.lo, v.hi, v.band[0]) + ';width:' + (span(v.lo, v.hi, v.band[1]) - span(v.lo, v.hi, v.band[0])).toFixed(1) + '%"></i>';
+      (v.dots || []).forEach(function (d) { out += '<b class="dot t-' + esc(d.tone) + '" style="left:' + at(v.lo, v.hi, d.v) + '"></b>'; });
+      (v.dots || []).forEach(function (d) {
+        out += '<span class="lb ' + (d.tone === 'o' ? 'dn' : 'up') + ' t-' + esc(d.tone) + '" style="left:' + Math.max(12, Math.min(88, Number(span(v.lo, v.hi, d.v)))) + '%">' + esc(d.label) + '</span>';
+      });
+      out += '</div></div><div class="mk4-ticks">' + (v.ticks || []).map(function (t) { return '<span style="left:' + at(v.lo, v.hi, t) + '">' + number(t) + '</span>'; }).join('') + '</div>';
+      return out + legendHtml(v.legend);
+    }
+    if (v.type === 'levels') {
+      return '<div class="mk3-levels mk4-levels">' + (v.rows || []).map(function (r) {
+        return '<div><b>' + esc(r.label) + '</b><span><i style="width:' + clamp(Number(r.v) || 0).toFixed(0) + '%"></i></span><strong>' + esc(r.text) + '</strong></div>';
+      }).join('') + '</div>';
+    }
+    if (v.type === 'rows') {
+      var rows = '<div class="mk4-rows">' + (v.rows || []).map(function (r) {
+        var t = '';
+        if (r.band) t += '<i class="band" style="left:' + at(v.lo, v.hi, r.band[0]) + ';width:' + (span(v.lo, v.hi, r.band[1]) - span(v.lo, v.hi, r.band[0])).toFixed(1) + '%"></i>';
+        if (r.seg) t += '<i class="seg" style="left:' + at(v.lo, v.hi, r.seg[0]) + ';width:' + (span(v.lo, v.hi, r.seg[1]) - span(v.lo, v.hi, r.seg[0])).toFixed(1) + '%"></i>';
+        (r.dots || []).forEach(function (d) { t += '<b class="d t-' + esc(d.tone) + '" style="left:' + at(v.lo, v.hi, d.v) + '"></b>'; });
+        return '<div class="' + (r.on ? 'is-on' : '') + '"><span>' + esc(r.label) + '</span><span class="mk4-tk">' + t + '</span><b>' + esc(r.text) + '</b></div>';
+      }).join('') + '</div>';
+      if (v.ticks && v.ticks.length) {
+        rows += '<div class="mk4-axis"><div></div><div>' + v.ticks.map(function (t) { return '<span style="left:' + at(v.lo, v.hi, t) + '">' + number(t) + '</span>'; }).join('') + '</div><div></div></div>';
+      }
+      return rows + legendHtml(v.legend);
+    }
+    if (v.type === 'top') {
+      return '<div class="mk4-top">' + (v.rows || []).map(function (r) {
+        return '<div><span>' + esc(r.label) + '</span><span class="mk4-tk"><i style="width:' + clamp(100 * (Number(r.v) || 0) / (v.max || 100)).toFixed(0) + '%"></i></span><b>' + arrowMark(r.arrow) + esc(r.text) + '</b></div>';
+      }).join('') + '</div>';
+    }
+    return '';
+  }
+  function arrowMark(arrow) {
+    return arrow === 'up' ? '<em aria-hidden="true">▲</em>' : arrow === 'down' ? '<em aria-hidden="true">▼</em>' : '';
+  }
+  function blockHtml(b) {
+    var link = b.link_card == null ? '' : '<button type="button" data-market-todo="' + esc(b.link_card) + '">' + esc(b.link || '') + ' ›</button>';
+    return '<article class="mk3-act mk3-act--nl mk4-blk" data-block="' + esc(b.kind) + '"><div class="mk3-act__top"><h2>' + esc(b.label) + '</h2>' + link + '</div>' +
+      (b.lead ? '<p>' + esc(b.lead) + '</p>' : '') + (b.why ? '<p class="mk4-why">' + esc(b.why) + '</p>' : '') +
+      vizHtml(b.viz) + (b.src ? '<p class="mk4-src">' + esc(b.src) + '</p>' : '') + '</article>';
+  }
+  function foot(text) { return text ? '<p class="mk3-foot">' + esc(text) + '</p>' : ''; }
   function marketHtml(data) {
     var market = data.market;
     if (!market) return lockedHtml(data);
-    return lead(market.lead, market.stamp) + (market.items || []).map(function (item) {
-      var link = item.link_card == null ? '' : '<button type="button" data-market-todo="' + esc(item.link_card) + '">' +
-        esc(copy('mk2.ins.link').replace('{n}', item.link_card)) + '</button>';
-      return '<article class="mk3-ins"><h2>' + esc(item.title) + '</h2><p>' + esc(item.why) + '</p>' + link + '</article>';
-    }).join('') + (market.foot ? '<p class="mk3-foot">' + esc(market.foot) + '</p>' : '');
+    var blocks = market.blocks || [];
+    return (market.stamp ? '<p class="mk4-stamp">' + esc(market.stamp) + '</p>' : '') +
+      (blocks.length ? blocks.map(blockHtml).join('') : lead(market.lead)) + foot(market.foot);
   }
   function lookupChips(lookup) {
     var districts = (lookup.compare || []).map(function (row) { return row.district; });
@@ -185,116 +250,16 @@
       return '<button type="button" class="' + (bed[0] === lookup.bed ? 'is-on' : '') + '" data-market-bed="' + bed[0] + '">' + esc(bed[1]) + '</button>';
     }).join('') + '</div>';
   }
-  function ruler(lookup) {
-    var supply = lookup.supply_median, demand = lookup.demand_median, p25 = lookup.supply_p25, p75 = lookup.supply_p75;
-    var vals = [supply, demand, p25, p75].filter(function (v) { return v != null; });
-    if (!vals.length) return '';
-    var lo = Math.max(0, Math.floor((Math.min.apply(null, vals) - 4) / 5) * 5);
-    var hi = Math.ceil((Math.max.apply(null, vals) + 4) / 5) * 5;
-    function x(v) { return (14 + (v - lo) / Math.max(1, hi - lo) * 312).toFixed(1); }
-    function lx(v) { return Math.max(46, Math.min(294, Number(x(v)))).toFixed(1); }
-    var out = '<svg class="mk3-ruler" viewBox="0 0 340 118" role="img">';
-    if (p25 != null && p75 != null) out += '<rect class="mk3-ruler__band" x="' + x(p25) + '" y="54" width="' + (x(p75) - x(p25)).toFixed(1) + '" height="20" rx="10"/>';
-    out += '<line class="mk3-ruler__ax" x1="14" x2="326" y1="64" y2="64"/>';
-    for (var t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) {
-      out += '<line class="mk3-ruler__st" x1="' + x(t) + '" x2="' + x(t) + '" y1="74" y2="78"/><text x="' + x(t) + '" y="92" text-anchor="middle">' + t + '</text>';
-    }
-    if (demand != null) out += '<circle class="mk3-ruler__dd" cx="' + x(demand) + '" cy="64" r="8"/><text class="mk3-ruler__lb" x="' + lx(demand) + '" y="42" text-anchor="middle">' + esc(fill('mk2.lk.ruler.demand', { price: number(demand) })) + '</text>';
-    if (supply != null) out += '<circle class="mk3-ruler__ds" cx="' + x(supply) + '" cy="64" r="8"/><text class="mk3-ruler__lb" x="' + lx(supply) + '" y="24" text-anchor="middle">' + esc(fill('mk2.lk.ruler.supply', { price: number(supply) })) + '</text><line class="mk3-ruler__st" x1="' + x(supply) + '" x2="' + x(supply) + '" y1="28" y2="55"/>';
-    if (p25 != null && p75 != null) out += '<text x="170" y="108" text-anchor="middle">' + esc(fill('mk2.lk.ruler.band', { range: number(p25) + '–' + number(p75) })) + '</text>';
-    return out + '</svg>';
-  }
-  function priceChart(lookup) {
-    return '<div class="mk3-section">' + esc(copy('mk2.lk.chart.title')) + '</div><div class="mk3-card mk3-price">' +
-      '<div class="mk3-pair"><div><span><i class="mk3-mark mk3-mark--supply"></i>' + esc(copy('mk2.lk.supply')) + '</span><b>' + money(lookup.supply_median) + '</b><small>' + esc(L(number(lookup.supply_n) + ' tin · 30 ngày', number(lookup.supply_n) + ' listings · 30 days')) + '</small></div>' +
-      '<div><span><i class="mk3-mark mk3-mark--demand"></i>' + esc(copy('mk2.lk.demand')) + '</span><b>' + money(lookup.demand_median) + '</b><small>' + esc(L(number(lookup.demand_budget_n) + ' khách ghi ngân sách', number(lookup.demand_budget_n) + ' renters gave a budget')) + '</small></div></div>' +
-      ruler(lookup) + '</div>';
-  }
-  function levelsHtml(lookup) {
-    return '<div class="mk3-section">' + esc(copy('mk2.lk.levels')) + '</div><div class="mk3-card mk3-levels">' + (lookup.levels || []).map(function (level) {
-      var width = Math.max(0, Math.min(100, Number(level.pct) || 0));
-      return '<div><b>' + money(level.price) + '</b><span><i style="width:' + width + '%"></i></span><strong>' + pct(level.pct) + '</strong></div>';
-    }).join('') + '</div>';
-  }
-  function compareHtml(lookup) {
-    var rows = lookup.compare || [];
-    if (!rows.length) return '';
-    return '<div class="mk3-section">' + esc(copy('mk2.lk.compare').replace('{bed_label}', lookup.bed_label || L(lookup.bed + ' phòng ngủ', lookup.bed + '-bedroom'))) + '</div>' +
-      '<div class="mk3-card mk3-table"><table><thead><tr><th></th><th>' + esc(L('Giá chào', 'Asking')) + '</th><th>' + esc(L('Phần lớn', 'Most')) + '</th><th>' + esc(L('Khách trả', 'Renters pay')) + '</th></tr></thead><tbody>' + rows.map(function (row) {
-        return '<tr><td>' + esc(row.district_label || row.district) + '</td><td>' + money(row.median) + '</td><td>' + number(row.p25) + '–' + number(row.p75) + '</td><td>' + (row.demand_median == null ? esc(L('ít khách', 'few renters')) : money(row.demand_median)) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
-  }
-  function deltaBox(label, item) {
-    item = item || {};
-    return '<div class="mk3-stat"><span>' + esc(label) + '</span><b>' + number(item.this) + '</b><small>' + esc(L('Tuần trước: ', 'Last week: ')) + number(item.prev) + '</small></div>';
-  }
-  var BED_ORDER = ['studio', '1', '2', '3+'], SCALE = 70;
-  function arrowMark(arrow) {
-    return arrow === 'up' ? '<em class="mk3-arrow mk3-arrow--up" aria-hidden="true">▲</em>' :
-      arrow === 'down' ? '<em class="mk3-arrow mk3-arrow--down" aria-hidden="true">▼</em>' : '';
-  }
-  function width(value) { return Math.max(2, Math.min(100, 100 * (Number(value) || 0) / SCALE)).toFixed(0); }
-  function bar1(label, value, arrow) {
-    return '<div class="mk3-bar"><span class="mk3-bar__t">' + esc(label) + '</span><span class="mk3-bar__tr"><i style="width:' + width(value) + '%"></i></span><span class="mk3-bar__p">' + arrowMark(arrow) + pctBar(value) + '</span></div>';
-  }
-  function bar2(label, a, b) {
-    return '<div class="mk3-bar mk3-bar--2"><span class="mk3-bar__t">' + esc(label) + '</span><span><span class="mk3-bar__tr"><i style="width:' + width(a) + '%"></i></span><span class="mk3-bar__tr"><i class="o" style="width:' + width(b) + '%"></i></span></span><span class="mk3-bar__p">' + pctBar(a) + '<br>' + pctBar(b) + '</span></div>';
-  }
-  function legend(blue, orange) {
-    return '<div class="mk3-legend"><span><i></i>' + esc(blue) + '</span><span><i class="o"></i>' + esc(orange) + '</span></div>';
-  }
-  function topicsBlock(block) {
-    var rows = (block && block.rows) || [];
-    if (!rows.length) return '';
-    return '<div class="mk3-section">' + esc(copy('mk2.wk.topics')) + '</div><div class="mk3-card mk3-blk" data-wk-block="topics">' +
-      rows.map(function (row) { return bar1(row.label, row.pct, row.arrow); }).join('') + '</div>';
-  }
-  function budgetBlock(block) {
-    var rows = (block && block.rows) || [];
-    if (!rows.length) return '';
-    return '<div class="mk3-section">' + esc(copy('mk2.wk.budget')) + '</div><div class="mk3-card mk3-blk" data-wk-block="budget">' +
-      (block.lead ? '<p class="mk3-blk__lead" data-copy="mk2.wk.budget.lead">' + esc(block.lead) + '</p>' : '') +
-      '<table class="mk3-wk-table"><thead><tr><th></th><th>' + esc(copy('mk2.wk.budget.demand')) + '</th><th>' + esc(copy('mk2.wk.budget.supply')) + '</th><th></th></tr></thead><tbody>' +
-      rows.map(function (row) {
-        var tail = fill(row.few ? 'mk2.wk.budget.few' : 'mk2.wk.budget.n', { n: number(row.n) });
-        return '<tr><td>' + esc(bedName(row.bed)) + '</td><td><b>' + money(row.budget_median) + '</b></td><td><b>' + money(row.supply_median) + '</b></td><td class="n">' + esc(tail) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
-  }
-  function fieldsBlock(block) {
-    var rows = (block && block.rows) || [];
-    if (!rows.length) return '';
-    return '<div class="mk3-section">' + esc(copy('mk2.wk.fields')) + '</div><div class="mk3-card mk3-blk" data-wk-block="fields">' +
-      legend(copy('mk2.wk.fields.ask'), copy('mk2.wk.fields.has')) +
-      rows.map(function (row) { return bar2(row.label, row.ask_pct, row.field_pct); }).join('') + '</div>';
-  }
-  function areasBlock(block) {
-    var rows = (block && block.rows) || [];
-    if (!rows.length) return '';
-    return '<div class="mk3-section">' + esc(copy('mk2.wk.areas')) + '</div><div class="mk3-card mk3-blk" data-wk-block="areas">' +
-      (block.lead ? '<p class="mk3-blk__lead">' + esc(block.lead) + '</p>' : '') +
-      legend(copy('mk2.wk.areas.demand'), copy('mk2.wk.areas.supply')) +
-      rows.map(function (row) { return bar2(row.district_label || row.district, row.demand_pct, row.supply_pct); }).join('') + '</div>';
-  }
   function weeklyHtml(weekly) {
     if (!weekly) return '';
-    var apt = weekly.apt || {};
-    var demand = weekly.demand || weekly.demand_n || {}, supply = weekly.supply || weekly.supply_n || {};
-    var title = weekly.title || fill('mk2.wk.title', { week: weekly.week_label || '', prev_week: weekly.prev_week_label || '' });
-    return '<h2 class="mk3-week-title">' + esc(title) + '</h2><div class="mk3-stat-grid">' +
-      deltaBox(copy('mk2.wk.demand'), demand) + deltaBox(copy('mk2.wk.supply'), supply) + '</div>' +
-      '<div class="mk3-section">' + esc(copy('mk2.wk.price')) + '</div><div class="mk3-card mk3-table"><table><thead><tr><th></th><th>' + esc(L('Tuần này', 'This week')) + '</th><th>' + esc(L('Tuần trước', 'Last week')) + '</th><th></th></tr></thead><tbody>' +
-      BED_ORDER.filter(function (bed) { return apt[bed]; }).map(function (bed) {
-        var row = apt[bed];
-        return '<tr><td>' + esc(bedName(bed)) + '</td><td>' + arrowMark(row.arrow) + money(row.this) + '</td><td>' + money(row.prev) + '</td><td>' + listingsText(row.n) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' +
-      topicsBlock(weekly.topics) + budgetBlock(weekly.budget) + fieldsBlock(weekly.fields) + areasBlock(weekly.areas) +
-      (weekly.foot ? '<p class="mk3-foot">' + esc(weekly.foot) + '</p>' : '');
+    return (weekly.section ? '<div class="mk4-week">' + esc(weekly.section) + '</div>' : '') +
+      (weekly.blocks || []).map(blockHtml).join('') + foot(weekly.foot);
   }
   function statsHtml(data, lookup) {
     if (!data.stats) return lockedHtml(data);
     if (!lookup) return skeleton();
-    return '<div data-market-lookup>' + lookupChips(lookup) + priceChart(lookup) + levelsHtml(lookup) + compareHtml(lookup) +
-      '<p class="mk3-foot">' + esc(copy('mk2.lk.foot')) + '</p>' + weeklyHtml(data.stats.weekly) + '<p class="mk3-foot">' + esc(copy('mk2.data.fine')) + '</p></div>';
+    return '<div data-market-lookup>' + lookupChips(lookup) + (lookup.blocks || []).map(blockHtml).join('') +
+      foot(copy('mk2.lk.foot')) + weeklyHtml(data.stats.weekly) + foot(copy('mk2.data.fine')) + '</div>';
   }
 
   function screen(ctx) {

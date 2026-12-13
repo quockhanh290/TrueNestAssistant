@@ -41,8 +41,7 @@ NEW_LINES = {
     "mk2.wk.field.pets": "Cho nuôi thú cưng",
     "mk2.wk.areas": "Khu khách tìm và khu có tin",
     "mk2.wk.areas.lead": "{41}% khách có nêu khu; nhiều khách nêu hơn một khu.",
-    "mk2.wk.areas.demand": "Khách nêu khu này",
-    "mk2.wk.areas.supply": "Phần tin đăng",
+    # MARKETVIZ2 13/12: mk2.wk.areas.demand/supply bị thay bằng nhãn «Khách / 100 tin» (mk3.area.bar)
     "mk2.wk.foot": "Giá chào: căn hộ và studio trên tin cho thuê trong tuần. Khách: ngân sách ghi trong bài, mọi loại nhà.",
     "mk2.lk.ruler.supply": "Giá chào {20} tr",
     "mk2.lk.ruler.demand": "Khách {16} tr",
@@ -230,54 +229,51 @@ class TestWeeklyApi(MarketCase):
 
 # ------------------------------------------------------------------ màn (kiểm tĩnh)
 
-BLOCK_KEYS = ("mk2.wk.topics", "mk2.wk.budget", "mk2.wk.budget.lead", "mk2.wk.budget.demand", "mk2.wk.budget.supply",
-              "mk2.wk.budget.n", "mk2.wk.budget.few", "mk2.wk.fields", "mk2.wk.fields.ask", "mk2.wk.fields.has",
-              "mk2.wk.areas", "mk2.wk.areas.demand", "mk2.wk.areas.supply",
-              "mk2.lk.ruler.supply", "mk2.lk.ruler.demand", "mk2.lk.ruler.band")
+# MARKETVIZ2 13/12: khối tuần là thẻ kiểu A do máy chủ dựng (db/market/blocks.py); màn chỉ vẽ weekly.blocks.
+BLOCK_KEYS = ("mk2.wk.topics", "mk2.wk.budget", "mk2.wk.budget.demand", "mk2.wk.budget.supply",
+              "mk2.wk.fields", "mk2.wk.fields.ask", "mk2.wk.fields.has", "mk2.wk.areas",
+              "mk2.lk.ruler.supply", "mk2.lk.ruler.demand", "mk3.area.bar", "mk3.lk.legend")
 
 
 def _js():
     return _read(V3 / "pages-market.js")
 
 
-def test_man_ve_4_khoi_tuan():
+def test_man_ve_khoi_tuan_tu_may_chu():
     js = _js()
-    for block in ("topics", "budget", "fields", "areas"):
-        assert re.search(r"data-wk-block=\\?[\"']%s" % block, js) or f'data-wk-block="{block}"' in js, block
+    assert "weekly.blocks" in js and "blockHtml" in js and "data-wk-block" not in js
 
 
-def test_man_lay_chu_khoi_tu_bang_cau():
-    js = _js()
-    missing = [k for k in BLOCK_KEYS if f"'{k}'" not in js and f'"{k}"' not in js]
+def test_khoi_lay_chu_tu_bang_cau():
+    src = _read(ROOT / "db" / "market" / "blocks.py")
+    missing = [k for k in BLOCK_KEYS if f'"{k}"' not in src]
     assert not missing, missing
 
 
 def test_man_khong_viet_cung_chu_khoi_moi():
     js = _js()
     table = _table()
-    for k in ("mk2.wk.budget", "mk2.wk.fields", "mk2.wk.areas", "mk2.wk.fields.ask", "mk2.wk.fields.has",
-              "mk2.wk.areas.demand", "mk2.wk.areas.supply", "mk2.wk.foot"):
-        assert table[k] not in js, f"chữ của {k} phải lấy từ market-copy.js, không viết cứng"
+    for k in ("mk2.wk.budget", "mk2.wk.fields", "mk2.wk.areas", "mk2.wk.fields.ask", "mk2.wk.fields.has", "mk2.wk.foot"):
+        assert table[k] not in js, f"chữ của {k} phải lấy từ bảng câu, không viết cứng"
     for word in ("Khách chịu trả", "Tin đăng có ghi", "Khách nêu khu", "Phần tin đăng", "Phần lớn tin chào"):
         assert word not in js, word
 
 
-def test_man_co_thuoc_gia_kieu_mau_08():
+def test_man_co_thuoc_gia_kieu_a():
     js = _js()
-    assert "mk3-ruler" in js and "<svg" in js
+    assert "mk4-ruler" in js and "'ruler'" in js
 
 
-def test_net_bieu_do_dung_token_mark_khong_hex():
+def test_net_bieu_do_dung_token_khong_hex():
     css = _read(V3 / "market3.css")
     js = _js()
     for name, text in (("market3.css", css), ("pages-market.js", js)):
         assert not HEX.search(text), (name, HEX.search(text).group(0))
-    assert "mk3-bar" in js
-    decl = " ".join(body for sel, body in re.findall(r"([^{}]*)\{([^{}]*)\}", css) if "mk3-bar" in sel)
-    assert "var(--acc-blue-mark)" in decl, "chuỗi khách: --acc-blue-mark"
-    assert "var(--acc-orange-mark)" in decl, "chuỗi tin đăng: --acc-orange-mark"
-    ruler = " ".join(body for sel, body in re.findall(r"([^{}]*)\{([^{}]*)\}", css) if "mk3-ruler" in sel)
-    assert "--acc-blue-mark" in ruler and "--acc-orange-mark" in ruler
+    tokens = _read(V3 / "tokens.css")
+    # MARKETVIZ2 13/12 luật màu chung: khách = cam, tin = xanh (bản cũ của test này khẳng định ngược lại)
+    assert "--mk-client:var(--acc-orange-mark)" in tokens and "--mk-listing:var(--acc-blue-mark)" in tokens
+    ruler = " ".join(body for sel, body in re.findall(r"([^{}]*)\{([^{}]*)\}", css) if "mk4-ruler" in sel)
+    assert "var(--mk-client)" in ruler and "var(--mk-listing)" in ruler
     for body in re.findall(r"\{([^{}]*)\}", css):
         for m in re.finditer(r"var\((--[a-z0-9-]+)", body):
             assert not m.group(1).startswith("--tg-theme"), m.group(1)   # không dùng màu theme người dùng

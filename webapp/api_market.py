@@ -9,7 +9,7 @@ from pathlib import Path
 from db import gate, vntime
 from db.market.bulletin import log_cards
 from db.market.cards import cards
-from db.market import cards_new, nenlam, signals
+from db.market import blocks as _blocks, cards_new, nenlam, signals
 from db.market.build import APT_TYPES
 from db.market import copy as _copy
 from db.market.copy import TOPIC_LABELED, fmt_m, fmt_n, fmt_pct1, week_label
@@ -125,7 +125,8 @@ def _market_tab(market, shown_cards, lang="vi"):
     if sent:
         day = dt.date.fromisoformat(sent)
         stamp = _txt("mk2.mk.sent", lang, date=_copy.day_label(day, lang))
-    return {"lead": lead, "stamp": stamp, "items": items, "foot": _copy.text("mk2.mk.foot", lang)}
+    return {"lead": lead, "stamp": stamp, "items": items, "blocks": _blocks.market_blocks(market, shown_cards, lang),
+            "foot": _copy.text("mk2.mk.foot", lang)}
 
 
 def _lookup(market, district, bed, lang="vi"):
@@ -153,6 +154,7 @@ def _lookup(market, district, bed, lang="vi"):
     if lang == "en":       # nhãn hiển thị; khoá "district" vẫn là tên Việt để gọi lại API
         out["district_label"] = _copy.district_label(district, lang)
         out["bed_label"] = _bed_label(bed, lang)
+    out["blocks"] = _blocks.lookup_blocks(out, lang)   # MARKETVIZ2 13/12: thẻ kiểu A (câu + thước)
     return out
 
 
@@ -259,7 +261,7 @@ def _weekly(market, lang="vi"):
         if this_prices and prev_prices:
             apt[bed]["arrow"] = price_arrow(this_prices, prev_prices)
     label, prev_label = week_label(start, end, lang), week_label(prev_start, prev_end, lang)
-    return {"title": _txt("mk2.wk.title", lang, week=label, prev_week=prev_label),
+    out = {"title": _txt("mk2.wk.title", lang, week=label, prev_week=prev_label),
             "week_label": label, "prev_week_label": prev_label, "apt": apt,
             "demand": {"this": (week.get(("demand_n", "")) or {}).get("value"),
                        "prev": (prev.get(("demand_n", "")) or {}).get("value")},
@@ -269,6 +271,9 @@ def _weekly(market, lang="vi"):
             "budget": _weekly_budget(week, market.get("insights") or [], lang),
             "fields": _weekly_fields(week, lang), "areas": _weekly_areas(week, lang),
             "foot": _copy.text("mk2.wk.foot", lang)}
+    out["section"] = _blocks.week_section(out, lang)          # MARKETVIZ2 13/12: thẻ kiểu A phần tuần
+    out["blocks"] = _blocks.weekly_blocks(market, out, lang)
+    return out
 
 
 def _default_cell(listings, shown_cards):
