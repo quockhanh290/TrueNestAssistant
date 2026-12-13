@@ -28,6 +28,7 @@ FILE_EXEMPT = {
     "listings/templates_core.py": "CLIENT: mẫu tin nhắn môi giới gửi khách",
     "account/legal_docs.py": "CLIENT: văn bản pháp lý có bản en riêng",
     "account/bill_vision.py": "PROMPT: đọc ảnh bill bằng AI",
+    "intake/fb_link.py": "OWNEN: có sẵn TEXT_EN, chọn theo broker_lang (FBLINK 12/12)",
     "reminders/feat_notify.py": "LATER: agent khác đang sửa (để lượt sau)",
 }
 RENTER = ["renter/feat_askq.py", "renter/feat_renter_dispatch.py", "renter/renter_post.py", "renter/renter_askq.py",
@@ -98,7 +99,7 @@ def test_every_broker_sentence_has_english_or_a_reason():
 
 
 def test_every_exemption_has_a_reason_code():
-    codes = ("KEYWORD", "PROMPT", "REGEX", "DATA", "LOG", "ADMIN", "CLIENT", "NAME", "FRAGMENT", "LATER")
+    codes = ("KEYWORD", "PROMPT", "REGEX", "DATA", "LOG", "ADMIN", "CLIENT", "NAME", "FRAGMENT", "LATER", "OWNEN")
     bad = [k for k, why in EXEMPT2.items() if not why.split(":")[0].strip() in codes]
     assert not bad, bad[:10]
 
