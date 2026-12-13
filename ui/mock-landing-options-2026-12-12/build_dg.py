@@ -616,7 +616,7 @@ TRY = [
  (("app/h-book-fit.webp", [0.0744, 0.635, 0.4462, 0.0512]), None, "kh",
   "Ivan chọn ngày và buổi xem."),
  ([DAY11] + CTX + [SENT[:2] + (None,), DAY12, BOOK], "✅ 10:00", "mg",
-  "Daisy báo, chị chốt giờ."),
+  "Daisy báo, bạn chốt giờ."),
  ([DAY11] + CTX + [SENT[:2] + (None,), DAY12, BOOK[:2] + (None, "19:05"), DONE], None, "mg",
   "Đã chốt lịch xem 10:00."),
 ]
@@ -1073,7 +1073,7 @@ TRY_MG2 = [
  (MG2_CTX + [S_D_PRE], "*", "mg", "Chủ nhật 09:30: Daisy nhắc 30 phút trước giờ xem."),
  (MG2_CTX + [S_D_PRE, S_D_FB], "👍 Khách thích", "mg", "12:00: xem xong, Daisy hỏi khách phản ứng thế nào."),
  (MG2_CTX + [S_D_PRE, S_D_LIKED], "Ghi deal", "mg", "Ghi một chạm. Khách chốt thì ghi deal luôn."),
- (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK], "*", "mg", "Daisy hỏi hoa hồng, chị gõ số."),
+ (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK], "*", "mg", "Daisy hỏi hoa hồng, bạn gõ số."),
  (MG2_CTX + [S_D_PRE, S_D_LIKED, S_D_ASK, S_D_AMT, S_D_DEAL], None, "mg", "Giao dịch đã ghi, căn tự chuyển sang Đã cho thuê."),
 ]
 # Người thuê (Ember) nối tiếp demo Ember có sẵn (2PN Sơn Trà, The Monarchy, môi giới Linh Trần, 09:00 04/11), tiếng Việt.
@@ -1364,7 +1364,7 @@ def build_h():
     hero += ('<section class="tr" id="thu-sau"><div class="wrap"><div class="hd"><p class="eyebrow">Bấm thử phần 2 · sau khi chốt giờ</p>'
              '<h2 style="margin-top:6px">Nhắc giờ, ghi kết quả, ghi deal</h2>'
              '<p class="t">Nối tiếp phần trên: Ivan đã đặt lịch xem sáng Chủ nhật. Lời Daisy là câu thật của bot. Chạm vào ô đang nhấp nháy, hoặc bấm «Tự chạy».</p>'
-             '<ol class="steps"><li><i>1</i>30 phút trước giờ xem, Daisy nhắc chị: khách, số điện thoại, căn</li>'
+             '<ol class="steps"><li><i>1</i>30 phút trước giờ xem, Daisy nhắc bạn: khách, số điện thoại, căn</li>'
              '<li><i>2</i>Xem xong, Daisy hỏi khách phản ứng thế nào; ghi một chạm</li>'
              '<li><i>3</i>Khách chốt thì ghi deal: gõ hoa hồng, căn tự chuyển sang Đã cho thuê</li></ol></div>'
              + try_mg2() + '</div></section>\n')
