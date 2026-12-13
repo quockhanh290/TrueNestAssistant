@@ -8,9 +8,24 @@ def css(p):
     s = open(p, encoding='utf-8').read(); d = os.path.dirname(p)
     return re.sub(r"url\(([^)'\"]+)\)", lambda m: 'url(%s)' % b64(os.path.join(d, m.group(1))), s)
 h = open('h-chot/index.html', encoding='utf-8').read()
+h = re.sub(r'<link rel="preload"[^>]*>\n?', '', h)  # phông đã nhúng sẵn trong CSS
 h = re.sub(r'<link[^>]*rel="stylesheet"[^>]*href="\.\./shared/([^"]+)"[^>]*>', lambda m: '<style>' + css('shared/' + m.group(1)) + '</style>', h)
 h = re.sub(r'<link[^>]*href="\.\./shared/([^"]+)"[^>]*rel="stylesheet"[^>]*>', lambda m: '<style>' + css('shared/' + m.group(1)) + '</style>', h)
 h = re.sub(r'<script src="\.\./shared/([^"]+)"></script>', lambda m: '<script>' + open('shared/' + m.group(1), encoding='utf-8').read() + '</script>', h)
+# ảnh/poster dùng nhiều lần (ảnh đại diện bot, poster video, ảnh màn app lặp ở nhiều chuỗi): nhúng MỘT lần vào window.TNI,
+# thẻ giữ khoá data-k / data-pk và nhận src ngay trước khi các script của trang chạy (tệp nhẹ hơn, không lặp base64)
+cnt = {}
+for m in re.finditer(r'(?:src|poster)="\.\./shared/([^"]+\.(?:webp|svg|png))"', h): cnt[m.group(1)] = cnt.get(m.group(1), 0) + 1
+rep = {k for k, n in cnt.items() if n > 1}
+keys = {k: 'i%d' % j for j, k in enumerate(sorted(rep))}
+PIX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+h = re.sub(r'src="\.\./shared/([^"]+)"', lambda m: ('src="%s" data-k="%s"' % (PIX, keys[m.group(1)])) if m.group(1) in keys else m.group(0), h)
+h = re.sub(r'poster="\.\./shared/([^"]+)"', lambda m: ('data-pk="%s"' % keys[m.group(1)]) if m.group(1) in keys else m.group(0), h)
+if keys:
+    h = h.replace('</head>', '<script>window.TNI={%s}</script></head>' % ",".join('"%s":"%s"' % (v, b64('shared/' + k)) for k, v in keys.items()), 1)
+    b = h.index('<body'); sc = h.index('<script', b)
+    h = h[:sc] + ("<script>[].forEach.call(document.querySelectorAll('[data-k]'),function(e){e.src=TNI[e.dataset.k]});"
+                  "[].forEach.call(document.querySelectorAll('[data-pk]'),function(e){e.poster=TNI[e.dataset.pk]})</script>") + h[sc:]
 h = re.sub(r'"\.\./shared/([^"]+\.(?:webp|svg|png))"', lambda m: '"' + b64('shared/' + m.group(1)) + '"', h)
 # video: nhúng MỘT lần vào window.TNV (cùng một video lặp ở nhiều màn chat), data-src giữ khoá
 vids = sorted(set(re.findall(r'data-src="(\.\./shared/[^"]+\.mp4)"', h)))

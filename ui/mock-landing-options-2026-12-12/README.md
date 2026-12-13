@@ -324,3 +324,25 @@ Rà bằng script (chú thích xưng hô, giờ tin lùi/nhảy không có nhãn
 - Người thuê 3/11: khách nhắn nhu cầu 20:14 mà tin Ember sau đó ghi 09:41, còn nhắc tối 20:00 «Ngày mai…» đứng sau tin 20:14 → đặt lại giờ: nhắn 08:14, có 5 căn 10:30, gửi giờ rảnh 10:48, môi giới chốt 11:20, nhắc tối 20:00.
 - Không thấy lỗi xưng hô, nút thiếu, vùng chạm lệch trong các chuỗi khác; vùng chạm lớn ở chuỗi Trang /m/ là cả thẻ căn (chạm thẻ mở căn), giữ.
 - Lỗi app cùng loại, sửa riêng: trang Điều khoản/Quyền riêng tư chữ dính viền thẻ (như thẻ «Căn còn trống không ạ?»); nút «Xem» phản hồi của yêu cầu liên môi giới (x2) trong tin tổng hợp và danh sách «Yêu cầu đang mở» dùng nút cũ `mresp:view` → mở bảng đề xuất trong mini app.
+
+### 13/12 (21) — tải nhanh, hết giật/nháy/lỗi chữ
+Đo bằng Playwright, iPhone 13 giả lập, CPU chậm 4 lần, mạng 12 Mbps (`perf/m.js`, `tryfr.js` trong thư mục nháp):
+
+| | trước | sau |
+|---|---|---|
+| tải xong (load) | 1,9 s | 1,0 s |
+| hình lớn nhất hiện (LCP) | 0,93 s | 0,31 s |
+| khung hình > 50 ms khi cuộn hết trang | 15 (2 cái > 100 ms) | 1 |
+| tác vụ chặn dài nhất | 464 ms | 178 ms |
+| xô lệch bố cục (CLS) | 0,015 | 0,003 |
+| video chạy ngầm khi đã cuộn qua | 5 | 0 |
+| bản một tệp | 7,9 MB | 6,3 MB |
+
+- Phần nào ra khỏi màn hình (máy bấm thử, dải máy đầu trang, từng section) thì gắn `.off`: dừng mọi hoạt ảnh lặp và dừng video giới thiệu bot; quay lại thì chạy tiếp.
+- Ảnh màn trong máy bấm thử, ảnh đại diện bot, ảnh tin chuyển tiếp: `loading="lazy" decoding="async"`.
+- Đổi bước: ảnh màn app phải tải và giải mã xong mới hiện (hết chớp trắng), ảnh bước kế tiếp được giải mã trước.
+- Nạp trước 4 tệp phông Be Vietnam Pro dùng ở khung đầu (bớt nháy chữ lúc đổi phông).
+- Lỗi chữ: JetBrains Mono chỉ có bộ Latin nên chữ hoa có dấu («BẤM THỬ», «MẪU H») lệch dấu → thêm bộ tiếng Việt (chép từ `webapp/static/v2/fonts`, OFL).
+- Nhãn «MẪU H · 12/12» ở góc dưới đè lên chữ trên điện thoại → hiện 4 giây đầu rồi ẩn.
+- Bản một tệp: ảnh/poster dùng nhiều lần nhúng một lần trong `window.TNI`.
+- Còn lại: lúc dựng màn app cuối của máy bấm thử có 1 khung ~80 ms ở CPU chậm 4 lần (~20 ms trên máy thật).

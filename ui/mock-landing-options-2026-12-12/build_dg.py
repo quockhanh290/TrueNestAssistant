@@ -128,6 +128,10 @@ HEAD = """<!DOCTYPE html>
 <title>TrueNest · Phương án {L} · {name}</title>
 <meta name="claude:search" content="{desc}">
 <link rel="icon" href="../shared/logo.svg">
+<link rel="preload" href="../shared/fonts/db92f684a8be.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/fonts/3abedf1c5144.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/fonts/f5afbb40bcac.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/fonts/4d966fea578d.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/fonts.css">
 <link rel="stylesheet" href="../shared/tokens.css">
 <link rel="stylesheet" href="../shared/base.css">
@@ -624,6 +628,8 @@ H_GROUPS = [("Đỡ việc", ["bridge", "post", "today"]), ("Thêm khách", ["ma
             ("Nắm số", ["viewings", "lreport", "market"])]
 
 H_CSS = """
+/* phần đã khuất (.off do IntersectionObserver gắn): dừng mọi hoạt ảnh lặp, trình duyệt không phải vẽ lại ngầm */
+.off *,.off *::before,.off *::after{animation-play-state:paused!important}
 /* hero kiểu phòng trưng bày (C): nền đêm, vòng cung 5 màn app, kèm giới thiệu TrueNest + 2 trợ lý */
 .hh{background:var(--night-bg);color:var(--night-ink);overflow:hidden;padding:30px 0 0}
 .hh .eyebrow{color:var(--night-ink-2)}
@@ -910,8 +916,8 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
             return '<div class="tm me%s">%s<i class="tt">%s</i></div>' % (cls, E(text), m[3] if len(m) > 3 else "09:41")
         if side == "me":
             src = m[2].replace("Chuyển tiếp từ ", "")
-            return ('<div class="tm me' + cls + '"><div class="fw">Chuyển tiếp từ<br><b>%s</b></div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="">'
-                    '<img src="../shared/img/app/sh-1.webp" alt=""><span>+5</span></div>%s<i class="tt">09:41</i></div>' % (E(src), E(text)))
+            return ('<div class="tm me' + cls + '"><div class="fw">Chuyển tiếp từ<br><b>%s</b></div><div class="ph"><img src="../shared/img/app/sh-0.webp" alt="" loading="lazy" decoding="async">'
+                    '<img src="../shared/img/app/sh-1.webp" alt="" loading="lazy" decoding="async"><span>+5</span></div>%s<i class="tt">09:41</i></div>' % (E(src), E(text)))
         body = text.replace("\n", "<br>")
         if hot == LINK and LINK in body:
             body = body.replace("🌐 " + LINK, '🌐 <a data-next role="button" tabindex="0">%s</a>' % LINK, 1)
@@ -937,7 +943,7 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
         media = ('<video class="tgv" muted loop playsinline preload="none" poster="../shared/img/bot/%s-intro.webp" data-src="../shared/img/bot/%s-intro.mp4"></video>'
                  % (bn, bn)) if bn else ""
         out.insert(0, '<div class="tgd">%s<div class="tgdt"><b>%s</b>%s</div></div>' % (media, "What can this bot do?" if head[0] == "Ee" else "Bot này có thể làm gì?", E(desc).replace("\n", "<br>")))
-    av = '<img src="../shared/img/bot/%s-av.webp" alt="">' % bn if bn else head[0]
+    av = '<img src="../shared/img/bot/%s-av.webp" alt="" loading="lazy" decoding="async">' % bn if bn else head[0]
     return ('<div class="tgc"><div class="tgh"><i>%s</i><div>%s<small>bot</small></div></div><div class="tgs">%s</div>'
             '<div class="tgm">Message</div></div>' % (av, E(head[1]), "".join(out)))
 
@@ -985,7 +991,7 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
                 lng, sy, sbar = SCROLL[img]
                 lh = Image.open(ROOT / "shared" / "img" / lng).size[1]
                 sc_ = ' data-scroll="../shared/img/%s" data-sy="%d" data-lh="%d" data-sbar="%d"' % (lng, sy, lh, sbar)
-            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" data-bw="%d" data-bh="%d" data-blocks="%s"%s>'
+            shots.append('<img class="%s" data-i="%d" src="../shared/img/%s" alt="%s" loading="lazy" decoding="async" data-bw="%d" data-bh="%d" data-blocks="%s"%s>'
                          % (on.strip(), i, img, E(cap), bw, bh, blocks.get(img, ""), sc_))
             if rect:
                 # rect[4:8] (nếu có): vùng phóng to quanh nút, để người xem thấy cả ngữ cảnh (ví dụ ngày + buổi), không chỉ một nút
@@ -1347,6 +1353,16 @@ H_JS = """
  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
  els.forEach(function(el){if(el.getBoundingClientRect().top>innerHeight){el.classList.add('rv');io.observe(el)}});
 })();
+// ảnh sẵn sàng = đã tải và đã giải mã (decode), kèm ảnh cuộn của màn dài; lỗi thì vẫn cho đi tiếp
+function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
+  ps.push(im.decode?im.decode():new Promise(function(r){if(im.complete)r();else{im.onload=im.onerror=r}}));
+  if(im.dataset.scroll){var x=new Image();x.src=im.dataset.scroll;ps.push(x.decode?x.decode():Promise.resolve())}
+  return im._rd=Promise.all(ps.map(function(p){return p.catch(function(){})}))}
+// phần đã ra khỏi màn hình: dừng vòng nhấn, chấm «đang gõ», video giới thiệu bot (không vẽ lại ngầm); quay lại thì chạy tiếp
+(function(){if(!('IntersectionObserver' in window))return;
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){var el=e.target,on=e.isIntersecting;el.classList.toggle('off',!on);
+   [].forEach.call(el.querySelectorAll('video'),function(v){if(!on){if(!v.paused){v._was=1;v.pause()}}else if(v._was){v._was=0;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}})})},{rootMargin:'120px 0px'});
+ [].forEach.call(document.querySelectorAll('[data-try],[data-wall],section'),function(el){io.observe(el)});})();
 [].forEach.call(document.querySelectorAll('[data-try]'),function(t){
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
      shots=zw.querySelectorAll(':scope>[data-i]:not(.hot)'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
@@ -1456,11 +1472,14 @@ H_JS = """
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;if(s.dataset.scroll&&!await scrollShot(s,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
- function show(i){cur=i;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
+ function show(i){var nx0=zw.querySelector(':scope>[data-i="'+i+'"]');
+   if(nx0.tagName==='IMG'&&!nx0._ok){var k0=++tok;tnReady(nx0).then(function(){nx0._ok=1;if(k0===tok)show(i)});return}
+   cur=i;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
    if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')&&pv.dataset.h===nx.dataset.h){t.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    var vt=pv&&pv.querySelector('video.tgv');vt=vt&&vt.src?vt.currentTime:0;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
-   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);}
+   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;play(i);
+   var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
  function ripple(el){var e=el||sc,a=loc(sc),b=loc(e);
    rip.style.left=(b.x-a.x+e.offsetWidth/2)+'px';rip.style.top=(b.y-a.y+e.offsetHeight/2)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
  function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
