@@ -436,3 +436,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   liền và mịn ở DPR 1 và 2. Thử thêm `u × 0,5` (dày quá) và bỏ viền bong bóng bot (mất mép trên nền kem). Kiểm: 6 giai đoạn chạy hết, tự chạy ok.
 - **Chữ trong thẻ «Bot này có thể làm gì?» to và rõ hơn (bạn 14/12 «chữ ở trong khung bot»):** chữ thẻ 3,15u (~9,5px trên trang) nhỏ hơn chữ tin nhắn nên vẫn rỗ.
   Thẻ rộng 84% → 92%, chữ 3,45u, dòng 1,3: xuống dòng y như cũ, dòng tiêu đề vẫn thấy. Thử chữ to mà giữ bề rộng (thẻ dài ra, mất tiêu đề) và đậm 600 (nét bết).
+- **Đoạn mở đầu trang môi giới (bạn 14/12, câu bạn viết):** «Trợ lý AI trên Telegram kết hợp cùng phần mềm quản lý TrueNest dành riêng cho môi giới
+  cho thuê tại Đà Nẵng: tạo danh mục cho thuê từ tin nhắn, theo dõi tệp khách hàng, tự động khớp nhu cầu, và gửi đề xuất chuyên nghiệp qua trang cá nhân
+  hóa mang tên bạn.» Thay câu đặc tả 14/12. 390px: 6 dòng, không tràn.
