@@ -1488,12 +1488,13 @@ def _old_parsed(old):
     stored = _street_key(value.get("street"))
     if old.get("raw_text") and (not stored or not any(ch.isdigit() for ch in stored)):
         # Missing, or saved without its number ('An Thượng' for 'An Thượng 4').
+        # DUPROOT 13/12: only the street rule runs, not the whole reader (same value; the web app
+        # has no parse cache, so the whole reader ran once per stored home on every Hôm nay).
         try:
             from intake import parser as listing_parser
-            fields = listing_parser.parse_listing(old["raw_text"]).get("fields") or {}
+            from_text = listing_parser.street_from_text(old["raw_text"])
         except Exception:
-            fields = {}
-        from_text = fields.get("street")
+            from_text = None
         key = _street_key(from_text)
         if key and (not stored or key.startswith(stored + " ")):
             value["street"] = from_text

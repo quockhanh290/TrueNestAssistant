@@ -2201,6 +2201,23 @@ def parse_listing(text, photo_count=0):
     return result
 
 
+def street_from_text(text):
+    """DUPROOT 13/12: exactly ``parse_listing(text)["fields"].get("street")``, without the rest of
+    the reader (price, phone, area, availability, the 868-building scan when the street is written).
+
+    Same two steps as parse_listing: the street rule; only when it finds nothing, the street of the
+    catalog building the post names. tests/test_duproot_13_12.py pins the equality on the fixtures."""
+    street, _ = parse_street(text)
+    if street is not None:
+        return street
+    building, _ = parse_building(text)
+    if building:
+        entry = parse_building_entry(text)
+        if entry and entry.get("street"):
+            return entry["street"]
+    return None
+
+
 def _without_translator_notes(text):
     """SEC10 4: a note to the translator ("Lưu ý cho người dịch: giá 9tr ...") is not the listing's price."""
     try:

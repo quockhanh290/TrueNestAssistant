@@ -36,6 +36,8 @@ def _prep_entry(b):
     ]
     # TODAYFIX 13/12: the "generic OSM name" flag is computed once per entry here, not on every search.
     b["_generic_osm"] = _is_generic_osm(b.get("name"))
+    # DUPROOT 13/12: the folded name is read on every search (the not-a-building list); fold it once here.
+    b["_norm_name"] = _norm(b.get("name"))
     return b
 
 
@@ -147,7 +149,8 @@ def find_home_building(text):
         return None
     best, best_len = None, 0
     for b in load_catalog():
-        if _norm(b.get("name")) in _NOT_BUILDINGS:
+        norm_name = b.get("_norm_name")
+        if (norm_name if norm_name is not None else _norm(b.get("name"))) in _NOT_BUILDINGS:
             continue
         if b.get("source") == "osm":
             flag = b.get("_generic_osm")

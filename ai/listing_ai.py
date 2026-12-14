@@ -783,10 +783,17 @@ def read_listing(text, photo_count=0):
         if field in _NEW_AI_FIELDS and field not in ai:
             continue
         value = ai.get(field)
+        rule_grounded = False
         if field == "street":
-            value = _complete_numbered_street(
+            completed = _complete_numbered_street(
                 value, rule_result.get("fields", {}).get("street"))
-        if not _valid(field, value, text):
+            # DUPROOT 13/12: the completed street is the rule parser's own reading of the post
+            # ("Đường An Thượng 38"), so it is grounded. The text check below looked for the catalog
+            # spelling WITH "Đường" and threw the street away when the post did not write that word
+            # ("Studio An Thượng 38 Street" saved with no street, real run 06/11).
+            rule_grounded = completed != value
+            value = completed
+        if not rule_grounded and not _valid(field, value, text):
             # Vòng 3: an unverified AI street is removed, never restored from
             # the rule parser. Other invalid non-null fields keep rule output.
             empty_new_field = field in _NEW_AI_FIELDS and value is None

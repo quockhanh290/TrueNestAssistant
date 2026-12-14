@@ -61,7 +61,10 @@ def test_get_today_fast_with_one_draft(monkeypatch):
     parses = []
     real_parse = parser.parse_listing
     monkeypatch.setattr(parser, "parse_listing", lambda *a, **k: parses.append(1) or real_parse(*a, **k))
-    api.get_today(B)                                              # warm: building catalog, imports
+    # DUPROOT 13/12: the duplicate rule reads a stored post with the street rule only; count that too
+    real_street = parser.street_from_text
+    monkeypatch.setattr(parser, "street_from_text", lambda *a, **k: parses.append(1) or real_street(*a, **k))
+    api.get_today(B)                                             # warm: building catalog, imports
     with_draft = min(_ms(lambda: api.get_today(B)) for _ in range(3))
     cold_parses = len(parses)
     rq._MATCH_CACHE.clear()
