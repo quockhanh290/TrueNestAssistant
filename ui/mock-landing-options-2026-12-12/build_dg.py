@@ -937,10 +937,22 @@ H_CSS = """
 @media (prefers-reduced-motion:reduce){.trybar .go::after{animation:none}}
 /* một khối bấm thử, ba giai đoạn (đặc tả 14/12 C.1): thanh giai đoạn ngay trên máy, nút «Tiếp: …» dưới máy */
 .stg{display:grid;justify-items:center;gap:14px;scroll-margin-top:72px}
-.stabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:400px;padding:4px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:none}
-.stabs button{border:0;background:transparent;color:var(--ink-2);font:600 13px/1.25 'Be Vietnam Pro',sans-serif;padding:9px 6px;border-radius:14px;cursor:pointer;text-align:center}
-.stabs button i{display:block;font:600 11px/1 'Space Grotesk',sans-serif;font-style:normal;margin-bottom:4px;opacity:.75}
-.stabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+/* thanh giai đoạn kiểu bước tiến trình (bạn 14/12: «xuống dòng», «có điểm nhấn hơn»): một dòng; giai đoạn đang xem là viên đất nung
+   ghi đủ tên, giai đoạn khác thu thành vòng số; đường nối và vòng của giai đoạn đã qua tô màu */
+.stabs{display:flex;align-items:center;justify-content:center;width:100%;max-width:420px;user-select:none}
+.stabs .ln{flex:1 1 14px;min-width:10px;max-width:44px;height:2px;border-radius:2px;background:var(--line);transition:background .35s}
+.stabs .ln.dn{background:var(--primary)}
+.stabs button{flex:none;display:inline-flex;align-items:center;gap:0;height:44px;padding:0 4px;border:0;border-radius:99px;background:transparent;
+  color:var(--ink-2);font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap;transition:background .35s,color .35s,padding .35s,box-shadow .35s}
+.stabs button i{display:grid;place-items:center;width:32px;height:32px;border-radius:99px;font:600 14px/1 'Space Grotesk',sans-serif;font-style:normal;
+  box-shadow:inset 0 0 0 1.5px var(--line);background:var(--surface);color:var(--ink-2);transition:background .35s,color .35s,box-shadow .35s}
+.stabs button span{max-width:0;overflow:hidden;opacity:0;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .25s,margin .4s}
+.stabs button:hover i{box-shadow:inset 0 0 0 1.5px var(--primary);color:var(--primary)}
+.stabs button.dn i{background:var(--primary);color:var(--on-primary);box-shadow:none}
+.stabs button[aria-selected="true"]{background:var(--primary);color:var(--on-primary);padding:0 18px 0 6px;box-shadow:var(--shadow-lg)}
+.stabs button[aria-selected="true"] i{background:var(--on-primary);color:var(--primary);box-shadow:none}
+.stabs button[aria-selected="true"] span{max-width:240px;opacity:1;margin-left:10px}
+@media (prefers-reduced-motion:reduce){.stabs *,.stabs button{transition:none}}
 .stp{display:grid;justify-items:center;gap:12px}.stp[hidden]{display:none}
 .stnext{border:0;background:transparent;color:var(--primary);font:600 15px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .tr .steps[hidden]{display:none}
@@ -1528,7 +1540,8 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
 [].forEach.call(document.querySelectorAll('[data-stages]'),function(S){var sec=S.closest('section'),tabs=[].slice.call(S.querySelectorAll('.stabs button')),
    ps=[].slice.call(S.querySelectorAll('.stp')),ls=[].slice.call(sec.querySelectorAll('.hd [data-s]')),cur=0;
  function go(i,sc){if(i===cur)return;var a=ps[cur].querySelector('[data-try]');if(a&&a._stop)a._stop();cur=i;
-   tabs.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false')});
+   tabs.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false');b.classList.toggle('dn',k<i)});
+   [].forEach.call(S.querySelectorAll('.stabs .ln'),function(l,k){l.classList.toggle('dn',k<i)});
    ps.forEach(function(p){p.hidden=+p.dataset.s!==i});ls.forEach(function(l){l.hidden=+l.dataset.s!==i});
    if(sc){var r=S.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.4)S.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
    var t=ps[i].querySelector('[data-try]');if(t&&t._play)setTimeout(function(){if(cur===i)t._play(false)},sc?350:0)}
@@ -1793,7 +1806,8 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
     tabs, lists, panes = [], [], []
     for i, (name, items, steps, (hd, seen)) in enumerate(stages):
         sel = "true" if i == 0 else "false"
-        tabs.append('<button type="button" role="tab" aria-selected="%s" data-s="%d"><i>%d</i>%s</button>' % (sel, i, i + 1, E(name)))
+        tabs.append('<button type="button" role="tab" aria-selected="%s" data-s="%d" aria-label="Giai đoạn %d: %s" title="%s"><i>%d</i><span>%s</span></button>'
+                    % (sel, i, i + 1, E(name), E(name), i + 1, E(name)))
         lists.append('<p class="stl" data-s="%d"%s>Giai đoạn %d · %s</p>' % (i, "" if i == 0 else " hidden", i + 1, E(name))
                      + h_steps(items).replace('<ol class="steps">', '<ol class="steps" data-s="%d"%s>' % (i, "" if i == 0 else " hidden"), 1))
         tr = h_try(steps, blocks if blocks is not None else {}, heads[hd], seen, "Chạm để đọc tiếp", "%s%d" % (pre, i + 1),
@@ -1804,7 +1818,7 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
     return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
             '<h2 style="margin-top:6px">%s</h2><p class="t">%s</p>%s</div>'
             '<div class="stg" data-stages><div class="stabs" role="tablist" aria-label="Giai đoạn">%s</div>%s</div></div></section>\n') % (
-        sid, eyebrow, h2, t, "".join(lists), "".join(tabs), "".join(panes))
+        sid, eyebrow, h2, t, "".join(lists), '<b class="ln" aria-hidden="true"></b>'.join(tabs), "".join(panes))
 
 
 def h_faq(items, more="Xem tất cả câu hỏi thường gặp"):

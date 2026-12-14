@@ -415,3 +415,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Hết răng cưa ở máy bấm thử (bạn báo 14/12):** máy nghiêng bằng phép 3D có phối cảnh thì trình duyệt vẽ máy thành ảnh rồi GPU thu nhỏ 0,46
   không làm mịn, mép thẻ và chữ vỡ bậc thang (thấy rõ ở màn DPR 1 và màn ảnh app). Đổi sang xoay phẳng `rotate(var(--tilt)) scale(.48)`,
   máy tính −3°, điện thoại −1,5° (vẫn đúng đặc tả C.2); chữ được vẽ lại theo độ phân giải màn hình. Chạy lại 6 giai đoạn: đủ bước, không lỗi.
+- **Thanh 3 giai đoạn dạng bước tiến trình (bạn 14/12: «xuống dòng», «có điểm nhấn hơn»):** một dòng; giai đoạn đang xem là viên đất nung
+  ghi số + tên đầy đủ, hai giai đoạn kia thu thành vòng số; đường nối và vòng của giai đoạn đã qua tô màu; đổi giai đoạn thì viên giãn/thu mượt.
+  Đo: cao 44px, rộng 335px ở khổ 375, không xuống dòng ở cả 6 trạng thái.
