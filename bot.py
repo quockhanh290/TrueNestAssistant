@@ -1983,7 +1983,17 @@ _LEAVE_STEP_PREFIXES = (
 )
 
 
-def _leaves_pending_steps(data):
+def _leaves_pending_steps(data, ctx=None):
+    # EDITCANCEL 13/12: «❌ Giữ nguyên» of a field edit on a pre-save confirm card goes BACK to
+    # that card (feat_listings.edit_cancel_cb), so it must not release the card's step first.
+    if ctx is not None and data.startswith("editcancel:"):
+        try:
+            lid = feat_listings.parse_edit_cb(data, "editcancel").get("lid")
+            card = ctx.user_data.get(_cc.card_key()) or {}
+            if lid and card.get("listing_id") == lid:
+                return False
+        except Exception:
+            pass
     return data in _LEAVE_STEP_BUTTONS or data.startswith(_LEAVE_STEP_PREFIXES)
 
 
@@ -2040,7 +2050,7 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if data.startswith(("bridgejoin:", "editval:bridgejoin:")):
         await feat_intake.bridge_join_callback(update, ctx)
         return
-    if _leaves_pending_steps(data):
+    if _leaves_pending_steps(data, ctx):
         # plain navigation keeps a guided intake; "new listing" restarts it
         await _release_steps(update, ctx, keep_guided=(data != "menu:new"))
     # hint proceed/skip — handle before normal dispatch

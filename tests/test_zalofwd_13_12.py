@@ -130,18 +130,8 @@ def test_edit_button_keeps_forward_line(h, channel, source):
 def test_edit_cancel_keeps_forward_line(h, channel, source):
     lid = _fwd_card(h, channel, source)
     _open_price_edit(h, lid, channel)
-    # Gọi thẳng edit_cancel_cb (sau scope_update), KHÔNG qua bot.on_callback: bộ định tuyến
-    # coi «editcancel:» là nút rời bước (bot._LEAVE_STEP_PREFIXES) nên release_pending_steps
-    # xoá thẻ xác nhận của kênh TRƯỚC khi edit_cancel_cb chạy -> nhánh «quay về thẻ» không
-    # bao giờ tới được qua router (lỗi riêng, đã báo điều phối 13/12, không sửa ở ZALOFWD).
-    from listings import feat_listings
-    q = FakeQuery(h, f"editcancel:{lid}:0:a", FakeUser(OWNER),
-                  FakeMessage(h, FakeChat(OWNER), FakeUser(OWNER)))
-    if channel != "telegram":
-        q.id = f"bridge:{channel}:1"
-    upd = FakeUpdate(callback_query=q)
-    upd.update_id = None
-    out = _run(h, OWNER, feat_listings.edit_cancel_cb, upd)
+    # Qua đường thật bot.on_callback (EDITCANCEL 13/12 đã sửa bộ định tuyến).
+    out = _tap(h, OWNER, f"editcancel:{lid}:0:a", channel)
     cards = _cards(out)
     assert cards and _line(source) in cards[-1], [e.get("text") for e in out]
 
