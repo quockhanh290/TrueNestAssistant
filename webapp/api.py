@@ -2930,12 +2930,12 @@ def get_today(broker_id, first_name=None, seen=None):
     from core import pilot_progress
     # HUBSLIM 10/12: all Today items by type (hub tiles + /today). Rides on this call (no extra request);
     # a failing reader must never blank the home, so it degrades to the capped list.
+    capped = today.today_items(broker_id)      # TODAYFIX 13/12: once per request, shared with today_all
     try:
         from db import today_all as _today_all
-        all_today = _today_all.today_all(broker_id)
+        all_today = _today_all.today_all(broker_id, capped=capped)
     except Exception:
         __import__("logging").getLogger(__name__).exception("today_all failed")
-        capped = today.today_items(broker_id)
         all_today = {"items": capped, "kinds": capped, "total": len(capped)}
     return {
         "registered": True,
@@ -2950,7 +2950,7 @@ def get_today(broker_id, first_name=None, seen=None):
         "followups": followups,
         "open_clients": open_clients,
         "open_clients_total": len(open_all),
-        "today_items": today.today_items(broker_id),
+        "today_items": capped,
         "today_all": all_today["items"],
         "today_kinds": all_today["kinds"],
         "today_total": all_today["total"],

@@ -44,14 +44,16 @@ def _with_extras(item, broker_id, now_ts):
     return out
 
 
-def today_all(broker_id, now=None):
+def today_all(broker_id, now=None, capped=None):
     """{"items": every row in hub order, "kinds": one row per type, "total": number of rows}.
 
     kinds[viewing] is the nearest viewing that has not passed (else the first of the day).
     followup stays the single first client, exactly as today_items() picks it.
+    TODAYFIX 13/12: `capped` = the caller's own today_items() result, so one request counts "Cần xem" once.
     """
     now_vn, now_ts = _now_pair(now)
-    capped = today.today_items(broker_id, now=now_ts)
+    if capped is None:
+        capped = today.today_items(broker_id, now=now_ts)
     by_kind = {k: [] for k in KIND_ORDER}
     for item in capped:
         if item.get("kind") in _HEAD_TAIL:

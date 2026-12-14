@@ -11,8 +11,13 @@ with reason one of: gone, not_found, bad_target, empty_text, rate_limited, photo
 not_rental, field_error.
 """
 import asyncio
+import copy
+import hashlib
+import json
 import logging
+import threading
 import time
+from contextlib import closing
 
 import db
 import db.listing_dupupdate as dupupdate
@@ -1382,6 +1387,46 @@ def possible_duplicate(broker_id, row):
         return None
 
 
+_MATCH_CACHE = {}          # TODAYFIX 13/12: in-process only, no table
+_MATCH_CACHE_MAX = 512
+_MATCH_CACHE_LOCK = threading.Lock()
+
+
+def _catalog_signature(broker_id):
+    """What the broker's home list looks like: count + newest updated_at + sizes of the fields the
+    duplicate rule reads. Any add, edit, status change or photo-hash change moves it."""
+    with closing(db.connect()) as conn:
+        return tuple(conn.execute(
+            "SELECT COUNT(*), MAX(updated_at), SUM(LENGTH(parsed)), SUM(LENGTH(raw_text)),"
+            " SUM(LENGTH(COALESCE(photo_hashes,''))), SUM(LENGTH(COALESCE(photo_phashes,''))),"
+            " SUM(LENGTH(status)), SUM(LENGTH(COALESCE(duplicate_of,'')))"
+            " FROM tg_listings WHERE broker_id = ? AND status != 'deleted'", (broker_id,)).fetchone())
+
+
+def _draft_signature(row):
+    blob = json.dumps([row.get("id"), row.get("updated_at"), row.get("status"), row.get("duplicate_of"),
+                       row.get("raw_text"), row.get("parsed"), _hash_groups(row)],
+                      sort_keys=True, default=str, ensure_ascii=False)
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()
+
+
+def _find_match_cached(broker_id, row):
+    """_find_match, remembered until the draft or the broker's home list changes (same result as before)."""
+    from core import config
+    key = (config.DB_PATH, broker_id, row["id"], _draft_signature(row))
+    sig = _catalog_signature(broker_id)
+    with _MATCH_CACHE_LOCK:
+        hit = _MATCH_CACHE.get(key)
+    if hit is not None and hit[0] == sig:
+        return copy.deepcopy(hit[1])
+    found = _find_match(broker_id, row)
+    with _MATCH_CACHE_LOCK:
+        if len(_MATCH_CACHE) >= _MATCH_CACHE_MAX:
+            _MATCH_CACHE.pop(next(iter(_MATCH_CACHE)))
+        _MATCH_CACHE[key] = (sig, copy.deepcopy(found))
+    return found
+
+
 def draft_match(broker_id, row):
     """Does this unsaved draft look like another home of the broker? None or
     ``{"old_ids", "match_by", "into_draft"}``. The only place Cần xem asks."""
@@ -1391,7 +1436,7 @@ def draft_match(broker_id, row):
     if _asked_before(broker_id, row["id"], ("open", "answered", "kept")):
         return None
     try:
-        return _find_match(broker_id, row)
+        return _find_match_cached(broker_id, row)
     except Exception:
         log.warning("draft_match failed for %s", row.get("id"), exc_info=True)
         return None

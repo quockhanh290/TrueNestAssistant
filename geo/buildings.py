@@ -34,6 +34,8 @@ def _prep_entry(b):
          len(k))
         for k in keys
     ]
+    # TODAYFIX 13/12: the "generic OSM name" flag is computed once per entry here, not on every search.
+    b["_generic_osm"] = _is_generic_osm(b.get("name"))
     return b
 
 
@@ -147,8 +149,12 @@ def find_home_building(text):
     for b in load_catalog():
         if _norm(b.get("name")) in _NOT_BUILDINGS:
             continue
-        if b.get("source") == "osm" and _is_generic_osm(b.get("name")):
-            continue
+        if b.get("source") == "osm":
+            flag = b.get("_generic_osm")
+            if flag is None:
+                flag = _is_generic_osm(b.get("name"))
+            if flag:
+                continue
         for key, (pat, klen) in zip(b.get("_keys", []), b.get("_patterns", [])):
             if klen <= best_len or key in _NOT_BUILDING_KEYS:
                 continue
