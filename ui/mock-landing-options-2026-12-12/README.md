@@ -588,3 +588,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Khối 4 tab 2 thêm dòng thông số và dòng xác nhận** như kiểu lưới /m/ thật (`m.css` luoi, `_fresh_line`): thẻ lưới có
   icon giường / tắm / diện tích, khu, «✓ Xác nhận hôm nay / hôm qua / N ngày trước», giá; thẻ Căn nổi bật có thông số icon +
   «Xác nhận 2 ngày trước». Thêm icon `bed`, `bath`, `area`.
+- **Khối 4 tab 1 lưới Quản lý căn thêm dòng thông số + xác nhận (bạn 14/12):** icon giường / tắm / diện tích, khu đầy đủ,
+  «✓ Xác nhận hôm nay / hôm qua / 3 ngày trước»; căn Đã thuê không có dòng xác nhận (chỉ căn trống mới được hỏi), giá dồn đáy thẻ
+  cho hai thẻ cùng hàng thẳng nhau. Ba tab cao 1025px ở 390 (từ 948). Bản một tệp kiểm 67/67 ảnh.

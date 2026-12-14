@@ -1008,7 +1008,7 @@ H_CSS = """
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
 .mvst.re{background:color-mix(in srgb,var(--rented) 85%,var(--surface))}
-.tkg{margin-top:8px}.tkg .mvgc{background:var(--surface)}.tkg .mvgc figure{height:96px}
+.tkg{margin-top:8px}.tkg .mvgc>div{display:flex;flex-direction:column}.tkg .mvgc strong{margin-top:auto;padding-top:5px}.tkg .mvgc small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkg .mvgc{background:var(--surface)}.tkg .mvgc figure{height:96px}
 .tdo{border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
 .tdoh{padding:10px 12px;border-left:3px solid var(--primary);border-bottom:1px solid var(--line)}.tdoh b{display:block;font-size:13px}.tdoh small{display:block;font-size:11px;color:var(--ink-3);margin-top:2px}
 .tdoi{display:grid;grid-template-columns:22px 1fr;gap:9px;padding:10px 12px 11px}
@@ -1956,11 +1956,14 @@ def _tool_mock(k):
                 '<p>📐 112 m² · 3PN 2WC · An Hải</p><p>📞 Hải Yến · 0905 ••• 286</p></div>'
                 '<p class="tkh"><b>Quản lý căn</b><small>22 căn · 3 khu vực</small></p><div class="mvgr tkg">'
                 + "".join('<div class="mvgc"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><span class="mvst %s">%s</span></figure>'
-                          '<div><b>%s</b><small>%s</small><strong class="num">%s<small> tr/tháng</small></strong></div></div>' % (f, c, st, t, m, pr)
-                          for f, c, st, t, m, pr in [("photo2.webp", "", "Còn trống", "3PN · Sông Hàn Residence", "An Hải · 112 m²", "28"),
-                                                    ("app/sh-1.webp", "so", "Trống từ 20/12", "2PN · Sea Breeze Tower", "Mân Thái · 86 m²", "18"),
-                                                    ("photo1.webp", "re", "Đã thuê", "1PN · Lotus Garden", "Mỹ An · 52 m²", "9"),
-                                                    ("photo3.webp", "", "Còn trống", "Biệt thự hồ bơi 4PN", "Hoà Hải · 320 m²", "65")]) + '</div></div>')
+                          '<div><b>%s</b><p class="mvsl">%s</p><small>%s</small>%s<strong class="num">%s<small> tr/tháng</small></strong></div></div>'
+                          % (f, c, st, t, "".join('<span class="mvsx"><svg class="ic"><use href="#i-%s"/></svg>%s</span>' % x for x in zip(("bed", "bath", "area"), sp)),
+                             m, ('<p class="mvfr"><svg class="ic"><use href="#i-tick"/></svg>%s</p>' % fr) if fr else "", pr)
+                          for f, c, st, t, m, pr, sp, fr in [
+                              ("photo2.webp", "", "Còn trống", "3PN · Sông Hàn Residence", "An Hải, Sơn Trà", "28", ("3PN", "2WC", "112 m²"), "Xác nhận hôm nay"),
+                              ("app/sh-1.webp", "so", "Trống từ 20/12", "2PN · Sea Breeze Tower", "Mân Thái, Sơn Trà", "18", ("2PN", "2WC", "86 m²"), "Xác nhận hôm qua"),
+                              ("photo1.webp", "re", "Đã thuê", "1PN · Lotus Garden", "Mỹ An, Ngũ Hành Sơn", "9", ("1PN", "1WC", "52 m²"), ""),
+                              ("photo3.webp", "", "Còn trống", "Biệt thự hồ bơi 4PN", "Hoà Hải, Ngũ Hành Sơn", "65", ("4PN", "5WC", "320 m²"), "Xác nhận 3 ngày trước")]) + '</div></div>')
     if k == "nguon":  # Trang Môi giới cá nhân /m/ theo đúng bố cục thật (broker_page.py), khung cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
         heart = '<span class="mvhe">' + ic("heart") + '</span>'
