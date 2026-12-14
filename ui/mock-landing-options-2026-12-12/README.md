@@ -455,3 +455,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   «5 ngôn ngữ» đúng: `db/send_message.py`, `webapp/share_text.py` = vi, en, ko, zh, ru.
   Sau đó (bạn «nhiều dòng quá, đổi icon thành tia chớp»): icon ≤ 2 thành tia chớp (`bolt`, thêm vào `shared/icons.js`); nhãn rút còn «chạm tới việc chính»;
   dưới 390px khoảng cột 12px, nhãn 11,5px. Đo: cả 3 nhãn một dòng ở 375 / 390 / 1440px.
+  Icon và số chung một dòng (bạn 14/12 «sao không gom icon và số vào 1 dòng»): ô số là lưới 2 cột (icon | số), nhãn trải hết bên dưới, không xuống dòng;
+  đo 375 / 390 / 1440px cả hai trang: nhãn một dòng, không tràn ngang.
