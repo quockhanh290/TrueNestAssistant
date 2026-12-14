@@ -260,7 +260,7 @@ def test_donut_texts_stay_inside_the_ring_hole(h, mini, s):
     m.open("/profile/notifications")
     m.settle(900)
     scheme(m, s)
-    d = m.page.evaluate("""() => { const svg = document.querySelector('.view:not([hidden]) svg'); const b = svg.getBoundingClientRect();
+    d = m.page.evaluate("""() => { const svg = [...document.querySelectorAll('.view:not([hidden]) svg')].find(s => s.querySelector('.tn-arc')); if (!svg) return null; const b = svg.getBoundingClientRect();
       const arcs = [...svg.querySelectorAll('.tn-arc')]; if (!arcs.length) return null;
       const a = arcs[0]; const r = parseFloat(a.getAttribute('r')), sw = parseFloat(getComputedStyle(a).strokeWidth);
       const k = b.width / 88; const cx = b.left + 44 * k, cy = b.top + 44 * k;
