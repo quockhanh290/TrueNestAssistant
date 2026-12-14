@@ -745,6 +745,7 @@
    * Máy chủ chỉ gửi d.source cho môi giới chủ căn (GET /api/listing/<id>); căn cũ không ghi kênh -> null -> ẩn cả khối.
    * Không tên người gửi; Nhóm chỉ có với căn từ nhóm Telegram; Zalo/WhatsApp chỉ Kênh + Nhận lúc kèm phụ đề cầu. */
   var SRC_CH = { telegram: ['send', 'Telegram'], zalo: ['messageCircle', 'Zalo'], whatsapp: ['messageCircle', 'WhatsApp'], app: ['pencil', 'Gõ trong ứng dụng'] };
+  var SRC_BRAND = { telegram: 1, zalo: 1, whatsapp: 1 };   /* CHANLOGO 13/12: kênh có logo hãng (kiểu A, ô nhỏ); 'app' giữ icon chung */;
   var SRC_SUB = { zalo: 'Chuyển tiếp qua cầu Zalo', whatsapp: 'Chuyển tiếp qua cầu WhatsApp' };
   function sourceWhen(sec) {
     var n = Number(sec); if (!isFinite(n) || n <= 0) return '';
@@ -755,7 +756,7 @@
   function sourceBlock(src) {
     var ch = src && SRC_CH[src.channel];
     if (!ch) return '';
-    var rows = [U3.row({ icon: ch[0], label: T('Kênh'), sub: SRC_SUB[src.channel] ? T(SRC_SUB[src.channel]) : '', val: src.channel === 'app' ? T(ch[1]) : ch[1], attrs: ' data-src="channel"' })];
+    var rows = [U3.row({ icon: SRC_BRAND[src.channel] ? '' : ch[0], brand: SRC_BRAND[src.channel] ? src.channel : '', label: T('Kênh'), sub: SRC_SUB[src.channel] ? T(SRC_SUB[src.channel]) : '', val: src.channel === 'app' ? T(ch[1]) : ch[1], attrs: ' data-src="channel"' })];
     if (src.channel === 'telegram' && cleanLabel(src.group)) rows.push(U3.row({ icon: 'users', label: T('Nhóm'), val: src.group, attrs: ' data-src="group"' }));
     var when = sourceWhen(src.at);
     if (when) rows.push(U3.row({ icon: 'clock', label: T(src.channel === 'app' ? 'Tạo lúc' : 'Nhận lúc'), val: when, attrs: ' data-src="at"' }));

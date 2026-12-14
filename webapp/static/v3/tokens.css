@@ -10,7 +10,7 @@
   /* UI do tuoi (11/12): xanh/vang/do tuoi cua dong «xac nhan … ngay truoc»; dung lai dung mau trang thai, khong them mau moi. */
   --b-fresh-green:var(--b-open); --b-fresh-yellow:var(--b-soon); --b-fresh-red:var(--b-urgent);
   /* mau thuong hieu, Khanh yeu cau 10/12/2026: logo Zalo / WhatsApp / Telegram tren nut lien he (dung nguyen mau logo, khong theo bo mau). --brand-badge-bg = nen huy hieu tron S3 (Khanh chon 10/12/2026), trang ca sang lan toi de logo mau doc duoc tren nen toi */
-  --brand-wa:#25d366; --brand-zalo:#0068ff; --brand-tg:#229ed9; --brand-badge-bg:#ffffff;
+  --brand-wa:#25d366; --brand-zalo:#0068ff; --brand-tg:#229ed9; --brand-badge-bg:#ffffff; --brand-on:#ffffff;
   /* mau kenh Goi trong vanh Lien he theo kenh, Khanh chon 11/12: sang = acc-green, toi = #1f8a45 (ngoai bo 6 mau nhan, vi acc-green toi #5ed08a trung WhatsApp, dE 5,9). Viet hex, khong var(), de khoi toi cua acc-green khong keo theo. contrast.py kiem cap trong vanh */
   --brand-call:#166a32;
 }

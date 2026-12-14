@@ -1537,3 +1537,7 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .v3-addrow .tn-row__lb{font-weight:500}
 .v3-addrow-grp{margin:var(--gap-ctl) 0}
 .v3-addrow-grp + :is(.v3-tiles,.tn-sec,.v3-count){margin-top:var(--gap-sec)}
+
+/* CHANLOGO 13/12 (Khanh chon kieu A): o logo hang, nen mau hang qua token --brand-*, logo trang. 44px bo 12; trong dong (Nguon tin) 28px bo 8. */
+.tn-brand{width:var(--sz,44px);height:var(--sz,44px);display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:12px;background:var(--bc);color:var(--brand-on)}
+.tn-row--brand .tn-brand{border-radius:8px}

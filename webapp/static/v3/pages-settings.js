@@ -158,7 +158,7 @@
   function bridgeCard(k, c, code) {
     var b = BRIDGE[k], s = bridgeState(c);
     var badge = s === 'on' ? '<span class="v3-bd">' + esc(T('Đã liên kết')) + '</span>' : s === 'none' ? '<span class="v3-bd v3-bd--soft">' + esc(T('Chưa liên kết')) + '</span>' : '<span class="v3-bd v3-bd--soft">' + esc(T('Chưa bật')) + '</span>';
-    var h = '<div class="tn-card v3-card v3-brg"><div class="v3-brg__h">' + UI.tile(b.icon, b.acc, 36, 20) +
+    var h = '<div class="tn-card v3-card v3-brg"><div class="v3-brg__h">' + UI.brandTile(k, 44) +
       '<b class="v3-brg__n">' + esc(b.name) + '</b>' + badge + '</div>';
     if (s === 'on') {
       h += '<ul class="v3-brg__ls">' + c.links.map(function (l) {
@@ -251,7 +251,7 @@
   }
   function ctCard(k, c) {
     var m = CT[k], src = c.source && c.source !== 'saved' ? '<span class="v3-bd v3-bd--soft">' + esc(CT_SRC[c.source] || '') + '</span>' : '';
-    return '<div class="tn-card v3-card v3-ct" data-ct="' + k + '"><div class="v3-ct__h">' + UI.tile(m.icon, m.acc, 36, 20) +
+    return '<div class="tn-card v3-card v3-ct" data-ct="' + k + '"><div class="v3-ct__h">' + UI.brandTile(k, 44) +
       '<b class="v3-ct__n">' + esc(m.name) + '</b>' + src + '</div>' +
       '<label class="v3-spost__lb" for="ct-' + k + '">' + esc(m.label) + '</label>' +
       '<input id="ct-' + k + '" class="v3-ct__in" name="' + k + '" type="text" inputmode="' + m.mode + '" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="' + esc(m.ph) + '" value="' + esc(ctInputText(k, c.value)) + '">' +
