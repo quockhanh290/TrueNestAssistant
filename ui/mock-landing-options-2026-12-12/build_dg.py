@@ -933,7 +933,7 @@ H_CSS = """
 .trypos .tbi .ic{width:13px;height:13px;stroke-width:2.4;display:block;fill:currentColor;stroke-linejoin:round}  /* icon đặc, nhỏ (bạn 14/12) */.trypos .tbi button:hover{color:var(--primary)}
 .trypos .tbi .au[aria-pressed="true"]{color:var(--primary)}
 .trypos .tbi .go{color:var(--primary);transition:opacity .25s}.trypos .tbi .go:disabled{color:var(--ink-3);opacity:.45;cursor:default}
-.trypos .tbi .go:not(:disabled) .ic{animation:tbp 1.4s ease-in-out infinite}@keyframes tbp{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.trypos .tbi .go .ic{animation:none}}
+.trypos .tbi .go:not(:disabled) .ic{animation:tbp 1.4s ease-in-out infinite}@keyframes tbp{50%{opacity:.35}}.try.auto .trypos .tbi .go .ic{animation:none}  /* đang tự chạy thì không giục bấm (bạn 14/12) */@media (prefers-reduced-motion:reduce){.trypos .tbi .go .ic{animation:none}}
 .off .trypos .go::after,.off .trypos .go .ic{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
 .try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .urlb{position:absolute;z-index:3;left:0;right:0;top:calc(var(--u)*10.5);height:calc(var(--u)*10);padding:0 calc(var(--u)*3.5) calc(var(--u)*1.6);background:var(--surface);display:none;align-items:flex-end}
@@ -1617,7 +1617,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  // nút gợi ý nằm DƯỚI máy, cùng hàng «Tự chạy | Từ đầu» (đặc tả 14/12 C.4): không còn viên chữ đè lên ô Message và tin cuối
  go.addEventListener('click',function(){A(false);tap()});
  // nút phụ: ▶ Tự chạy ↔ ⏸ Tạm dừng (bạn 14/12)
- function A(v){auto=v;ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');ab.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy';ab.title=v?'Tạm dừng':'Tự chạy';ab.setAttribute('aria-pressed',v?'true':'false')}
+ function A(v){auto=v;t.classList.toggle('auto',v);ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');ab.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy';ab.title=v?'Tạm dừng':'Tự chạy';ab.setAttribute('aria-pressed',v?'true':'false')}
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
  function unlift(keep){pop._wh=0;if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)

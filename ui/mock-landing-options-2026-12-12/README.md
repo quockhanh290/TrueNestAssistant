@@ -524,3 +524,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   với vòng nhấn nhỏ 2px, mờ ở bước cuối; hàng thành `▷ ▶| · chấm · 1/5 · ↺`. Đo 390: tự chạy, lật, ↺ đúng, không lỗi.
 - **Nút ▶ / ▶| đặc và nhỏ hơn (bạn 14/12):** icon tô kín 13px; bỏ vòng nhấn quanh ▶| (làm nút trông to), thay bằng icon
   nhấp nháy nhẹ (dừng khi khối ra khỏi màn hình, tắt khi giảm chuyển động).
+- **Tự chạy thì ▶| không nhấp nháy (bạn 14/12):** `A(v)` gắn `.try.auto`, luật `.try.auto … .go .ic{animation:none}`;
+  tạm dừng thì nhấp nháy lại khi nút bấm được.
