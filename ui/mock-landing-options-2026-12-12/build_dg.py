@@ -1003,6 +1003,14 @@ H_CSS = """
 .turl{display:flex;align-items:center;justify-content:center;gap:6px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-3);padding:0 0 10px}
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
+.mvst.re{background:color-mix(in srgb,var(--rented) 85%,var(--surface))}
+.tkg{margin-top:8px}.tkg .mvgc{background:var(--surface)}.tkg .mvgc figure{height:96px}
+.tdo{border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.tdoh{padding:10px 12px;border-left:3px solid var(--primary);border-bottom:1px solid var(--line)}.tdoh b{display:block;font-size:13px}.tdoh small{display:block;font-size:11px;color:var(--ink-3);margin-top:2px}
+.tdoi{display:grid;grid-template-columns:22px 1fr;gap:9px;padding:10px 12px 11px}
+.tdoi>span{width:22px;height:22px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:700 12px/1 'Space Grotesk',sans-serif}
+.tdoi b{display:block;font-size:13px;line-height:1.35}.tdoi p{margin-top:3px;font-size:12px;line-height:1.45;color:var(--ink-2)}
+.tdom{display:flex;justify-content:space-between;align-items:center;gap:8px}.tdom small{font-size:11px;color:var(--ink-3)}.tdom i{font-style:normal;font-weight:600;color:var(--link);white-space:nowrap}
 .tpv{margin-top:12px;padding:11px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;line-height:1.5}
 .tpvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.tpvh span{font:500 11px/1 'JetBrains Mono',monospace;color:var(--ink-3)}
 .tpvh i{font:600 11px/1 'Be Vietnam Pro',sans-serif;font-style:normal;color:var(--on-primary);background:var(--primary);padding:6px 9px;border-radius:99px}
@@ -1914,7 +1922,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
     "Đăng nhu cầu khách vào nhóm đồng nghiệp để nhận đề xuất, số điện thoại khách vẫn được giấu kín."),
    ("t-blue", "at", "Gửi nhanh bằng <code>@bot</code>",
     "Gõ <code>@bot</code> kèm từ khóa trong bất kỳ chat Telegram nào để chèn thẻ căn có ảnh và nút xem chi tiết.")]),
- ("Giỏ hàng sống & Thị trường", "song",
+ ("Tin thị trường", "song",
   [("t-green", "repeat", "Giữ giỏ hàng luôn «sống»",
     "Nhắc làm mới tin cũ, hỏi còn trống hay đã thuê chỉ 1 chạm — không dẫn khách đi xem căn đã chốt."),
    ("t-orange", "sun", "Bản tin sáng – trưa – tối & Checklist 21h",
@@ -1927,7 +1935,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
 TOOL_CAP = {  # một dòng chú thích dưới mỗi màn (bạn 14/12: bỏ danh sách 3 tính năng)
  "kho": "Ảnh có sẵn tên và SĐT của bạn; bài đăng soạn sẵn 5 ngôn ngữ; mọi căn gom một chỗ, rõ căn nào còn trống, sắp trống, đã thuê.",
  "nguon": "Trang Môi giới cá nhân mang tên bạn: một link gom các căn nổi bật để gắn lên bio Zalo, Facebook.",
- "song": "Daisy hỏi lại tin cũ còn trống không chỉ 1 chạm; biết căn nào được xem nhiều, khách liên hệ qua kênh nào, giá khu vực ra sao.",
+ "song": "Việc nên làm cho từng căn cập nhật mỗi sáng, kèm giá chào và mức khách chịu trả theo khu; biết căn nào được xem nhiều, khách đến từ kênh nào.",
 }
 
 
@@ -1941,13 +1949,14 @@ def _tool_mock(k):
                 '<div class="tlang"><small>Bài đăng</small><span class="on">VI</span><span>EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
                 '<div class="tpv"><p class="tpvh"><span>Xem trước · Facebook</span><i>Sao chép bài đăng</i></p>'
                 '<p>🏡 CHO THUÊ 3PN SÔNG HÀN RESIDENCE – SƠN TRÀ</p><p>💰 Giá: 28 triệu/tháng · cọc 2 tháng</p>'
-                '<p>📐 112 m² · 3PN 2WC · An Hải</p><p>🛋️ Nội thất đầy đủ, ban công nhìn sông Hàn</p><p>✅ Nhận khách nước ngoài, ký hợp đồng 6–12 tháng</p><p>📞 Hải Yến · 0905 ••• 286</p></div>'
-                '<p class="tkh"><b>Quản lý căn</b><small>22 căn · 3 khu vực</small></p>'
-                + "".join('<div class="tkr %s"><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>%s</small></div>'
-                          '<p><strong class="num">%s<small> tr</small></strong><i>%s</i></p></div>' % (c, f, t, m, pr, st)
-                          for c, f, t, m, pr, st in [("s-open", "photo2.webp", "3PN · Sông Hàn Residence", "An Hải, Sơn Trà · 112 m²", "28", "Còn trống"),
-                                                    ("s-soon", "app/sh-1.webp", "2PN · Sea Breeze Tower", "Mân Thái, Sơn Trà · 86 m²", "18", "Trống từ 20/12"),
-                                                    ("s-rent", "photo1.webp", "1PN · Lotus Garden", "Mỹ An, Ngũ Hành Sơn · 52 m²", "9", "Đã thuê")]) + '</div>')
+                '<p>📐 112 m² · 3PN 2WC · An Hải</p><p>📞 Hải Yến · 0905 ••• 286</p></div>'
+                '<p class="tkh"><b>Quản lý căn</b><small>22 căn · 3 khu vực</small></p><div class="mvgr tkg">'
+                + "".join('<div class="mvgc"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><span class="mvst %s">%s</span></figure>'
+                          '<div><b>%s</b><small>%s</small><strong class="num">%s<small> tr/tháng</small></strong></div></div>' % (f, c, st, t, m, pr)
+                          for f, c, st, t, m, pr in [("photo2.webp", "", "Còn trống", "3PN · Sông Hàn Residence", "An Hải · 112 m²", "28"),
+                                                    ("app/sh-1.webp", "so", "Trống từ 20/12", "2PN · Sea Breeze Tower", "Mân Thái · 86 m²", "18"),
+                                                    ("photo1.webp", "re", "Đã thuê", "1PN · Lotus Garden", "Mỹ An · 52 m²", "9"),
+                                                    ("photo3.webp", "", "Còn trống", "Biệt thự hồ bơi 4PN", "Hoà Hải · 320 m²", "65")]) + '</div></div>')
     if k == "nguon":  # Trang Môi giới cá nhân /m/ theo đúng bố cục thật (broker_page.py), khung cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
         heart = '<span class="mvhe">' + ic("heart") + '</span>'
@@ -1981,11 +1990,18 @@ def _tool_mock(k):
                 '<script>(function(f){var s=f.querySelector(".mvs");s.addEventListener("scroll",function(){'
                 'if(s.scrollTop>4)f.classList.add("sc");f.classList.toggle("end",s.scrollTop+s.clientHeight>=s.scrollHeight-2)},{passive:true})'
                 '})(document.currentScript.previousElementSibling)</script></div>')
-    # giỏ hàng sống: tin nhắc xác nhận phòng trống + mặt bằng giá theo khu vực (số từ màn Thị trường thật)
+    # Tin thị trường (bạn 14/12): việc nên làm + giá theo khu (số từ màn Thị trường thật) + hiệu quả căn
     return ('<div class="tmk tm-song" aria-hidden="true">'
-            '<div class="tbot"><p class="tbh"><span class="av">D</span><b>Daisy</b><small>08:05</small></p>'
-            '<p>📋 1 tin đã quá 7 ngày chưa xác nhận. Căn còn trống không?</p><p class="tbl">🏠 2PN An Thượng, 12 tr — 9 ngày chưa cập nhật</p>'
-            '<div class="tbk"><span>✅ Còn trống</span><span>❌ Đã thuê</span></div></div>'
+            '<div class="tdo"><p class="tdoh"><b>5 việc nên làm tuần này cho 3 căn của bạn.</b><small>Cập nhật 07:00 sáng nay · chỉ bạn thấy</small></p>'
+            '<div class="tdoi"><span class="num">1</span><div><b>Xem lại giá căn 2PN · Sơn Trà (22 tr)</b>'
+            '<p>Chỉ 28,8% khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr; 62,0% tin cùng loại tuần này chào bằng hoặc thấp hơn.</p>'
+            '<p class="tdom"><small>52 khách có ngân sách, 90 ngày qua</small><i>Sửa giá ›</i></p></div></div></div>'
+            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-chart"/></svg>Giá trung vị · Sơn Trà · 2PN</p>'
+            '<div class="tq"><div><small><i class="d1"></i>Giá chào</small><b class="num">20 tr</b></div>'
+            '<div><small><i class="d2"></i>Khách chịu trả</small><b class="num">16 tr</b></div></div>'
+            '<div class="trg"><i class="bar"></i><i class="p2" style="left:30%"></i><i class="p1" style="left:50%"></i>'
+            '<span style="left:0">10</span><span style="left:25%">15</span><span style="left:50%">20</span><span style="left:75%">25</span><span style="left:100%">30</span></div>'
+            '<p class="tft"><span>Khách đủ ngân sách nếu đặt giá</span> <span>18 tr: <b>40 %</b> · 16 tr: <b>71 %</b></span></p></div>'
             '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-eye"/></svg>Hiệu quả của căn · <b>3PN Sông Hàn</b> · 30 ngày</p>'
             '<div class="tef"><span><small>Đã gửi</small><b class="num">5</b></span><span><small>Lượt xem</small><b class="num">13</b></span>'
             '<span><small>Liên hệ</small><b class="num">4</b></span><span><small>Lịch xem</small><b class="num">2</b></span></div>'
@@ -1998,12 +2014,7 @@ def _tool_mock(k):
                       % (n, f, t, sub, v) for n, f, t, sub, v in [(1, "photo1.webp", "1PN · Lotus Garden", "Chưa ai liên hệ", "84"),
                                                                  (2, "app/sh-1.webp", "3PN · Sea Breeze Tower", "3 liên hệ · 1 lịch xem", "52"),
                                                                  (3, "photo2.webp", "3PN · Sông Hàn Residence", "4 liên hệ · 2 lịch xem", "13")]) + '</div>'
-            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-chart"/></svg>Giá trung vị · Sơn Trà · 2PN</p>'
-            '<div class="tq"><div><small><i class="d1"></i>Giá chào</small><b class="num">20 tr</b></div>'
-            '<div><small><i class="d2"></i>Khách chịu trả</small><b class="num">16 tr</b></div></div>'
-            '<div class="trg"><i class="bar"></i><i class="p2" style="left:30%"></i><i class="p1" style="left:50%"></i>'
-            '<span style="left:0">10</span><span style="left:25%">15</span><span style="left:50%">20</span><span style="left:75%">25</span><span style="left:100%">30</span></div>'
-            '<p class="tft"><span>Khách đủ ngân sách nếu đặt giá</span> <span>18 tr: <b>40 %</b> · 16 tr: <b>71 %</b></span></p></div></div>')
+            '</div>')
 
 
 def h_tools(sid):
