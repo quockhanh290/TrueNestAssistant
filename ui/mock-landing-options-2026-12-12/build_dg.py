@@ -1888,8 +1888,8 @@ def build_h():
           '<div><svg class="ic"><use href="#i-gift"/></svg><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + ph + '</div>'
           '</div></section>\n')
-    m += h_stages("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ tin nhắn Zalo đến lúc chốt cọc.",
-                  "Ví dụ: căn 3PN ven sông Hàn và khách nước ngoài tên Ivan. Bấm vào ô đang nháy hoặc chọn «Tự chạy».",
+    m += h_stages("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ một tin nhắn đến lúc chốt cọc.",
+                  "Bấm vào ô đang nháy hoặc chọn «Tự chạy».",
                   D_STAGES, "mg", BLOCKS)
     m += "<!-- gen:why-mg --><!-- /gen:why-mg -->\n"
     m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
