@@ -33,7 +33,10 @@ def fresh_db():
     with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("PRAGMA foreign_keys = OFF")
         for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+            if name == "pair_events":      # append-only table: rows left by an earlier test in this worker block DELETE (T2FIX 13/12)
+                conn.execute("DROP TRIGGER IF EXISTS pair_events_no_delete")
             conn.execute("DELETE FROM " + name)
+    db.init_db()                       # put the append-only triggers back
     db.get_or_create_broker(A, "a", "Broker A")
     db.get_or_create_broker(B, "b", "Broker B")
 
