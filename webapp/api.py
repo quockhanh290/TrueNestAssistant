@@ -345,7 +345,7 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
                  min_score=None, district=None, furnishing=None,
                  pet_friendly=None, min_area=None, property_type=None,
                  ids=None, client_id=None, photo_token=None,
-                 filter=None):
+                 filter=None, group=False):
     """GET /api/listings — filters map to schema FILTER_GROUPS.
 
     ids: optional list of listing IDs to return (broker ownership checked).
@@ -466,7 +466,17 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         for item in items:
             item["title"] = labels[item["id"]]
             item.update(card_titles[item["id"]])
-    if items is None:
+    extra = {}
+    if items is None and group:
+        # BUNDLEGROUP 14/12 (phương án C): một bài nhiều loại căn = một dòng. Dữ liệu vẫn N tin; chỉ đổi cách xem.
+        # `total` + offset/limit đếm DÒNG (để Xem thêm / nạp tiếp khớp), `listing_total` đếm CĂN thật (khớp các chip).
+        from db import bundle_groups
+        entries = bundle_groups.collapse(matched_rows)
+        total = len(entries)
+        extra["listing_total"] = len(matched_rows)
+        items = [_group_entry(e, photo_token=photo_token, viewer_id=broker_id)
+                 for e in entries[offset:offset + limit]]
+    elif items is None:
         total = len(matched_rows)
         items = [listing_summary(r, photo_token=photo_token, viewer_id=broker_id)
                  for r in matched_rows[offset:offset + limit]]
@@ -478,7 +488,35 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
             "status_counts": status_counts,
             "status_group_counts": listing_rules.status_group_counts(status_counts),
             "chip_counts": chip_counts,
-            "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
+            "filter_groups": getattr(master_schema, "FILTER_GROUPS", {}), **extra}, 200
+
+
+def _group_entry(members, *, photo_token=None, viewer_id=None):
+    """One list row: a normal listing as before, or a bundle group = the summary of its representative row
+    (cheapest open type) + item["group"] {key, ids, n, open_n, from_price_vnd, members: [summary...]}."""
+    if len(members) == 1:
+        return listing_summary(members[0], photo_token=photo_token, viewer_id=viewer_id)
+    from db import bundle_groups
+    info = bundle_groups.describe(members)
+    summaries = [listing_summary(m, photo_token=photo_token, viewer_id=viewer_id) for m in members]
+    item = dict(summaries[members.index(info["rep"])])
+    item["soon"] = any(s.get("soon") for s in summaries)
+    item["attn"] = any(s.get("attn") for s in summaries)
+    # Hàng thông số «tối thiểu+» (Khanh 14/12): số nhỏ nhất trong các loại, thêm «+» khi các loại khác nhau.
+    plus = {}
+    for field, flag in (("bedrooms", "bed"), ("bathrooms", "bath"), ("area_m2", "area")):
+        low, plus[flag] = bundle_groups.spec_min([s.get(field) for s in summaries])   # luật TẠM chờ Khanh: bundle_groups.spec_min
+        if low is not None:
+            item[field] = low
+    if item.get("bedrooms") == 0:
+        item["bedroom_label"] = "Studio"   # 0 phòng ngủ = Studio, không «0PN»
+    elif isinstance(item.get("bedrooms"), (int, float)):
+        item["bedroom_label"] = next(s["bedroom_label"] for s in summaries if s.get("bedrooms") == item["bedrooms"])
+    item["land_area_m2"] = item["floor_area_m2"] = None
+    item["group"] = {"key": str(members[0]["id"]), "ids": [str(m["id"]) for m in members], "n": len(members),
+                     "open_n": info["open_n"], "from_price_vnd": info["from_price_vnd"], "plus": plus,
+                     "members": summaries}
+    return item
 
 
 def _tier_refusal_body(refusal):
