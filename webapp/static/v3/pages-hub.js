@@ -185,12 +185,7 @@
     return { n: n, html: '<div class="hs-stats hs-stats--n' + tiles.length + '">' + tiles.map(function (item) { return tileHtml(item, d, n === 1); }).join('') + '</div>' + (n > TILE_MAX ? allLink(kinds, allRowsOf(d).length) : '') };
   }
   /* Logo that (landing/static/favicon.svg): o vuong mau chu cua dai, ba net cong + mai mau nen dai. Mau qua token. */
-  function logoSvg() {
-    return '<svg class="hs-logo" width="26" height="26" viewBox="0 0 64 64" role="img" aria-label="TrueNest"><rect width="64" height="64" rx="16" fill="var(--b-primary)"/>' +
-      '<g transform="translate(32 32) scale(0.904) translate(-32 -32)" fill="none" stroke="var(--b-on-primary)" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M12 22 L32 8 L52 22" stroke-width="5.5"/><path d="M14.1 32.5 Q32 37.5 49.9 32.5" stroke-width="4.5"/>' +
-      '<path d="M16.2 43 Q32 48 47.8 43" stroke-width="4.5" opacity=".82"/><path d="M18.3 53.5 Q32 58.5 45.7 53.5" stroke-width="4.5" opacity=".64"/></g></svg>';
-  }
+  function logoSvg() { return UI.brandLogo(26, 'hs-logo'); }   /* HEADBRAND 13/12: SVG dung chung o UI.brandLogo (ui2.js) */
   function bandHtml(p, d, quiet) {
     var words = String((p && p.name) || '').trim().split(/\s+/), first = String((p && p.first_name) || (d && d.first_name) || '').trim() || words[words.length - 1] || '';
     /* HUBCHIP 10/12 (Khanh duyet): bo ngay va chip «Dung thu»; ben phai logo la chip cam «Trang ca nhan» mo /settings/kho. */

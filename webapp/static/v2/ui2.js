@@ -554,6 +554,15 @@
     return '<header class="tn-page-header" data-page-header><span class="tn-page-header__title" data-page-title>' + esc(title) + '</span></header>';
   }
 
+  /* HEADBRAND 13/12: logo that (landing/static/favicon.svg), dung chung cho dai thuong hieu trang chinh (hs-logo) va dai tren moi man (tn-page-header__logo). Mau qua token. */
+  function brandLogo(size, cls) {
+    size = size || 26;
+    return '<svg class="' + (cls || 'hs-logo') + '" width="' + size + '" height="' + size + '" viewBox="0 0 64 64" role="img" aria-label="TrueNest"><rect width="64" height="64" rx="16" fill="var(--b-primary)"/>' +
+      '<g transform="translate(32 32) scale(0.904) translate(-32 -32)" fill="none" stroke="var(--b-on-primary)" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 22 L32 8 L52 22" stroke-width="5.5"/><path d="M14.1 32.5 Q32 37.5 49.9 32.5" stroke-width="4.5"/>' +
+      '<path d="M16.2 43 Q32 48 47.8 43" stroke-width="4.5" opacity=".82"/><path d="M18.3 53.5 Q32 58.5 45.7 53.5" stroke-width="4.5" opacity=".64"/></g></svg>';
+  }
+
   /** Mở hộp thoại dưới. build(contentEl, api) điền nội dung. Trả về { close }. */
   function sheet(title, build) {
     var scrim = doc.createElement('div');
@@ -1220,7 +1229,7 @@
   root.TrueNestUI = {
     T: T, TN: TN, TK: TK, sv: sv, reqText: reqText, reqType: reqType, moneyEn: moneyEn, dayShort: dayShort, lang: lang, bed: bed, bath: bath, bedShort: bedShort, bathShort: bathShort, isoDay: isoDay, availText: availText, titleText: titleText,
     enDay: enDay, enStamp: enStamp,
-    esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
+    esc: esc, pageHeader: pageHeader, brandLogo: brandLogo, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,

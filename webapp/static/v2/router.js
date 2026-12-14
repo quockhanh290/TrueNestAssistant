@@ -111,7 +111,114 @@
                                    query: query || PF.query(), App: App,
                                    setTitle: function (data) { setTitle(entry, data); } }) || {};
     el.insertAdjacentHTML('afterbegin', root.TrueNestUI.pageHeader(titleFor(entry, null)));
+    brandWatch(entry);
     return entry;
+  }
+
+  /* HEADBRAND 13/12 (Khanh chon B): trang co tieu de lon (h1) -> dai tren = logo + «TrueNest», dinh khi cuon; khi h1 cuon khuat duoi dai thi dai doi
+     sang ten trang nho + duong ke manh. Trang chua co h1 nhin thay thi khung tu them (h1 sr-only -> h1 that; khong co -> chen h1 .v3-h1 voi chu dang hien tren dai).
+     Mot IntersectionObserver + mot MutationObserver cho moi man, o day; khong trang nao tu lam. Khong ap: trang chinh (dai HUBSLIM), man khach thue, khung rong. */
+  var GENERIC_TITLE = 'TrueNest';
+  function brandEligible(entry) {
+    return !shellOn() && !isHubPath(entry.path) && !isRenterPath(entry.path) && !(entry.page && entry.page.noBrand);
+  }
+  function headTitleText(head) {
+    var node = head.querySelector('[data-page-title]');
+    return String(node && node.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  function largeH1(entry, head) {
+    var list = entry.el.querySelectorAll('h1');
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      if (head.contains(h) || h.__ltOwned || h.hasAttribute('data-dup-title') || /(^|\s)sr-only(\s|$)/.test(h.className || '')) continue;
+      return h;
+    }
+    return null;
+  }
+  function ownH1(entry) {
+    var list = entry.el.querySelectorAll('h1');
+    for (var i = 0; i < list.length; i++) if (list[i].__ltOwned) return list[i];
+    return null;
+  }
+  /* Trang tu ve h1 that sau khi ta da nang/chen h1: tra h1 cua ta ve nhu cu (sr-only) hoac go bo, de van dung mot h1. */
+  function brandRelease(entry) {
+    var list = entry.el.querySelectorAll('h1');
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i]; if (!h.__ltOwned) continue;
+      h.__ltOwned = false;
+      if (h.__ltCls != null) h.className = h.__ltCls; else if (h.parentNode) h.parentNode.removeChild(h);
+    }
+  }
+  function brandBuild(head) {
+    if (head.querySelector('[data-page-brand]')) return;
+    var brand = doc.createElement('span');
+    brand.className = 'tn-page-header__brand'; brand.setAttribute('data-page-brand', '');
+    brand.innerHTML = root.TrueNestUI.brandLogo(22, 'tn-page-header__logo') + '<b>TrueNest</b>';
+    var lt = doc.createElement('span');
+    lt.className = 'tn-page-header__lt'; lt.setAttribute('data-lt-label', ''); lt.setAttribute('aria-hidden', 'true');
+    head.insertBefore(brand, head.firstChild); head.appendChild(lt);
+  }
+  function brandWatchH1(entry, h1, head) {
+    var st = entry.brand;
+    if (st.h1 === h1) return;
+    if (st.io) { st.io.disconnect(); st.io = null; }
+    st.h1 = h1;
+    head.removeAttribute('data-lt-scrolled');
+    if (!h1 || !root.IntersectionObserver) return;
+    var hh = Math.max(head.offsetHeight || 0, 1);
+    st.io = new root.IntersectionObserver(function (recs) {
+      var r = recs[recs.length - 1];
+      if (!r || entry.el.hidden) return;
+      var past = !r.isIntersecting && r.boundingClientRect.bottom <= hh + 1;
+      if (past) head.setAttribute('data-lt-scrolled', ''); else head.removeAttribute('data-lt-scrolled');
+    }, { rootMargin: '-' + hh + 'px 0px 0px 0px', threshold: [0, 1] });
+    st.io.observe(h1);
+  }
+  function brandSync(entry) {
+    var st = entry.brand; if (!st) return;
+    var head = entry.el.querySelector && entry.el.querySelector('[data-page-header]');
+    if (!head || typeof head.contains !== 'function' || !doc.createElement || !entry.el.querySelectorAll) return;   /* DOM gia cua test node: khong co thi bo qua */
+    if (!brandEligible(entry)) {
+      brandRelease(entry);
+      if (head.hasAttribute('data-lt')) { head.removeAttribute('data-lt'); head.removeAttribute('data-lt-scrolled'); brandWatchH1(entry, null, head); }
+      return;
+    }
+    var title = headTitleText(head), named = title && title !== GENERIC_TITLE ? title : '';
+    var h1 = largeH1(entry, head);
+    if (h1) brandRelease(entry);
+    else if ((h1 = ownH1(entry))) { /* da nang/chen o luot truoc: dung lai, khong tao them */ }
+    else {
+      var page = entry.el.querySelector('.tn-page, main'), sr = entry.el.querySelector('h1.sr-only');
+      if (sr && !head.contains(sr)) {
+        sr.__ltCls = sr.className;
+        sr.className = String(sr.className).replace(/(^|\s)sr-only(?=\s|$)/, '$1').trim() + ' v3-h1 tn-lt-h1';
+        sr.__ltOwned = true; h1 = sr;
+      } else if (named && page) {
+        h1 = doc.createElement('h1'); h1.className = 'v3-h1 tn-lt-h1'; h1.__ltOwned = true;
+        page.insertBefore(h1, page.firstChild);
+      }
+    }
+    if (!h1) return;   /* chua co noi dung (dang dung) hoac khong co chu de gan: MutationObserver goi lai khi trang ve xong */
+    if (h1.__ltOwned && named && h1.textContent !== named) h1.textContent = named;
+    brandBuild(head);
+    head.setAttribute('data-lt', '');
+    var label = head.querySelector('[data-lt-label]'), want = named || String(h1.textContent || '').replace(/\s+/g, ' ').trim();
+    if (label && label.textContent !== want) label.textContent = want;
+    brandWatchH1(entry, h1, head);
+  }
+  function brandWatch(entry) {
+    var st = entry.brand = { h1: null, io: null, mo: null, raf: 0 };
+    function run() { st.raf = 0; if (st.mo) st.mo.disconnect(); try { brandSync(entry); } finally { if (st.mo) st.mo.observe(entry.el, { childList: true, subtree: true }); } }
+    function soon() { if (!st.raf) st.raf = (root.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(run); }
+    if (root.MutationObserver) { st.mo = new root.MutationObserver(soon); st.mo.observe(entry.el, { childList: true, subtree: true }); }
+    entry.__brandSoon = soon;
+    brandSync(entry);
+  }
+  function brandStop(entry) {
+    var st = entry.brand; if (!st) return;
+    if (st.mo) st.mo.disconnect();
+    if (st.io) st.io.disconnect();
+    entry.brand = null;
   }
 
   function navLabel(path) {
@@ -148,6 +255,7 @@
     entry.titleData = data;
     var title = titleFor(entry, data), node = entry.el.querySelector('[data-page-title]');
     if (node) node.textContent = title;
+    if (entry.__brandSoon) entry.__brandSoon();
   }
 
   function measureActionbar(entry) {
@@ -420,6 +528,7 @@
   }
 
   function drop(entry) {
+    brandStop(entry);
     if (entry.page && entry.page.destroy) entry.page.destroy();
     if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
   }

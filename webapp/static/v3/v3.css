@@ -1541,3 +1541,18 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 /* CHANLOGO 13/12 (Khanh chon kieu A): o logo hang, nen mau hang qua token --brand-*, logo trang. 44px bo 12; trong dong (Nguon tin) 28px bo 8. */
 .tn-brand{width:var(--sz,44px);height:var(--sz,44px);display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:12px;background:var(--bc);color:var(--brand-on)}
 .tn-row--brand .tn-brand{border-radius:8px}
+
+/* HEADBRAND 13/12 (Khanh chon B): dai tren cua trang co h1 lon = logo + «TrueNest», dinh khi cuon (chua vung an toan: chieu cao + padding cua .tn-page-header da cong
+   --tg-safe-area-inset-top + --tg-content-safe-area-inset-top); h1 cuon khuat -> dai doi sang ten trang nho + duong ke manh. Do khung (router.js) dat data-lt / data-lt-scrolled. */
+.tn-page-header[data-lt]{position:sticky;top:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;background:var(--b-bg);color:var(--b-ink);border-bottom:1px solid transparent;transition:border-color var(--motion,.15s) ease}
+.tn-page-header[data-lt] > *{grid-area:1/1;min-width:0;max-width:100%}
+.tn-page-header[data-lt] [data-page-title]{visibility:hidden}
+.tn-page-header__brand{display:inline-flex;align-items:center;gap:8px;font:600 16px/22px var(--f-body);letter-spacing:-.01em;transition:opacity var(--motion,.15s) ease,visibility 0s}
+.tn-page-header__logo{flex:none;display:block}
+.tn-page-header:not([data-lt]) > :is(.tn-page-header__brand,.tn-page-header__lt){display:none}
+.tn-page-header__lt{font:600 15px/20px var(--f-body);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;opacity:0;visibility:hidden;transition:opacity var(--motion,.15s) ease,visibility 0s linear var(--motion,.15s)}
+.tn-page-header[data-lt-scrolled]{border-bottom-color:var(--b-line)}
+.tn-page-header[data-lt-scrolled] .tn-page-header__brand{opacity:0;visibility:hidden;transition:opacity var(--motion,.15s) ease,visibility 0s linear var(--motion,.15s)}
+.tn-page-header[data-lt-scrolled] .tn-page-header__lt{opacity:1;visibility:visible;transition:opacity var(--motion,.15s) ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.tn-page-header[data-lt],.tn-page-header__brand,.tn-page-header__lt{transition:none}}
+.v3-h1.tn-lt-h1{margin:8px 4px var(--gap-ctl)}
