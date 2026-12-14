@@ -561,3 +561,9 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   nhãn «Vuốt để xem toàn trang ↓», nhãn ẩn khi bắt đầu vuốt, lớp mờ tắt khi tới cuối. Nội dung cao 867px.
   Không chặn cuộn chuỗi: hết trang trong thì vuốt tiếp chạy sang trang ngoài. Đo 375 / 390 (sáng, tối) / 430 / 1440 ổn.
   Lưu ý: trang /m/ thật có một nút «Liên hệ» và chip lọc theo khu vực, không có dải 4 nút và chip «Biệt thự»; mẫu theo đề bài.
+- **Khối 4 bớt khoảng trống, thêm nội dung (bạn 14/12):** ba tab chung một ô lưới nên cao bằng tab dài nhất; tab 1 và 3 từng
+  hụt 100–180px. Tab 1 bỏ hàng chip loại phòng trên ảnh, thêm danh sách «Vào kho · tách từ 1 tin» 3 dòng (Studio / 2PN / 3PN,
+  ảnh nhỏ, giá, nhãn Còn trống; dòng 3PN «Đang xem» khớp ảnh trên). Tab 3 thêm «Hiệu quả của căn · 30 ngày» theo màn thật:
+  4 ô Đã gửi / Lượt xem / Liên hệ / Lịch xem, thanh nguồn lượt xem Zalo / Facebook / Mở trực tiếp, một dòng gợi ý «gửi qua Zalo
+  trước»; chú thích tab 3 đổi theo. Tab 2: khung cuộn giãn theo chiều cao chung (tối thiểu 450px, ruột cuộn `position:absolute`).
+  Chú thích ba tab nằm cùng một đáy. Đo 375 / 390 (sáng, tối) / 430 / 1440: khoảng hở dưới chú thích ≤ 25px, không tràn.
