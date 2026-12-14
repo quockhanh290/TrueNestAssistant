@@ -256,13 +256,13 @@
 /* nền tối (bạn 14/12 «hơi sáng quá trên nền đen»): xanh ngọc pha 35 % nền, quầng sáng nhạt hơn */
 @media (prefers-color-scheme:dark){.try{--role-kh:color-mix(in srgb,var(--acc-teal) 65%,var(--bg))}.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 40%,transparent)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.trypos .tbi{display:flex;gap:4px;margin-right:2px}
+.trypos .tbi{display:flex;gap:2px;margin-right:2px}
 .trypos .tbi button{position:relative;border:0;background:transparent;color:var(--ink-3);padding:2px 4px;border-radius:6px;cursor:pointer;display:grid;place-items:center}
-.trypos .tbi .ic{width:16px;height:16px;stroke-width:2;display:block}.trypos .tbi button:hover{color:var(--primary)}
+.trypos .tbi .ic{width:13px;height:13px;stroke-width:2.4;display:block;fill:currentColor;stroke-linejoin:round}  /* icon đặc, nhỏ (bạn 14/12) */.trypos .tbi button:hover{color:var(--primary)}
 .trypos .tbi .au[aria-pressed="true"]{color:var(--primary)}
 .trypos .tbi .go{color:var(--primary);transition:opacity .25s}.trypos .tbi .go:disabled{color:var(--ink-3);opacity:.45;cursor:default}
-.trypos .tbi .go:not(:disabled)::after{content:"";position:absolute;inset:-2px;border-radius:8px;box-shadow:0 0 0 2px var(--signal);animation:hotr 1.6s ease-out infinite;pointer-events:none}
-.off .trypos .go::after{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
+.trypos .tbi .go:not(:disabled) .ic{animation:tbp 1.4s ease-in-out infinite}@keyframes tbp{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.trypos .tbi .go .ic{animation:none}}
+.off .trypos .go::after,.off .trypos .go .ic{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
 .try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .urlb{position:absolute;z-index:3;left:0;right:0;top:calc(var(--u)*10.5);height:calc(var(--u)*10);padding:0 calc(var(--u)*3.5) calc(var(--u)*1.6);background:var(--surface);display:none;align-items:flex-end}
 .try.web .urlb{display:flex}.try.web .zw{top:calc(var(--u)*20.5)}.try.web .sbar{background:var(--surface)}
