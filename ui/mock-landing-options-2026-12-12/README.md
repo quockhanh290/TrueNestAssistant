@@ -479,3 +479,9 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   (~21 % thẻ); 5 chấm dưới hàng thẻ theo vị trí cuộn, chạm chấm thì cuộn tới thẻ. Máy tính giữ lưới 5 cột, ẩn chấm. Khối «Vì sao tìm nhà cùng Ember» dùng chung nên cũng có.
   Đo 375 / 390 / 430px: cao 222px cả 5 thẻ, chấm 0→4 đúng khi cuộn, không tràn ngang.
   Lưu ý câu chữ: thẻ 05 ghi không giới hạn *hồ sơ khách*; bảng giá Miễn phí mới ghi không giới hạn *số tin lưu*.
+- **Thử riêng «đổi góc nhìn» (bạn 14/12), trang `goc-nhin/`:** chưa gắn vào H, để coi thử. Nhãn vai trên đầu khung máy
+  (Môi giới = `--primary`, Khách = `--acc-teal`, đổi màu mượt); khung theo ngữ cảnh: môi giới là Telegram (Daisy · bot,
+  ‹, ô Message), khách là trình duyệt có thanh URL `truenest.vn/s/song-han-3pn` (URL minh hoạ, link thật là mã ngắn) và
+  ảnh chụp thật trang tiếng Anh («Book a viewing», «Confirm your viewing request»). Đổi vai thì máy lật ngang (rotateY),
+  hiện nhãn ~1 giây «Chuyển sang màn hình của khách Ivan…», quầng sáng đổi từ cam đất sét sang xanh ngọc. 5 bước, tin bot
+  là chữ thật. Máy để phẳng (không nghiêng 3D) trong trang thử. Đo 390 / 1440: không lỗi, không tràn ngang, đi hết 5/5.

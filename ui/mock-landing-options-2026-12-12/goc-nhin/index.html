@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi" data-palette="cl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrueNest · Thử: chuyển góc nhìn Môi giới ↔ Khách</title>
+<link rel="icon" href="../shared/logo.svg">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<script src="../shared/icons.js"></script>
+<!-- Bản thử riêng (bạn 14/12): nhãn vai trò trên đỉnh máy, vỏ Telegram ↔ vỏ trình duyệt, lật máy khi đổi góc nhìn.
+     Màu chỉ qua token: cam đất = --primary, xanh = --acc-teal (không viết mã màu trong tệp này).
+     Lời bot là nội dung thật của bot (chép từ build_dg.py: MATCH, COMPOSE, BOOK); màn khách là ảnh chụp thật trang /s/ bằng tiếng Anh. -->
+<style>
+body{background:var(--bg);color:var(--ink);font-family:'Be Vietnam Pro',sans-serif}
+.pg{max-width:1080px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:28px}
+.pg header h1{font-size:28px;line-height:1.2}.pg header p{color:var(--ink-2);margin-top:8px;max-width:620px}
+.lay{display:grid;gap:28px;justify-items:center}
+@media (min-width:900px){.lay{grid-template-columns:1fr auto;align-items:center;justify-items:start}}
+.steps{display:grid;gap:10px;max-width:460px;padding:0;margin:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;color:var(--ink-2);font-size:15px;padding:8px 10px;border-radius:12px;transition:background .3s,color .3s}
+.steps li b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--surface-2);font:600 12px/1 'Be Vietnam Pro';color:var(--ink-3)}
+.steps li.on{background:var(--surface);color:var(--ink)}.steps li.on b{background:var(--role);color:var(--on-primary)}
+.steps li i{font-style:normal;font-size:12px;color:var(--ink-3);display:block;margin-top:2px}
+
+/* ---- sân khấu ---- */
+.stage{--role:var(--primary);display:grid;justify-items:center;gap:14px;width:min(100%,380px)}
+.stage.kh{--role:var(--acc-teal)}
+.cap{font-size:13px;line-height:1.45;color:var(--ink-2);text-align:center;min-height:2.9em;max-width:340px;text-wrap:balance}
+.cap b{display:inline-block;font:600 11px/1 'Be Vietnam Pro';padding:4px 8px;border-radius:99px;background:var(--role);color:var(--on-primary);margin-right:5px;vertical-align:1px;transition:background .5s}
+.wrapdev{position:relative;perspective:1600px;padding-top:16px}
+.dev{position:relative;width:min(84vw,330px);aspect-ratio:9/19.3;border:9px solid var(--phone-frame);border-radius:46px;background:var(--bg);
+  box-shadow:0 0 0 2px var(--role),0 18px 60px -12px var(--role),var(--shadow-lg);transition:box-shadow .6s ease,transform .32s ease-in;transform-style:preserve-3d;will-change:transform}
+.scr{position:absolute;inset:0;border-radius:37px;overflow:hidden;background:var(--surface)}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:32%;height:26px;border-radius:99px;background:var(--phone-frame);z-index:5}
+/* nhãn vai trò: gắn trên đỉnh máy, đè mép khung, đổi màu mượt */
+.pill{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);z-index:9;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:99px;background:var(--role);color:var(--on-primary);font:600 12.5px/1 'Be Vietnam Pro';box-shadow:var(--shadow);transition:background .5s ease}
+.pill span{transition:opacity .25s}
+.sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font:600 14px/1 'Be Vietnam Pro';color:var(--ink);flex:none}
+.sbar .r{display:flex;gap:5px;align-items:center}.sbar .r i{display:block;width:16px;height:10px;border-radius:3px;border:1.5px solid var(--ink)}
+.sbar .r em{display:block;width:3px;height:10px;background:var(--ink);border-radius:1px}
+/* ---- vỏ Telegram ---- */
+.chrome{position:absolute;inset:0;display:flex;flex-direction:column}
+.chrome[hidden]{display:none}
+.tgh{display:flex;align-items:center;gap:10px;padding:6px 12px 8px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}
+.tgh .bk{color:var(--link);font-size:22px;line-height:1;width:16px}
+.tgh .av{width:36px;height:36px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:700 15px/1 'Be Vietnam Pro';flex:none}
+.tgh b{display:block;font-size:14.5px}.tgh small{display:block;font-size:12px;color:var(--ink-3)}
+.tgs{flex:1;overflow:hidden;background:var(--bg);padding:10px 10px 6px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.tm{max-width:88%;padding:7px 10px 5px;border-radius:15px;background:var(--surface);border:1px solid var(--line);font:500 13px/1.38 'Be Vietnam Pro';white-space:pre-line;overflow-wrap:anywhere;align-self:flex-start;border-bottom-left-radius:4px}
+.tm.me{align-self:flex-end;background:var(--primary);border-color:var(--primary);color:var(--on-primary);border-bottom-left-radius:15px;border-bottom-right-radius:4px}
+.tm .tt{display:block;text-align:right;font-size:10.5px;color:var(--ink-3);margin-top:2px}.tm.me .tt{color:var(--on-primary)}
+.tm a{color:var(--link);text-decoration:underline}
+.kb{display:grid;gap:4px;align-self:flex-start;width:88%}.kr{display:flex;gap:4px}
+.kr span{flex:1;text-align:center;padding:7px 4px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font:600 11.5px/1.2 'Be Vietnam Pro'}
+.tday{align-self:center;font:600 11px/1 'Be Vietnam Pro';color:var(--ink-2);background:var(--surface-2);padding:5px 10px;border-radius:99px}
+.tgm{flex:none;height:46px;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 16px;color:var(--ink-3);font-size:14px;background:var(--surface)}
+/* ---- vỏ trình duyệt (khách) ---- */
+.urlb{flex:none;padding:4px 12px 8px;background:var(--surface)}
+.url{display:flex;align-items:center;gap:7px;height:36px;border-radius:12px;background:var(--surface-2);padding:0 12px;font:500 13.5px/1 'Be Vietnam Pro';color:var(--ink)}
+.url .ic{width:14px;height:14px;color:var(--ink-3);stroke-width:2}.url span{flex:1;text-align:center}.url small{color:var(--ink-3);font-size:13.5px}
+.page{flex:1;overflow:hidden;position:relative;background:var(--bg)}
+.page img{position:absolute;left:0;top:0;width:100%;height:auto;opacity:0;transition:opacity .35s}.page img.on{opacity:1}
+.brt{flex:none;height:44px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);background:var(--surface);color:var(--link)}
+.brt .ic{width:20px;height:20px;stroke-width:2}
+/* ---- lật máy + nhãn nổi ---- */
+.flipnote{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:12;opacity:0;pointer-events:none;
+  padding:10px 16px;border-radius:14px;background:var(--scrim);color:var(--white);font:600 14px/1.35 'Be Vietnam Pro';text-align:center;white-space:nowrap;transition:opacity .25s,transform .25s}
+.flipnote.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* ---- điều khiển (như máy bấm thử trang H) ---- */
+.pos{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
+.dots{display:flex;gap:4px}.dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s,background .25s}.dots i.on{width:16px;background:var(--role)}
+.rs{border:0;background:none;color:var(--ink-3);cursor:pointer;padding:2px}.rs[hidden]{display:none}.rs .ic{width:16px;height:16px;stroke-width:2;display:block}
+.bar{display:flex;gap:8px;width:min(100%,340px)}
+.bar button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:99px;padding:10px 14px;font:600 13px/1 'Be Vietnam Pro';cursor:pointer}
+.bar .go{background:var(--role);color:var(--on-primary);transition:background .5s,opacity .2s}.bar .go:disabled{opacity:.45;cursor:default}
+.bar .au{background:transparent;border:1px solid var(--line);color:var(--ink)}.bar .au[aria-pressed="true"]{border-color:var(--role);color:var(--role)}
+.bar .ic{width:15px;height:15px;stroke-width:2}
+@media (prefers-reduced-motion:reduce){.dev{transition:box-shadow .3s}.flipnote{transition:none}}
+.note{font-size:12.5px;color:var(--ink-3);max-width:620px}
+</style>
+</head>
+<body>
+<main class="pg">
+<header><p class="eyebrow">Bản thử riêng · 14/12</p><h1>Một căn, hai góc nhìn.</h1>
+<p>Nhãn vai trò trên đỉnh máy, vỏ giao diện đổi theo người đang dùng (Telegram của môi giới ↔ trình duyệt của khách), và máy lật khi đổi góc nhìn.</p></header>
+<div class="lay">
+<ol class="steps" id="steps"></ol>
+<div class="stage" id="stage">
+  <p class="cap" id="cap"></p>
+  <div class="wrapdev">
+    <div class="pill" id="pill"><span id="pillt"></span></div>
+    <div class="dev" id="dev"><div class="scr">
+      <div class="island"></div>
+      <div class="chrome" id="tg">
+        <div class="sbar"><span>9:41</span><span class="r"><em></em><i></i></span></div>
+        <div class="tgh"><span class="bk">‹</span><span class="av">D</span><div><b>Daisy · Trợ lý ảo TrueNest</b><small>bot</small></div></div>
+        <div class="tgs" id="tgs"></div>
+        <div class="tgm">Message</div>
+      </div>
+      <div class="chrome" id="br" hidden>
+        <div class="sbar"><span>9:41</span><span class="r"><em></em><i></i></span></div>
+        <div class="urlb"><div class="url"><svg class="ic"><use href="#i-lock"/></svg><span>truenest.vn/s/song-han-3pn</span><small>↻</small></div></div>
+        <div class="page" id="page">
+          <img data-k="en" src="../shared/img/app/h-en-fit.webp" alt="Trang căn tiếng Anh khách mở từ link">
+          <img data-k="book" src="../shared/img/app/h-book-fit.webp" alt="Khách xác nhận yêu cầu xem nhà">
+        </div>
+        <div class="brt"><svg class="ic"><use href="#i-arrow"/></svg><svg class="ic"><use href="#i-dup"/></svg><svg class="ic"><use href="#i-list"/></svg></div>
+      </div>
+    </div></div>
+    <div class="flipnote" id="note"></div>
+  </div>
+  <div class="pos"><span class="dots" id="dots"></span><span id="n">1/5</span><button class="rs" id="rs" hidden aria-label="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button></div>
+  <div class="bar"><button class="go" id="go">Bước tiếp theo<svg class="ic"><use href="#i-arrow"/></svg></button>
+    <button class="au" id="au" aria-pressed="false"><svg class="ic"><use href="#i-play"/></svg><span>Tự chạy</span></button></div>
+</div>
+</div>
+<p class="note">Lời Daisy là nội dung thật của bot. Màn khách là ảnh chụp thật trang <code>/s/</code> bằng tiếng Anh; thanh địa chỉ ghi <code>truenest.vn/s/song-han-3pn</code> cho dễ đọc (link thật là mã ngắn, ví dụ <code>/s/DvFKul1LHQo5</code>). Màu: cam đất là màu chính của bộ màu, xanh là màu nhấn teal — không thêm màu mới.</p>
+</main>
+<script>
+(function(){
+var LINK='https://truenest.vn/s/DvFKul1LHQo5';
+var M={
+ match:{t:'🏠 Căn vừa đăng 3PN · Sông Hàn Residence phù hợp với 1 khách của chị:\n1. Ivan Petrov — Sơn Trà, 3PN, tối đa 48.000.000đ\n   ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê',kb:[['1. Gửi cho Ivan Petrov'],['Tắt thông báo này']],tt:'18:40'},
+ pick:{me:1,t:'1. Gửi cho Ivan Petrov',tt:'18:41'},
+ compose:{t:'Hi Ivan Petrov! I found 1 property matching your needs:\n\n1. 🏠 3BR apartment — Song Han Residence, Tran Hung Dao, Son Tra: VND 28M/month\n   📐 112m², Fully furnished\n🔗 View photos and details:\n'+LINK+'\n\n<i>👆 Tin nhắn đã soạn xong (🇬🇧 English)</i>',kb:[['📋 Copy tin nhắn'],['✅ Đã gửi cho khách']],tt:'18:41'},
+ book:{t:'📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Ivan Petrov\n📱 0905 ••• 209 · Khách chọn WhatsApp\n🏠 3PN · Sông Hàn Residence · 28tr\n📅 Muốn xem: Chủ nhật, 13/12 · buổi sáng',kb:[['✅ 09:00','✅ 10:00','✅ 11:00'],['🕙 Giờ khác','🚫 Từ chối']],tt:'19:05'}
+};
+var S=[
+ {r:'mg',chat:['match'],cap:'Daisy báo: căn vừa đăng khớp với khách Ivan.',li:'Daisy báo căn mới khớp khách Ivan'},
+ {r:'mg',chat:['match','pick','compose'],cap:'Daisy soạn sẵn tin tiếng Anh kèm link, bạn gửi cho Ivan.',li:'Bạn gửi Ivan tin tiếng Anh kèm link'},
+ {r:'kh',img:'en',cap:'Ivan mở link: trang căn bằng tiếng Anh, có tên và số của bạn.',li:'Ivan mở link trên trình duyệt'},
+ {r:'kh',img:'book',cap:'Ivan chọn ngày, buổi và gửi yêu cầu xem nhà.',li:'Ivan đặt lịch xem'},
+ {r:'mg',chat:['day','book'],cap:'Daisy báo ngay: khách vừa đặt lịch xem.',li:'Daisy báo bạn chốt giờ'}
+];
+var ROLE={mg:{pill:'📱 Góc nhìn Môi giới · Daisy Bot',tag:'Môi giới',to:'Quay lại màn hình của bạn (môi giới)…'},
+          kh:{pill:'👤 Góc nhìn Khách · Ivan (Trình duyệt)',tag:'Khách',to:'Chuyển sang màn hình của khách Ivan…'}};
+var $=function(i){return document.getElementById(i)};
+var stage=$('stage'),dev=$('dev'),tg=$('tg'),br=$('br'),tgs=$('tgs'),cap=$('cap'),pillt=$('pillt'),note=$('note'),go=$('go'),au=$('au'),rs=$('rs'),n=$('n');
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,cur=-1,role=null,auto=false,busy=false,tok=0;
+var dots=S.map(function(){var i=document.createElement('i');$('dots').appendChild(i);return i});
+var lis=S.map(function(s,k){var li=document.createElement('li');li.innerHTML='<b>'+(k+1)+'</b><span>'+s.li+'<i>'+ROLE[s.r].tag+'</i></span>';$('steps').appendChild(li);return li});
+function esc(x){return x}
+function bubble(k){if(k==='day'){var d=document.createElement('div');d.className='tday';d.textContent='13 tháng 12';return [d]}
+ var m=M[k],b=document.createElement('div');b.className='tm'+(m.me?' me':'');b.innerHTML=m.t.replace(LINK,'<a>'+LINK+'</a>')+'<span class="tt">'+m.tt+'</span>';var out=[b];
+ if(m.kb){var kb=document.createElement('div');kb.className='kb';m.kb.forEach(function(r){var kr=document.createElement('div');kr.className='kr';r.forEach(function(x){var s=document.createElement('span');s.textContent=x;kr.appendChild(s)});kb.appendChild(kr)});out.push(kb)}
+ return out}
+function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},ms)})}
+function A(v){auto=v;au.setAttribute('aria-pressed',v?'true':'false');au.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');au.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy'}
+function paint(s){ // dựng nội dung màn theo bước
+ tg.hidden=s.r!=='mg';br.hidden=s.r!=='kh';
+ if(s.r==='mg'){tgs.innerHTML='';s.chat.forEach(function(k){bubble(k).forEach(function(e){tgs.appendChild(e)})})}
+ else [].forEach.call(document.querySelectorAll('#page img'),function(im){im.classList.toggle('on',im.dataset.k===s.img)});
+}
+function setRole(r){stage.classList.toggle('kh',r==='kh');pillt.textContent=ROLE[r].pill;role=r}
+async function show(i){var k=++tok,s=S[i];busy=true;go.disabled=true;
+ cur=i;n.textContent=(i+1)+'/'+S.length;rs.hidden=i===0;dots.forEach(function(d,j){d.classList.toggle('on',j===i)});lis.forEach(function(l,j){l.classList.toggle('on',j===i)});
+ cap.innerHTML='<b>'+ROLE[s.r].tag+'</b>'+s.cap;
+ if(role&&role!==s.r){ // đổi góc nhìn: nhãn nổi 1 giây + lật máy, viền đổi màu
+   note.textContent=ROLE[s.r].to;note.classList.add('on');
+   if(reduce){setRole(s.r);paint(s);if(!await wait(1000,k))return}
+   else{dev.style.transform='rotateY(90deg)';if(!await wait(330,k))return;
+     setRole(s.r);paint(s);dev.style.transition='none';dev.style.transform='rotateY(-90deg)';void dev.offsetWidth;
+     dev.style.transition='';dev.style.transform='rotateY(0deg)';if(!await wait(700,k))return}
+   note.classList.remove('on');
+ } else {setRole(s.r);paint(s)}
+ busy=false;go.disabled=i===S.length-1;if(i===S.length-1)A(false);
+ if(auto){if(!await wait(2600,k))return;if(auto&&cur<S.length-1)show(cur+1)}}
+go.onclick=function(){A(false);if(!busy&&cur<S.length-1)show(cur+1)};
+au.onclick=function(){if(auto){A(false);return}A(true);if(cur===S.length-1)show(0);else if(!busy)show(cur+1)};
+rs.onclick=function(){A(false);note.classList.remove('on');dev.style.transform='';show(0)};
+show(0);
+})();
+</script>
+</body>
+</html>
