@@ -431,3 +431,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Trả lại nút «Chat với Daisy trên Telegram» có icon bot ở đầu trang môi giới (bạn 14/12):** đặc tả 14/12 đổi nút thành «Đăng ký dùng thử», icon bot
   không còn đứng trước chữ Daisy; bạn chọn giữ nút cũ. Dòng «Giai đoạn thử nghiệm dành cho môi giới được mời» bên dưới và nút «Đăng ký dùng thử» trên
   thanh đầu giữ nguyên. Nút vừa khung ở 375/390px, không tràn.
+- **Viền khung chat dày theo tỉ lệ máy (bạn 14/12 «răng cưa ở khung bot»):** viền 1px cố định của bong bóng tin, thẻ mô tả bot, nút bàn phím, đường kẻ
+  thanh tên bot và ô nhập; máy dựng gấp 3 rồi thu lại nên viền chỉ còn ~0,3px, vẽ thành bậc thang. Đổi sang `u × 0,35` (hiện ra ~1px): đường viền
+  liền và mịn ở DPR 1 và 2. Thử thêm `u × 0,5` (dày quá) và bỏ viền bong bóng bot (mất mép trên nền kem). Kiểm: 6 giai đoạn chạy hết, tự chạy ok.

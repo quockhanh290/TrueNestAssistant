@@ -237,6 +237,10 @@
 .try{--k:3;--q:calc(var(--k)/2)}
 .mid>.try[hidden]{display:none}.mid .try .dev{--pw:inherit}.mid>.try .cap{max-width:var(--pw)}
 .try .dev{--pw2:calc(var(--pw)*var(--k));--u:calc((var(--pw2) - 24px*var(--q))/100);width:var(--pw2);border-width:calc(12px*var(--q));border-radius:calc(60px*var(--q));outline-width:calc(4px*var(--q));outline-offset:calc(4px*var(--q));
+/* viền khung chat dày theo tỉ lệ máy (bạn 14/12 «răng cưa ở khung bot»): viền 1px cố định dựng gấp k rồi thu 1/k chỉ còn ~0,3px, vẽ thành bậc thang;
+   u × 0,35 hiện ra ~1px, đường viền liền và mịn */
+.try .dev .tm,.try .dev .tgd,.try .dev .kr span{border-width:calc(var(--u)*.35)}
+.try .dev .tgh{border-bottom-width:calc(var(--u)*.35)}.try .dev .tgm{border-top-width:calc(var(--u)*.35)}
   margin:0 calc(var(--pw)*(1 - var(--k))) calc(var(--pw)*(1 - var(--k))*1298/600) 0}
 .try .dev .sc,.try .dimv{border-radius:calc(48px*var(--q))}
 .try .dev .pop{gap:calc(10px*var(--q))}.try .dev .pop .tap{margin-top:calc(16px*var(--q));padding:calc(16px*var(--q)) calc(24px*var(--q))}
