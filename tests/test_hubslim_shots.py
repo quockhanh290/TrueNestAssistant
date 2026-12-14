@@ -142,7 +142,7 @@ def test_shot_today_screen(world):
 
 
 def test_shot_today_states(world):
-    empty = _shot(world, "/today", "today-rong-toi.png", today_json([]), "dark", ready=".msg")
+    empty = _shot(world, "/today", "today-rong-toi.png", today_json([]), "dark", ready=".v3-empty")
     assert "Hôm nay không có việc gấp" in empty["text"], empty
     err = _shot(world, "/today", "today-loi-mang-toi.png", today_json([]), "dark", ready=".tn-page", mode="network")
     assert not err["errs"] and "Thử lại" in err["text"], err
@@ -160,5 +160,5 @@ def test_shot_english(world):
     assert "Nothing urgent today" in b["text"], b["text"][:300]
     c = _shot(world, "/today", "en-today-toi.png", today_json(CASES["6"]), "dark", ready=".hs-tvh", lang="en")
     assert "Today's tasks" in c["text"] and "Listings and requests" in c["text"], c["text"][:300]
-    d = _shot(world, "/today", "en-today-rong-toi.png", today_json([]), "dark", ready=".msg", lang="en")
-    assert "Nothing urgent today" in d["text"] and "New tasks will show here" in d["text"], d["text"][:300]
+    d = _shot(world, "/today", "en-today-rong-toi.png", today_json([]), "dark", ready=".v3-empty", lang="en")
+    assert "Nothing urgent today" in d["text"] and "will show here when they come up" in d["text"], d["text"][:300]
