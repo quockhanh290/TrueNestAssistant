@@ -98,7 +98,12 @@ def test_new_words_exist_in_five_languages(world, lang, days):
     # vi + en approved 07/12; ko / zh / ru are proposals awaiting approval
     html = _page(world, 3, lang=lang)
     assert days in html
-    assert "{n}" not in html
+    # BOOKALL 08/12 (6206abce): the page carries its client word table as JSON in data-* attributes (data-bk-t ...),
+    # where "{n}" is a template the script fills; only the text a renter can read must have no unfilled slot.
+    import re as _re
+    # (and client templates in attributes such as «Gửi yêu cầu cho {n} căn →»): read the text between tags only
+    shown = _re.sub(r"<[^>]*>", " ", _re.sub(r"(?is)<(script|style).*?</>", " ", html))
+    assert "{n}" not in shown
 
 
 def test_vi_new_words_pass_the_pronoun_scan():
