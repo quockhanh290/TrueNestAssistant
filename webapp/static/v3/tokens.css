@@ -3,6 +3,7 @@
 
 /* ---- dung chung moi bang mau: trang thai + 6 mau nhan ---- */
 :root{
+  --gap-ctl:var(--s-3); --gap-sec:var(--s-4); /* GAPSCODE 13/12: 12 giua cac khoi dieu khien sat nhau (tieu de, o tim, chip, tab, dong +), 16 tu thanh dieu khien xuong section/o so lieu dau */
   --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
   --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
   --b-on-scrim:#ffffff;

@@ -54,7 +54,7 @@
 .lr-ck .l{display:inline-flex;align-items:center;gap:8px;font:500 15px/20px var(--f-body);color:var(--b-ink)}
 .lr-ck .lr-bar{grid-column:auto;margin:0}
 .lr-ck b{font:600 16px/20px var(--f-num);font-variant-numeric:tabular-nums;text-align:right;color:var(--b-ink)}
-.lr-head + .v3-seg{margin:14px 0 12px}
+.lr-head + .v3-seg{margin:var(--gap-ctl) 0 var(--gap-sec)}
 .lr-logo{width:16px;height:16px;margin-left:6px;vertical-align:-2px;flex:none}
 /* phuong an gon cho bang tom tat */
 .lr-oa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

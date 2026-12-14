@@ -11,11 +11,11 @@
 .adm-brokers__tile-s{display:block;margin-top:2px;font:400 12px/16px var(--ab-f);color:var(--b-ink-3)}
 .adm-brokers__tile--hot .adm-brokers__tile-n,.adm-brokers__tile--hot svg{color:var(--b-urgent)}
 
-.adm-brokers__search{display:flex;align-items:center;gap:10px;height:48px;margin-top:12px;padding:0 14px;border-radius:14px;background:var(--b-surface);border:1px solid var(--b-line);color:var(--b-ink-3)}
+.adm-brokers__search{display:flex;align-items:center;gap:10px;height:48px;margin-top:var(--gap-ctl);padding:0 14px;border-radius:14px;background:var(--b-surface);border:1px solid var(--b-line);color:var(--b-ink-3)}
 .adm-brokers__search svg{flex:none}
 .adm-brokers__search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--b-ink);font:400 15px/20px var(--ab-f);-webkit-appearance:none;appearance:none}
 .adm-brokers__search input::placeholder{color:var(--b-ink-3)}
-.adm-brokers__chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.adm-brokers__chips{display:flex;gap:8px;margin:var(--gap-ctl) 0 var(--gap-sec);overflow-x:auto;scrollbar-width:none}
 .adm-brokers__chips::-webkit-scrollbar{display:none}
 .adm-brokers__chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--b-surface);border:1px solid var(--b-line);font:500 13px/18px var(--ab-f);color:var(--b-ink-2);white-space:nowrap;cursor:pointer}
 .adm-brokers__chip b{font:700 12px/16px var(--ab-n);color:var(--b-ink-3)}
@@ -52,7 +52,7 @@
   html:not([data-shell="wide"]) .adm-brokers__tiles{grid-template-columns:repeat(4,1fr);gap:12px}
   html:not([data-shell="wide"]) .adm-brokers__toolbar{display:flex;gap:12px;align-items:center;margin-top:12px}
   html:not([data-shell="wide"]) .adm-brokers__toolbar .adm-brokers__search{margin-top:0;width:360px;flex:none}
-  html:not([data-shell="wide"]) .adm-brokers__toolbar .adm-brokers__chips{margin-top:0}
+  html:not([data-shell="wide"]) .adm-brokers__toolbar .adm-brokers__chips{margin:0}
   html:not([data-shell="wide"]) .adm-brokers__card{margin-top:14px}
   html:not([data-shell="wide"]) .adm-brokers__row,
   html:not([data-shell="wide"]) .adm-brokers__th{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.1fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,.6fr) minmax(0,2.3fr) 20px;gap:12px;align-items:center;padding:10px 18px;min-height:60px}
