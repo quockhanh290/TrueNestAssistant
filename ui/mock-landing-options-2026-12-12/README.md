@@ -545,3 +545,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Trang một tệp nhẹ đi ~6,3 → 4 MB (bỏ ảnh/video các chuỗi của khối cũ).
 - **Nút ▶ / ⏭ gộp thành một viên chung (bạn 14/12, chọn trong 3 dạng):** `.tbi` viền mảnh bo tròn hai đầu, cao 26px, hai ô
   30px ngăn bằng vạch `--line`; icon 11 / 13px; ⏭ màu nút, mờ ở bước cuối; ▶ màu nút khi đang tự chạy.
+- **Khối 4: 3 tính năng bỏ khung thẻ, chữ rút 2–3 dòng (bạn 14/12):** `.tcard` không nền / viền / bo, nằm thẳng trên nền
+  trang, ngăn bằng vạch `--line`, mục cuối không vạch; icon nhỏ lại 32px. Tab 1 đúng chữ bạn đưa; tab 2–3 mình rút theo cùng
+  tinh thần. Khung tab ở 390px thấp đi 850 → 733px. Đo 375 / 390 / 430 / 1440: không tràn, không lỗi.

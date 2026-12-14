@@ -931,9 +931,10 @@ H_CSS = """
 .tpane{grid-area:1/1;display:grid;gap:14px;align-content:start;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease,visibility 0s .28s}
 .tpane.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .28s ease,visibility 0s}
 @media (prefers-reduced-motion:reduce){.tpane,.tpane.on,.tseg .tind{transition:none}}
-.tcards{display:grid;gap:10px}
-.tcard{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
-.tcard .chipic{width:36px;height:36px;border-radius:10px}.tcard .chipic .ic{width:19px;height:19px}
+/* 3 tính năng nằm thẳng trên nền trang, ngăn bằng vạch mảnh, mục cuối không vạch (bạn 14/12: bớt cảm giác nhiều thẻ chồng nhau) */
+.tcards{display:grid}
+.tcard{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:14px 2px;border-bottom:1px solid var(--line)}.tcard:last-child{border-bottom:0}
+.tcard .chipic{width:32px;height:32px;border-radius:9px;margin-top:1px}.tcard .chipic .ic{width:17px;height:17px}
 .tcard h3{font-size:15px;line-height:1.3}.tcard p{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
 .tcard code{font:500 12.5px/1 'JetBrains Mono',monospace;background:var(--surface-2);padding:2px 5px;border-radius:5px;color:var(--ink)}
 /* mockup: khung trắng bo 16, cao vừa phải */
@@ -1821,28 +1822,28 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
 """
 
 # ---- Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12): 3 tab, mỗi tab 1 mockup gọn + 3 thẻ; không lặp phần bấm thử (Khối 2) ----
-TOOLS = [
+TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn đưa, tab 2–3 rút theo cùng tinh thần)
  ("Kho căn & Đăng bài", "kho",
-  [("t-blue", "dup", "Tách tin nhiều căn & Dò trùng tự động",
-    "Chuyển tiếp tin từ Zalo, WhatsApp hay Telegram — Daisy tự tách nếu chủ nhà báo nhiều loại phòng, lọc trùng căn/trùng ảnh và điền sẵn điều khoản mặc định của bạn."),
-   ("t-orange", "photo", "Tự động gắn tên lên ảnh",
-    "Tải ảnh về đăng Facebook/Zalo có sẵn dải tên và SĐT của bạn, không lo mất bản quyền tin khi chia sẻ."),
+  [("t-blue", "dup", "Tách tin & Dò trùng tự động",
+    "Tự động tách tin nhiều loại phòng từ Zalo/WhatsApp/Telegram, lọc trùng căn/ảnh và điền sẵn điều khoản mặc định của bạn."),
+   ("t-orange", "photo", "Gắn sẵn tên & SĐT lên ảnh",
+    "Tải ảnh về đăng Facebook/Zalo có sẵn dải thương hiệu cá nhân, không lo mất bản quyền tin."),
    ("t-purple", "globe", "Soạn sẵn bài đăng 5 ngôn ngữ",
-    "Chép bài chuẩn format kèm ảnh chỉ trong 2 chạm; sửa bản tiếng Việt là các bản tiếng Anh, Hàn, Trung, Nga tự động dịch lại.")]),
+    "Chép bài chuẩn format chỉ trong 2 chạm; sửa tiếng Việt là các bản Anh, Hàn, Trung, Nga tự dịch lại.")]),
  ("Nguồn hàng & Thương hiệu", "nguon",
   [("t-green", "home", "Trang Môi giới cá nhân",
-    "Một đường link riêng mang tên bạn, tổng hợp các căn nổi bật theo từng nhóm để gắn lên bio Zalo, Facebook hay danh thiếp."),
+    "Một link riêng mang tên bạn, gom căn nổi bật theo nhóm để gắn lên bio Zalo, Facebook hay danh thiếp."),
    ("t-teal", "group", "Tìm căn liên môi giới",
-    "Đăng nhu cầu của khách vào nhóm đồng nghiệp để nhận đề xuất phù hợp mà vẫn giấu kín số điện thoại khách hàng."),
+    "Đăng nhu cầu khách vào nhóm đồng nghiệp để nhận đề xuất, số điện thoại khách vẫn được giấu kín."),
    ("t-blue", "at", "Gửi nhanh bằng <code>@bot</code>",
-    "Gõ <code>@bot</code> kèm từ khóa ngay trong bất kỳ cuộc trò chuyện Telegram nào để chèn thẻ căn có sẵn ảnh và nút xem chi tiết.")]),
+    "Gõ <code>@bot</code> kèm từ khóa trong bất kỳ chat Telegram nào để chèn thẻ căn có ảnh và nút xem chi tiết.")]),
  ("Giỏ hàng sống & Thị trường", "song",
-  [("t-green", "repeat", "Tự động giữ giỏ hàng luôn «sống»",
-    "Bot nhắc làm mới tin định kỳ và hỏi xác nhận tình trạng phòng trống 1 chạm cho từng tin cũ — tránh cảnh dẫn khách đi xem căn đã chốt."),
+  [("t-green", "repeat", "Giữ giỏ hàng luôn «sống»",
+    "Nhắc làm mới tin cũ, hỏi còn trống hay đã thuê chỉ 1 chạm — không dẫn khách đi xem căn đã chốt."),
    ("t-orange", "sun", "Bản tin sáng – trưa – tối & Checklist 21h",
-    "Tự động gom việc tồn trong ngày, lọc các căn thiếu thông tin và nhắc lịch hẹn xem nhà đúng giờ."),
+    "Gom việc tồn trong ngày, lọc căn thiếu thông tin, nhắc lịch xem nhà đúng giờ."),
    ("t-purple", "chart", "Bản tin thị trường quét AI mỗi đêm",
-    "Cập nhật liên tục xu hướng tìm kiếm và mặt bằng giá cho thuê thực tế theo từng khu vực, kèm báo cáo lượt xem từng căn của bạn.")]),
+    "Xu hướng tìm kiếm, mặt bằng giá thực tế theo khu vực và lượt xem từng căn của bạn.")]),
 ]
 
 
