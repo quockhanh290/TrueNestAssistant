@@ -380,7 +380,7 @@
     opens: 'Lượt mở link',
     taps: 'Bấm liên hệ',
     bookings: 'Đặt lịch xem',
-    tapsSub: '{call} gọi · {zalo} Zalo',
+    tapsSub: { phone: '{n} gọi', zalo: '{n} Zalo', whatsapp: '{n} WhatsApp', telegram: '{n} Telegram' },   /* CONTACTSUB 13/12: o «Bấm liên hệ» cộng đủ 4 kênh, dòng phụ in mọi kênh > 0 theo thứ tự này */
     hotHead: 'Xem nhiều, chưa ai đặt lịch',
     hotL2: '{n} lượt mở · 0 lịch hẹn · 7 ngày',
     hotUnit: 'lượt mở',
@@ -393,6 +393,11 @@
     clientL2: 'Mở {n} lần · bấm liên hệ {m} lần',                         /* 8.2 nhap */
     note: 'Tên chỉ hiện với khách __ADDRESS__ tự thêm và gửi link. Lượt khác chỉ đếm số, không biết ai xem. Không tính lượt __ADDRESS__ mở từ mini app.'   /* 8.2 nhap, thay cau 5.1 */
   };
+  /* Dong phu o «Bam lien he»: moi kenh co so > 0, thu tu goi · Zalo · WhatsApp · Telegram; tong cac so = so cua o. */
+  function tapsSub(ch) {
+    return ['phone', 'zalo', 'whatsapp', 'telegram'].filter(function (k) { return num(ch && ch[k]) > 0; })
+      .map(function (k) { return UI.T(FUNNEL_COPY.tapsSub[k], { n: num(ch[k]) }); }).join(' · ');
+  }
   function fc(key, slots) { return UI.addressText(UI.T(FUNNEL_COPY[key], slots)); }
   function funnelHint(h) {
     h = h || {};
@@ -426,7 +431,7 @@
     }
     var vs = T(RANGES.filter(function (r) { return r[0] === cur; })[0][2]);
     var tiles = deltaTile({ icon: 'eye', acc: 'blue', label: fc('opens'), value: num(f.opens) }, num(f.opens) - num(p.opens), vs) +
-      U3.tile({ icon: 'phone', acc: 'green', label: fc('taps'), value: num(f.contact_taps), hint: fc('tapsSub', { call: num(ch.phone), zalo: num(ch.zalo) }) }) +
+      U3.tile({ icon: 'phone', acc: 'green', label: fc('taps'), value: num(f.contact_taps), hint: tapsSub(ch) }) +
       deltaTile({ icon: 'calendar', acc: 'purple', label: fc('bookings'), value: num(f.bookings) }, num(f.bookings) - num(p.bookings), vs);
     var out = head + '<div class="v3-tiles" data-h7-funnel>' + tiles + '</div>';
     if (hot.length) out += UI.sec(fc('hotHead')) + '<div class="tn-rows">' + hot.slice(0, 3).map(funnelHotRow).join('') + '</div>';   // display-only
