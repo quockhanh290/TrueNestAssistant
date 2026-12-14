@@ -746,6 +746,7 @@ H_CSS = """
 .cnt div{display:grid}
 .cnt .num{font-size:34px;color:var(--night-ink)}
 .cnt span{font-size:12px;color:var(--night-ink-2)}
+.cnt .ic{width:22px;height:22px;color:var(--night-signal);margin-bottom:8px}
 /* vòng cung hero chạy như slideshow (Khanh 12/12): 5 vị trí cung giữ nguyên, các màn trượt qua; máy giữa to nhất, trên cùng */
 .wall{position:relative;height:calc(var(--pw)*2.11 + 28px);margin-top:30px;--pw:185px;--x1:-.75;--x2:-1.24;--y1:34px;--y2:78px;--s1:.865;--s2:.757}
 .wall .phone{position:absolute;left:50%;top:0;margin-left:calc(var(--pw)/-2);transform-origin:50% 0;box-shadow:0 30px 60px var(--scrim);
@@ -1879,9 +1880,9 @@ def build_h():
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
           '<p class="pend fine">* Đang thử nghiệm, chỉ dành cho môi giới được mời.</p>'
           '<a class="sw" href="#nguoi-thue"><u>Bạn đang tìm thuê nhà?</u> <span class="go">Khám phá ' + bi + 'Ember →</span></a>'
-          '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
-          '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
-          '<div><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
+          '<div class="cnt"><div><svg class="ic"><use href="#i-globe"/></svg><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
+          '<div><svg class="ic"><use href="#i-tap"/></svg><b class="num">≤ 2</b><span>chạm tới việc thường dùng</span></div>'
+          '<div><svg class="ic"><use href="#i-gift"/></svg><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + ph + '</div>'
           '</div></section>\n')
     m += h_stages("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ tin nhắn Zalo đến lúc chốt cọc.",
@@ -1918,9 +1919,9 @@ def build_h():
           '<div class="ctas"><a class="btn btn-p" href="#kh-thu">' + bi + 'Xem cách Ember hoạt động</a>'
           '<a class="btn btn-g" href="#moi-gioi">Dành cho môi giới</a></div>'
           '<p class="pend">Ember đang trong giai đoạn hoàn thiện; bản thử nghiệm hiện chỉ mở cho môi giới được mời.</p>'
-          '<div class="cnt"><div><b class="num">1 lần</b><span>nhắn nhu cầu</span></div>'
-          '<div><b class="num">5</b><span>ngôn ngữ</span></div>'
-          '<div><b class="num">0 đ</b><span>cho người đi thuê</span></div></div>'
+          '<div class="cnt"><div><svg class="ic"><use href="#i-chat"/></svg><b class="num">1 lần</b><span>nhắn nhu cầu</span></div>'
+          '<div><svg class="ic"><use href="#i-globe"/></svg><b class="num">5</b><span>ngôn ngữ</span></div>'
+          '<div><svg class="ic"><use href="#i-gift"/></svg><b class="num">0 đ</b><span>cho người đi thuê</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + rph + '</div>'
           '</div></section>\n')
     k += "<!-- gen:why-kh --><!-- /gen:why-kh -->\n"

@@ -448,3 +448,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   «Khám phá Ember →» phông JetBrains Mono 500, cỡ 0,9em (bạn 14/12); mono chỉ tự lưu độ đậm 500 nên không đậm 600 để tránh tô đậm giả.
 - **Chú thích nghiêng, gạch dưới câu hỏi, nút cuối gọn (bạn 14/12):** «* Đang thử nghiệm…» in nghiêng (không có phông nghiêng tự lưu nên trình duyệt
   tự nghiêng); «Bạn đang tìm thuê nhà?» gạch dưới ở đầu và cuối trang; nút cuối trang môi giới «Bắt đầu với Daisy» (bỏ «trên Telegram»).
+- **Icon cho bộ 3 số đầu trang + sửa câu «≤ 2 chạm» (bạn 14/12):** icon nét cam 22px trên mỗi số: môi giới 🌐 5 ngôn ngữ · ngón tay ≤ 2 chạm · hộp quà 0 đ;
+  người thuê: bong bóng chat 1 lần · 🌐 5 · hộp quà 0 đ. Thêm 2 icon `tap`, `gift` vào `shared/icons.js` (đồng xu `coin` có dấu $, không hợp tiền đồng).
+  Kiểm câu chữ: bản đồ trang `docs/design/v3-page-map-2026-11-23.md` chỉ cam kết ≤ 2 chạm cho *hành động thường dùng*, đếm tới màn bắt đầu hành động;
+  vài màn xem số vượt 2 (Hiệu quả của căn 3 chạm, báo cáo kho 4 chạm). Nên «chạm cho mọi thao tác» nói quá → «chạm tới việc thường dùng».
+  «5 ngôn ngữ» đúng: `db/send_message.py`, `webapp/share_text.py` = vi, en, ko, zh, ru.
