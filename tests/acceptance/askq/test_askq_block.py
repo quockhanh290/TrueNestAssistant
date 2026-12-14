@@ -119,7 +119,7 @@ def test_a_broker_s_own_client_on_the_share_page_gets_the_block(app, rw):
     status, body = app.call("GET", "/s/" + token)
     assert status == 200, status
     html = dump(body)
-    for code in ("C01", "C04"):
+    for code in ("C01", "C04", "C18"):
         assert C[code]["vi"] in html, code
 
 
