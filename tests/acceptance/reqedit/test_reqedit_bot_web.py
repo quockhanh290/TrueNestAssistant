@@ -117,6 +117,9 @@ def test_get_returns_fields_in_the_edit_shape_options_and_the_ui_texts_in_the_re
     for k in keys:
         if k == "edit_bedroom_4plus":     # BEDS4 (Khanh 09/12): the chip is the sign "4+" in every language
             continue
+        if k.startswith("edit_free_"):    # RFREE (Khanh 09/12, 5151de5a): vi/en approved, ru/zh/ko use English until translated
+            assert len({seen[l][k] for l in LANGS}) >= 2, f"text {k}: vi must differ from en"
+            continue
         assert len({seen[l][k] for l in LANGS}) >= 3, f"text {k} is not translated"
 
 

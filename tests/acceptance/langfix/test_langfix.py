@@ -95,7 +95,8 @@ def test_english_variants(text):
 def test_broker_bot_uses_the_same_function():
     src = (ROOT / "intake" / "feat_intake.py").read_text(encoding="utf-8")
     assert "from renter.renter_rules import detect_language" in src
-    assert "lang = (detect_language(text)" in src
+    # OFFTOPICLANG 11/12 (2d53ea0d): the language is the broker's own text first, then ui_lang, then vi.
+    assert "detect_language(text) or broker_lang(uid)" in src
 
 
 def test_renter_bot_text_wins_over_old_request_language():

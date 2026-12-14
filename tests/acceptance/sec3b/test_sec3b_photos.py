@@ -121,6 +121,10 @@ def test_notice_follows_telegram_language_and_comes_again_next_day(monkeypatch, 
     uid = 7824
     h = bot_world(monkeypatch, tmp_path, langs={uid: "en"})
     h.broker(uid, "chị")
+    # OFFTOPICLANG 11/12 (2d53ea0d, Khanh chọn A): the photo-cap line follows the broker's app language (ui_lang),
+    # no longer the Telegram language_code; the English broker is now one who picked English in Cài đặt.
+    from db.core import set_broker_ui_lang
+    set_broker_ui_lang(uid, "en")
     t = [T0.timestamp()]
     mod = budget(monkeypatch, t)
     no_download(monkeypatch)
