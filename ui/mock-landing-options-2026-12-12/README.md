@@ -573,3 +573,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   thật, nút «Sao chép bài đăng») giữa hàng ngôn ngữ và danh sách căn; tab 2 khung cuộn tự giãn. Hở dưới nội dung ≤ 32px mọi khổ.
 - **Khối 4 (bạn 14/12):** khung cuộn tab 2 rộng đúng bằng nội dung tab 1 và 3 (trước `min(92vw,400px)` nên hẹp hơn ở máy rộng,
   1440 hẹp 40px); tab 1 đổi tên «Đăng tin & quản lý»; trên ảnh thêm dòng «Hiển thị thông tin cá nhân chuyên nghiệp trên ảnh».
+- **Khối 4 tab 1 (bạn 14/12):** «Vào kho · tách từ 1 tin» đổi thành «Quản lý căn · 22 căn · 3 khu vực», 3 căn từ 3 tin khác nhau
+  (3PN Sông Hàn Còn trống, 2PN Sea Breeze Trống từ 20/12, 1PN Lotus Garden Đã thuê; nhãn màu `--open` / `--soon` / `--rented`).
+  Chọn danh sách thay lưới 4 căn để tab 1 không dài hơn hai tab kia. Chú thích tab 1 bỏ ý tách tin, thêm ý quản lý trạng thái.

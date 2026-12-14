@@ -1002,7 +1002,7 @@ H_CSS = """
 .tkr b{display:block;font-size:13.5px}.tkr small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
 .tkr p{text-align:right}.tkr strong{display:block;font:700 17px/1 'Space Grotesk',sans-serif}.tkr strong small{display:inline;font:500 10.5px 'Be Vietnam Pro',sans-serif}
 .tkr i{display:inline-block;margin-top:5px;font:600 10.5px/1 'Be Vietnam Pro',sans-serif;font-style:normal;color:var(--open);background:color-mix(in srgb,var(--open) 12%,transparent);padding:3px 6px;border-radius:99px}
-.tkr.on i{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent)}.tkr.on b{color:var(--primary)}
+.tkr.s-soon i{color:var(--soon);background:color-mix(in srgb,var(--soon) 12%,transparent)}.tkr.s-rent i{color:var(--rented);background:color-mix(in srgb,var(--rented) 14%,transparent)}.tkr.s-rent img{opacity:.6}
 .tef{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 12px}.tef span{padding:8px 9px;border-radius:12px;background:var(--surface-2)}
 .tef small{display:block;font-size:11px;color:var(--ink-3)}.tef b{display:block;margin-top:3px;font:700 20px/1 'Space Grotesk',sans-serif}
 .tch{display:grid;gap:7px}.tch p{display:grid;grid-template-columns:82px 1fr auto;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}
@@ -1910,7 +1910,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
 
 
 TOOL_CAP = {  # một dòng chú thích dưới mỗi màn (bạn 14/12: bỏ danh sách 3 tính năng)
- "kho": "Tin nhiều loại phòng tách thành từng căn; ảnh có sẵn tên và SĐT của bạn; bài đăng soạn sẵn 5 ngôn ngữ.",
+ "kho": "Ảnh có sẵn tên và SĐT của bạn; bài đăng soạn sẵn 5 ngôn ngữ; mọi căn gom một chỗ, rõ căn nào còn trống, sắp trống, đã thuê.",
  "nguon": "Trang Môi giới cá nhân mang tên bạn: một link gom các căn nổi bật để gắn lên bio Zalo, Facebook.",
  "song": "Daisy hỏi lại tin cũ còn trống không chỉ 1 chạm; biết căn nào được xem nhiều, khách liên hệ qua kênh nào, giá khu vực ra sao.",
 }
@@ -1927,12 +1927,12 @@ def _tool_mock(k):
                 '<div class="tpv"><p class="tpvh"><span>Xem trước · Facebook</span><i>Sao chép bài đăng</i></p>'
                 '<p>🏡 CHO THUÊ 3PN SÔNG HÀN RESIDENCE – SƠN TRÀ</p><p>💰 Giá: 28 triệu/tháng · cọc 2 tháng</p>'
                 '<p>📐 112 m² · 3PN 2WC · An Hải</p><p>🛋️ Nội thất đầy đủ, ban công nhìn sông Hàn</p><p>✅ Nhận khách nước ngoài, ký hợp đồng 6–12 tháng</p><p>📞 Hải Yến · 0905 ••• 286</p></div>'
-                '<p class="tkh"><b>Vào kho · tách từ 1 tin</b><small>3 căn mới</small></p>'
-                + "".join('<div class="tkr%s"><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>Sông Hàn Residence · %s</small></div>'
+                '<p class="tkh"><b>Quản lý căn</b><small>22 căn · 3 khu vực</small></p>'
+                + "".join('<div class="tkr %s"><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>%s</small></div>'
                           '<p><strong class="num">%s<small> tr</small></strong><i>%s</i></p></div>' % (c, f, t, m, pr, st)
-                          for c, f, t, m, pr, st in [("", "photo1.webp", "Studio", "32 m²", "7", "Còn trống"),
-                                                    ("", "app/sh-1.webp", "Căn hộ 2PN", "68 m²", "15", "Còn trống"),
-                                                    (" on", "photo2.webp", "Căn hộ 3PN", "112 m²", "28", "Đang xem")]) + '</div>')
+                          for c, f, t, m, pr, st in [("s-open", "photo2.webp", "3PN · Sông Hàn Residence", "An Hải, Sơn Trà · 112 m²", "28", "Còn trống"),
+                                                    ("s-soon", "app/sh-1.webp", "2PN · Sea Breeze Tower", "Mân Thái, Sơn Trà · 86 m²", "18", "Trống từ 20/12"),
+                                                    ("s-rent", "photo1.webp", "1PN · Lotus Garden", "Mỹ An, Ngũ Hành Sơn · 52 m²", "9", "Đã thuê")]) + '</div>')
     if k == "nguon":  # Trang Môi giới cá nhân dựng bằng HTML trong khung 450px cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
         cards = [("photo2.webp", "Căn hộ 3PN · Sông Hàn Residence", "An Hải, Sơn Trà", "28", "112 m²"),
