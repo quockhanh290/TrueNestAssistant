@@ -242,6 +242,23 @@ def _photo_fetch_cache_isolation():
 
 
 @pytest.fixture(autouse=True)
+def _read_meter_isolation():
+    """webapp/read_meter keeps per-account read counts in module RAM and flushes them into whatever DB is current
+    when the first GET after 60 s arrives. A test that made GETs left (account, hour) -> n dirty; a later test on the
+    same worker (own tmp DB) then got those rows written INSIDE its own GET (ISOLATE 14/12: test_preview_writes_
+    nothing_to_the_db saw INSERT read_counts for 77401 and 790423). Clear it before and after every test.
+    """
+    def _reset():
+        for name in ("read_meter", "webapp.read_meter"):
+            mod = sys.modules.get(name)
+            if mod is not None:
+                mod.reset()
+    _reset()
+    yield
+    _reset()
+
+
+@pytest.fixture(autouse=True)
 def _asyncio_run_beside_shared_phone_browser(monkeypatch):
     """A live shared sync-Playwright browser leaves an event loop "running" in the main thread, so the harnesses'
     plain `asyncio.run(...)` would raise.  Only in that case, run the coroutine in a fresh thread (same result)."""
