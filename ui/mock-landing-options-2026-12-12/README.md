@@ -497,3 +497,10 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Trang thử góc nhìn trên điện thoại (bạn 14/12, «option chuyển màn đâu?»):** < 900px ẩn danh sách bước và đoạn dẫn
   (chú thích trên máy đã nói bước), máy co theo chiều cao màn (`100svh - 230px`) để nhãn vai + máy + 2 nút nằm trọn khung
   đầu, bấm không phải cuộn; URL một dòng, cắt «…» khi hẹp. Đo iPhone 13 / SE / Pixel 7: nút đáy trong khung, không tràn ngang.
+- **Ghép «đổi góc nhìn» vào máy bấm thử trang H (bạn 14/12), bỏ chú thích trên đỉnh máy:** `.cap` ẩn (vẫn giữ trong DOM
+  vì máy đếm bước theo nó, mỗi `.cap` thêm `data-r` = mg / web / kh), thay bằng nhãn vai `.rpill` trên đỉnh máy:
+  Môi giới «📱 Góc nhìn Môi giới · Daisy Bot» (`--primary`), khách mở /s/ «👤 Góc nhìn Khách · Ivan (Trình duyệt)»,
+  trang người thuê «👤 Góc nhìn Người thuê · Ember Bot» (`--acc-teal`). Màn /s/ (WEB = h-en-fit, h-book-fit) có thanh
+  địa chỉ `truenest.vn/s/song-han-3pn` dưới thanh trạng thái. Đổi vai thì máy lật quanh trục dọc (`--fy` cộng vào phép
+  nghiêng, góc nghiêng gốc giữ nguyên) + nhãn nổi ~1 giây, quầng sáng quanh máy đổi cam ↔ xanh. Đo 390 / 1440: Giai đoạn 1
+  bước 3→4 lật sang khách, ↺ lật về môi giới, không lỗi, không tràn ngang.
