@@ -810,7 +810,7 @@ H_CSS = """
 .try.dim .dimv{opacity:0}
 .try .hot{opacity:0;transition:opacity .3s}  /* ô chạm vẫn bấm được; vòng nhấn hiện trên khối nổi, không hiện lại ở chỗ gốc */
 .pop{position:absolute;z-index:8;outline:2px solid transparent;outline-offset:2px;display:flex;flex-direction:column;gap:5px;opacity:0;pointer-events:none;transform-origin:50% 50%;
-  transition:transform .55s cubic-bezier(.45,0,.4,1),opacity .12s linear .55s;font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
+  transition:transform .55s cubic-bezier(.45,0,.4,1),opacity .12s linear .55s;font:500 calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .pop.on{opacity:1;pointer-events:auto;transition:transform .6s cubic-bezier(.3,1.12,.4,1),opacity 0s}
 /* nhãn chạm và nút được nhấn có lớp riêng: mờ / co lại không bắt cả khối nổi vẽ lại mỗi khung */
 .pop .tap,.pop [data-next]{will-change:transform,opacity}
@@ -854,7 +854,8 @@ H_CSS = """
 .tgw .tap{position:absolute;z-index:3;left:50%;top:calc(var(--u)*19);transform:translateX(-50%);white-space:nowrap;font:600 calc(var(--u)*3.7)/1 'Be Vietnam Pro',sans-serif;padding:calc(var(--u)*2.4) calc(var(--u)*3.6);border-radius:99px;background:var(--primary);color:var(--on-primary);box-shadow:0 0 0 3px var(--signal);}
 .tgw .tap{display:none}
 @media (prefers-reduced-motion:reduce){.tgw .tap{display:block}}
-.tgc{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);font:calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif}
+/* chữ tin nhắn đậm 500 (bạn 14/12 «chữ trong tin nhắn»): chữ chỉ ~11px trên trang, nét 400 qua phép thu nhỏ 3D bị mỏng, rỗ */
+.tgc{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);font:500 calc(var(--u)*3.7)/1.38 'Be Vietnam Pro',sans-serif}
 .tgh{flex:none;height:calc(var(--u)*14.4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:calc(var(--u)*3);padding:0 calc(var(--u)*3.6);
   font:600 calc(var(--u)*4)/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .tgh i{width:calc(var(--u)*9.7);height:calc(var(--u)*9.7);border-radius:50%;background:var(--primary);color:var(--on-primary);flex:none;display:grid;place-items:center;font:700 calc(var(--u)*4.1)/1 'Be Vietnam Pro',sans-serif;font-style:normal}

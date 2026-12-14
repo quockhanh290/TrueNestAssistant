@@ -425,3 +425,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   (`perspective(3000px)`, `scale(.3067)`, dịch −33,333%); mọi số px bên trong máy và các số cố định trong JS (độ nhô tin nổi, lề, đệm nút ảnh)
   nhân `k/2`. Đo DPR 1 và 2: cỡ máy như cũ (286 so với 289px), mép thẻ và chữ đều hơn rõ ở DPR 1, mịn hơn chút ở DPR 2; thử k = 1 (mờ),
   1,5 / 1,75 (không hơn), 4 (không hơn 3). Đổi lại máy tốn bộ nhớ GPU hơn (khung vẽ ~2,25 lần). Kiểm: 6 giai đoạn + 16 chuỗi tính năng chạy hết.
+- **Chữ trong tin nhắn đậm 500 (bạn 14/12 «chữ trong tin nhắn»):** chữ tin nhắn ~11px qua thu nhỏ 3D nét mảnh, rỗ ở DPR 1. Thử 4 cách: đậm 500,
+  `geometricPrecision` / `antialiased`, k = 4, k = 4 + đậm 500; đậm 500 rõ nhất, hai cách làm mịn không đổi gì, k = 4 không hơn. Áp cho `.tgc`
+  (tin trong máy) và `.pop` (tin nổi ra); chữ in đậm vốn có giữ nguyên. Phông 500 có sẵn trong `shared/fonts.css`, không phải tô đậm giả.
