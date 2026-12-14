@@ -991,6 +991,10 @@ H_CSS = """
 .mvgc .mvst{left:6px;top:6px;font-size:9.5px;padding:2px 6px}.mvgc .mvhe{right:6px;top:6px;width:22px;height:22px}.mvgc .mvhe .ic{width:12px;height:12px}
 .mvgc div{padding:7px 9px 9px}.mvgc b{display:block;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mvgc small{display:block;font-size:10.5px;color:var(--ink-3);margin-top:1px}.mvgc strong{display:block;margin-top:5px;font:700 15px/1 'Space Grotesk',sans-serif}.mvgc strong small{display:inline;font:500 10px 'Be Vietnam Pro',sans-serif}
+.mvsl{display:flex;gap:7px;margin-top:3px;white-space:nowrap;overflow:hidden;font-size:10.5px;color:var(--ink-2)}
+.mvsx{display:inline-flex;align-items:center;gap:2px;flex:none}.mvsx .ic{width:11px;height:11px;color:var(--ink-3)}
+.mvfr{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:10.5px;color:var(--open)}.mvfr .ic{width:11px;height:11px;stroke-width:2.6}
+.mvsp{display:grid;gap:2px;font-size:11.5px}.mvsp .mvsl{font-size:11.5px;margin:0}.mvsp .mvsx .ic{width:13px;height:13px}.mvsp .mvfr{margin:0;font-size:11.5px}
 .mvnf{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 6px;font:500 12.5px/1.3 'Be Vietnam Pro',sans-serif}
 .mvnf span{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border-radius:11px;background:var(--primary);color:var(--on-primary);font-weight:600}.mvnf span .ic{width:14px;height:14px}
 .mvx{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 0 22px;font-size:11.5px;color:var(--ink-2)}.mvx img{width:16px;height:16px}.mvx b{color:var(--ink)}
@@ -1960,15 +1964,18 @@ def _tool_mock(k):
     if k == "nguon":  # Trang Môi giới cá nhân /m/ theo đúng bố cục thật (broker_page.py), khung cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
         heart = '<span class="mvhe">' + ic("heart") + '</span>'
-        grid = [("photo1.webp", "", "Còn trống", "2PN · An Thượng", "Mỹ An", "15"),
-                ("app/sh-1.webp", "so", "Sắp trống", "2PN · Sea Breeze", "Mân Thái", "18"),
-                ("photo3.webp", "", "Còn trống", "Biệt thự hồ bơi 4PN", "Hoà Hải", "65"),
-                ("photo1.webp#r", "", "Còn trống", "1PN · Lotus Garden", "Phước Mỹ", "9")]
+        sp = lambda bd, ba, m2: ('<span class="mvsx">' + ic("bed") + bd + '</span><span class="mvsx">' + ic("bath") + ba
+                                 + '</span><span class="mvsx">' + ic("area") + m2 + ' m²</span>')
+        grid = [("photo1.webp", "", "Còn trống", "2PN · An Thượng", "Mỹ An", "15", ("2PN", "2WC", "78"), "Xác nhận hôm nay"),
+                ("app/sh-1.webp", "so", "Sắp trống", "2PN · Sea Breeze", "Mân Thái", "18", ("2PN", "2WC", "86"), "Xác nhận hôm qua"),
+                ("photo3.webp", "", "Còn trống", "Biệt thự hồ bơi 4PN", "Hoà Hải", "65", ("4PN", "5WC", "320"), "Xác nhận 2 ngày trước"),
+                ("photo1.webp#r", "", "Còn trống", "1PN · Lotus Garden", "Phước Mỹ", "9", ("1PN", "1WC", "52"), "Xác nhận 3 ngày trước")]
         cards = "".join('<div class="mvgc"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"%s>'
-                        '<span class="mvst %s">%s</span>%s</figure><div><b>%s</b><small>%s</small>'
-                        '<strong class="num">%s<small> triệu/tháng</small></strong></div></div>'
-                        % (f.split("#")[0], ' style="object-position:100% 50%;transform:scaleX(-1)"' if f.endswith("#r") else "", c, st, heart, E(t), E(a), pr)
-                        for f, c, st, t, a, pr in grid)
+                        '<span class="mvst %s">%s</span>%s</figure><div><b>%s</b><p class="mvsl">%s</p><small>%s</small>'
+                        '<p class="mvfr">%s%s</p><strong class="num">%s<small> triệu/tháng</small></strong></div></div>'
+                        % (f.split("#")[0], ' style="object-position:100% 50%;transform:scaleX(-1)"' if f.endswith("#r") else "",
+                           c, st, heart, E(t), sp(*spec), E(a), ic("tick"), E(fr), pr)
+                        for f, c, st, t, a, pr, spec, fr in grid)
         return ('<div class="tmk tm-nguon" aria-hidden="true"><div class="mvf"><div class="mvs">'
                 '<p class="mvu">' + ic("lock") + 'truenest.vn/m/hai-yen</p>'
                 '<div class="mvc"><img src="../shared/img/photo3.webp" alt="" decoding="async"><span class="mvlg">' + ic("globe") + 'VI ›</span></div>'
@@ -1980,7 +1987,7 @@ def _tool_mock(k):
                 '<p class="mvh">Căn nổi bật<small>3</small></p>'
                 '<div class="mvft"><figure><img src="../shared/img/photo2.webp" alt="" loading="lazy" decoding="async"><span class="mvst">Còn trống</span>' + heart + '</figure>'
                 '<div class="mvfb"><div><b>Căn hộ 3PN</b><small>An Hải</small></div><p><em>VND</em><strong class="num">28</strong><small> triệu / tháng</small></p></div>'
-                '<p class="mvsp">3PN · 2WC · 112 m²</p></div><div class="mvd"><i class="on"></i><i></i><i></i></div>'
+                '<p class="mvsp"><span class="mvsl">' + sp("3PN", "2WC", "112") + '</span><span class="mvfr">' + ic("tick") + 'Xác nhận 2 ngày trước</span></p></div><div class="mvd"><i class="on"></i><i></i><i></i></div>'
                 '<div class="mvsb"><span>' + ic("search") + 'Tìm theo tên, khu vực…</span><span>' + ic("sliders") + '</span><span class="on">' + ic("grid") + '</span></div>'
                 '<div class="mvt"><span class="on">Tất cả<small>22</small></span><span>Sơn Trà<small>8</small></span><span>Ngũ Hành Sơn<small>7</small></span><span>Hải Châu<small>4</small></span></div>'
                 '<div class="mvgr">' + cards + '</div>'

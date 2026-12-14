@@ -25,8 +25,11 @@ h = re.sub(r'poster="\.\./shared/([^"]+)"', lambda m: ('data-pk="%s"' % keys[m.g
 if keys:
     h = h.replace('</head>', '<script>window.TNI={%s}</script></head>' % ",".join('"%s":"%s"' % (v, b64('shared/' + k)) for k, v in keys.items()), 1)
     b = h.index('<body'); sc = h.index('<script', b)
-    h = h[:sc] + ("<script>[].forEach.call(document.querySelectorAll('[data-k]'),function(e){e.src=TNI[e.dataset.k]});"
-                  "[].forEach.call(document.querySelectorAll('[data-pk]'),function(e){e.poster=TNI[e.dataset.pk]})</script>") + h[sc:]
+    # gắn src 2 lần: trước script đầu tiên của trang (thẻ phía trên) và trước </body> (thẻ nằm sau script đó, vd Khối 4; lỗi 14/12)
+    fix = ("<script>[].forEach.call(document.querySelectorAll('[data-k]'),function(e){if(e.src!==TNI[e.dataset.k])e.src=TNI[e.dataset.k]});"
+           "[].forEach.call(document.querySelectorAll('[data-pk]'),function(e){e.poster=TNI[e.dataset.pk]})</script>")
+    h = h[:sc] + fix + h[sc:]
+    e = h.rindex('</body>'); h = h[:e] + fix + h[e:]
 h = re.sub(r'"\.\./shared/([^"]+\.(?:webp|svg|png))"', lambda m: '"' + b64('shared/' + m.group(1)) + '"', h)
 # video: nhúng MỘT lần vào window.TNV (cùng một video lặp ở nhiều màn chat), data-src giữ khoá
 vids = sorted(set(re.findall(r'data-src="(\.\./shared/[^"]+\.mp4)"', h)))

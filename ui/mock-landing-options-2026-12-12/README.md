@@ -583,3 +583,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   + nút lọc + nút lưới (đang bật), chip khu vực, lưới 2 cột 4 căn, «Chưa ưng căn nào? [Nhắn Ember]», chân «Powered by TrueNest».
   Bỏ dải 4 nút liên hệ và chip «Biệt thự» của bản trước (trang thật không có). Thêm icon `search`, `sliders`, `grid`, `brief`.
   Ảnh: không dùng ảnh tin thật trong `ui/mock-dupcompare-*`; thẻ 4 dùng nửa phải photo1 lật ngang. Nội dung khung cao 1154px.
+- **Sửa lỗi ảnh bản một tệp (bạn 14/12):** `mot_tep.py` gắn src cho ảnh dùng lặp (`data-k`) chỉ trước script đầu tiên của trang,
+  nên mọi ảnh lặp nằm sau script đó (Khối 4 cả 3 tab) chỉ còn ảnh giữ chỗ 1px. Giờ gắn thêm một lần trước `</body>`; kiểm 67/67.
+- **Khối 4 tab 2 thêm dòng thông số và dòng xác nhận** như kiểu lưới /m/ thật (`m.css` luoi, `_fresh_line`): thẻ lưới có
+  icon giường / tắm / diện tích, khu, «✓ Xác nhận hôm nay / hôm qua / N ngày trước», giá; thẻ Căn nổi bật có thông số icon +
+  «Xác nhận 2 ngày trước». Thêm icon `bed`, `bath`, `area`.
