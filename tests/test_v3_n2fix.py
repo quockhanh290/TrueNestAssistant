@@ -321,7 +321,8 @@ def test_a_head_height_budget_from_css(tmp_path):
     chips_ = sum(box(rs, [".v3-chips"], k, s) for k in ("padding", "margin") for s in ("top", "bottom")) + chip_h
     assert inner > 0 and chip_h > 0, "không đọc được chiều cao ô tìm/chip trong v3.css"
     total = page_top + lhead + chips_
-    assert total <= 110, "phần đầu cao %.0fpx (trang %.0f + hàng đầu %.0f + chip %.0f) > 110px: danh sách không bắt đầu ≈ y150" % (
+    # GAPSCODE 13/12 (8080f1ca, Khanh duyệt 12/16): ô tìm -> chip 12, chip -> nhóm 16; hàng đầu gọn 6px, chip dày thêm 20px => 116 (trước 102).
+    assert total <= 116, "phần đầu cao %.0fpx (trang %.0f + hàng đầu %.0f + chip %.0f) > 116px: danh sách không bắt đầu ≈ y156" % (
         total, page_top, lhead, chips_)
 
 
@@ -490,7 +491,8 @@ def test_c_no_extra_heavy_queries(apidb):
             patch.object(api.db, "listing_status_counts", wrap("status", real[2])):
         body, _ = api.get_listings(A_ID, limit=100)
     assert "chip_counts" in body
-    assert calls == {"search": 2, "count": 2, "status": 1}, "get_listings thêm truy vấn nặng: %s" % calls
+    # PERF5 #1 13/12 (6eeeb26c): with no filter the chip counts reuse the page query: one search + one count (was 2 + 2).
+    assert calls == {"search": 1, "count": 1, "status": 1}, "get_listings thêm truy vấn nặng: %s" % calls
 
 
 # ==========================================================================
