@@ -794,7 +794,10 @@ def _assert_limited(w, rid, mr, bot):
     # FEEBLOCK Q7 (01/12): a debt lead may carry the pay button (/v3/pay) and nothing else that opens an app screen.
     assert not [b for b in btns if (b.web_app is not None and not b.web_app.url.endswith("/v3/pay")) or b.url], \
         "no way to the propose form"
-    assert [b.callback_data for b in btns if b.callback_data] == ["notify:off:notify_match"]
+    # ADMINBROKERS luot 3 (29599914, 05/12): every renter_lead message, a limited one included, carries the
+    # «Không có căn hợp» button (nofit:<request id>) before the off switch; it opens no screen and shows no detail.
+    cbs = [b.callback_data for b in btns if b.callback_data]
+    assert len(cbs) == 2 and cbs[0].startswith("nofit:") and cbs[1] == "notify:off:notify_match", cbs
     normal = bot.to(B2)[0]
     assert summary in normal["text"] and [b for b in buttons(normal) if b.web_app is not None]
     return text.lower()

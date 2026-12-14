@@ -138,6 +138,10 @@ def test_renter_bot_uses_the_same_shared_gate():
     groups = sorted(app.handlers)
     gate_groups = [g for g in groups if any(isinstance(h, FloodGate) for h in app.handlers[g])]
     assert gate_groups, "bot khach khong lap bo dem chung core.flood_gate"
+    # RENTERGATE 05/12 (renter_gate, group -4) and RCONSENT (renter_consent_gate, group -3) also sit ahead of the flood
+    # gate: they only answer renters outside the trial / without consent and touch no flood count. Nothing else may.
+    from core import renter_gate, renter_consent_gate
+    allowed = [group_guard.GATE_GROUP, renter_gate.GATE_GROUP, renter_consent_gate.GATE_GROUP]
     before = [g for g in groups if g < gate_groups[0]]
-    assert before == [group_guard.GATE_GROUP] or before == [], f"co handler chen truoc bo chan: nhom {before}"
+    assert before == sorted(allowed) or set(before) <= set(allowed), f"co handler chen truoc bo chan: nhom {before}"
     assert isinstance(app.handlers[gate_groups[0]][0], FloodGate)
