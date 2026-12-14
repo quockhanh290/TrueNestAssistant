@@ -16,7 +16,7 @@ from ux_harness import BAND, DAY, PHONE, Web, listing, q, share_page, world  # n
 from rconsent_harness import LANGS, RC10, RC11, RC12, parse, plain, prod  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-FETCH_IN_SHARE_ON_MAIN = 7        # 5 on origin/main 180d7e0a; 7 since e438d270 (SASKQ UI): postAsk (/ask) and postQuestions (/questions) are two separate endpoints, not mergeable; 7 measured on bc2c4690
+FETCH_IN_SHARE_ON_MAIN = 9        # 5 on origin/main 180d7e0a; 7 since e438d270 (SASKQ UI): postAsk (/ask) and postQuestions (/questions) are two separate endpoints, not mergeable; 7 measured on bc2c4690; 9 since 3cb291b3 (LISTINGREPORT L1 /seen beacon fallback) + 49955e7d (M-MAUD /m/ Telegram handoff), measured on 77364f05
 
 
 def _post(h, consent=..., lang="vi"):

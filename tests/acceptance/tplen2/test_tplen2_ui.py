@@ -339,6 +339,12 @@ def test_switch_network_error_keeps_the_old_text(h, mini, net):
     m.wait('[data-lang="vi"]', "detail: VI button")
     net.fail_lang = "network"
     m.tap('[data-lang="vi"]', "detail: tap VI with no network")
+    # EDGERETRY 10/12 (833c0009): api2.js retries a GET once 1 s after a network error, so the failure (haptic + toast)
+    # lands after that retry; wait for it before reading the screen.
+    for _ in range(50):
+        if "notify:error" in m.tg()["haptics"]:
+            break
+        m.page.wait_for_timeout(100)
     assert _box(m) == _want(cid, "en")
     assert _pressed(m) == ["en"]
     assert _note(m) == NOTE_CLIENT_EN

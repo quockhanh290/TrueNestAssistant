@@ -146,6 +146,11 @@ def test_no_phone_street_or_internal_id_in_any_response(web, db):
 def test_rate_limit_is_429_after_the_limit(web, db, monkeypatch):
     seed(db)
     monkeypatch.setattr(kho_public, "_rate", kho_public.PersistentWindow("kho", 3, 60))
+    # ADMINSETTINGS 04/12 (3ea6c3f9): _rate_hit re-reads the cap from the admin setting KHO_WEB_PER_MINUTE on every
+    # hit, so the cap of 3 is set through that setting (the admin UI floor is 10, the read itself is not clamped).
+    from db import settings
+    real_get = settings.get
+    monkeypatch.setattr(settings, "get", lambda key, path=None: 3 if key == "KHO_WEB_PER_MINUTE" else real_get(key, path))
     codes = [web.get("/api/kho")[0] for _ in range(5)]
     assert codes == [200, 200, 200, 429, 429]
     assert web.get("/api/kho/h2")[0] == 429, "list and detail share the visitor's budget"

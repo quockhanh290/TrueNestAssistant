@@ -295,7 +295,9 @@ def test_phone_error_state_and_retry(app, rw, phone):
     hits = []
 
     def hook(route):
-        if "/api/renter/stock/" in route.request.url and not hits:
+        # EDGERETRY 10/12: api2.js retries a GET once after a network error, so the error state needs the first
+        # request AND its one retry to fail; the tap on Â«Thá»­ láº¡iÂ» then goes through.
+        if "/api/renter/stock/" in route.request.url and len(hits) < 2:
             hits.append(1)
             route.abort()
             return True
