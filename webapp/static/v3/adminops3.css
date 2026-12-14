@@ -67,7 +67,7 @@
 .adm-ops__mask svg{flex:none;margin-top:1px}
 .adm-ops__kv{display:flex;gap:12px;padding:9px 14px;border-top:1px solid var(--b-line)}
 .adm-ops__kv span{flex:none;width:96px;font:400 13px/20px var(--f-body);color:var(--b-ink-2)}
-.adm-ops__kv b{flex:1;min-width:0;font:500 13px/20px "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.adm-ops__kv b{flex:1;min-width:0;font:500 13px/20px var(--f-body);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .adm-ops__steps{background:var(--b-surface);border-radius:var(--r-card);padding:4px 14px}
 .adm-ops__step{position:relative;display:flex;gap:12px;padding:10px 0}
 .adm-ops__step::before{content:"";position:absolute;left:15px;top:42px;bottom:-4px;width:2px;background:var(--b-line)}
