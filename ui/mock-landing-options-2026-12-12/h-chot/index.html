@@ -253,14 +253,15 @@
 /* đổi góc nhìn (bạn 14/12): bỏ chú thích trên đỉnh máy, thay bằng nhãn vai; khách mở /s/ thì máy là trình duyệt có thanh địa chỉ */
 .try .cap{display:none!important}
 .try{--role:var(--primary)}.try.r-kh{--role:var(--acc-teal)}
-.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1),box-shadow .6s ease}
+.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .urlb{position:absolute;z-index:3;left:0;right:0;top:calc(var(--u)*10.5);height:calc(var(--u)*10);padding:0 calc(var(--u)*3.5) calc(var(--u)*1.6);background:var(--surface);display:none;align-items:flex-end}
 .try.web .urlb{display:flex}.try.web .zw{top:calc(var(--u)*20.5)}.try.web .sbar{background:var(--surface)}
 .urlb .url{flex:1;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.6);height:calc(var(--u)*7.6);border-radius:calc(var(--u)*2.6);background:var(--surface-2);color:var(--ink)}
 .urlb svg{width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);color:var(--ink-3);flex:none}.urlb b{font:500 calc(var(--u)*3.4)/1 'Be Vietnam Pro',sans-serif;white-space:nowrap}
-.try{padding-top:40px}.fnote{position:absolute;left:50%;top:2px;z-index:9;transform:translate(-50%,6px);opacity:0;pointer-events:none;margin:0;padding:10px 16px;border-radius:14px;
-  background:var(--role);color:var(--on-primary);font:600 13px/1.3 'Be Vietnam Pro',sans-serif;white-space:nowrap;box-shadow:var(--shadow);transition:opacity .25s,transform .25s,background .5s}
-.fnote.on{opacity:1;transform:translate(-50%,0)}.try .trypos{margin-top:-14px}
+.stp>.try{margin-top:-22px}  /* bỏ chú thích trên máy thì thu khoảng trống trên đỉnh (bạn 14/12) */
+.fnote{position:absolute;left:50%;top:0;z-index:9;transform:translate(-50%,-50%) translateY(6px);opacity:0;pointer-events:none;margin:0;padding:10px 16px;border-radius:14px;
+  background:var(--role);color:var(--on-primary);font:600 13px/1.3 'Be Vietnam Pro',sans-serif;white-space:nowrap;box-shadow:var(--shadow);transition:opacity .3s,transform .3s}
+.fnote.on{opacity:1;transform:translate(-50%,-50%)}.try .trypos{margin-top:-14px}
 .try .dev{--pw2:calc(var(--pw)*var(--k));--u:calc((var(--pw2) - 24px*var(--q))/100);width:var(--pw2);border-width:calc(12px*var(--q));border-radius:calc(60px*var(--q));outline-width:calc(4px*var(--q));outline-offset:calc(4px*var(--q));
 /* viền khung chat dày theo tỉ lệ máy (bạn 14/12 «răng cưa ở khung bot»): viền 1px cố định dựng gấp k rồi thu 1/k chỉ còn ~0,3px, vẽ thành bậc thang;
    u × 0,35 hiện ra ~1px, đường viền liền và mịn */
@@ -318,7 +319,7 @@
 .tr .stl+.steps{margin-top:8px}
 .trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:10px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}
 /* hai nút cân đối (bạn 14/12): chính «Bước tiếp theo →», phụ «▶ Tự chạy» / «⏸ Tạm dừng»; «Từ đầu» thành icon ↺ cạnh số bước, ẩn ở bước 1 */
-.trybar{flex-wrap:nowrap}.trybar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.trybar .ic{width:16px;height:16px;stroke-width:2}.trybar .au .ic{width:14px;height:14px}.trypos .rs .ic{width:16px;height:16px;stroke-width:2;display:block}.trybar .go,.trybar .au{flex:1 1 0;min-width:0;max-width:170px}
+.trybar{flex-wrap:nowrap}.trybar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.trybar .ic{width:16px;height:16px;stroke-width:2}.trybar .au .ic{width:14px;height:14px}.trypos .rs .ic{width:16px;height:16px;stroke-width:2;display:block}.trybar .go,.trybar .au{flex:0 0 auto;padding:9px 14px}  /* co theo chữ, không kéo giãn (bạn 14/12 «nút to, tràn chữ») */
 .trybar .au{background:transparent;border:1px solid var(--line);color:var(--ink)}.trybar .au[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
 .trypos .rs{border:0;background:transparent;color:var(--ink-3);font:600 15px/1 'Be Vietnam Pro',sans-serif;padding:2px 4px;cursor:pointer;border-radius:6px}.trypos .rs:hover{color:var(--primary)}.trypos .rs[hidden]{display:none}
 @media (min-width:900px){
@@ -678,19 +679,25 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
    dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;rs.hidden=i===0;
    // dựng màn mới trong khung này, chạy tin ở khung sau: không dồn đổi màn + đo vị trí tin vào cùng một khung (giật lúc chuyển bước)
-   busy=true;var k1=++tok;if(reduce)play(i);else requestAnimationFrame(function(){setTimeout(function(){if(k1===tok)play(i)},0)});
+   busy=true;var k1=++tok,pd=hold;hold=0;if(reduce)play(i);else requestAnimationFrame(function(){setTimeout(function(){if(k1===tok)play(i)},pd)});
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
  // đổi góc nhìn (bạn 14/12): màu quầng sáng theo người đang dùng; đổi vai thì máy lật ngang, nhãn nổi ~1 giây
  var role=caps[0].dataset.r,ftok=0,TO={web:'Chuyển sang màn hình của khách Ivan…',mg:'Quay lại màn hình của bạn (môi giới)…',kh:'Chuyển sang màn hình người thuê…'};
  var fn=document.createElement('p');fn.className='fnote';fn.setAttribute('aria-hidden','true');t.appendChild(fn);
  function setRole(r){role=r;t.classList.toggle('r-kh',r!=='mg');t.classList.toggle('r-mg',r==='mg');t.classList.toggle('web',r==='web')}
+ var hold=0;
+ // lật chậm + mượt (bạn 14/12 «hơi nhanh, bị giật»): chờ ảnh màn mới sẵn rồi mới lật; quầng sáng đổi màu tức thì lúc máy nằm nghiêng hẳn
+ // (không chuyển dần: vẽ lại bóng mờ của khung máy cỡ gấp 3 mỗi khung hình = giật); dựng nội dung màn mới sau khi lật xong
  function show(i){var r=caps[i].dataset.r,kf=++ftok;if(r===role||reduce||!started){fn.classList.remove('on');dev.style.removeProperty('--fy');dev.style.transition='';setRole(r);show0(i);return}
-   var tl=t.classList.contains('tilt'),a=tl?108:90,b=tl?-72:-90;go.disabled=true;fn.textContent=TO[r];fn.classList.add('on');
-   dev.style.transition='transform .33s cubic-bezier(.5,0,.75,0)';dev.style.setProperty('--fy',a+'deg');
-   setTimeout(function(){if(kf!==ftok)return;setRole(r);show0(i);dev.style.transition='none';dev.style.setProperty('--fy',b+'deg');void dev.offsetWidth;
-     dev.style.transition='transform .42s cubic-bezier(.2,.8,.3,1)';dev.style.setProperty('--fy','0deg');
-     setTimeout(function(){if(kf===ftok){dev.style.transition='';dev.style.removeProperty('--fy')}},450);
-     setTimeout(function(){if(kf===ftok)fn.classList.remove('on')},700)},340)}
+   var tl=t.classList.contains('tilt'),a=tl?108:90,b=tl?-72:-90,nx=zw.querySelector(':scope>[data-i="'+i+'"]');go.disabled=true;
+   Promise.resolve(nx&&nx.tagName==='IMG'?tnReady(nx).then(function(){nx._ok=1}):0).then(function(){if(kf!==ftok)return;
+   fn.textContent=TO[r];fn.style.background=r==='mg'?'var(--primary)':'var(--acc-teal)';
+   fn.style.top=(dev.getBoundingClientRect().top-t.getBoundingClientRect().top)+'px';fn.classList.add('on');
+   dev.style.transition='transform .55s cubic-bezier(.55,0,.75,.2)';dev.style.setProperty('--fy',a+'deg');
+   setTimeout(function(){if(kf!==ftok)return;setRole(r);hold=700;show0(i);dev.style.transition='none';dev.style.setProperty('--fy',b+'deg');
+     requestAnimationFrame(function(){requestAnimationFrame(function(){if(kf!==ftok)return;dev.style.transition='transform .7s cubic-bezier(.2,.75,.3,1)';dev.style.setProperty('--fy','0deg')})});
+     setTimeout(function(){if(kf===ftok){dev.style.transition='';dev.style.removeProperty('--fy')}},800);
+     setTimeout(function(){if(kf===ftok)fn.classList.remove('on')},1100)},560)})}
  function ripple(el){var e=el||sc,a=loc(sc),b=loc(e);
    rip.style.left=(b.x-a.x+e.offsetWidth/2)+'px';rip.style.top=(b.y-a.y+e.offsetHeight/2)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
  function tap(el){if(cur>=N-1)return;go.disabled=true;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;

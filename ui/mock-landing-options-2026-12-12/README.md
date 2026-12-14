@@ -507,3 +507,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Bỏ nhãn vai trên đỉnh máy; nhãn «Chuyển sang màn hình…» lên trên máy (bạn 14/12):** `.rpill` bỏ hẳn; `.try` chừa
   40px trên đầu, `.fnote` nằm đó (nền màu vai `--role`, chữ `--on-primary`), hiện ~1 giây lúc lật rồi mờ đi. Quầng sáng
   quanh máy vẫn đổi cam ↔ xanh ngọc. Đo 390 / 1440: nhãn không đè thanh giai đoạn, không tràn ngang, không lỗi.
+- **Lật máy chậm + mượt hơn, nút gọn, bớt trống trên đỉnh (bạn 14/12):** lật ra .55s + lật vào .7s (trước .33 + .42); chờ
+  ảnh màn mới tải xong mới lật; quầng sáng đổi màu tức thì lúc máy nằm nghiêng hẳn (bỏ chuyển dần `box-shadow`, vẽ lại bóng
+  mờ của khung cỡ gấp 3 mỗi khung hình là chỗ giật); màn mới dựng nội dung sau khi lật xong (`hold` 700ms). Nhãn nổi nằm vắt
+  ngang mép trên máy (đo vị trí đỉnh máy lúc lật), bỏ 40px chừa trên đầu, `.stp>.try` kéo lên 22px. Nút «Bước tiếp theo» /
+  «Tự chạy» co theo chữ (`flex:0 0 auto`), không kéo giãn. Đo 360 / Pixel 7 / 1440: không tràn ngang, không lỗi.
