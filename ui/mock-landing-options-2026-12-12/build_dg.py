@@ -928,9 +928,9 @@ H_CSS = """
 /* nền tối (bạn 14/12 «hơi sáng quá trên nền đen»): xanh ngọc pha 35 % nền, quầng sáng nhạt hơn */
 @media (prefers-color-scheme:dark){.try{--role-kh:color-mix(in srgb,var(--acc-teal) 65%,var(--bg))}.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 40%,transparent)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.trypos .tbi{display:flex;gap:8px;margin-left:6px}
-.trypos .tbi button{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
-.trypos .tbi .ic{width:17px;height:17px;stroke-width:2.2}.trypos .tbi .au .ic{width:15px;height:15px}
+.trypos .tbi{display:flex;gap:6px;margin-left:4px}
+.trypos .tbi button{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.trypos .tbi .ic{width:13px;height:13px;stroke-width:2.2}  /* nút nhỏ lại (bạn 14/12) */
 .trypos .tbi .au[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
 .trypos .tbi .go{border:0;background:var(--primary);color:var(--on-primary);transition:opacity .25s,background .25s}
 .trypos .tbi .go:disabled{background:var(--surface-2);color:var(--ink-3);cursor:default}
@@ -1182,7 +1182,7 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
             '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button>'
             # nút thành icon nằm cạnh chấm chỉ bước (bạn 14/12)
             '<span class="tbi"><button type="button" class="au" data-auto aria-pressed="false" title="Tự chạy"><svg class="ic"><use href="#i-play"/></svg><span class="vh">Tự chạy</span></button>'
-            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-arrow"/></svg><span class="vh">Bước tiếp theo</span></button></span></div></div>') % (
+            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-skip"/></svg><span class="vh">Bước tiếp theo</span></button></span></div></div>') % (
         "".join(shots), "".join(hots), caps, dots, len(steps))
 
 

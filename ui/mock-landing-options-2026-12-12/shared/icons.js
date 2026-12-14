@@ -6,6 +6,7 @@ var P={
  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
  play:'<path d="M7 5l12 7-12 7z"/>',
  pause:'<path d="M9 5v14M15 5v14"/>',
+ skip:'<path d="M6 5l10 7-10 7z"/><path d="M19 5v14"/>',
  redo:'<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>',
  fwd:'<path d="M14 5l7 7-7 7"/><path d="M21 12H9a6 6 0 0 0-6 6v1"/>',
  dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',

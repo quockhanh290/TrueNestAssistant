@@ -518,3 +518,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   `.vh` cho trình đọc màn hình, `title` đổi Tự chạy ↔ Tạm dừng). Đo 390 sáng / tối: lật, tự chạy đúng, không tràn, không lỗi.
 - **Nhãn chuyển màn hiện ngay hàng chấm chỉ bước (bạn 14/12):** lúc lật, `.fnote` đặt giữa hàng `.trypos` (đo vị trí lúc lật)
   và hàng chấm mờ đi (`.try.fl`), lật xong nhãn tắt, hàng chấm hiện lại. Đo 390: không lỗi, không tràn.
+- **Nút icon nhỏ lại, «Bước tiếp theo» dùng icon forward (bạn 14/12):** nút tròn 40 → 32px, icon 13px; thêm icon `skip`
+  (▶| tam giác + vạch) vào `shared/icons.js` (tên `fwd` đã là mũi tên chuyển tiếp tin, không dùng lại).
