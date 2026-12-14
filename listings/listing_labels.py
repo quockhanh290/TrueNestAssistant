@@ -9,13 +9,46 @@ from listings.listing_codes import CODE_TABLE, availability, label, pet_policy
 
 _LEGACY_AMENITY_VIEWS = {"seaview": "sea", "cityview": "city"}
 FURNISHING_SHORT_VI = {"full": "Đầy đủ", "basic": "Cơ bản", "empty": "Trống"}
+# FURNFULL 13/12: the spec tile is narrow (4 cells in a row), so English shows one word, not the long catalogue text.
+FURNISHING_SHORT_EN = {"full": "Full", "basic": "Basic", "empty": "Unfurnished"}
+
+
+def furnishing_code(raw):
+    """FURNFULL 13/12: free furnishing text ("Fully furnished", "fully_furnished", "nội thất đầy đủ",
+    "Full nội thất", "semi furnished", "unfurnished") -> 'full' / 'basic' / 'empty'; None if unrecognised."""
+    import re
+    import unicodedata
+    text = str(raw or "").strip().lower()
+    if not text:
+        return None
+    if text in FURNISHING_SHORT_VI:
+        return text
+    text = text.replace("đ", "d")
+    text = "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
+    text = re.sub(r"[_\-]+", " ", text)
+    if re.search(r"unfurnish|khong noi that|noi that trong|\bno furniture|\bnone\b|\bempty\b|\btrong\b|\bbare\b|ban giao tho", text):
+        return "empty"
+    if re.search(r"semi|\bbasic|partial|co ban|mot phan", text):
+        return "basic"
+    if re.search(r"\bfull|day du|cao cap|hoan thien", text):
+        return "full"
+    return None
 
 
 def furnishing_short(raw, lang="vi"):
-    """Return the shared short broker label for a stored furnishing code."""
+    """Return the shared short broker label for a stored furnishing value.
+
+    A coded value or any recognisable free text gives the short label; text nobody can read is shown as is."""
     text = str(raw or "").strip()
+    code = furnishing_code(text)
+    if code:
+        if lang == "vi":
+            return FURNISHING_SHORT_VI[code]
+        if lang == "en":
+            return FURNISHING_SHORT_EN[code]
+        return label("furnishing", code, lang)
     if lang == "vi":
-        return FURNISHING_SHORT_VI.get(text.lower(), text)
+        return text
     return label("furnishing", text, lang)
 
 

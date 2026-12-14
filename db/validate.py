@@ -395,6 +395,9 @@ def listing_value(field, value, *, property_types, furnishing_values,
         if not isinstance(value, str):
             raise FieldError(field, "not_allowed")
         normalized = value.strip().lower()
+        if field == "furnishing" and normalized not in allowed_values[field]:
+            from listings.listing_labels import furnishing_code     # FURNFULL 13/12: "fully_furnished" -> "full"
+            normalized = furnishing_code(normalized) or normalized
         if normalized not in allowed_values[field]:
             raise FieldError(field, "not_allowed")
         return normalized

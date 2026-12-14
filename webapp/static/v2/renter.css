@@ -446,7 +446,7 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .s2-specs .spec{padding:0 2px;gap:1px;overflow:hidden}
 [data-renter] .s2-specs .spec+.spec{border-left:1px solid var(--c-border)}
 [data-renter] .s2-specs .spec .ic{color:var(--c-primary);margin-bottom:2px}
-[data-renter] .s2-specs .spec__v{font:600 14px/20px var(--f-num);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-renter] .s2-specs .spec__v{font:600 14px/20px var(--f-num);max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 [data-renter] .s2-specs .spec__l{font:400 12px/16px var(--f-body);color:var(--c-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-renter] .s2-specs [data-miss]{display:none}
 [data-renter] .s2-specs [data-miss]~.spec__v,[data-renter] .s2-specs [data-miss]~.spec__l,[data-renter] .s2-specs [data-miss]~.ic{color:var(--c-placeholder)}
