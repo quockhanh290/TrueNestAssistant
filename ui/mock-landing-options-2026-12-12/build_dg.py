@@ -1743,7 +1743,8 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 @media (max-width:439px){.top .brand{font-size:0;gap:0}}
 .hh h1{text-wrap:balance}
 .hh .sw{display:inline-block;margin-top:14px;font-size:15px;color:var(--night-ink-2)}
-.hh .sw .go{color:var(--night-signal);font-weight:600}
+.hh .sw{text-decoration:none}.hh .sw .go{color:var(--night-signal);font-weight:600}.hh .sw:hover .go{text-decoration:underline;text-underline-offset:3px}
+.end2 .sub{text-decoration:none}.end2 .sub .go{font-weight:600}.end2 .sub:hover .go{text-decoration:underline;text-underline-offset:3px}
 .hh .sw:hover{color:var(--night-ink)}
 .hh .pend{margin-top:12px;font-size:14px;color:var(--night-ink-2);max-width:620px}
 .hh .pend.fine{font-size:12px;line-height:1.5;opacity:.85;max-width:520px}
@@ -1903,7 +1904,7 @@ def build_h():
                  "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng.")])
     m += h_end("mg-tham-gia", "Ít việc tay chân hơn. Nhiều thời gian cho khách hơn.",
                "Rổ hàng, danh sách khách và lịch xem nhà nằm hết trong một cuộc chat Telegram với Daisy.",
-               "Bắt đầu với Daisy trên Telegram", D_BOT, "Bạn đang tìm thuê nhà? Khám phá " + bi + "Ember →", "#nguoi-thue")
+               "Bắt đầu với Daisy trên Telegram", D_BOT, "Bạn đang tìm thuê nhà? <span class=\"go\">Khám phá " + bi + "Ember →</span>", "#nguoi-thue")
     m += '</main>' + h_foot("mg")
 
     # ---------- nhánh người đi thuê (đặc tả 14/12, mục D.2; Ember chạy trên Telegram) ----------

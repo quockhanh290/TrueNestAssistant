@@ -444,3 +444,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Nút cuối trang «Bắt đầu với Daisy trên Telegram» giữ nguyên.
 - **«Xem Ember» → «Khám phá [icon robot] Ember» (bạn 14/12):** đổi ở dòng chuyển trang dưới nút đầu trang và dưới nút cuối trang môi giới.
   Phần «Khám phá Ember →» ở đầu trang màu cam (`--night-signal`, như dòng cam của tiêu đề), đậm 600; ở cuối trang giữ trắng vì nền đã cam.
+  Bỏ gạch dưới cả dòng (bạn hỏi «phải gạch dưới cả dòng à»): không gạch; «Khám phá Ember →» đậm, chỉ gạch khi rê chuột; cả đầu và cuối trang.
