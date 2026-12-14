@@ -1745,6 +1745,8 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 .hh .sw{display:inline-block;margin-top:14px;font-size:15px;color:var(--night-ink-2)}
 .hh .sw:hover{color:var(--night-ink)}
 .hh .pend{margin-top:12px;font-size:14px;color:var(--night-ink-2);max-width:620px}
+.hh .pend.fine{font-size:12px;line-height:1.5;opacity:.85;max-width:520px}
+.btn .fn{font-size:.7em;line-height:0;vertical-align:.55em;margin-left:1px}
 .wall .phone.rk .scr img{object-fit:cover;object-position:top}
 .duo{display:grid;gap:14px;align-items:center;padding:22px;border-radius:24px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .duo .h2{margin-top:6px}
@@ -1869,9 +1871,9 @@ def build_h():
           '<h1>Bạn tập trung chốt khách.<br><span class="c">Vận hành để Daisy lo.</span></h1>'
           '<p class="lead">Trợ lý AI trên Telegram kết hợp cùng phần mềm quản lý TrueNest dành riêng cho môi giới cho thuê tại Đà Nẵng: '
           'tạo danh mục cho thuê từ tin nhắn, theo dõi tệp khách hàng, tự động khớp nhu cầu, và gửi đề xuất chuyên nghiệp qua trang cá nhân hóa mang tên bạn.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + 'Chat với Daisy trên Telegram</a>'
+          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + '<span>Chat với Daisy<sup class="fn">*</sup></span></a>'
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
-          '<p class="pend">Giai đoạn thử nghiệm dành cho môi giới được mời.</p>'
+          '<p class="pend fine">* Daisy chạy trên Telegram. Trong giai đoạn thử nghiệm, Daisy chỉ mở cho môi giới được mời; tính năng có thể thay đổi trong thời gian này.</p>'
           '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Xem Ember →</a>'
           '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
           '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
