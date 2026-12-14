@@ -651,18 +651,21 @@ BROKER_KINDS = ["free_exhausted", "free_fresh", "premium", "free_in_pilot"]
 REQ_KINDS = ["renter", "broker"]
 OK = True
 # (receives_lead, hold_kind, proposal_http, trial_used_delta) -- the broker-to-broker half is TODAY's behaviour.
+# TIERSPLIT 06/12 (365fe132, db/matching.py receiver_may_get_lead, db/trial.py TRIAL_TIER): RECEIVING a request is
+# unlimited on every plan (Free included), check_trial gives (True, -1) and nothing is consumed; the 3 uses for life
+# moved to POSTING (xbroker_post). So a Free receiver behaves like Premium here.
 TABLE = {
     ("free_exhausted", "renter"): (OK, "held", 200, 0),
     ("free_fresh", "renter"): (OK, "held", 200, 0),
     ("premium", "renter"): (OK, "held", 200, 0),
     ("free_in_pilot", "renter"): (OK, "held", 200, 0),
-    ("free_exhausted", "broker"): (False, "trial_exhausted", None, 0),
-    ("free_fresh", "broker"): (OK, "held", 200, 1),
+    ("free_exhausted", "broker"): (OK, "held", 200, 0),
+    ("free_fresh", "broker"): (OK, "held", 200, 0),
     ("premium", "broker"): (OK, "held", 200, 0),
     ("free_in_pilot", "broker"): (OK, "held", 200, 0),
 }
 # receiver_may_get_lead(broker) with no request (and with a broker-to-broker request): today's tuples
-TODAY = {"free_exhausted": (False, 0), "free_fresh": (True, 3), "premium": (True, None),
+TODAY = {"free_exhausted": (True, None), "free_fresh": (True, None), "premium": (True, None),
          "free_in_pilot": (True, None)}
 USED = {"free_exhausted": 3, "free_fresh": 0, "premium": 0, "free_in_pilot": 3}
 

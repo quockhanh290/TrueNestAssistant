@@ -34,7 +34,8 @@ KINDS = ("greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_
          "ai_limit edit_note_temp edit_note_miniapp btn_post btn_edit btn_cancel btn_close btn_close_yes btn_close_no btn_studio "
          "btn_mode_text btn_mode_ask btn_done unit_million").split()
 TOKEN = "123456789:AAFakeFakeFakeFakeFakeFakeFakeFake123"
-PICK = ("studio", "1", "2", "3", "4+")
+# BEDS4 (Khanh 09/12, f0622b42): the first row ends with a "more" button that opens the second row 4+/5+/6+/7+.
+PICK = ("studio", "1", "2", "3", "more")
 
 
 def tok(env, uid):
@@ -278,7 +279,7 @@ def test_apply_answer_toggles_choices_and_rejects_bad_values():
     assert [x["district"] for x in rr.apply_answer(a, "area", "camle")["areas"]] == ["Hải Châu"]
     assert set(rr.BEDROOM_OPTIONS) == {"studio", 1, 2, 3, "4+"}
     for step, bad in (("budget", 0), ("budget", 500), ("budget", "x"), ("bedrooms", 9), ("bedrooms", -1),
-                      ("bedrooms", "5+"), ("area", "paris")):
+                      ("bedrooms", "8+"), ("area", "paris")):      # BEDS4: 5+/6+/7+ are valid now, 8+ is not
         with pytest.raises(ValueError):
             rr.apply_answer({}, step, bad)
 
@@ -292,7 +293,7 @@ def test_answer_typed_short_numbers_only():
     start = {"accepted_bedrooms": ["studio", 3]}
     assert rr.answer_typed(start, "bedrooms", "2")["accepted_bedrooms"] == [2]           # replaces the selection
     assert rr.answer_typed({}, "bedrooms", "0")["accepted_bedrooms"] == ["studio"]
-    assert rr.answer_typed({}, "bedrooms", "6")["accepted_bedrooms"] == ["4+"]
+    assert rr.answer_typed({}, "bedrooms", "6")["accepted_bedrooms"] == ["6+"]          # BEDS4: N and up becomes N+
     assert rr.answer_typed({}, "bedrooms", "11") is None
     assert rr.answer_typed({}, "area", "2") is None and rr.answer_typed({}, "mode", "2") is None
 
@@ -681,7 +682,7 @@ def test_malformed_callbacks_never_crash_or_change_state(env):
     assert after["token"] == t and after["step"] == "budget" and after["parsed"] == d["parsed"]
     assert env.reqs(U1) == []
     env.tap(U1, "rb:bud:%s:15" % t)
-    for data in (f"rb:bed:{t}:9", f"rb:bed:{t}:abc", f"rb:bed:{t}", f"rb:bed:{t}:5+"):
+    for data in (f"rb:bed:{t}:9", f"rb:bed:{t}:abc", f"rb:bed:{t}", f"rb:bed:{t}:8+"):
         env.tap(U1, data)
         assert env.last_answers, data
     assert env.draft(U1)["parsed"].get("accepted_bedrooms", []) == [] and env.draft(U1)["step"] == "bedrooms"
