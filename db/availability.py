@@ -44,13 +44,11 @@ def _get(key, path=None):
 
 
 def enabled(path=None):
-    """AVAIL_ENABLED. Spec 8: on on staging, off on prod until the gate. An explicit value (Quản trị or env) wins;
-    left at its default it follows TRUENEST_ENV (staging = on). Unreadable -> off (nothing changes)."""
-    import os
+    """AVAIL_ENABLED. Spec 8: on on staging, off on prod until the gate. An explicit value (Quản trị or env) wins; left
+    at its default it follows TRUENEST_ENV (staging = on) - the rule lives in settings.ENV_DEFAULTS (AVAILOFF 14/12), so
+    Quản trị and this gate read the same value. Unreadable -> off (nothing changes)."""
     try:
         from . import settings
-        if settings.source_of("AVAIL_ENABLED", path) == "code":
-            return os.environ.get("TRUENEST_ENV", "").strip().lower() == "staging"
         return bool(settings.get("AVAIL_ENABLED", path))
     except Exception:
         return False
