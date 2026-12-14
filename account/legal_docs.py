@@ -104,8 +104,8 @@ def _fill_numbers(text, lang, path=None, nums=None):
     rate = n["rate_text"].replace(",", ".") if lang == "en" else n["rate_text"]
     cap = str(n["source_daily_cap"]) if n.get("source_daily_cap") is not None else str(broker_terms._source_cap(path))
     if n.get("on_rent"):                  # FEERENT 5 (A2/A13): the file (and its hash) stay as approved; the basis words follow the switch
-        text = text.replace("{{fee_rate}} hoa hồng", "{{fee_rate}} một tháng tiền nhà").replace(
-            "{{fee_rate}} of commission", "{{fee_rate}} of one month's rent")
+        text = text.replace("{{fee_rate}} hoa hồng", "{{fee_rate}} một tháng tiền nhà cho mỗi 12 tháng thuê").replace(
+            "{{fee_rate}} of commission", "{{fee_rate}} of one month's rent per 12 months of lease")
     if broker_terms.pilot_on(n, path):     # PILOTFREE 11/12: the file and its hash stay as approved; the sentence follows PILOT_MODE
         if lang == "en":
             text = text.replace("applies to every plan, including Premium.",

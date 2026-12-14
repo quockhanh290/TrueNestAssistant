@@ -56,6 +56,7 @@ from intake import feat_zalo
 from media import photo_store
 from intake import review_queue
 from intake import pending_ask
+from intake import fb_link
 from listings import feat_listings
 from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
@@ -186,7 +187,8 @@ async def record_last_seen(update, context):
             # my_chat_member update (the block itself) is not one.
             if getattr(update, "message", None) is not None or getattr(update, "callback_query", None) is not None:
                 from db import outbox_block
-                if outbox_block.is_blocked(user.id) and outbox_block.clear(user.id):    # SELECT first: no write lock per update
+                if ((outbox_block.is_blocked(user.id) or outbox_block.is_not_started(user.id))
+                        and outbox_block.clear(user.id)):    # SELECT first: no write lock per update; P4: never-started parks too
                     log.info("broker %s wrote again: blocked-bot flag cleared", user.id)
         now = vntime.now()
         now_ts = vntime.to_ts(now)
@@ -1567,6 +1569,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 and feat_intake.stray_text_takes_photos(uid, text)
                 and await feat_intake.join_stray_photos(update, ctx, uid, text)):
             return
+        # FBLINK 12/12: a message that is only a Facebook link (no listing words) is never opened or sent to the AI;
+        # the broker is asked to paste the post text (intake/fb_link.py).
+        if (not (awaiting or guided or field_answer)
+                and await fb_link.handle(update, uid, text)):
+            return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
         if route_action in ("join", "new_post"):
@@ -2321,8 +2328,14 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_tn_start(update, ctx)
         elif rest.startswith("vw:"):
             await feat_deals.deal_vw_start(update, ctx)
+        elif rest.startswith("lm:"):
+            await feat_deals.deal_lease_pick(update, ctx)
         elif rest == "skip_auto":
             await feat_deals.deal_skip_auto(update, ctx)
+        elif rest == "rent_skip":                      # NOCOMM Q3: free trial, «Bỏ qua» under the rent question
+            await feat_deals.deal_rent_skip(update, ctx)
+        elif rest == "save_auto":                      # NOCOMM 13/12: own client «Ghi nhận giao dịch cho khách này?»
+            await feat_deals.deal_save_auto(update, ctx)
         elif rest.startswith("ed:"):
             await feat_deals.deal_edit_card(update, ctx)
         elif rest.startswith(("amt:", "dt:", "nt:")):
@@ -2405,7 +2418,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if owned and (refusal := send_rules.send_refusal(
                 update.callback_query.from_user.id, [listing_id], client_id)):
             await update.callback_query.answer()
-            await update.callback_query.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+            await feat_sendclient.fresh_if_notice(update.callback_query).edit_message_text(
+                refusal["text_vi"], reply_markup=menu_button_keyboard())    # KEEPMATCH: notice stays
             return
         await feat_clients.client_send_listing(update, ctx)
     elif data.startswith("openclients:"):
@@ -2657,8 +2671,8 @@ class _BrokerLockTexts:
 
     @staticmethod
     def toast(kind, lang):
-        if kind == "A" and lang == "en":
-            return "Already chosen"
+        if lang == "en":       # TOASTEN 12/12 (Khanh duyet ca bang): G, K
+            return {"A": "Already chosen", "G": "Already sent", "K": "Already deleted"}.get(kind, "Already chosen")
         return CHOICE_LOCK_TOASTS.get(kind, "Đã chọn rồi")
 
     @staticmethod
@@ -2929,6 +2943,10 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    # TOASTEN 12/12: remember who tapped each button (any chat, ENALL3) so the toast (answerCallbackQuery, no chat_id) of an
+    # English broker goes out in English (tgkit.lang_request). Own group, before all (-5 is taken, see REMEMBER_GROUP).
+    from tgkit import lang_request
+    app.add_handler(TypeHandler(Update, lang_request.remember_callback), group=lang_request.REMEMBER_GROUP)
     from broker_clients import feat_secretary  # SECRETARY 29/11: business updates stop at group -5, before -4
     feat_secretary.register(app)
     from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply

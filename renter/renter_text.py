@@ -1525,8 +1525,6 @@ def get(kind, lang, **slots):
     if kind not in KINDS:
         raise KeyError(kind)
     template = _TEXT.get(lang, _EN)[kind]
-    if lang == "vi" and kind in ("review_ask", "review_thanks"):
-        template = _renter_vi(template)
     if lang == "vi" and kind in _NO_DOUBLE_CAN_KINDS:
         template = _home_no_double_can(template, slots.get("home"))
         home = str(slots.get("home") or "")
@@ -2741,8 +2739,7 @@ _B8_TRANSLATIONS = {
 }
 for _lang, _translations in _B8_TRANSLATIONS.items():
     if _lang == "vi":
-        _translations = {key: value if key in ("review_ask", "review_thanks") else _renter_vi(value)
-                         for key, value in _translations.items()}
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}   # REDFIX4: web debrief reads _TEXT raw
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
@@ -3997,7 +3994,7 @@ _COPY0707 = {
         "cannot_answer": "Mình chưa trả lời được câu này. Mình giúp được: ghi nhu cầu thuê, cho [[you]] xem căn được đề "
                          "xuất và đặt lịch xem với môi giới. Bấm <b>Mở yêu cầu</b> bên dưới để xem nhu cầu của [[you]].",
         "stale": "Nút này đã cũ. [[You]] bấm /start để mình đưa [[you]] về nhu cầu hiện tại.",
-        "draft_expired": "Bản nháp đã hết hạn nên mình xoá rồi. [[You]] bấm /start để viết lại, chỉ mất vài giây.",
+        "draft_expired": "Bản nháp đã hết hạn nên mình xóa rồi. [[You]] bấm /start để viết lại, chỉ mất vài giây.",
         "unread_request": "Mình chưa đọc ra nhu cầu trong tin này. [[You]] thử viết lại theo mẫu \"2PN Sơn Trà, tối đa 15 "
                           "triệu\", hoặc bấm một mục bên dưới.",
         "too_fast": "Mình nhận được nhiều tin liền nhau. [[You]] chờ khoảng một phút rồi gửi tiếp nhé.",

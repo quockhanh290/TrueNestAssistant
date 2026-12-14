@@ -128,7 +128,7 @@ FEETOGGLE_TEXT = {
                      "khách do TrueNest giới thiệu trong vòng {window} ngày. Phí chỉ tính cho giao dịch {pn} ghi từ bây giờ."),
     "notice_on_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of commission on deals with "
                      "clients TrueNest introduced within {window} days. The fee only applies to deals you record from now on."),
-    "notice_on_rent_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of one month's rent "
+    "notice_on_rent_en": ("From today ({date}), TrueNest charges the referral fee: {rate} of one month's rent per 12 months of lease "
                           "on deals with clients TrueNest introduced within {window} days. The fee only applies to deals "
                           "you record from now on."),
     "notice_button_vi": "Xem điều khoản phí",
@@ -310,6 +310,12 @@ def _vnd_text(value):
     return f"{int(value):,}".replace(",", ".") + " ₫"
 
 
+def _en_vnd(text):
+    """TERMS1212 mục 4 (Khanh 12/12): English terms write money like the Premium price, «1,000,000 ₫» (thousands
+    comma), never the Vietnamese «1.000.000 ₫» an English reader takes for 1.000."""
+    return text.replace(".", ",")
+
+
 def _rent_numbers(on_rent, floor, cap, max_share, short_months):
     """FEERENT 5: the numbers the «một tháng tiền nhà» sentences need (admin page values, one copy)."""
     return {"on_rent": bool(on_rent), "floor_text": _vnd_text(floor), "cap_text": _vnd_text(cap),
@@ -385,7 +391,7 @@ def plan_note_vi(path=None):
     n = numbers(path)
     note = "Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."
     if fee_charging_now(path):
-        basis = "một tháng tiền nhà" if n["on_rent"] else "hoa hồng"
+        basis = "một tháng tiền nhà cho mỗi 12 tháng thuê" if n["on_rent"] else "hoa hồng"
         note += f" Phí khách TrueNest ({n['rate_text']} {basis}) áp dụng cho mọi gói."
     return note
 
@@ -396,7 +402,7 @@ def fee_on_text(broker_id, at, path=None):
     from .vntime import fmt
     n = numbers(path)
     return FEETOGGLE_TEXT["notice_on_vi"].format(
-        date=fmt(at), rate=n["rate_text"] + (" một tháng tiền nhà" if n["on_rent"] else " hoa hồng"),
+        date=fmt(at), rate=n["rate_text"] + (" một tháng tiền nhà cho mỗi 12 tháng thuê" if n["on_rent"] else " hoa hồng"),
         window=n["window_days"],
         pn=broker_pronoun(broker_id, path=path))
 
@@ -425,16 +431,19 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
             "«Giao dịch» là hợp đồng thuê mà <<pn>> chốt với khách TrueNest, cho bất kỳ căn nào."]),
         ("Phí và cách tính", [
             f"Mỗi giao dịch với khách TrueNest chốt trong vòng {win} ngày kể từ Ngày giới thiệu: <<pn>> trả TrueNest " +
-            ((f"phí bằng {rate} một tháng tiền nhà niêm yết của căn trên TrueNest, tối thiểu {n['floor_text']} nhưng "
-             f"không quá {n['max_share_text']} tiền nhà, tối đa {n['cap_text']}. Hợp đồng dưới {n['short_months']} "
-             f"tháng: nửa phí. Gia hạn không tính thêm.") if n.get("on_rent") else
+            ((f"phí bằng {rate} một tháng tiền nhà niêm yết của căn trên TrueNest, nhân số tháng thuê chia 12. Hợp "
+             "đồng không ghi số tháng tính 12 tháng; ví dụ hợp đồng 6 tháng trả nửa mức đó, hợp đồng 24 tháng trả gấp "
+             "đôi. Gia hạn hợp đồng với khách đó tính phí như một giao dịch mới, theo số tháng gia hạn, kể cả khi gia hạn "
+             f"sau {win} ngày kể từ Ngày giới thiệu. Nếu căn không có giá niêm yết trên TrueNest, tiền nhà tính "
+             "phí là số tiền nhà <<pn>> khai khi ghi giao dịch. Phí được làm tròn xuống tới bội số "
+             "100.000 ₫.") if n.get("on_rent") else
              f"phí bằng {rate} hoa hồng <<pn>> nhận được."),
-            f"Giao dịch chốt sau {win} ngày thì không tính phí.",
+            f"Giao dịch chốt sau {win} ngày thì không tính phí" + (", trừ gia hạn nói ở điều 2.1." if n.get("on_rent") else "."),
             "Khách <<pn>> tự đưa vào hệ thống mà TrueNest chưa chuyển liên hệ cho <<pn>> không bị tính phí.",
             "Phí áp dụng cho mọi gói, gồm Miễn phí và Premium. Gói Premium không miễn phí giới thiệu khách; phí tại điều này áp dụng cho cả gói Premium."]
          + ([PILOT_FREE_VI] if pilot_on(n, path) else [])),
         ("Ghi giao dịch trung thực", [
-            "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng hoa hồng.",
+            "<<Pn>> ghi giao dịch trong app ngay khi chốt, đúng khách, đúng căn, đúng các con số dùng tính phí.",
             "Không ghi, hoặc ghi sai để giảm phí, là vi phạm điều khoản này."]),
         ("Thời hạn và cách thanh toán", [
             f"<<Pn>> trả phí trong {grace} ngày kể từ ngày chốt giao dịch.",
@@ -494,16 +503,20 @@ def articles(path=None, lang="vi", pronoun=None, nums=None):
                 'A "transaction" is a rental agreement you close with a TrueNest client for any listing.']),
             ("Fee and calculation", [
                 f"For each transaction closed with a TrueNest client within {win} days of the introduction date, " +
-                (f"you pay TrueNest a fee equal to {rate} of one month's rent as listed on TrueNest, at least {n['floor_text']} "
-                 f"but no more than {n['max_share_text']} of the rent, and at most {n['cap_text']}. Leases under "
-                 f"{n['short_months']} months: half fee. Renewals are not charged again." if n.get("on_rent") else
+                (f"you pay TrueNest a referral fee equal to {rate} of one month's rent as listed on TrueNest, multiplied "
+                 "by the lease months and divided by 12. A lease with no months recorded counts as 12 months; for "
+                 "example, a 6-month lease pays half that amount and a 24-month lease pays twice. A renewal of the "
+                 f"lease with that client is charged like a new transaction, on the renewal months, even when it happens "
+                 f"more than {win} days after the introduction date. If a listing has no price listed on TrueNest, the rent used to calculate the fee is the rent you "
+                 "enter when you record the transaction. The fee is rounded down to a multiple "
+                 "of 100,000 ₫." if n.get("on_rent") else
                  f"you pay TrueNest a fee equal to {rate} of the commission you receive."),
-                f"A transaction closed after {win} days is not charged.",
+                f"A transaction closed after {win} days is not charged" + (", except a renewal under article 2.1." if n.get("on_rent") else "."),
                 "Clients you add to the system yourself, whose contact TrueNest has not passed to you, carry no fee.",
                 "The fee applies to every plan, including Free and Premium. Premium does not waive the referral fee; the fee in this article applies to Premium too."]
              + ([PILOT_FREE_EN] if pilot_on(n, path) else [])),
             ("Accurate transaction records", [
-                "Record a transaction in the app as soon as it closes, with the correct client, listing and commission.",
+                "Record a transaction in the app as soon as it closes, with the correct client, listing and figures used to calculate the fee.",
                 "Failing to record it, or recording it incorrectly to reduce the fee, breaches these terms."]),
             ("Payment deadline and method", [
                 f"Pay the fee within {grace} days after the transaction closes.",
@@ -636,7 +649,10 @@ def first_block_due(path=None, now=None):
         except sqlite3.OperationalError:
             owing = set()
         inside = {r[0] for r in conn.execute("SELECT broker_id FROM feeblock_debt_state WHERE active = 1")}
+        from . import outbox_block
         for broker_id in sorted(owing | inside):
+            if outbox_block.is_not_started(broker_id, path):
+                continue
             count = fee_overdue(broker_id, now=now, path=path)["count"]
             row = conn.execute("SELECT active, notified_at, attempt_at FROM feeblock_debt_state WHERE broker_id=?",
                                (broker_id,)).fetchone()
@@ -665,12 +681,16 @@ def mark_first_block_sent(broker_id, now=None, path=None):
         conn.commit()
 
 
-def mark_first_block_failed(broker_id, forbidden, now=None, path=None):
+def mark_first_block_failed(broker_id, forbidden, now=None, path=None, error=None):
     """Record a failed sentence-2 send. Forbidden (the broker blocked the bot, nobody can reach him): the notice counts
     as handled for this debt period. Any other error is transient: retried after FIRST_BLOCK_RETRY_SECONDS."""
     now = _now() if now is None else now
+    from . import outbox_block
+    not_started = error is not None and outbox_block.is_not_started_error(error)
+    if not_started:
+        outbox_block.mark_not_started(broker_id, str(error), path)
     with _state_conn(path) as conn:
-        if forbidden:
+        if forbidden and not not_started:
             conn.execute("UPDATE feeblock_debt_state SET notified_at=?, attempt_at=? WHERE broker_id=?",
                          (now, now, broker_id))
         else:

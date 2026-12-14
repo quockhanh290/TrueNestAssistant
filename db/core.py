@@ -1167,7 +1167,9 @@ def _migrate_deal_terms(conn):
                      ("fee_basis", "TEXT"), ("fee_base_vnd", "INTEGER"), ("fee_base_source", "TEXT"),
                      ("fee_floor_vnd", "INTEGER"), ("fee_cap_vnd", "INTEGER"),
                      # FEERENT 4: the three admin levels frozen on a "rent" deal
-                     ("fee_short_months", "INTEGER"), ("fee_round_vnd", "INTEGER"), ("fee_max_share", "REAL")):
+                     ("fee_short_months", "INTEGER"), ("fee_round_vnd", "INTEGER"), ("fee_max_share", "REAL"),
+                     # FEEMONTH 13/12: fee by lease months (12 = one month of rent); NULL = the old half-fee rule
+                     ("fee_full_months", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""
@@ -1538,7 +1540,7 @@ NOTIFY_PREF_LABELS = {
     "notify_match": "Khách khớp căn đang có",
     "notify_quality": "Chất lượng tin",
     "notify_trial": "Lượt thử và hạn gói",
-    "notify_booking": "Khách đặt lịch",
+    "notify_booking": "Nhắc khi khách đặt lịch mà chưa phản hồi",
     "notify_viewing": "Nhắc lịch xem",
     "notify_digest": "Bản tin sáng, trưa, tối",
     "notify_followup": "Nhắc việc tồn (khách, tin cũ)",

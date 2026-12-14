@@ -8,7 +8,7 @@
   var COPY = {
     sum: 'Để giúp anh/chị đăng căn và tìm khách, em lưu tên, số điện thoại, tin và ảnh anh/chị gửi, và dùng AI Claude (Anthropic, Hoa Kỳ) để đọc tin. Số điện thoại và địa chỉ chi tiết không hiện trên danh mục cho thuê của hệ thống TrueNest. Anh/chị xem, sửa, xóa hoặc rút đồng ý được bất cứ lúc nào qua hotro@truenest.vn.',
     tos: 'Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.',
-    tosRent: 'Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.',
+    tosRent: 'Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.',
     privacy: 'Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.',
     grace: 'Anh/chị đồng ý trước ngày {date} để tiếp tục dùng Daisy.',
     agree: 'Tôi đồng ý',

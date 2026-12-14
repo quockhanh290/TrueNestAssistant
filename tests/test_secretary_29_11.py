@@ -628,7 +628,9 @@ def test_bot_registers_the_business_handlers_before_every_other_group():
     # LO3 merge: GUESTMODE's group -6 holds only the GuestHandler (matches guest_message updates only, never a
     # business update); every other early handler comes after the business handlers.
     guest_only = {g for g, hs in app.handlers.items() if hs and all(type(h).__name__ == "GuestHandler" for h in hs)}
-    first_group = min(g for g in app.handlers if g not in guest_only)
+    # TOASTEN 12/12: the toast-language recorder's own group only remembers callback id -> user, never stops.
+    from tgkit import lang_request
+    first_group = min(g for g in app.handlers if g not in guest_only and g != lang_request.REMEMBER_GROUP)
     assert first_group == -5                                        # feat_secretary.GROUP: before the -4 channel scope and the flood gate
     business = Update.de_json({"update_id": 1, "business_message": {
         "message_id": 1, "date": 1_700_000_000, "chat": {"id": CUST1, "type": "private"},

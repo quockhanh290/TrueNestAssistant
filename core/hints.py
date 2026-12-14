@@ -85,7 +85,7 @@ def _deals_hint_on_rent(text):
         return text
     if not n.get("on_rent"):
         return text
-    return text.replace("có phí 30% trên hoa hồng thực nhận", "có phí " + n["rate_text"] + " một tháng tiền nhà")
+    return text.replace("có phí 30% trên hoa hồng thực nhận", "có phí " + n["rate_text"] + " một tháng tiền nhà cho mỗi 12 tháng thuê")
 
 
 def get_hint_text(hint_key, *, pronoun=None):

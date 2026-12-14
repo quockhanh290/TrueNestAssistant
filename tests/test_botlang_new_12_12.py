@@ -26,10 +26,11 @@ CASES = [
      "Deal and total commission recorded. The referral fee is waived during the trial period."),
     ("Đã ghi nhận giao dịch. Khoản này không tính phí giới thiệu ạ.",
      "Deal recorded. No referral fee applies to this deal."),
+    # FEEMONTH 13/12 (C7, Khanh duyệt nguyên văn): «cho mỗi 12 tháng thuê» / «per 12 months of lease»
     ("💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí 25% một tháng "
-     "tiền nhà; giai đoạn thử nghiệm được miễn.",
+     "tiền nhà cho mỗi 12 tháng thuê; giai đoạn thử nghiệm được miễn.",
      "💰 <b>Commission</b>\n\nTrack commission from closed deals. Clients introduced by TrueNest carry a fee of 25% of "
-     "one month's rent; it's waived during the trial period."),
+     "one month's rent per 12 months of lease; it's waived during the trial period."),
     ("💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí 30% trên hoa hồng "
      "thực nhận; giai đoạn thử nghiệm được miễn.",
      "💰 <b>Commission</b>\n\nTrack commission from closed deals. Clients introduced by TrueNest carry a 30% fee on the "
@@ -47,10 +48,16 @@ CASES = [
     ("Tắt logo TrueNest trên ảnh", "Hide the TrueNest logo on photos"),
     ("Báo cáo hiệu quả căn và trang", "Listing and page performance report"),
     ("Hiện không còn căn nào của anh phù hợp với khách này.", "None of your listings match this client right now."),
-    ("TrueNest cập nhật Điều khoản từ ngày 12/12: phí giới thiệu khách 25% một tháng tiền nhà; thời gian tính phí 30 ngày. "
-     "Anh bấm «Đọc và đồng ý» để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng giữ điều khoản cũ.",
-     "TrueNest is updating its Terms from 12/12: referral fee 25% of one month's rent; fee period 30 days. Tap “Read and "
-     "accept” to keep getting new TrueNest clients. Clients already in progress stay on the previous terms."),
+    # FEEMONTH 13/12 (C7): the re-consent notice carries the same tail
+    ("TrueNest cập nhật Điều khoản từ ngày 12/12: phí giới thiệu khách 25% một tháng tiền nhà cho mỗi 12 tháng thuê; thời "
+     "gian tính phí 30 ngày. Anh bấm «Đọc và đồng ý» để tiếp tục nhận khách TrueNest mới. Khách đang dở luồng giữ điều "
+     "khoản cũ.",
+     "TrueNest is updating its Terms from 12/12: referral fee 25% of one month's rent per 12 months of lease; fee period "
+     "30 days. Tap “Read and accept” to keep getting new TrueNest clients. Clients already in progress stay on the "
+     "previous terms."),
+    # FEEMONTH 13/12 (C8, Khanh duyệt nguyên văn): the payment line of a by-month deal names its lease months
+    ("💰 Anh chuyển phí giới thiệu (25% một tháng tiền nhà, hợp đồng 3 tháng) giúp em nhé:\n\n🏦 Vietcombank 123",
+     "💰 Please transfer the referral fee (25% of one month's rent, 3-month lease):\n\n🏦 Vietcombank 123"),
 ]
 
 
@@ -75,7 +82,9 @@ def test_vietnamese_broker_keeps_the_vietnamese(rw, vi, en):
     assert lang_request.rewrite("sendMessage", RequestData([R.from_input("chat_id", NEWB), R.from_input("text", vi)])) is None
 
 
-def test_english_clause_2_1_on_rent_has_floor_cap_half_fee_and_renewal(h):
+def test_english_clause_2_1_on_rent_has_by_month_formula_and_renewal(h):
+    """FEEMONTH 13/12 (C2, Khanh duyệt nguyên văn) replaces floor / cap / half fee: the levels set below stay on the
+    admin page but no longer reach the clause."""
     from db import broker_terms
     setting("TRUENEST_FEE_ON_RENT", True)
     setting("TRUENEST_FEE_FLOOR_VND", 800_000)
@@ -83,6 +92,11 @@ def test_english_clause_2_1_on_rent_has_floor_cap_half_fee_and_renewal(h):
     setting("TRUENEST_FEE_SHORT_LEASE_MONTHS", 4)
     setting("TRUENEST_FEE_MAX_SHARE", 0.2)
     text = "\n".join(c["text"] for a in broker_terms.articles(lang="en") for c in a["clauses"])
-    assert ("of one month's rent as listed on TrueNest, at least 800.000 ₫ but no more than 20% of the rent, and at most "
-            "20.000.000 ₫. Leases under 4 months: half fee. Renewals are not charged again.") in text
-    assert "client introduction fee" not in text.split("you pay TrueNest a fee")[1].split(chr(10))[0]
+    # TERMS1212 mục 4 (Khanh 12/12): English money uses thousands commas, like the Premium price
+    assert ("of one month's rent as listed on TrueNest, multiplied by the lease months and divided by 12. A lease with no "
+            "months recorded counts as 12 months; for example, a 6-month lease pays half that amount and a 24-month lease "
+            "pays twice. A renewal of the lease with that client is charged like a new transaction, on the renewal "
+            "months,") in text
+    assert "The fee is rounded down to a multiple of 100,000 ₫." in text
+    assert "800,000" not in text and "20,000,000" not in text and "half fee" not in text
+    assert "client introduction fee" not in text.split("you pay TrueNest a referral fee")[1].split(chr(10))[0]

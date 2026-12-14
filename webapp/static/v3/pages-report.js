@@ -120,7 +120,7 @@
   function mountCard(slot, id) {
     slot.setAttribute('data-lr-card', '');
     return UI.load(slot, function () { return API.listingReport(id, DEFAULT_RANGE); }, function (d) { return cardHtml(id, d); },
-      { what: 'báo cáo căn', skeleton: cardSkeleton(), errorHtml: cardError });
+      { what: T('báo cáo căn'), skeleton: cardSkeleton(), errorHtml: cardError });
   }
 
   /* ------------------------------------------------------------------ màn B: các mục */
@@ -270,15 +270,21 @@
   }
 
   App.route('/listings/:id/report', function () { return T('Hiệu quả của căn'); }, function (ctx) {
-    var id = ctx.params.id, range = DEFAULT_RANGE, handle, busy = false;
+    var id = ctx.params.id, range = DEFAULT_RANGE, shown = DEFAULT_RANGE, handle, busy = false;
     ctx.el.innerHTML = '<div class="tn-page v3-page lr-wrap" data-lr-screen><div data-lr-body></div></div>';
     var box = ctx.el.querySelector('[data-lr-body]');
-    handle = UI.load(box, function () { return API.listingReport(id, range); }, function (d) { return screenHtml(id, d, range); }, {
-      what: 'báo cáo căn', notFound: 'listings', skeleton: screenSkeleton(), errorHtml: U3.loadError('báo cáo căn', 'listings')
+    handle = UI.load(box, function () {
+      var asked = range;
+      return API.listingReport(id, asked).then(function (d) { shown = asked; return d; });   /* REPORTTAB: nhớ tab đã tải được */
+    }, function (d) { return screenHtml(id, d, shown); }, {
+      what: T('báo cáo căn'), notFound: 'listings', skeleton: screenSkeleton(), errorHtml: U3.loadError(T('báo cáo căn'), 'listings')
     });
     function reloadQuiet() {
       var wrap = ctx.el.querySelector('.lr-wrap'); if (wrap) wrap.classList.add('is-busy');
-      return handle.reloadQuietly().then(function () { return null; }, function () { return null; }).then(function () { if (wrap) wrap.classList.remove('is-busy'); });
+      return handle.reloadQuietly().then(function () { return null; }, function () { return null; }).then(function () {
+        if (wrap) wrap.classList.remove('is-busy');
+        range = shown;   /* REPORTTAB: tải lỗi thì tab chưa được ghi nhận, chạm lại đúng tab đó sẽ tải lại */
+      });
     }
     ctx.el.addEventListener('click', function (e) {
       var tab = e.target.closest('[data-lr-range]');

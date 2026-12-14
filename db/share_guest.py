@@ -19,16 +19,17 @@ from .core import connect, _now
 from .send_message import LANGS
 
 KIND = "sharenotice:booking"        # not "notice:%", so renter_notify.outbox_batch never touches it
-EVENTS = ("confirmed", "moved", "declined", "expired", "cancelled")
+EVENTS = ("confirmed", "moved", "declined", "expired", "cancelled",
+          "expired_late")   # VIEWFIX 12/12: closed long after its deadline (db.share.LATE_EXPIRE_NOTICE_APPROVED)
 BATCH = 20
 
 def chat_started(tg_id, path=None):
-    """True when the renter bot can message this Telegram user: they made a request, hold a draft, or the bot
-    already sent them something. (/start itself is not recorded anywhere, so a user who only pressed Start and
-    did nothing else counts as not reachable: safe side.)"""
+    """True when the renter bot can message this Telegram user: they pressed Start (WEBNOTIFY 12/12: the bot records
+    every /start in renter_bot_starts), made a request, hold a draft, or the bot already sent them something."""
     if not tg_id:
         return False
-    probes = ("SELECT 1 FROM renter_requests WHERE renter_telegram_id=? LIMIT 1",
+    probes = ("SELECT 1 FROM renter_bot_starts WHERE renter_telegram_id=? LIMIT 1",
+              "SELECT 1 FROM renter_requests WHERE renter_telegram_id=? LIMIT 1",
               "SELECT 1 FROM renter_drafts WHERE renter_telegram_id=? LIMIT 1",
               "SELECT 1 FROM renter_message_queue WHERE renter_telegram_id=? AND sent_at IS NOT NULL LIMIT 1")
     with closing(connect(path)) as conn:
@@ -50,7 +51,10 @@ def _language(conn, booking, token_lang):
     except sqlite3.OperationalError:
         pass
     lang = row[0] if row else None
-    return lang if lang in LANGS else (token_lang if token_lang in LANGS else "vi")
+    if lang in LANGS:
+        return lang
+    from .share import booking_language          # NOTICELANG 13/12: a link with lang "" falls back to the booking's consent_lang
+    return booking_language(booking, {"lang": token_lang})
 
 
 def enqueue(viewing_id, event, slot_at=None, now=None, path=None):
@@ -62,7 +66,7 @@ def enqueue(viewing_id, event, slot_at=None, now=None, path=None):
     try:
         with closing(connect(path)) as conn:
             booking = conn.execute(
-                "SELECT b.id,b.token,b.renter_telegram_id,p.lang AS page_lang FROM share_bookings b"
+                "SELECT b.id,b.token,b.renter_telegram_id,b.consent_lang,p.lang AS page_lang FROM share_bookings b"
                 " LEFT JOIN share_pages p ON p.token=b.token WHERE b.viewing_id=?"
                 " ORDER BY b.created_at DESC LIMIT 1", (viewing_id,)).fetchone()
             if not booking or not booking["renter_telegram_id"]:
@@ -99,7 +103,7 @@ def _still_true(conn, booking, payload):
         return view["status"] == "scheduled" and float(view["scheduled_at"] or 0) == float(payload.get("slot_at") or 0)
     if event in ("declined", "cancelled"):
         return view["status"] == "cancelled"
-    if event == "expired":
+    if event in ("expired", "expired_late"):
         return booking["expired_at"] is not None
     return False
 

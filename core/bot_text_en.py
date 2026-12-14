@@ -33,8 +33,8 @@ _PIECE_RULES = (
     (r"và (\d+) căn nữa", "và {n} căn nữa"),
     (r" \(chuyển tiếp từ (.+)\)", " (chuyển tiếp từ {forward_source})"),
     # 12/12: the fee line of the re-consent notice, filled by db.consent.fee_notice_text
-    (r"phí giới thiệu khách (\S+) một tháng tiền nhà; thời gian tính phí (\d+) ngày",
-     "phí giới thiệu khách {rate} một tháng tiền nhà; thời gian tính phí {n} ngày"),
+    (r"phí giới thiệu khách (\S+) một tháng tiền nhà cho mỗi 12 tháng thuê; thời gian tính phí (\d+) ngày",
+     "phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê; thời gian tính phí {n} ngày"),
     (r"phí giới thiệu khách (\S+) hoa hồng; thời gian tính phí (\d+) ngày",
      "phí giới thiệu khách {n['rate_text']} hoa hồng; thời gian tính phí {n['window_days']} ngày"),
 )
@@ -130,12 +130,106 @@ def _piece(value, token, special):
     st = _load()
     if special and value in special:
         return special[value]
+    # ENALL2 12/12: «Căn {id}» (a listing without a title, morning brief) and a «, »-joined list of labels
+    # («Cần hỏi thêm: ngân sách, khu vực»): each label is looked up on its own.
+    m = re.fullmatch(r"Căn (\d+)", value or "")
+    if m:
+        return "Listing " + m.group(1)
+    if token == "{labels}" and ", " in (value or "") and value not in st["exact"]:
+        parts = value.split(", ")
+        outs = [st["exact"].get(p, p) for p in parts]
+        if outs != parts:
+            return ", ".join(outs)
+    if token in ("{hint}", "{tail}") and value not in st["exact"]:      # {tail}: ENALL3, a whole glued sentence
+        return _whole(value) or value
     en = st["exact"].get(value)
     if en is not None and value in _EXACT_PIECES + ("Chưa gắn căn", "khách", "Hôm nay"):
         return en
     if token in _PHRASE_SLOTS:
-        return _phrases(value)
-    return en if en is not None and token != "%s" else value
+        return _residual(_phrases(value))
+    return en if en is not None and token != "%s" else _residual(value)
+
+
+# ENALL3 12/12 (item 4): Vietnamese the code glues in at run time (a weekday, «buổi chiều», «3 ngày trước», a status
+# or a missing-field label) inside a value carried into an English sentence, or left on a line no entry matched. The
+# value is cut at its separators and each piece that is itself approved (bot table first, then the approved mini app
+# table webapp.broker_text.EN, so the bot says what the app says) or a run-time shape below becomes English; any other
+# piece (a name, an address, text the broker typed) stays as written.
+_VI = re.compile(r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]", re.I)
+_SEG = re.compile(r"( · | — | – |, |; |: |\n| \(|\(|\)|\.$)")
+_MARK = re.compile(r"([^\w\s<{(]+\s+)(\S.*)", re.S)
+_BAND_EN = {"sáng": "morning", "chiều": "afternoon", "tối": "evening"}
+
+
+def _n_unit(n, one, many):
+    return "%s %s" % (n, one if str(n) == "1" else many)
+
+
+_RUNTIME_PIECES = (
+    (re.compile(r"(\d+) ngày trước"), lambda m: _n_unit(m.group(1), "day", "days") + " ago"),
+    (re.compile(r"(\d+) giờ trước"), lambda m: _n_unit(m.group(1), "hour", "hours") + " ago"),
+    (re.compile(r"(\d+) phút trước"), lambda m: _n_unit(m.group(1), "minute", "minutes") + " ago"),
+    (re.compile(r"(\d+) ngày"), lambda m: _n_unit(m.group(1), "day", "days")),
+    (re.compile(r"(\d+) căn"), lambda m: _n_unit(m.group(1), "listing", "listings")),
+    (re.compile(r"[Bb]uổi (sáng|chiều|tối)"), lambda m: _BAND_EN[m.group(1)]),
+    (re.compile(r"(\d[\d.,]*) ?tr"), lambda m: m.group(1) + "M"),
+    (re.compile(r"(\d[\d.,]*) ?triệu"), lambda m: m.group(1) + "M"),
+    (re.compile(r"từ (\d{1,2}:\d\d)"), lambda m: "from " + m.group(1)),
+    (re.compile(r"(.+?) lúc (\d{1,2}:\d\d)"), lambda m: _residual(m.group(1)) + " at " + m.group(2)),
+)
+
+
+def _app_table():
+    if "app" not in _state:
+        try:
+            from webapp.broker_text import EN
+            _state["app"] = {vi: en for vi, en in EN.items() if not _TOKEN.search(vi) and "{" not in vi}
+        except Exception:  # noqa: BLE001 - the mini app table is optional here
+            _state["app"] = {}
+    return _state["app"]
+
+
+def _segment_en(seg):
+    ex = _load()["exact"]
+    en = ex.get(seg)
+    if en is None:
+        en = _app_table().get(seg)
+    if en is None:
+        for rx, fn in _RUNTIME_PIECES:
+            m = rx.fullmatch(seg)
+            if m:
+                return fn(m)
+    if en is None:
+        m = _MARK.fullmatch(seg)          # «• label», «✅ label»: a bullet / emoji in front of an approved piece
+        if m:
+            rest = _segment_en(m.group(2))
+            if rest is not None:
+                return m.group(1) + rest
+    return en
+
+
+def _residual(value):
+    """The run-time Vietnamese pieces of a value in English (see above); the value itself when nothing is known."""
+    if not isinstance(value, str) or not value:
+        return value
+    if not _VI.search(value):          # «1.5tr», «500đ»: only a run-time shape, never a table entry
+        for rx, fn in _RUNTIME_PIECES:
+            m = rx.fullmatch(value.strip())
+            if m:
+                return value[:len(value) - len(value.lstrip())] + fn(m) + value[len(value.rstrip()):]
+        return value
+    whole = _segment_en(value.strip())
+    if whole is not None:
+        return value[:len(value) - len(value.lstrip())] + whole + value[len(value.rstrip()):]
+    out = []
+    for part in _SEG.split(value):
+        if not part or _SEG.fullmatch(part) or not _VI.search(part):
+            out.append(part)
+            continue
+        core = part.strip()
+        en = _segment_en(core) if core else None
+        out.append(part.replace(core, en, 1) if en is not None else part)
+    return "".join(out)
 
 
 def _glued_line(x):
@@ -243,7 +337,27 @@ def _line(line):
         phr = _part(body)
         if phr != body:
             return bullet + phr
-    return line
+    got = _subject_line(line)
+    return _residual(line) if got == line else got
+
+
+def _subject_line(line):
+    """ENALL2 12/12: «{listing}: {question}» (intake._ask_missing puts the listing name before an approved question):
+    the question by its approved English, the listing name as on the English cards (db.market.copy.listing_title).
+    Only when the part after «: » is itself an approved sentence."""
+    left, sep, right = line.partition(": ")
+    if not sep or not left or len(left) > 90:
+        return line
+    right_en = _whole(right)
+    if right_en is None:
+        return line
+    name = left[4:] if left.startswith("Căn ") and not left.startswith("Căn hộ") else left
+    try:
+        from db.market.copy import listing_title
+        name = listing_title(name, "en")
+    except Exception:  # noqa: BLE001 - the name stays as written
+        pass
+    return name + sep + right_en
 
 
 def to_en(text):

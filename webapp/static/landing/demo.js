@@ -316,7 +316,7 @@
             : '<div class="xsec">Căn được đề xuất · 1</div>') + card +
       '<span class="xbtn">Đóng yêu cầu</span>';
     if (st === 1) h += '<div class="abar"><i>Xác nhận 1 căn</i></div>';
-    if (st === 2) h += '<div class="dim"></div><div class="xdlg"><p>Xác nhận 1 căn? Liên hệ với môi giới của các căn này sẽ được mở và không rút lại được.</p><div><i>Huỷ</i><i class="ok">OK</i></div></div>';
+    if (st === 2) h += '<div class="dim"></div><div class="xdlg"><p>Xác nhận 1 căn? Liên hệ với môi giới của các căn này sẽ được mở và không rút lại được.</p><div><i>Hủy</i><i class="ok">OK</i></div></div>';
     return h;
   }
   LSCR['xb-board'] = function () { return xboard(0); };

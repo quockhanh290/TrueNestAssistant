@@ -44,6 +44,7 @@ from media import photo_store
 from intake import bundle70
 from intake import review_queue
 from intake import pending_ask
+from intake import fb_link
 from intake.bridge_relay import relay_as
 from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
@@ -742,6 +743,8 @@ def _conflict_value_text(field, value):
         return fmt_price(value)
     if isinstance(value, (list, tuple)):
         return ", ".join(str(listing_rules.listing_value_label(field, v)) for v in value)
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))       # FIXEDIT 13/12 (D): «3», không phải «3.0»
     return str(listing_rules.listing_value_label(field, value))
 
 
@@ -4351,6 +4354,11 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
             f"Tin chuyển tiếp này trống, {get_pronoun(uid)} kiểm tra lại giúp em nhé 😅",
             reply_to_message_id=msg.message_id)
         return
+    if fwd_source in ("Zalo", "WhatsApp") and fb_link.is_link_only(clean):
+        # FBLINK2 12/12: a Facebook link alone over the bridge gets the FBLINK sentence (never opened, no AI),
+        # back on the broker's own Zalo/WA chat as every other reply of this update (CHANNELQ relay).
+        await ctx.bot.send_message(msg.chat.id, fb_link.reply_text(uid), reply_to_message_id=msg.message_id)
+        return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
         return
     if fwd_source in ("Zalo", "WhatsApp"):
@@ -5137,10 +5145,13 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
 
 async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_id, pn,
                                        via_callback, reply_to_message_id=None):
-    async def _say(text, kb=None, parse_mode=None):
+    async def _say(text, kb=None, parse_mode=None, fresh=False):
         extra = {"parse_mode": parse_mode} if parse_mode else {}   # LDEFSKIP: only when the text carries tags
         if via_callback:
             query = getattr(update_or_q, "callback_query", update_or_q)
+            if fresh:
+                await _keep_card_send_new(ctx, query, chat_id, text, kb, extra)
+                return
             await query.edit_message_text(text, reply_markup=kb, **extra)
         else:
             await update_or_q.message.reply_text(text, reply_markup=kb, **extra)
@@ -5292,9 +5303,26 @@ async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_i
     except Exception:
         log.warning("proactive listing tip failed", exc_info=True)
     with relay_as("saved") if bridge_db.active_channel(uid) else nullcontext():
-        await _say(save_text, batch_kb, parse_mode="HTML")
+        # SAVEMSG (Khanh 12/12 «Sửa đi»): a tapped save keeps the summary card (buttons only removed);
+        # «Đã lưu ✅ …» goes out as a new message, as on the typed path.
+        await _say(save_text, batch_kb, parse_mode="HTML", fresh=True)
     await _promote_next_confirming(ctx, chat_id, uid)
     return True
+
+
+async def _keep_card_send_new(ctx, query, chat_id, text, kb, extra):
+    """SAVEMSG: drop the tapped message's buttons (its text stays), then send `text` as a NEW message.
+    A failed button removal (old/edited message) is logged and skipped; a failed send is logged and
+    falls back to the old in-place edit so the broker is never left without an answer."""
+    try:
+        await query.edit_message_reply_markup(reply_markup=None)
+    except Exception:
+        log.info("SAVEMSG: could not drop the card buttons", exc_info=True)
+    try:
+        await ctx.bot.send_message(chat_id, text, reply_markup=kb, **extra)
+    except Exception:
+        log.warning("SAVEMSG: new save message failed; editing the card instead", exc_info=True)
+        await query.edit_message_text(text, reply_markup=kb, **extra)
 
 
 def onboarding_phone_question(pn):

@@ -322,11 +322,11 @@ class TestPriceConflictCard(LinhFlowTest):
         lid = self.ctx(uid).user_data["confirming"]["listing_id"]
         n = len(self.outbox)
         await self.text(uid, "giá 17tr")
+        # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ đang chờ lưu nên giá đổi ngay, không còn câu hỏi 18tr → 17tr
+        # Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py); thẻ mới vẫn giữ nhãn SĐT.
         q = self.outbox[n:][-1]
-        self.assertIn("18tr → 17tr", q["text"])
-        token = next(b.callback_data for row in q["markup"].inline_keyboard for b in row
-                     if b.callback_data.startswith("paste:conflict-change:"))
-        await self.cb(uid, token)
+        self.assertNotIn("Đổi hay Giữ", q["text"])
+        self.assertTrue(q["text"].startswith("Em cập nhật rồi nhé ✓"), q["text"])
         self.assertEqual(db.get_listing(lid)["parsed"]["price_vnd"], 17_000_000)
         card2 = self.texts()[-1]
         self.assertIn("17tr", card2)

@@ -120,6 +120,16 @@ _ACK_WORDS = frozenset((
     "hi", "hello", "hey", "chào", "alo", "good", "morning", "bye", "tạm", "biệt"))
 
 
+# FBLINK2 12/12: a short Facebook link is never chat: it opens a batch so the bot answers a link alone with its
+# FBLINK sentence (intake/fb_link.py), as it already does for a long link.
+_FB_LINK_RE = re.compile(
+    r"(?<![a-z0-9-])(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com|fb\.me|fb\.watch)(?![a-z0-9.-]*[a-z0-9])", re.IGNORECASE)
+
+
+def has_fb_link(text: str) -> bool:
+    return bool(_FB_LINK_RE.search(text or ""))
+
+
 def is_offtopic_chat(text: str) -> bool:
     """True for a short non-rental message that deserves the fixed off-topic sentence.
     Pure acknowledgements, emoji-only texts and anything with a rental word stay silent."""
@@ -487,7 +497,7 @@ class Batcher:
             if b is None:
                 # WASESSION: a rented / deposited notice (flag set by the bridge) is for the bot.
                 if (not has_listing_markers(text) and len(text) <= SHORT_MAX
-                        and not (ev.meta or {}).get("status_notice")):
+                        and not (ev.meta or {}).get("status_notice") and not has_fb_link(text)):
                     # Production answers greetings before the batcher; keep direct batch use silent.
                     if is_social_greeting(text):
                         return [("ignore_chat", ev)]

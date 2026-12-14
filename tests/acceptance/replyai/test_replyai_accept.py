@@ -275,13 +275,16 @@ def test_control_ai_off_rule_reply_fills_missing_field():
 
 
 @pytest.mark.parametrize("mode", ["swipe", "plain"])
-def test_control_ai_off_different_price_asks_change_or_keep_quoting_the_card(mode):
+def test_control_ai_off_different_price_on_pending_card_is_written_quoting_the_card(mode):
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
     res = seq([{"mode": mode, "text": "chốt giá 9tr8 thôi"}], env={})
     st = res["steps"][0]
-    assert num(st["parsed"].get("price_vnd")) == 9000000, st["parsed"]
-    asks = choice_msgs(st["msgs"])
-    assert asks and has_choice(st["msgs"]), st["msgs"]
-    assert all(m["reply_to"] in st["cards"] and m["allow"] is True for m in asks), (asks, st["cards"])
+    assert num(st["parsed"].get("price_vnd")) == 9800000, st["parsed"]
+    assert not has_choice(st["msgs"]), st["msgs"]
+    done = [m for m in st["msgs"] if "cập nhật rồi" in m["text"].lower()]
+    assert done, st["msgs"]
+    assert all(m["reply_to"] in st["cards"] and m["allow"] is True for m in done), (done, st["cards"])
     assert res["calls"] == []
 
 
@@ -296,17 +299,16 @@ def test_a1_rule_sure_reply_fills_field_without_calling_ai():
 
 
 def test_a1_explicit_correction_word_stays_on_rules_and_never_calls_ai():
-    """Câu nói rõ "sửa" đi đường luật (không gọi AI) và hỏi Đổi/Giữ như TRIALFIX c2; bấm Đổi mới ghi."""
-    # đổi theo quyết định Khanh Q2: trước đây ghim "ghi luôn", nay hỏi lại Đổi/Giữ
-    res = seq([{"mode": "swipe", "text": "sửa lại giá 10tr", "tap": "Đổi"}],
+    """Câu nói rõ "sửa" đi đường luật (không gọi AI); trên thẻ chờ lưu thì ghi luôn."""
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
+    res = seq([{"mode": "swipe", "text": "sửa lại giá 10tr"}],
               ai={"intent": "conflict", "fields": {"price_vnd": 10000000}}, env=ON)
     need_module(res)
     st = res["steps"][0]
     assert st["calls"] == 0, res["calls"]
-    assert num(st["parsed"].get("price_vnd")) == 9000000, ("ghi luôn không hỏi", st["parsed"])
-    assert has_choice(st["msgs"]), ("không hỏi lại bằng nút Đổi / Giữ", st["msgs"])
-    assert st.get("tapped"), ("không có nút Đổi để bấm", st["msgs"])
-    assert num(st["after_tap"].get("price_vnd")) == 10000000, ("bấm Đổi mà không ghi", st["after_tap"])
+    assert num(st["parsed"].get("price_vnd")) == 10000000, st["parsed"]
+    assert not has_choice(st["msgs"]), st["msgs"]
 
 
 # ------------------------------------------------------------------ Q4 (Khanh 5/11): luật chắc thì bỏ cả bộ đọc AI bài đăng
@@ -386,43 +388,49 @@ A3_CASES = [
 
 
 @pytest.mark.parametrize("mode,intent", A3_CASES, ids=[f"{m}-{i}" for m, i in A3_CASES])
-def test_a3_different_value_on_card_is_never_overwritten_by_ai(mode, intent):
-    res = seq([{"mode": mode, "text": "chốt giá 9tr8 thôi", "tap": "Đổi"}],
+def test_a3_ai_value_on_pending_card_is_written_at_once(mode, intent):
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
+    res = seq([{"mode": mode, "text": "chốt giá 9tr8 thôi"}],
               ai={"intent": intent, "fields": {"price_vnd": 9800000}}, env=ON)
     need_module(res)
     st = res["steps"][0]
     assert num(res["before"].get("price_vnd")) == 9000000, ("điều kiện thử sai", res["before"])
     assert st["calls"] == 1, ("câu khác giá trị thẻ phải được hỏi AI", res["calls"])
-    assert num(st["parsed"].get("price_vnd")) == 9000000, ("AI đã ghi đè không hỏi", st["parsed"])
-    assert has_choice(st["msgs"]), ("không hỏi lại bằng nút Đổi / Giữ", st["msgs"])
-    assert not claims_update(choice_msgs(st["msgs"])), st["msgs"]
-    assert st.get("tapped"), ("không có nút Đổi để bấm", st["msgs"])
-    assert num(st["after_tap"].get("price_vnd")) == 9800000, ("bấm Đổi mà không ghi", st["after_tap"])
+    assert num(st["parsed"].get("price_vnd")) == 9800000, st["parsed"]
+    assert not has_choice(st["msgs"]), st["msgs"]
+    assert claims_update(st["msgs"]), st["msgs"]
 
 
-def test_a3_missing_field_in_same_reply_is_filled_while_different_one_is_asked():
+def test_a3_missing_field_and_different_one_are_both_written_on_pending_card():
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
     res = seq([{"mode": "swipe", "text": "chốt giá 9tr8, thuê ít nhất 6 tháng"}],
               ai={"intent": "correct", "fields": {"price_vnd": 9800000, "min_lease_months": 6}}, env=ON)
     need_module(res)
     st = res["steps"][0]
-    assert num(st["parsed"].get("price_vnd")) == 9000000, st["parsed"]
+    assert num(st["parsed"].get("price_vnd")) == 9800000, st["parsed"]
     assert num(st["parsed"].get("min_lease_months")) == 6, ("ô đang thiếu phải điền ngay", st["parsed"])
-    assert has_choice(st["msgs"]), st["msgs"]
+    assert not has_choice(st["msgs"]), st["msgs"]
 
 
-def test_a3_ai_status_date_that_differs_from_card_is_asked_not_written():
+def test_a3_ai_status_date_on_pending_card_is_written_at_once():
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
     res = seq([{"mode": "swipe", "text": "hết hợp đồng 20/1"}],
               ai={"intent": "status_update", "fields": {"occupied_until": "2027-01-20"}}, env=ON)
     need_module(res)
     st = res["steps"][0]
     before = res["before"].get("available_from")
     assert before and before != "2027-01-20", ("điều kiện thử sai", res["before"])
-    assert st["parsed"].get("available_from") == before, ("AI đã ghi đè ngày trống", st["parsed"])
-    assert has_choice(st["msgs"]), st["msgs"]
+    assert st["parsed"].get("available_from") == "2027-01-20", st["parsed"]
+    assert not has_choice(st["msgs"]), st["msgs"]
 
 
 # ------------------------------------------------------------------ A4 trần chi phí
-def test_a4_over_daily_cap_skips_ai_and_falls_back_to_buttons():
+def test_a4_over_daily_cap_skips_ai_and_falls_back_to_rules():
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
     _rules_cannot_read(UNREAD_BATH)
     res = seq([{"mode": "swipe", "text": UNREAD_BATH},
                {"mode": "swipe", "text": "chốt giá 9tr8 thôi"}],
@@ -432,8 +440,8 @@ def test_a4_over_daily_cap_skips_ai_and_falls_back_to_buttons():
     first, second = res["steps"]
     assert first["calls"] == 1, res["calls"]
     assert second["calls"] == 1, ("vượt trần mà vẫn gọi AI", res["calls"])
-    assert num(second["parsed"].get("price_vnd")) == 9000000, second["parsed"]
-    assert has_choice(second["msgs"]), ("vượt trần phải về hỏi bằng nút như cũ", second["msgs"])
+    assert num(second["parsed"].get("price_vnd")) == 9800000, second["parsed"]
+    assert not has_choice(second["msgs"]), second["msgs"]
 
 
 # ------------------------------------------------------------------ A5 AI lỗi -> như khi tắt
@@ -473,15 +481,17 @@ def test_a6_flag_off_never_calls_ai(env):
 @pytest.mark.parametrize("mode,env", [("swipe", ON), ("plain", ON),
                                       ("swipe", {"REPLY_AI": "1", "REPLY_AI_DAILY_CAP": "0"})],
                          ids=["ai-swipe", "ai-plain", "fallback-cap"])
-def test_a7_ask_again_quotes_a_card_of_that_home(mode, env):
+def test_a7_update_reply_quotes_a_card_of_that_home(mode, env):
+    # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ ở đây là thẻ CHỜ LƯU (r.hand save=False); giá trị khác được ghi ngay,
+    # trả «Em cập nhật rồi nhé ✓» + thẻ, không hỏi Đổi/Giữ (câu đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py).
     res = seq([{"mode": mode, "text": "chốt giá 9tr8 thôi"}],
               ai={"intent": "correct", "fields": {"price_vnd": 9800000}}, env=env)
     need_module(res)
     st = res["steps"][0]
-    asks = choice_msgs(st["msgs"])
+    asks = [m for m in st["msgs"] if "cập nhật rồi" in m["text"].lower()]
     assert asks, st["msgs"]
     for m in asks:
-        assert m["reply_to"] in st["cards"], ("tin hỏi lại không trích thẻ của căn", m, st["cards"])
+        assert m["reply_to"] in st["cards"], ("tin trả lời không trích thẻ của căn", m, st["cards"])
         assert m["allow"] is True, ("thiếu allow_sending_without_reply", m)
 
 

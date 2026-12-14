@@ -38,6 +38,12 @@ _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
                 "zh": "中文", "ko": "한국어"}
 
 
+def _price_line_nl(parsed_fields, lang):
+    """MKTLINE 13/12: the area price line plus its newline, or empty when no cell has enough data (like the 2-hour message)."""
+    line = market_cells.area_price_line(parsed_fields, lang)
+    return (line + "\n") if line else ""
+
+
 def _token():
     return secrets.token_hex(4)
 
@@ -343,7 +349,7 @@ def _step_view_base(draft, notice=""):
     else:
         head = _summary_text(values, lang)
     body = (head + (("\n" + extras) if extras else "") + "\n"
-            + market_cells.card_line(draft["parsed_fields"], lang) + "\n\n" + note)
+            + _price_line_nl(draft["parsed_fields"], lang) + "\n" + note)
     if draft["parsed_fields"].get(rules.KHO_HOME_KEY):
         body += "\n" + text.get("kho_a1_confirm_times", lang, times=_kho_pair_lines(draft["parsed_fields"], lang))
         body += "\n" + text.get("kho_a1_confirm_contact", lang,
@@ -423,8 +429,8 @@ def _saved_view(request_id, lang):
     request = renter.get_request(request_id) or {}
     need = renter_stock.need_line(request, lang) if request else ""
     body = (text.get("saved", lang) + ("\n🏠 " + html.escape(need, quote=False) if need else "")
-            + "\n" + market_cells.card_line(request.get("parsed_fields"), lang)
-            + "\n\n" + text.get("saved_next", lang, until=_until(request)) + "\n" + text.get("saved_edit_hint", lang)
+            + "\n" + _price_line_nl(request.get("parsed_fields"), lang)
+            + "\n" + text.get("saved_next", lang, until=_until(request)) + "\n" + text.get("saved_edit_hint", lang)
             + "\n\n" + text.get("request_code", lang, code=request_id.split(":", 1)[-1]))
     rows = [[InlineKeyboardButton(text.get("btn_view_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))]]
@@ -1064,7 +1070,16 @@ async def on_start(update, context):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     _end_note_wait(context, uid=uid)  # RUIFIX9 + RUIFIX11
+    try:      # WEBNOTIFY 12/12: a private /start = the bot may write to this user (db.share_guest.chat_started)
+        from db import share_notify
+        share_notify.record_start(uid)
+    except Exception:  # noqa: BLE001 - the record is a courtesy; /start itself must answer
+        __import__("logging").getLogger(__name__).warning("renter /start not recorded", exc_info=True)
     args = getattr(context, "args", None) or []
+    if args and str(args[0]).startswith("b_"):
+        from renter import feat_share_notify      # WEBNOTIFY 12/12: «Nhận báo qua Telegram» of a web booking
+        if await feat_share_notify.start_from_booking(update, str(args[0]), _reply, _lang(update)):
+            return
     if args and str(args[0]).startswith("m_"):
         if await _start_from_broker_page(update, str(args[0])):
             return
@@ -1342,16 +1357,22 @@ async def _price_changed_callback(query, rest, uid, now, lang):
     row = renter.get_active_request(uid)
     if not row or choice not in ("y", "n"):
         return await _stale(query, lang)
+    from renter import renter_stock
+    if renter_stock.changed_answered(row["id"], key, price):     # RENTERFIX 12/12: answered in the app already
+        return await _stale(query, lang)
     await query.answer()
     if choice == "n":
+        renter_stock.skip_changed(row, key, price, now)
         await _edit(query, text.price_changed_ack("no", lang))
         return True
-    from renter import renter_stock
-    body, status = renter_stock.ask(row, [key], now, {key: price})
+    body, status = renter_stock.ask(row, [key], now, {key: price}, from_bot=True)
     if status != 200:
         return await _stale(query, lang)
-    if body.get("price_changed"):            # changed again: ask() queued the new question (decision 41)
-        return await _edit(query, body["price_changed"][0]["question"])      # not final: the message stays open
+    if body.get("price_changed"):            # changed again (decision 41): RENTERFIX 12/12 asks it in THIS message with
+        from renter.feat_renter_outbox import price_changed_markup        # its two buttons; nothing else is queued
+        again = body["price_changed"][0]
+        return await _edit(query, html.escape(again["question"], quote=False),
+                           price_changed_markup(again["key"], again["price_vnd"], lang))   # not final: stays open
     await _edit(query, text.price_changed_ack("yes", lang))
     return True
 
@@ -2171,6 +2192,14 @@ async def apologize_for_late_update(update, context):
         await context.bot.send_message(chat.id, text.get("late_reply_apology", _lang(update)))
 
 
+async def release_not_started(update, context):
+    """Any private renter interaction proves the new bot may initiate future sends."""
+    user = getattr(update, "effective_user", None)
+    if user is not None and not getattr(user, "is_bot", False) and _private(update):
+        from renter import renter_notify
+        renter_notify.release_not_started(user.id)
+
+
 async def on_error(update, context):
     """PRODFIX 19/11 viec 2: application-wide error handler of the renter bot (same shape as bot.py on_error of
     the broker bot): full traceback to the log, one short apology in the renter's language, private chat only."""
@@ -2218,6 +2247,7 @@ def build_application(token):
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
     from core import group_guard  # GROUPGUARD 29/11: the renter bot answers private chats only
+    app.add_handler(TypeHandler(Update, release_not_started), group=-5)
     group_guard.register(app)
     from core import renter_gate  # RENTERGATE 05/12: renters outside the trial read «sắp mở» (group -4)
     renter_gate.install(app)

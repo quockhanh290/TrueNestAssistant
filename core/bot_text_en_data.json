@@ -1444,6 +1444,10 @@
 "invite info"
 ],
 [
+"💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà, hợp đồng {months} tháng) giúp em nhé:",
+"💰 Please transfer the referral fee ({pct}% of one month's rent, {months}-month lease):"
+],
+[
 "💰 {pronoun.capitalize()} chuyển phí giới thiệu ({pct}% một tháng tiền nhà) giúp em nhé:",
 "💰 Please transfer the referral fee ({pct}% of one month's rent):"
 ],
@@ -1464,8 +1468,8 @@
 "Deal recorded. No referral fee applies to this deal."
 ],
 [
-"💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} một tháng tiền nhà; giai đoạn thử nghiệm được miễn.",
-"💰 <b>Commission</b>\n\nTrack commission from closed deals. Clients introduced by TrueNest carry a fee of {rate} of one month's rent; it's waived during the trial period."
+"💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} một tháng tiền nhà cho mỗi 12 tháng thuê; giai đoạn thử nghiệm được miễn.",
+"💰 <b>Commission</b>\n\nTrack commission from closed deals. Clients introduced by TrueNest carry a fee of {rate} of one month's rent per 12 months of lease; it's waived during the trial period."
 ],
 [
 "💰 <b>Hoa hồng</b>\n\nTheo dõi hoa hồng từ các giao dịch đã chốt. Khách do TrueNest giới thiệu có phí {rate} trên hoa hồng thực nhận; giai đoạn thử nghiệm được miễn.",
@@ -1524,8 +1528,8 @@
 "None of your listings match this client right now."
 ],
 [
-"phí giới thiệu khách {rate} một tháng tiền nhà; thời gian tính phí {n} ngày",
-"referral fee {rate} of one month's rent; fee period {n} days"
+"phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê; thời gian tính phí {n} ngày",
+"referral fee {rate} of one month's rent per 12 months of lease; fee period {n} days"
 ],
 [
 "Mở phiếu đầy đủ",
@@ -1542,5 +1546,237 @@
 [
 "🗑 Đã bỏ: {line}",
 "🗑 Removed: {line}"
+],
+[
+"Không thể chuyển tin sang trạng thái này.",
+"This listing can't be moved to that status."
+],
+[
+"Tin còn thiếu thông tin bắt buộc, {pn} bổ sung giúp em nhé.",
+"The listing is missing required info. Please add it."
+],
+[
+"Tin cũ không còn nữa.",
+"The old post no longer exists."
+],
+[
+"Đã lưu khách ✓",
+"Client saved ✓"
+],
+[
+"Không có quyền.",
+"You don't have permission."
+],
+[
+"Báo cáo này không còn lượt phạt để gỡ.",
+"This report has no penalty left to remove."
+],
+[
+"Đã gỡ phạt ✓",
+"Penalty removed ✓"
+],
+[
+"Đã bỏ qua báo cáo.",
+"Report dismissed."
+],
+[
+"Báo cáo đã xử lý hoặc không thể phạt.",
+"This report was already handled or can't be penalised."
+],
+[
+"Đã phạt môi giới.",
+"Broker penalised."
+],
+[
+"Chỉ admin mới xác nhận được ạ.",
+"Only an admin can confirm this."
+],
+[
+"Lệnh này chỉ dành cho admin ạ.",
+"This command is for admins only."
+],
+[
+"Đã xử lý rồi",
+"Already handled"
+],
+[
+"Đã gửi rồi",
+"Already sent"
+],
+[
+"Đã xoá rồi",
+"Already deleted"
+],
+[
+"Lựa chọn này không còn dùng được.",
+"This option isn't available any more."
+],
+[
+"Đã xong rồi ạ.",
+"That's already done."
+],
+[
+"Nút này không dành cho {pn}.",
+"This button isn't for you."
+],
+[
+"Yêu cầu này đã đóng, không kết nối được nữa.",
+"This request is closed, so it can't be connected any more."
+],
+[
+"{Pn} đã gửi rồi, đang chờ bên kia phản hồi ạ.",
+"Already sent. Waiting for the other side to reply."
+],
+[
+"Tối đa 3 căn thôi ạ!",
+"Up to 3 listings only!"
+],
+[
+"Tối đa {n} căn thôi ạ!",
+"Up to {n} listings only!"
+],
+[
+"{Pn} tích ít nhất 1 căn nhé!",
+"Tick at least 1 listing!"
+],
+[
+"Đã gửi rồi.",
+"Already sent."
+],
+[
+"Chế độ thư ký đang tắt.",
+"Secretary mode is off."
+],
+[
+"Đã bật chế độ thư ký ✅",
+"Secretary mode is on ✅"
+],
+[
+"Để bật xong chế độ thư ký, {pn} vào Cài đặt > Chat Automation và thêm bot này.",
+"To finish turning on secretary mode, go to Settings > Chat Automation and add this bot."
+],
+[
+"Chế độ thư ký đang bật.",
+"Secretary mode is on."
+],
+[
+"Đã bỏ qua.",
+"Skipped."
+],
+[
+"Chưa có nội dung để gửi.",
+"Nothing to send yet."
+],
+[
+"{Pn} đã có khách cùng tên trong mục Quản lý khách.",
+"You already have a client with this name in Clients."
+],
+[
+"Em chưa lưu được khách này. {Pn} có thể thêm khách trực tiếp trong mục Quản lý khách nhé.",
+"Couldn't save this client. You can add them directly in Clients."
+],
+[
+"Mục này đã được xử lý rồi ạ.",
+"This item has already been handled."
+],
+[
+"Em đã bỏ qua phần này rồi ạ.",
+"This part is already skipped."
+],
+[
+"{Pn} xác nhận tin đang hiện trước nhé 🙏",
+"Please confirm the post on screen first 🙏"
+],
+[
+"Câu hỏi này đã được trả lời rồi ạ ✓",
+"This question has already been answered ✓"
+],
+[
+"{Pn} chọn giúp em nhé 👆",
+"Please pick one 👆"
+],
+[
+"Lựa chọn này không còn nữa ạ.",
+"This option no longer exists."
+],
+[
+"Lựa chọn này không hợp lệ ạ.",
+"This option isn't valid."
+],
+[
+"Câu hỏi này đã hết hạn sau 3 ngày ạ. {Pn} gửi lại tin nếu vẫn cần nhé.",
+"This question expired after 3 days. Send the post again if you still need it."
+],
+[
+"Câu hỏi này đã được xử lý rồi ạ ✓",
+"This question has already been handled ✓"
+],
+[
+"Tin này đã xử lý rồi ạ",
+"This post has already been handled."
+],
+[
+"Em không tìm thấy tin này.",
+"Couldn't find this listing."
+],
+[
+"Chọn loại căn trước ạ.",
+"Pick the property type first."
+],
+[
+"Câu hỏi này đã hết hạn ạ.",
+"This question has expired."
+],
+[
+"Trường này đã được trả lời rồi ạ.",
+"This field is already answered."
+],
+[
+"Phiên cập nhật tin cũ đã hết hoặc tin không còn nữa.",
+"This update session has ended or the listing no longer exists."
+],
+[
+"Tin này không thuộc về {pn} hoặc không còn nữa.",
+"This listing isn't yours or no longer exists."
+],
+[
+"Em chưa cập nhật được tin này, {pn} mở tin trong app kiểm tra lại giúp em nhé.",
+"Couldn't update this listing. Please open it in the app and check."
+],
+[
+"Tin này không còn nữa.",
+"This listing no longer exists."
+],
+[
+"Tin này đã thay đổi ở nơi khác, em chuyển sang tin tiếp theo nhé.",
+"This listing was changed elsewhere, so I'm moving on to the next one."
+],
+[
+"Đã cập nhật: vẫn còn trống ✓",
+"Updated: still available ✓"
+],
+[
+"Không thể cập nhật tin này vì tin không còn tồn tại hoặc đã thay đổi.",
+"Can't update this listing because it no longer exists or has changed."
+],
+[
+"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!",
+"Marked as rented ✓ Congrats!"
+],
+[
+"Đã đánh dấu chưa chắc. Khi chắc căn còn trống, bấm Còn trống.",
+"Marked as unsure. When you're sure it's still available, tap Available."
+],
+[
+"Chưa ghi được, thử lại sau ạ.",
+"Couldn't save that. Please try again later."
+],
+[
+"Câu hỏi này không gửi cho tài khoản này ạ.",
+"This question wasn't sent to this account."
+],
+[
+"Câu hỏi này không còn hiệu lực ạ.",
+"This question is no longer valid."
 ]
 ]

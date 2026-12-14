@@ -17,7 +17,13 @@
   function isEn() { return !!(UI.lang && UI.lang() === 'en'); }
   function T2(vi) { return isEn() && OV[vi] ? OV[vi][0] : T(vi); }
   function TN2(vi, n) { return isEn() && OV[vi] ? (n === 1 && OV[vi][1] ? OV[vi][1] : OV[vi][0]).split('{n}').join(String(n)) : TN(vi, n); }
-  function ic(name, size) { return UI.ICON && UI.ICON[name] ? UI.ICON[name](size || 20) : ''; }
+  /* READYFIX 12/12 (A3): bảng icon chung (ui2.js) chưa có eyeOff; giữ nét Lucide eye-off tại chỗ, cùng khung với UI.ICON. */
+  var LOCAL_ICON = { eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>' };
+  function ic(name, size) {
+    if (UI.ICON && UI.ICON[name]) return UI.ICON[name](size || 20);
+    var s = size || 20;
+    return LOCAL_ICON[name] ? '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LOCAL_ICON[name] + '</svg>' : '';
+  }
   function tileIcon(icon, acc) { try { return UI.tile(icon, acc, 22, 13); } catch (e) { return ''; } }
   function num(n) { return Number(n || 0).toLocaleString(UI.lang && UI.lang() === 'en' ? 'en-US' : 'vi-VN'); }
   function bold(x) { return '<b>' + esc(x) + '</b>'; }
@@ -40,7 +46,7 @@
   var FIELDS = { price_vnd: 'Giá thuê', primary_phone: 'Số điện thoại', district: 'Quận/khu vực', photos: 'Ảnh', bedrooms: 'Phòng ngủ', bathrooms: 'Phòng tắm',
                  property_type: 'Loại hình', furnishing: 'Nội thất', available_from: 'Ngày trống', min_lease_months: 'Thời hạn thuê tối thiểu',
                  deposit_months: 'Tiền cọc', pet_policy: 'Chính sách thú cưng' };
-  var LOCK_TEXT = 'Xem khách đến từ đâu, căn nào được xem nhiều, khách bấm gọi, Zalo, Telegram, WhatsApp từ trang của bạn.';
+  var LOCK_TEXT = 'Xem khách đến từ đâu, căn nào được xem nhiều, khách bấm gọi, Zalo, Telegram, WhatsApp từ trang của __ADDRESS__.';
 
   /* ---- 402: trang chưa mở được (gói hết hạn) dùng đúng khối của /settings/kho ---- */
   function pairOf(copy, code, fallback) {
@@ -78,14 +84,14 @@
     return '<div class="lr-oa' + (lock ? ' lr-lock' : '') + '">' + cells.join('') + '</div>';
   }
   function lockCard() {
-    return '<a class="lr-card lr-go" ' + go('/profile/upgrade') + '><div class="lr-tip">' + ic('lock', 18) + '<span>' + esc(T(LOCK_TEXT)) + '</span></div>' +
+    return '<a class="lr-card lr-go" ' + go('/profile/upgrade') + '><div class="lr-tip">' + ic('lock', 18) + '<span>' + esc(UI.addressText(LOCK_TEXT)) + '</span></div>' +
       '<div class="lr-foot"><span>' + esc(T('Xem gói Premium')) + '</span>' + ic('chevron', 16) + '</div></a>';
   }
   function tipParts(t) {
     var s = srcName(t.src);
     if (t.kind === 'best_src') {
       var zf = t.src === 'zalo' || t.src === 'facebook', slots = { src: bold(s), x: t.contacts, n: t.views, srcp: esc(s) };
-      return ['target', zf ? T('Khách từ {src} liên hệ nhiều nhất: {x} trên {n} lượt mở trang. Dán link trang vào các nhóm {srcp} bạn hay đăng.', slots)
+      return ['target', zf ? UI.addressText('Khách từ {src} liên hệ nhiều nhất: {x} trên {n} lượt mở trang. Dán link trang vào các nhóm {srcp} __ADDRESS__ hay đăng.', slots)
                            : T('Khách từ {src} liên hệ nhiều nhất: {x} trên {n} lượt mở trang. Chia sẻ trang qua {srcp} nhiều hơn.', slots), null];
     }
     if (t.kind === 'src_low_contact') {
@@ -200,7 +206,7 @@
         '<button type="button" class="lr-foot" data-act="copy"><span>' + esc(T('Chép link trang')) + '</span>' + ic('chevron', 16) + '</button></div>' + sinceNote(d);
     }
     var tips = (d.tips || []).map(tipHtml).filter(Boolean);
-    if (tips.length) h += sec(T('Gợi ý cho bạn')) + '<div class="lr-card lr-tips">' + tips.join('') + '</div>';
+    if (tips.length) h += sec(UI.addressText('Gợi ý cho __ADDRESS__')) + '<div class="lr-card lr-tips">' + tips.join('') + '</div>';
     if ((d.sources || []).length) h += sec(T('Khách đến từ đâu'), more(TN('{n} lượt mở', t.page_opens))) + sourcesHtml(d);
     if ((d.top_listings || []).length) h += sec(T('Căn được xem nhiều nhất'), more(TN('Tất cả {n} căn', d.shown), '/settings/kho/report/listings')) + topHtml(d);
     var donut = donutHtml(d);
@@ -209,12 +215,15 @@
       h += sec(T('Liên hệ theo kênh'), more(right)) + donut;
     }
     h += actionsHtml(d) + dailyHtml(d, hideV);
-    return h + '<p class="lr-note">' + esc(T('Một khách mở trang nhiều lần trong 30 phút tính một lượt. Lượt bạn tự mở và bot xem trước link không tính. «Xem căn» gồm cả căn mở từ trang này, không gồm link gửi riêng cho khách.')) + '</p>' + sinceNote(d);
+    return h + '<p class="lr-note">' + esc(UI.addressText('Một khách mở trang nhiều lần trong 30 phút tính một lượt. Lượt __ADDRESS__ tự mở và bot xem trước link không tính. «Xem căn» gồm cả căn mở từ trang này, không gồm link gửi riêng cho khách.')) + '</p>' + sinceNote(d);
   }
   App.route('/settings/kho/report', T('Hiệu quả trang cá nhân'), function (ctx) {
     ctx.el.innerHTML = U3.page(T('Hiệu quả trang cá nhân'), '<div data-body></div>');
-    var body = ctx.el.querySelector('[data-body]'), range = '30d', last = null, loader;
-    loader = UI.load(body, function () { return guarded(function () { return API.pageReport(range); }); }, function (d) { last = d; return reportHtml(d, range); }, {
+    var body = ctx.el.querySelector('[data-body]'), range = '30d', shown = '30d', last = null, loader;
+    loader = UI.load(body, function () {
+      var asked = range;
+      return guarded(function () { return API.pageReport(asked); }).then(function (d) { shown = asked; return d; });   /* REPORTTAB: nhớ tab đã tải được */
+    }, function (d) { last = d; return reportHtml(d, shown); }, {
       what: T('trang'), skeleton: UI.skWrap(UI.skRows(3, 'tile') + gap(UI.skRows(4, 'tile'))), errorHtml: failure
     });
     body.addEventListener('click', function (e) {
@@ -222,13 +231,14 @@
       if (r) {
         var v = r.getAttribute('data-rng'); if (v === range) return;
         PF.haptic.select(); range = v; body.classList.add('lr-busy');
-        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); });
+        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); range = shown; });   /* REPORTTAB: lỗi thì chạm lại được */
         return;
       }
       if (e.target.closest('[data-act="copy"]') && last && last.slug) {
         PF.haptic.tap();
         PF.copyText(PF.absUrl ? PF.absUrl('/m/' + last.slug) : '/m/' + last.slug).then(function (ok) {
-          if (ok) { PF.haptic.success(); UI.toast(T('Đã chép link trang.')); } else { PF.haptic.error(); }
+          if (ok) { PF.haptic.success(); UI.toast(T('Đã chép link trang.')); }
+          else { PF.haptic.error(); UI.toast(isEn() ? 'Could not copy. Open the page and copy the link by hand.' : 'Không chép được, mở trang rồi chép tay link giúp em nhé.'); }   /* READYFIX 12/12 (A2): câu có sẵn của nút chép link ở pages-broker-page.js */
         });
       }
     });
@@ -261,9 +271,10 @@
   function listingsRoute(path, startSort) {
     App.route(path, T('Hiệu quả từng căn'), function (ctx) {
       ctx.el.innerHTML = U3.page(T('Hiệu quả từng căn'), '<div data-body></div>');
-      var body = ctx.el.querySelector('[data-body]'), sort = startSort, total = null, loader;
+      var body = ctx.el.querySelector('[data-body]'), sort = startSort, shownSort = startSort, total = null, loader;
       function load() {
-        return API.pageReportListings('30d', sort).then(null, function (e) {
+        var asked = sort;
+        return API.pageReportListings('30d', asked).then(function (d) { shownSort = asked; return d; }, function (e) {
           if (e && e.status === 403) return { free: true };
           if (e && e.status === 402) {
             var d = e.data || {};
@@ -275,7 +286,7 @@
       }
       function render(d) {
         if (d.blocked) return blockedHtml(d.blocked);
-        if (d.free) return UI.msg('lock', T('Hiệu quả từng căn'), esc(T(LOCK_TEXT)), '<button type="button" class="tn-btn" data-go="/profile/upgrade">' + esc(T('Xem gói Premium')) + '</button>', 'info');
+        if (d.free) return UI.msg('lock', T('Hiệu quả từng căn'), esc(UI.addressText(LOCK_TEXT)), '<button type="button" class="tn-btn" data-go="/profile/upgrade">' + esc(T('Xem gói Premium')) + '</button>', 'info');
         var cold = d.sort === 'cold'; if (!cold) total = d.total;
         var sub = cold ? TN('{n} căn không ai mở 14 ngày qua', d.total) : (total === null ? '' : TN('{n} căn trên trang', total) + ' · ' + T('30 ngày qua'));
         var h = (sub ? '<p class="v3-sub lr-subhead">' + esc(sub) + '</p>' : '') + segBar('data-sort', [['views', T('Lượt xem')], ['contacts', T('Liên hệ')], ['cold', T('Chưa ai xem')]], d.sort) + '<div class="lr-sp"></div>';
@@ -290,7 +301,7 @@
         var b = e.target.closest('[data-sort]'); if (!b) return;
         var v = b.getAttribute('data-sort'); if (v === sort) return;
         PF.haptic.select(); sort = v; body.classList.add('lr-busy');
-        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); });
+        loader.reloadQuietly().then(null, function () {}).then(function () { body.classList.remove('lr-busy'); sort = shownSort; });   /* REPORTTAB */
       });
       return { buttons: function () { return {}; } };
     });

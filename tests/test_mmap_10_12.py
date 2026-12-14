@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -247,7 +248,7 @@ def test_no_hex_colour_and_no_direct_telegram_or_location_in_the_new_map_files()
 
 
 # ------------------------------------------------------------------ the browser: tab flow and the fallbacks
-def _browser(app, slug, handler, wait_ms, scheme="light", shots=None):
+def _browser(app, slug, handler, wait_ms, scheme="light", shots=None, timing=None):
     sync = pytest.importorskip("playwright.sync_api")
     with sync.sync_playwright() as p:
         try:
@@ -259,8 +260,11 @@ def _browser(app, slug, handler, wait_ms, scheme="light", shots=None):
         page.route("**/*", lambda route: handler(route, calls))
         page.goto("http://127.0.0.1:%d/m/%s" % (app.port, slug))
         page.evaluate("document.documentElement.setAttribute('data-scheme','%s')" % scheme)
+        t_tab = time.time()
         page.click('[data-tab="map"]')
         page.wait_for_function("document.querySelector('[data-gmap]').getAttribute('data-state') === 'static'", timeout=wait_ms)
+        if timing is not None:          # READYFIX 12/12: from the tap on the map tab, not from launching Chromium
+            timing["tab_to_static"] = time.time() - t_tab
         info = page.evaluate("({pins: document.querySelectorAll('.kb-pin').length, loadHidden: document.querySelector('[data-gmap-load]').hidden})")
         if shots:
             page.screenshot(path=str(shots), full_page=False)
@@ -336,12 +340,11 @@ def test_no_request_to_google_js_or_the_map_route_before_the_tab_is_opened(app, 
 
 @pytest.mark.timeout(120)
 def test_a_script_that_never_answers_gives_the_static_map_after_8_seconds(app, keys):
-    import time
     _three_homes(app.world)
     slug = open_page(app, P)
-    t0 = time.time()
-    info, _calls = _browser(app, slug, _handler({"mode": "dynamic", "key": FAKE_JS_KEY}, hang_script=True), 20000)
-    waited = time.time() - t0
+    timing = {}
+    info, _calls = _browser(app, slug, _handler({"mode": "dynamic", "key": FAKE_JS_KEY}, hang_script=True), 20000, timing=timing)
+    waited = timing["tab_to_static"]   # READYFIX 12/12: Chromium launch + page load (6-14 s on a busy Windows box) no longer counted
     assert info["pins"] == 3 and waited < 14, waited
 
 

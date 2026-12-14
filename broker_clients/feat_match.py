@@ -1095,6 +1095,7 @@ async def _send_bridge_row(ctx, n):
     from db import outbox_block
     target = outbox_block.target_broker(n.get("payload"))
     drop_reason = None
+    keep_unsent = False
     try:
         if target and outbox_block.is_blocked(target):       # OUTBOXDROP: he blocked the bot; nothing is sent
             drop_reason = "broker_blocked_bot"
@@ -1102,14 +1103,20 @@ async def _send_bridge_row(ctx, n):
         else:
             await _handle_bridge_outbox_row(ctx, n)
     except Exception as exc:
-        log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
+        if target and outbox_block.is_not_started_error(exc) and db_notify.retry_outbox_row(n, exc):
+            keep_unsent = True      # P4: never-started new bot: row parked (not dropped) until he writes; clear() reopens it
+            log.warning("bridge outbox %s parked: broker %s has not started the bot", n.get("id"), target)
+        else:
+            log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
         if target and outbox_block.is_blocked_error(exc):
             try:
                 outbox_block.mark_blocked(target, type(exc).__name__)
             except Exception as e5:
                 log.warning("broker %s not flagged: %s", target, e5)
     finally:
-        if drop_reason:
+        if keep_unsent:
+            pass
+        elif drop_reason:
             db_notify.mark_notification_dropped(n["id"], drop_reason)
         else:
             db.mark_notification_sent(n["id"])
@@ -1274,7 +1281,14 @@ async def send_outbox_notifications(ctx):
                             reply_markup=_open_app_markup(
                                 "/xbroker/" + str(notice.get("request_id") or n.get("request_id") or "")))
                     except Exception as e2:
-                        if db_notify.classify_send_error(e2) == "transient":
+                        if outbox_block.is_not_started_error(e2) and outbox_block.target_broker(notice):
+                            # P4: park this notice as its own row (top-level broker_id, so clear() reopens it); no attempt spent
+                            outbox_block.mark_not_started(notice["broker_id"], str(e2))
+                            _hold_row("match_close", n.get("request_id"),
+                                      {"notices": [notice], "broker_id": notice["broker_id"],
+                                       "_parked": "bot_not_started"},
+                                      not_before=db_notify.NOT_STARTED_PARK_UNTIL)
+                        elif db_notify.classify_send_error(e2) == "transient":
                             retry_notices.append(notice)
                             retry_exc = e2
                         elif outbox_block.is_blocked_error(e2) and outbox_block.target_broker(notice):

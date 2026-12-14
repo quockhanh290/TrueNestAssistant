@@ -32,7 +32,9 @@ class TestTrialfixR6CorrectionIntent(IntakeCase):
         self.assertFalse(any(
             data.startswith("paste:conflict-") for data in callbacks))
 
-    async def test_conflicting_price_without_paste_fix_button_still_asks(self):
+    async def test_conflicting_price_on_pending_card_is_written_without_asking(self):
+        # FIXEDIT 13/12 (Khanh «Đổi luôn»): thẻ đang chờ lưu nên «giá 13tr» đổi ngay, không hỏi Đổi/Giữ
+        # (câu hỏi đó chỉ còn cho căn đã lưu, tests/test_fixedit_13_12.py). Thay ca 5/11 «vẫn hỏi».
         uid = self.broker()
         listing_id = await self.summary_waiting(uid)
         mark = len(self.outbox)
@@ -40,16 +42,8 @@ class TestTrialfixR6CorrectionIntent(IntakeCase):
         await self.text(uid, "giá 13tr")
 
         self.assertEqual(
-            db.get_listing(listing_id)["parsed"]["price_vnd"], A_PRICE)
-        # feat_intake.py:_send_supplement_result is the public conflict template.
-        # BWFIX G 28/11: câu hỏi nói rõ giá cũ → giá mới.
-        self.assertRegex(
-            self.outbox[mark:][-1]["text"],
-            r"^Giá thuê trên thẻ đang là \S+, tin mới ghi \S+ \(\S+ → \S+\)\. Bạn muốn Đổi hay Giữ ạ\?$")
+            db.get_listing(listing_id)["parsed"]["price_vnd"], 13_000_000)
+        self.assertTrue(self.outbox[mark:][-1]["text"].startswith("Em cập nhật rồi nhé ✓"))
         callbacks = self.data_since(mark)
-        self.assertTrue(any(
-            data.startswith("paste:conflict-change:")
-            for data in callbacks))
-        self.assertTrue(any(
-            data.startswith("paste:conflict-keep:")
-            for data in callbacks))
+        self.assertFalse(any(
+            data.startswith("paste:conflict-") for data in callbacks))

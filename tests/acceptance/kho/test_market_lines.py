@@ -80,14 +80,16 @@ def test_s2_card_english(app, rw, monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("how", ["few", "no_store"])
-def test_s2_card_without_enough_data_says_so_and_shows_no_number(app, rw, monkeypatch, tmp_path, how):
+def test_s2_card_without_enough_data_drops_the_line_and_shows_no_number(app, rw, monkeypatch, tmp_path, how):
+    # MKTLINE 13/12 (Khanh): like the two-hour message, the confirmation card has no line at all (no replacement sentence)
     market(monkeypatch, tmp_path, points=FEW, present=(how == "few"))
     rid = rw.request(bridge=False)
     for body in (saved_card(rid), step_card()):
-        assert NOT_ENOUGH["vi"] in body.lower(), body
+        assert NOT_ENOUGH["vi"] not in body.lower(), body
         assert money(12_000_000) not in body and money(11_500_000) not in body
+        assert chr(10) * 3 not in body, repr(body)
     en = saved_card(rid, "en")
-    assert NOT_ENOUGH["en"] in en.lower(), en
+    assert NOT_ENOUGH["en"] not in en.lower(), en
 
 
 # ---- S6: the position on every home of the offers page ---------------------------------------------------------------

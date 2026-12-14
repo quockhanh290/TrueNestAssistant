@@ -290,15 +290,25 @@ def _notice_context(viewing, path=None):
     booking = share.booking_for_viewing(viewing.get("id"), path=path)
     page = share.get_share_page_any(booking.get("token"), path=path) if booking else None
     broker = brokers.get_broker(viewing.get("broker_id"), path=path) or {}
-    lang = (page or {}).get("lang") or "vi"
+    lang = share.booking_language(booking, page)      # NOTICELANG 13/12: link lang, else the renter's consent_lang, else vi
     # No name on file: address the renter like every other renter text (unknown gender -> "anh/chị").
     fallback = send_message.client_pronoun(None) if lang == "vi" else "there"
     return {
         "name": (booking or {}).get("name") or viewing.get("client_name") or fallback,
         "broker": brokers.broker_display_name(broker) or "môi giới",
         "phone": broker.get("phone") or broker.get("zalo") or "",
-        "lang": (page or {}).get("lang") or "vi",
+        "lang": lang,
+        "has_name": bool((booking or {}).get("name") or viewing.get("client_name")),
     }
+
+
+_NOTICE_WEEKDAYS = {
+    "vi": ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"),
+    "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+    "ru": ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"),
+    "ko": ("월", "화", "수", "목", "금", "토", "일"),
+    "zh": ("周一", "周二", "周三", "周四", "周五", "周六", "周日"),
+}
 
 
 def time_notice_text(viewing, homes, *, lang=None, path=None):
@@ -307,12 +317,15 @@ def time_notice_text(viewing, homes, *, lang=None, path=None):
     if viewing.get("status") != "scheduled" or viewing.get("scheduled_at") is None:
         return None
     ctx = _notice_context(viewing, path=path)
-    use_vi = (lang or ctx["lang"]) == "vi"
+    code = lang or ctx["lang"]
+    code = code if code in _NOTICE_WEEKDAYS else "en"
+    use_vi = code == "vi"
     at = datetime.datetime.fromtimestamp(float(viewing["scheduled_at"]), VN_TZ)
-    weekdays_vi = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
-    weekdays_en = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    weekday = (weekdays_vi if use_vi else weekdays_en)[at.weekday()]
-    when = f"{at:%H:%M} {weekday} {at:%d/%m}"
+    weekday = _NOTICE_WEEKDAYS[code][at.weekday()]
+    # NOTICELANG2 13/12: Korean puts the weekday in brackets.
+    when = (f"{at:%H:%M} ({weekday}) {at:%d/%m}" if code == "ko"
+            else f"{at:%H:%M} {weekday} {at:%d/%m}")
+    name, named = ctx["name"], ctx.get("has_name", True)
     home = (homes or [{}])[0]
     title, price = str(home.get("title") or ""), str(home.get("price") or "")
     address = str(home.get("address_short") or "")
@@ -323,6 +336,20 @@ def time_notice_text(viewing, homes, *, lang=None, path=None):
         if use_vi:
             lines = [f"Chào {ctx['name']}, em chốt lịch xem nhà {when}.", home_line,
                      address_line, f"Có gì {ctx['name']} gọi em: {ctx['broker']} {ctx['phone']}."]
+        elif code == "ru":
+            first = (f"Здравствуйте, {name}! Просмотр подтверждён: {when}." if named
+                     else f"Здравствуйте! Просмотр подтверждён: {when}.")
+            lines = [first, home_line, address_line,
+                     f"Вопросы? Звоните: {ctx['broker']} {ctx['phone']}."]
+        elif code == "ko":
+            first = (f"{name}님, 안녕하세요. 집 보기 일정이 {when}(으)로 확정되었습니다." if named
+                     else f"안녕하세요. 집 보기 일정이 {when}(으)로 확정되었습니다.")
+            lines = [first, home_line, address_line, f"문의: {ctx['broker']} {ctx['phone']}"]
+        elif code == "zh":
+            first = (f"{name}您好，看房时间已确认：{when}。" if named
+                     else f"您好，看房时间已确认：{when}。")
+            lines = [first, home_line, address_line,
+                     f"如有问题请联系：{ctx['broker']} {ctx['phone']}。"]
         else:
             lines = [f"Hi {ctx['name']}, your viewing is confirmed for {when}.", home_line,
                      address_line, f"Questions? Call me: {ctx['broker']} {ctx['phone']}."]

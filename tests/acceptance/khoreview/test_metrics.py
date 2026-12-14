@@ -54,7 +54,12 @@ def test_events_are_recorded_server_side_without_ip_or_cookie(app):
     for method, path, body in calls:
         status, headers, _ = _req(app, method, path, body=body)
         assert status in (200, 204), (path, status)
-        assert "set-cookie" not in headers, path                                         # D29: no cookie
+        if path == "/kho" and "set-cookie" in headers:
+            # PUBLICGUARD L2 (001242fe, 06/12; Khanh duyệt cookie trên trang /kho, OGAUDIT 11/12): only the anti-scrape
+            # page cookie tn_v, HttpOnly; the metrics never read it (visitor = daily-salted hash, checked below)
+            assert re.match(r"tn_v=[^;]+; Path=/; Max-Age=\d+; SameSite=Lax; HttpOnly", headers["set-cookie"]), headers
+        else:
+            assert "set-cookie" not in headers, path                                     # D29: no cookie on the API
     assert _req(app, "POST", "/api/kho/event", body={"kind": "contact", "id": "kx"})[0] == 204
     events = _events(app.world)
     assert [e["kind"] for e in events] == ["visit", "list", "detail", "contact", "contact"]

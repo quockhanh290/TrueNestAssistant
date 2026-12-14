@@ -128,17 +128,35 @@ def test_g1_chu_de_khac_khong_doi(old_reader, renter_posts):
 
 # ================================================================== NHÓM 2 — mask
 
-RUN = re.compile(r"(?<!\d)\d(?:[ .\-]?\d)+(?!\d)")           # dãy số, chen tối đa 1 dấu cách/chấm/gạch
-G3 = re.compile(r"\d{1,3}(?:[.,]\d{3})+")                    # giá nhóm-3: 12.000.000 / 8,500,000
 LINK_SUBSTR = ("http", "www.", "zalo.me", "wa.me", "fb.com", "facebook.com", "m.me/")
 EMAIL = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
+# PIIMASK 12/12 (điều phối chốt): «còn SĐT» = số ĐÚNG DẠNG điện thoại VN, không còn tiêu chí «≥ 9 chữ số».
+# Bắt đầu 0 / 84 / +84, rồi di động 9 chữ số đầu 3/5/7/8/9 hoặc cố định 10 chữ số đầu 2; dấu phân cách
+# giữa các nhóm số: cách, chấm, phẩy, gạch, phẩy+cách. Cùng định nghĩa với tests/test_pii_mask_12_12.py.
+_SEP = r"(?:, |[ .,\-])"
+_RUN = re.compile(r"(?<!\d)\d+(?:" + _SEP + r"\d+)*(?!\d)")
+_VN_PHONE = re.compile(r"(?:0|84)(?:[35789]\d{8}|2\d{9})")
+
+
+def vn_phones(text):
+    """Các SĐT dạng VN: một khúc liền các nhóm số (tách bởi dấu phân cách) ghép lại đúng dạng."""
+    found = []
+    for m in _RUN.finditer(text):
+        toks = re.split(_SEP, m.group(0))
+        for i in range(len(toks)):
+            for j in range(i + 1, len(toks) + 1):
+                if _VN_PHONE.fullmatch("".join(toks[i:j])):
+                    found.append(" ".join(toks[i:j]))
+    return found
+
+
+RUN = re.compile(r"(?<!\d)\d(?:[ .\-]?\d)+(?!\d)")           # dãy số, chen tối đa 1 dấu cách/chấm/gạch
+G3 = re.compile(r"\d{1,3}(?:[.,]\d{3})+")                    # giá nhóm-3: 12.000.000 / 8,500,000
 
 
 def long_runs(text):
-    """Dãy ≥ 9 chữ số (bỏ dấu cách/chấm/gạch xen giữa) KHÔNG phải giá nhóm-3.
-
-    Một dãy là giá khi mọi khúc của nó (tách theo dấu cách/gạch) đều đúng dạng nhóm-3 có dấu chấm.
-    """
+    """Tiêu chí cũ «dãy ≥ 9 chữ số không phải giá nhóm-3». Nhóm 2 thôi dùng (PIIMASK 12/12);
+    giữ lại vì nhóm 5 (test_g5_payload) còn gọi — nhóm đó không thuộc phạm vi sửa lượt này."""
     out = []
     for m in RUN.finditer(text):
         s = m.group(0)
@@ -154,7 +172,7 @@ def leaks(text):
     low = text.lower()
     bad = [s for s in LINK_SUBSTR if s in low]
     bad += EMAIL.findall(text)
-    bad += long_runs(text)
+    bad += vn_phones(text)
     return bad
 
 
@@ -167,10 +185,10 @@ def tin300():
 
 
 def test_g2_300_tin_khong_con_sdt_link_email(tin300):
-    before = sum(len(long_runs(o["text"])) for o in tin300)
+    before = sum(len(vn_phones(o["text"])) for o in tin300)
     links_before = sum(1 for o in tin300 if any(s in o["text"].lower() for s in LINK_SUBSTR))
     emails_before = sum(len(EMAIL.findall(o["text"])) for o in tin300)
-    # công cụ không rỗng: dữ liệu thật phải có thứ để che (đo 12/12: 305 dãy, 44 tin có link, 5 email)
+    # công cụ không rỗng: dữ liệu thật phải có thứ để che (đo 12/12: 299 SĐT dạng VN, 44 tin có link, 5 email)
     assert before > 0 and links_before > 0 and emails_before > 0, (before, links_before, emails_before)
     bad = []
     for o in tin300:
@@ -229,7 +247,7 @@ def test_g2_mask_che_sdt_viet_tay(text):
     m = ai_reader.mask(text)
     assert "[SĐT]" in m, m
     assert "905123456" not in re.sub(r"\D", "", m), m
-    assert not long_runs(m), m
+    assert not vn_phones(m), m
 
 
 def test_g2_mask_giu_phan_khong_phai_sdt_khi_che():

@@ -29,8 +29,8 @@ PER_LISTING_LABEL = {"vi": "Hỏi từng căn", "en": "Ask per listing"}
 DECLINE_LABEL = {"vi": "Không dùng mặc định", "en": "Don't use defaults"}
 OPEN_SETTINGS_LABEL = {"vi": "⚙️ Mở Cài đặt mặc định", "en": "⚙️ Open default settings"}
 
-# Câu chữ do Khanh duyệt nguyên văn 29/11 (spec mục 4). Broker bot hiện chỉ có tiếng Việt;
-# bản en để sẵn cho khi có cài đặt ngôn ngữ.
+# Câu chữ do Khanh duyệt nguyên văn 29/11 (spec mục 4). Bản en: DEFAULTSEN 12/12, môi giới chọn tiếng Anh
+# (core.broker_lang, brokers.ui_lang) thấy bản en; chờ Khanh duyệt nguyên văn. Bản vi giữ nguyên từng chữ.
 C1_INTRO = {
     "vi": ("{Pn} đặt sẵn 4 điều khoản hay dùng nhé, các căn sau em tự điền, khỏi hỏi lại. Khách hay hỏi "
            "những điều này trước khi đi xem, tin có đủ thì tốt hơn; thú cưng, ngày trống và thuê tối "
@@ -71,6 +71,34 @@ C3 = {
 DONE_ALREADY = {"vi": "Em đã ghi nhận rồi ạ.", "en": "Already recorded."}
 GONE = {"vi": "Tin này không còn nữa ạ.", "en": "This listing is gone."}
 
+# DEFAULTSEN 12/12: nhãn nút chọn của 4 bước (db.listing_defaults.choices giữ bản vi). Thú cưng lấy bản en có sẵn
+# của listings.listing_codes.
+_CHOICE_EN = {
+    ("deposit_months", "0"): "No deposit",
+    ("deposit_months", "1"): "Deposit: 1 month", ("deposit_months", "2"): "Deposit: 2 months",
+    ("deposit_months", "3"): "Deposit: 3 months",
+    ("min_lease_months", "1"): "Minimum lease: 1 month", ("min_lease_months", "3"): "Minimum lease: 3 months",
+    ("min_lease_months", "6"): "Minimum lease: 6 months", ("min_lease_months", "12"): "Minimum lease: 12 months",
+    ("available_from", "now"): "Available now",
+}
+
+
+def _lang(uid) -> str:
+    from core.broker_lang import broker_lang
+    return broker_lang(uid)
+
+
+def _choice_label(field: str, value: str, vi_label: str, lang: str) -> str:
+    if lang != "en":
+        return vi_label
+    if field == "pet_policy":
+        from listings.listing_codes import options
+        for x in options("pet_policy", "en"):
+            if x["code"] == value:
+                return x["label"]
+        return vi_label
+    return _CHOICE_EN.get((field, value), vi_label)
+
 
 def _question_text(step: int, pn: str, lang: str = "vi") -> str:
     return C1_INTRO[lang].format(Pn=pn.capitalize()) + "\n" + C1_STEP[lang][step - 1]
@@ -84,7 +112,8 @@ def step_markup(step: int, picks: list[str], listing_id: str, lang: str = "vi") 
     """Buttons of step 1..4: the choices (2 per row when every label fits, else 1), then
     'Hỏi từng căn', and on step 1 also 'Không dùng mặc định'. At most 6 buttons."""
     field, choices = LD.onboarding_steps()[step - 1]
-    buttons = [InlineKeyboardButton(label, callback_data=_data(step, picks + [value], listing_id))
+    buttons = [InlineKeyboardButton(_choice_label(field, value, label, lang),
+                                    callback_data=_data(step, picks + [value], listing_id))
                for value, label in choices]
     per_row = 2 if all(len(b.text) <= ROW_LABEL_LIMIT[2] for b in buttons) else 1
     rows = [buttons[i:i + per_row] for i in range(0, len(buttons), per_row)]
@@ -130,8 +159,9 @@ async def maybe_ask(ctx, uid, listing, chat_id) -> bool:
     if not again:
         LD.mark_onboarding(uid, "asked", listing["id"])
     pn = get_pronoun(uid)
-    await ctx.bot.send_message(chat_id, _question_text(1, pn),
-                               reply_markup=step_markup(1, [], listing["id"]))
+    lang = _lang(uid)
+    await ctx.bot.send_message(chat_id, _question_text(1, pn, lang),
+                               reply_markup=step_markup(1, [], listing["id"], lang))
     from intake import feat_intake
     cur = ctx.user_data.get(feat_intake._cc.CK())
     if cur is not None and cur.get("listing_id") == listing["id"]:
@@ -181,11 +211,12 @@ async def ldf_cb(update, ctx):
         return
     _, act, picks_text, listing_id = parts
     listing = db.get_listing(listing_id)
+    lang = _lang(uid)
     if not listing or listing.get("broker_id") != uid:      # old message / another broker's button
-        await q.answer(GONE["vi"], show_alert=True)
+        await q.answer(GONE[lang], show_alert=True)
         return
     if LD.onboarding_outcome(uid) in ("set", "declined"):   # second tap, or an old message
-        await q.answer(DONE_ALREADY["vi"])
+        await q.answer(DONE_ALREADY[lang])
         return
     chat_id = q.message.chat_id
     pn = get_pronoun(uid)
@@ -193,25 +224,28 @@ async def ldf_cb(update, ctx):
         LD.decline_onboarding(uid)
         await q.answer()
         markup = InlineKeyboardMarkup([[InlineKeyboardButton(
-            OPEN_SETTINGS_LABEL["vi"],
+            OPEN_SETTINGS_LABEL[lang],
             web_app=WebAppInfo(url=webapp_url("/settings/defaults", ui="v3")))]])
-        await _edit(q, "defaults_c3", C3["vi"].format(pn=pn), markup)
+        await _edit(q, "defaults_c3", C3[lang].format(pn=pn), markup)
         await _resume(q, ctx, uid, listing_id, chat_id)
         return
     picks = LD.parse_picks(picks_text)
     if not act.isdigit() or picks is None or len(picks) != int(act):
-        await q.answer(GONE["vi"], show_alert=True)
+        await q.answer(GONE[lang], show_alert=True)
         return
     step = int(act)
     await q.answer()
     if step < len(LD.FIELDS):
-        await _edit(q, f"defaults_step{step + 1}", _question_text(step + 1, pn),
-                    step_markup(step + 1, picks, listing_id))
+        await _edit(q, f"defaults_step{step + 1}", _question_text(step + 1, pn, lang),
+                    step_markup(step + 1, picks, listing_id, lang))
         return
     labels = LD.finish_onboarding(uid, picks)
     parsed = dict(listing.get("parsed") or {})
     if LD.apply_defaults(uid, parsed):                       # the post's own values win (apply_defaults)
         listing_history.update_as_broker(listing_id, parsed=parsed)
-    text = C2["vi"].format(list=", ".join(labels)) if labels else C2_NONE["vi"]
+    if lang == "en":
+        labels = [_choice_label(f, p, l, lang) for (f, p), l in
+                  zip([(f, p) for f, p in zip(LD.FIELDS, picks) if p != LD.SKIP], labels)]
+    text = C2[lang].format(list=", ".join(labels)) if labels else C2_NONE[lang]
     await _edit(q, "defaults_c2", text, None)
     await _resume(q, ctx, uid, listing_id, chat_id)

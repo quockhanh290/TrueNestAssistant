@@ -174,11 +174,7 @@ def _content(row, request):
         from renter.feat_renter import debrief_done_content
         return debrief_done_content(request["renter_telegram_id"], request, lang, _now())
     if kind == "notice:price_changed":
-        return payload.get("question") or "", InlineKeyboardMarkup([[
-            InlineKeyboardButton(renter_text.price_changed_button("yes", lang),
-                                 callback_data="rb:pc:y:%s:%s" % (payload.get("key"), payload.get("price_vnd"))),
-            InlineKeyboardButton(renter_text.price_changed_button("no", lang),
-                                 callback_data="rb:pc:n:%s:%s" % (payload.get("key"), payload.get("price_vnd")))]])
+        return payload.get("question") or "", price_changed_markup(payload.get("key"), payload.get("price_vnd"), lang)
     if kind == "notice:listing_changed":          # RENTNOTIFY: price / bedrooms / rented, one notice each
         import db
         from renter import renter_offers
@@ -317,6 +313,13 @@ def _content(row, request):
     return "", None
 
 
+def price_changed_markup(key, price_vnd, lang):
+    """The two buttons of the price-changed question (decision 40); also used when the bot edits the question in place."""
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton(renter_text.price_changed_button("yes", lang), callback_data="rb:pc:y:%s:%s" % (key, price_vnd)),
+        InlineKeyboardButton(renter_text.price_changed_button("no", lang), callback_data="rb:pc:n:%s:%s" % (key, price_vnd))]])
+
+
 async def _renter_tick(ctx):
     now = _now()
     try:       # SPONSOR2: release the credit holds that are due (7 days, request closed, tick box off, home gone, switch off)
@@ -329,9 +332,17 @@ async def _renter_tick(ctx):
         from core.renter_consent_gate import markup as consent_markup
         from renter import renter_consent_text
         for old in renter_consent.claim_rc8_candidates(now=now):
+            if renter_notify.is_not_started(old["renter_telegram_id"]):
+                continue
             lang = old["language"] if old["language"] in ("vi", "en", "ru", "zh", "ko") else "en"
-            await ctx.bot.send_message(chat_id=old["renter_telegram_id"], text=renter_consent_text.get("RC8", lang),
-                                       reply_markup=consent_markup(lang))
+            try:
+                await ctx.bot.send_message(chat_id=old["renter_telegram_id"], text=renter_consent_text.get("RC8", lang),
+                                           reply_markup=consent_markup(lang))
+            except Exception as exc:
+                from db import outbox_block
+                if not outbox_block.is_not_started_error(exc):
+                    raise
+                renter_notify.mark_not_started(old["renter_telegram_id"], str(exc))
     for item in renter_notify.outbox_batch(now):
         row, request = item["row"], item["request"]
         if renter_consent.enabled() and not renter_consent.has_current(row["renter_telegram_id"]):
@@ -347,7 +358,9 @@ async def _renter_tick(ctx):
             retry = getattr(exc, "retry_after", 0)
             retry = retry.total_seconds() if hasattr(retry, "total_seconds") else float(retry or 0)
             renter_notify.mark_failed(row["id"], now, name, retry, error=exc)
-            if row["kind"] == "notice:askq_answer" and name == "Forbidden":
+            from db import outbox_block
+            if (row["kind"] == "notice:askq_answer" and name == "Forbidden"
+                    and not outbox_block.is_not_started_error(exc)):
                 from renter import renter_askq
                 renter_askq.mark_renter_delivery(json.loads(row["payload"] or "{}").get("qid"), "blocked")
         else:

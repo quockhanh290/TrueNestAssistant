@@ -201,6 +201,9 @@ async def vw_pick_time(update, ctx):
     if not sched or not sched.get("date"):
         message = getattr(q, "message", None)
         if "Đã đặt lịch xem" in (getattr(message, "text", "") or ""):
+            # VIEWFIX 12/12: never silent; same words as bot.STALE_BUTTON_TEXT (no new text)
+            await message.reply_text(f"Nút này đã cũ, {get_pronoun(uid)} bấm Menu để làm tiếp giúp em nhé.",
+                                     reply_markup=menu_button_keyboard())
             return
         await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
@@ -454,7 +457,7 @@ def _viewing_card_result(uid, vid, result, success_kind, contact):
     notice = viewing_rules.time_notice_text(viewing, homes)
     booking = db.share.booking_for_viewing(vid)
     page = db.share.get_share_page_any(booking.get("token")) if booking else None
-    lang = (page or {}).get("lang") or "vi"
+    lang = db.share.booking_language(booking, page)      # NOTICELANG 13/12: same order as the notice text itself
     markup = _contact_keyboard(contact, notice, lang=lang)
     preview = None
     if homes and homes[0].get("thumb"):

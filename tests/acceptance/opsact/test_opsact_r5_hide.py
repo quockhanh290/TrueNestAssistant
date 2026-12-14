@@ -10,6 +10,13 @@ from opsact_r2_harness import ADMIN, BROKER, HOUR, STRANGER, BeforeSQL
 from opsact_r5_harness import buttons_of, codes, need5, r5  # noqa: F401
 
 
+# REDFIX4 13/12: since LISTINGHIST (0ee5a646, 06/12) set_listing_status writes listing_change_ctx right before its
+# guarded UPDATE, in the same transaction; that write takes the SQLite write lock, so a "concurrent" change injected
+# at the UPDATE from the same thread waited on that lock ("database is locked"). The change now lands right before
+# the first write of the transaction: still after every read/check, so a SELECT-then-UPDATE still cannot pass.
+FIRST_WRITE = ("insert or replace into listing_change_ctx", "delete from listing_change_ctx", "update tg_listings")
+
+
 def hide_fn():
     return need5("account.ops_signals_data", "hide_listing")
 
@@ -73,7 +80,7 @@ def test_show_listing_refuses_a_hidden_or_unknown_restore_status(r5, bad):
 
 def test_hide_listing_cas_lives_in_the_update_itself(r5, monkeypatch):
     lid = r5.listing()
-    BeforeSQL(monkeypatch, "update tg_listings",
+    BeforeSQL(monkeypatch, FIRST_WRITE,
               lambda: r5.sql("UPDATE tg_listings SET status='negotiating' WHERE id=?", (lid,)))
     got = hide_fn()(lid, "submitted", ADMIN, now=r5.t, path=r5.path)
     assert got["ok"] is False and got["kind"] == "changed"
@@ -128,7 +135,7 @@ def test_status_changed_between_seen_and_press_is_stale_and_changes_nothing(r5):
 def test_status_changed_inside_the_press_is_stale(r5, monkeypatch):
     lid, aid = waiting(r5)
     r5.act(aid, "hide")
-    BeforeSQL(monkeypatch, "update tg_listings",
+    BeforeSQL(monkeypatch, FIRST_WRITE,
               lambda: r5.sql("UPDATE tg_listings SET status='deposited' WHERE id=?", (lid,)))
     got = r5.act(aid, "hide.ok")
     assert got["kind"] == "stale", got

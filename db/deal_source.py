@@ -134,6 +134,16 @@ def pilot_fee_shadow(path=None, since=None):
 FEE_MAX_SHARE = 0.25        # default of TRUENEST_FEE_MAX_SHARE: never more than 25% of one month of rent
 _ROUND_TO = 100_000         # default of TRUENEST_FEE_ROUND_VND
 SHORT_LEASE_MONTHS = 6      # default of TRUENEST_FEE_SHORT_LEASE_MONTHS
+# FEEMONTH 13/12 (Khanh «Làm luôn đi», hoa hồng thị trường chia theo tháng: hợp đồng 12 tháng = 1 tháng tiền nhà; Khanh
+# «Hđồng 12 tháng trở lên thì tính đúng số tháng thực tế»): a new "rent" deal pays rate x rent x months / FULL_LEASE_MONTHS,
+# the real months (24 months = twice the 12-month fee), blank = FULL_LEASE_MONTHS; no floor, no half fee. Frozen on the
+# deal as fee_full_months; a deal with fee_full_months NULL keeps the old rule.
+FULL_LEASE_MONTHS = 12
+# NOCOMM 13/12 Q3 (Khanh «Có hỏi đi»): a TrueNest deal on a home with no listed price. Under RENT_REQUIRED_REASONS (a
+# real charge) the monthly rent is REQUIRED (bot asks, «bỏ qua» saves nothing, mini app/API refuse without it). Under
+# RENT_ASKED_REASONS (free trial, shadow fee) the bot asks it too (terms["ask_rent"]) but «bỏ qua» still saves the deal.
+RENT_REQUIRED_REASONS = ("charged",)
+RENT_ASKED_REASONS = ("pilot",)
 
 
 def fee_basis(path=None):
@@ -142,16 +152,27 @@ def fee_basis(path=None):
 
 
 def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_months=SHORT_LEASE_MONTHS,
-                 round_vnd=_ROUND_TO, max_share=FEE_MAX_SHARE):
+                 round_vnd=_ROUND_TO, max_share=FEE_MAX_SHARE, full_months=None):
     """Fee on one month of rent (spec sections 1 and 9): rate x rent, floor min(floor; max_share x rent), cap (<= 0 =
     none), half for a lease under short_months (None = full), rounded to round_vnd half up (integers), rounded down
-    when that passes max_share x rent. Never above max_share x rent, even when the rate is higher (FEECAP25 12/12)."""
+    when that passes max_share x rent. Never above max_share x rent, even when the rate is higher (FEECAP25 12/12).
+    FEEMONTH 13/12: with full_months (> 0) the base is rent x months / full_months (blank or invalid months =
+    full_months) and the fee is rate x base, at most max_share x base and the cap (<= 0 = none), rounded down to
+    round_vnd; floor and half fee unused."""
     if not rent_vnd or int(rent_vnd) <= 0:
         return 0
     rent = int(rent_vnd)
     share = float(max_share if max_share is not None else FEE_MAX_SHARE)
     unit_vnd = int(round_vnd or _ROUND_TO)
     short = int(short_months if short_months is not None else SHORT_LEASE_MONTHS)
+    if full_months and int(full_months) > 0:
+        full = int(full_months)
+        valid = isinstance(lease_months, int) and not isinstance(lease_months, bool) and lease_months > 0
+        base = rent * (lease_months if valid else full) / full
+        fee = min(float(rate) * base, share * base)
+        if cap_vnd and int(cap_vnd) > 0:
+            fee = min(fee, float(int(cap_vnd)))
+        return (int(round(fee * 1000)) // (unit_vnd * 1000)) * unit_vnd   # rounded DOWN to unit_vnd (Điều khoản 2.1)
     fee = float(rate) * rent
     fee = max(fee, min(float(floor_vnd or 0), share * rent))
     if cap_vnd and int(cap_vnd) > 0:
@@ -159,11 +180,16 @@ def rent_fee_vnd(rent_vnd, lease_months, rate, floor_vnd, cap_vnd, *, short_mont
     fee = min(fee, share * rent)                         # FEECAP25 12/12: «không quá 25% tiền nhà» holds whatever the rate
     if isinstance(lease_months, int) and not isinstance(lease_months, bool) and lease_months < short:
         fee = fee / 2
+    return _round_fee(fee, unit_vnd, share * rent)
+
+
+def _round_fee(fee, unit_vnd, limit):
+    """fee rounded to unit_vnd half up (integers), rounded down when that passes limit (max_share of the base)."""
     micro = int(round(fee * 1000))                       # exact integer thousandths of a dong: no float edge cases
     unit = unit_vnd * 1000
     up = ((micro + unit // 2) // unit) * unit_vnd        # nearest, half up
     down = (micro // unit) * unit_vnd
-    max_share_micro = int(round(share * rent * 1000))
+    max_share_micro = int(round(limit * 1000))
     if up * 1000 > micro and up * 1000 > max_share_micro:
         return down
     return up
@@ -214,7 +240,7 @@ def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, re
     rent_basis = basis == "rent"
     extra = {"fee_basis": basis, "fee_base_vnd": None, "fee_base_source": None,
              "fee_floor_vnd": None, "fee_cap_vnd": None, "fee_short_months": None, "fee_round_vnd": None,
-             "fee_max_share": None}
+             "fee_max_share": None, "fee_full_months": None}
     if not link:
         return {"source": "own", "renter_request_id": None, "viewing_id": None,
                 "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client", "fee_shadow_vnd": 0, **extra}
@@ -241,9 +267,11 @@ def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, re
         base = declared_base(rent_price_vnd, link.get("client_id") or client_id, path)
         source = "declared"
     if base <= 0:
-        if reason == "charged":
+        if reason in RENT_REQUIRED_REASONS:
             terms["needs_rent"] = True
             return terms
+        if reason in RENT_ASKED_REASONS:
+            terms["ask_rent"] = True
         terms["fee_base_source"] = "missing"
         return terms
     rate = float(settings.get("TRUENEST_FEE_RATE", path))
@@ -252,9 +280,10 @@ def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None, *, re
     short = int(settings.get("TRUENEST_FEE_SHORT_LEASE_MONTHS", path))
     round_to = int(settings.get("TRUENEST_FEE_ROUND_VND", path))
     share = float(settings.get("TRUENEST_FEE_MAX_SHARE", path))
-    fee = rent_fee_vnd(base, lease_months, rate, floor, cap, short_months=short, round_vnd=round_to, max_share=share)
+    fee = rent_fee_vnd(base, lease_months, rate, floor, cap, short_months=short, round_vnd=round_to, max_share=share,
+                       full_months=FULL_LEASE_MONTHS)
     terms.update(fee_rate=rate, fee_base_vnd=base, fee_base_source=source, fee_floor_vnd=floor, fee_cap_vnd=cap,
-                 fee_short_months=short, fee_round_vnd=round_to, fee_max_share=share)
+                 fee_short_months=short, fee_round_vnd=round_to, fee_max_share=share, fee_full_months=FULL_LEASE_MONTHS)
     if reason == "pilot":
         terms["fee_shadow_vnd"] = fee
     else:
@@ -269,7 +298,8 @@ def recompute_rent_fee(deal, lease_months, base_vnd):
                         int(deal.get("fee_floor_vnd") or 0), int(deal.get("fee_cap_vnd") or 0),
                         short_months=SHORT_LEASE_MONTHS if short is None else int(short),
                         round_vnd=_ROUND_TO if not round_to else int(round_to),
-                        max_share=FEE_MAX_SHARE if share is None else float(share))
+                        max_share=FEE_MAX_SHARE if share is None else float(share),
+                        full_months=deal.get("fee_full_months"))
 
 
 def deal_fee_vnd(deal, commission_vnd=None):

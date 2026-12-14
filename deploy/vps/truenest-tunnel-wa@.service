@@ -13,8 +13,9 @@ Type=simple
 User=truenest
 Group=truenest
 Slice=truenest-%i.slice
-EnvironmentFile=/etc/truenest/%i.env
 Environment=HOME=/opt/truenest WA_TUNNEL_STATE=/var/lib/truenest/%i/bridge/wa/tunnel_url WA_TUNNEL_TARGET=http://127.0.0.1:18090
+# Per-env override must match BRIDGE_PORT; prod.env uses http://127.0.0.1:18091.
+EnvironmentFile=/etc/truenest/%i.env
 WorkingDirectory=/opt/truenest/app/current/%i
 ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/whatsapp_bridge/tunnel_notify.py
 Restart=on-failure

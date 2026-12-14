@@ -316,9 +316,11 @@ def _changed(unit, key, old, lang):
             "old_price_vnd": old}
 
 
-def ask(row, keys, now, seen_prices=None):
+def ask(row, keys, now, seen_prices=None, from_bot=False):
     """POST /api/renter/stock/<rid>/ask: (body, status). Idempotent. seen_prices {key: price}: a card whose main price
-    is no longer the one the renter saw is not sent; it comes back in price_changed (decisions 26, 40)."""
+    is no longer the one the renter saw is not sent; it comes back in price_changed (decisions 26, 40).
+    RENTERFIX 12/12: from_bot=True is «Vẫn xem» pressed in the bot; a price that changed again is asked by editing that
+    bot message (feat_renter), so no second bot message is queued."""
     lang = renter_offers._language(row)
     reason, reason_text, _ = renter_offers._read_only(row, now, lang)
     if reason:
@@ -386,12 +388,75 @@ def ask(row, keys, now, seen_prices=None):
                 " own_price_vnd,asked_at,card,price_vnd) VALUES (?,?,?,?,?,?,?,?)",
                 [(row["id"], broker_id, listing["id"], unit["price_vnd"], lowest[broker_id], stamp,
                   unit["entry"]["id"], _price(listing)) for broker_id, listing in unit["members"]])
+        for key, seen in (seen_prices or {}).items():     # RENTERFIX 12/12: this ask answers that question
+            if key in keys:
+                _settle_changed(conn, row["id"], key, seen, "yes", stamp)
         conn.commit()
     body = {"ok": True, "count": len(sent), "next": "/offers/" + row["id"]}
     if changed:
         body["price_changed"] = changed
-        _tell_changed(row, changed, units, lang)
+        if not from_bot:
+            _tell_changed(row, changed, units, lang)
     return body, 200
+
+
+PRICE_CHANGED_KIND = "notice:price_changed"
+
+
+def _settle_changed(conn, request_id, key, price_vnd, answer, now):
+    """RENTERFIX 12/12: the price question (key, new price) was answered in the app or the bot. The other place stops
+    asking: a bot question not yet sent is dropped (failed_at, like renter_listing_watch), a sent one is marked answered
+    so its buttons answer «no longer active» (changed_answered)."""
+    try:
+        price_vnd = int(price_vnd)
+    except (TypeError, ValueError):
+        return
+    for item in conn.execute("SELECT id,payload,sent_at,failed_at FROM renter_message_queue WHERE request_id=? AND kind=?",
+                             (request_id, PRICE_CHANGED_KIND)).fetchall():
+        try:
+            payload = json.loads(item["payload"] or "{}")
+            same = payload.get("key") == key and int(payload.get("price_vnd")) == price_vnd
+        except (TypeError, ValueError):
+            continue
+        if not same or payload.get("answered"):
+            continue
+        payload["answered"] = answer
+        text = json.dumps(payload, ensure_ascii=False)
+        if item["sent_at"] is None and item["failed_at"] is None:
+            conn.execute("UPDATE renter_message_queue SET payload=?, failed_at=? WHERE id=?", (text, now, item["id"]))
+        else:
+            conn.execute("UPDATE renter_message_queue SET payload=? WHERE id=?", (text, item["id"]))
+
+
+def changed_answered(request_id, key, price_vnd):
+    """The answer already given to the price question (key, new price), or None."""
+    try:
+        price_vnd = int(price_vnd)
+    except (TypeError, ValueError):
+        return None
+    with closing(connect()) as conn:
+        rows = conn.execute("SELECT payload FROM renter_message_queue WHERE request_id=? AND kind=?",
+                            (request_id, PRICE_CHANGED_KIND)).fetchall()
+    for item in rows:
+        try:
+            payload = json.loads(item["payload"] or "{}")
+            if payload.get("key") == key and int(payload.get("price_vnd")) == price_vnd and payload.get("answered"):
+                return payload["answered"]
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def skip_changed(row, key, price_vnd, now):
+    """«Bỏ căn này» on the price question (app or bot): (body, status). Nothing is sent to the broker."""
+    if not isinstance(key, str) or not key or isinstance(price_vnd, bool) or not isinstance(price_vnd, int):
+        return {"error": "bad_field"}, 400
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    with closing(connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _settle_changed(conn, row["id"], key, price_vnd, "no", stamp)
+        conn.commit()
+    return {"ok": True}, 200
 
 
 def _tell_changed(row, changed, units, lang):

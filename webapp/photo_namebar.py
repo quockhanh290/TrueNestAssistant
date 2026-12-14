@@ -28,6 +28,7 @@ SEP = "  ·  "
 TTL = 30 * 60
 DEFAULT_HOST = "app.truenest.vn"
 FALLBACK_NAME = "Môi giới"
+FALLBACK_NAME_EN = "Agent"    # ENALL2 12/12: chủ ảnh chọn English (brokers.ui_lang); ngôn ngữ của khách xem ảnh thì không biết
 _PREFIX = "/api/namedphoto/"
 
 
@@ -53,9 +54,13 @@ def _cut(text, family, size, max_w):
     return text.rstrip() + "…"
 
 
+def _fallback(info):
+    return FALLBACK_NAME_EN if info.get("lang") == "en" else FALLBACK_NAME
+
+
 def _parts(info):
     """[(text, family, role)] of the info line; role picks the colour."""
-    name = _cut((info.get("name") or "").strip() or FALLBACK_NAME, "body600", SIZE, NAME_MAX)
+    name = _cut((info.get("name") or "").strip() or _fallback(info), "body600", SIZE, NAME_MAX)
     parts = [(name, "body600", "ink")]
     phone = (info.get("phone") or "").strip()
     if phone:
@@ -84,7 +89,7 @@ def _initials(info):
     ini = (info.get("initials") or "").strip()
     if ini:
         return ini[:2].upper()
-    words = ((info.get("name") or "").strip() or FALLBACK_NAME).split()
+    words = ((info.get("name") or "").strip() or _fallback(info)).split()
     return (words[0][0] + (words[-1][0] if len(words) > 1 else "")).upper()
 
 
@@ -216,7 +221,15 @@ def card_info(broker_id):
         except Exception:
             avatar = None
     return {"name": name, "phone": format_phone(row["phone"] if row else ""), "initials": "", "avatar": avatar,
-            "link": link, "brand": brand, "style": style}
+            "link": link, "brand": brand, "style": style, "lang": _lang(broker_id)}
+
+
+def _lang(broker_id):
+    try:
+        from core.broker_lang import broker_lang
+        return broker_lang(broker_id)
+    except Exception:  # noqa: BLE001 - never break a photo over the language
+        return "vi"
 
 
 def settings_extra(broker_id):

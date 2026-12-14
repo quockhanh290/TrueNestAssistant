@@ -21,6 +21,9 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS broker_bot_blocked (
  broker_id INTEGER PRIMARY KEY, blocked_at REAL NOT NULL, reason TEXT
 );
+CREATE TABLE IF NOT EXISTS broker_bot_not_started (
+ broker_id INTEGER PRIMARY KEY, parked_at REAL NOT NULL, reason TEXT
+);
 CREATE TABLE IF NOT EXISTS outbox_drop_events (
  kind TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, first_at REAL NOT NULL,
  PRIMARY KEY (kind, day)
@@ -41,11 +44,20 @@ BROKER_DM_NTYPES = frozenset({"xbroker_notice", "xrent_confirm", "xbroker_nudge"
                               "kho_stale_remind", "booking_created"})
 
 
+def is_not_started_error(exc):
+    """Telegram's distinct Forbidden for a user who has never opened this bot."""
+    names = {cls.__name__ for cls in type(exc).__mro__}
+    text = str(exc).lower().replace("’", "'")
+    return "Forbidden" in names and "bot can't initiate conversation with a user" in text
+
+
 def is_blocked_error(exc):
     """True when no later try can reach the broker: Forbidden (blocked the bot, user deactivated, never
     started) or BadRequest 'chat not found'. Any other permanent error (text refused) is not a block."""
     names = {cls.__name__ for cls in type(exc).__mro__}
     if "Forbidden" in names:
+        if is_not_started_error(exc):
+            return False
         return True
     return "BadRequest" in names and "chat not found" in str(exc).lower()
 
@@ -69,6 +81,26 @@ def mark_blocked(broker_id, reason="", path=None):
         return cur.rowcount == 1
 
 
+def mark_not_started(broker_id, reason="", path=None):
+    """Park proactive delivery until this broker first interacts with the new bot."""
+    with closing(core.connect(path)) as conn:
+        _ensure(conn)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO broker_bot_not_started (broker_id, parked_at, reason) VALUES (?,?,?)",
+            (int(broker_id), core._now(), str(reason)[:120]))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def is_not_started(broker_id, path=None):
+    try:
+        with closing(core.connect(path)) as conn:
+            return conn.execute("SELECT 1 FROM broker_bot_not_started WHERE broker_id=?",
+                                (int(broker_id),)).fetchone() is not None
+    except (sqlite3.OperationalError, TypeError, ValueError):
+        return False
+
+
 def is_blocked(broker_id, path=None):
     try:
         with closing(core.connect(path)) as conn:
@@ -79,12 +111,39 @@ def is_blocked(broker_id, path=None):
 
 
 def clear(broker_id, path=None):
-    """The broker wrote to the bot again: lift the flag. True when there was one."""
+    """The broker wrote again: lift block/never-started flags and release parked work."""
     try:
         with closing(core.connect(path)) as conn:
-            cur = conn.execute("DELETE FROM broker_bot_blocked WHERE broker_id=?", (int(broker_id),))
+            broker_id = int(broker_id)
+            _ensure(conn)
+            blocked = conn.execute("DELETE FROM broker_bot_blocked WHERE broker_id=?", (broker_id,)).rowcount
+            parked = conn.execute("DELETE FROM broker_bot_not_started WHERE broker_id=?", (broker_id,)).rowcount
+            if parked:
+                # Only rows parked by db.notify.retry_outbox_row (not_before at the park marker): a row that waits
+                # for quiet hours keeps its own not_before.
+                conn.execute(
+                    "UPDATE outbox_notifications SET sent_at=NULL, not_before=NULL "
+                    "WHERE sent_at IS NULL AND not_before=? AND "
+                    "CASE WHEN json_valid(payload) THEN json_extract(payload,'$.broker_id') END=?",
+                    (253402300799.0, broker_id))
+                try:
+                    conn.execute(
+                        "UPDATE send_queue SET next_try_at=0 WHERE broker_id=? AND status='queued' "
+                        "AND next_try_at=?", (broker_id, 253402300799.0))
+                except sqlite3.OperationalError:
+                    pass
+                # These rows must be regenerated/claimed normally after the interaction.
+                conn.execute("DELETE FROM reminder_log WHERE broker_id=? AND status='skipped_not_started'",
+                             (broker_id,))
+                try:
+                    # Only the retry timer: a notice that was really sent (notified_at) stays sent.
+                    conn.execute(
+                        "UPDATE feeblock_debt_state SET attempt_at=NULL WHERE broker_id=? AND notified_at IS NULL",
+                        (broker_id,))
+                except sqlite3.OperationalError:
+                    pass
             conn.commit()
-            return cur.rowcount > 0
+            return bool(blocked or parked)
     except sqlite3.OperationalError:
         return False
 

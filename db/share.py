@@ -32,6 +32,17 @@ def page_language(page, requested=None):
     stored = (page or {}).get("lang")
     return stored if stored in LANGS else "vi"
 
+def booking_language(booking, page):
+    """NOTICELANG 13/12: the language of anything written to the renter behind a booking. The link's own language when it
+    has one; a link made from @bot pins none (lang ""), then the language the renter was viewing when they booked
+    (share_bookings.consent_lang); else vi."""
+    from .send_message import LANGS
+    stored = (page or {}).get("lang")
+    if stored in LANGS:
+        return stored
+    seen = (booking or {}).get("consent_lang")
+    return seen if seen in LANGS else "vi"
+
 def page_client_pronoun(page):
     client_id = (page or {}).get("client_id")
     if not client_id:
@@ -931,6 +942,33 @@ def get_share_booking(booking_id, path=None):
 NUDGE_AFTER_SECONDS = 2 * 3600             # BOOKALL 08/12: 2 AWAKE hours (was 6 wall-clock hours); see viewing_listings
 NUDGE_MAX_AGE_SECONDS = 48 * 3600          # older pending bookings are not chased (first deploy must not flood)
 EXPIRE_NOTICE_MAX_AGE = 48 * 3600
+# VIEWFIX 12/12 (Khanh «Báo cả hai bên»): a visit closed MORE than EXPIRE_NOTICE_MAX_AGE after its deadline (the job
+# was not running) used to be cancelled in silence. It is now always logged and told to ops in one line per run;
+# the broker and the renter are told with the new words (renter/feat_renter_dispatch.py LATE_EXPIRED_TEXT vi/en by
+# broker_lang, renter/feat_share_guest.py LATE_EXPIRED_HEAD by the renter's language). Khanh approved the words 12/12
+# (via coordinator); this replaces the 24/11 Q4-A «close without a message». False = log + ops only.
+LATE_EXPIRE_NOTICE_APPROVED = True
+# Q4-A 24/11 kept (no flood on a deploy day): only a visit that crossed the 48-hour line within the last
+# LATE_NOTICE_WINDOW gets the late notice; older ones close silently and only count in the ops line.
+LATE_NOTICE_WINDOW = 24 * 3600
+
+
+def _late_expire_report(late):
+    """Log every visit closed late and tell ops once (booking code + broker id + date, never the renter's phone)."""
+    log = logging.getLogger(__name__)
+    for row in late:
+        log.warning("share booking %s (broker %s) expired %.0f h after its deadline; closed late",
+                    row["booking_code"], row["broker_id"], row["late_hours"])
+    lines = ", ".join(f"{r['booking_code']} (môi giới {r['broker_id']}, ngày {r['day']})" for r in late[:10])
+    more = f" và {len(late) - 10} lịch khác" if len(late) > 10 else ""
+    n_told = sum(1 for r in late if r.get("told"))
+    told = f"đã báo môi giới và khách {n_told} lịch, {len(late) - n_told} lịch không báo ai"
+    try:
+        from tgkit import admin_notify
+        admin_notify.send_sync(f"⌛ {len(late)} lịch xem quá hạn hơn 48 giờ đã tự hủy, {told}: {lines}{more}.",
+                               via="ops")
+    except Exception:  # noqa: BLE001 - telling ops never stops the expiry job
+        log.warning("late share booking expiry: ops alert not sent", exc_info=True)
 
 
 def queue_share_booking_nudges(now, path=None):
@@ -1001,6 +1039,7 @@ def expire_share_bookings(now, path=None):
             " FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
             " WHERE b.expired_at IS NULL AND v.status='pending'").fetchall()]
     expired = 0
+    late = []
     for row in rows:
         deadline = _booking_deadline(row)
         if now <= deadline:
@@ -1024,7 +1063,20 @@ def expire_share_bookings(now, path=None):
                                {"booking_id": row["id"]}, now=now, path=path)
             from . import share_guest
             share_guest.enqueue(row["viewing_id"], "expired", now=now, path=path)   # FLOWFIX-C: the renter too
+        else:
+            day = f"{_dt.datetime.fromtimestamp(float(row.get('scheduled_at') or deadline), vntime.VN_TZ):%d/%m}"
+            told = LATE_EXPIRE_NOTICE_APPROVED and now - deadline <= EXPIRE_NOTICE_MAX_AGE + LATE_NOTICE_WINDOW
+            late.append({"booking_code": row["id"], "broker_id": row["broker_id"], "day": day,
+                         "late_hours": (now - deadline) / 3600, "told": told})
+            if told:
+                send_queue.enqueue("share_booking_expired", row["id"], row["broker_id"],
+                                   {"booking_id": row["id"], "late": True, "day": day}, now=now, path=path)
+                from . import share_guest
+                share_guest.enqueue(row["viewing_id"], "expired_late", slot_at=row.get("scheduled_at"),
+                                    now=now, path=path)
         expired += 1
+    if late:
+        _late_expire_report(late)
     return expired
 
 
@@ -1192,6 +1244,9 @@ def booking_status(token, code, now=None, path=None):
     can_cancel = state == "pending" or (state == "confirmed" and now < float(row["scheduled_at"] or 0))
     out = {"state": state, "listing_id": row.get("listing_id"), "scheduled_at": fixed,
            "call_after": call_after, "show_call": show_call, "can_cancel": can_cancel}
+    if state == "pending":   # SCARD2 12/12: the renter's own day + part of day (hour = the band's first, as booked)
+        out["pending_at"] = float(row["scheduled_at"]) if row.get("scheduled_at") else None
+        out["band"] = row.get("preferred_band") or ""
     # BOOKALL 08/12: still waiting for the broker after 2 AWAKE hours (the broker's night window does not count);
     # the /s/ page uses it to offer the broker's direct contact.  late_at = when it turned late.
     if state == "pending":

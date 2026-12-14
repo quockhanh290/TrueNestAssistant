@@ -216,6 +216,13 @@ cho đường hầm và cho các slice cha (cgroup v2 chỉ tôn trọng MemoryM
 (5 phút, `install.sh` tự bật) ghi `/var/lib/truenest/<env>/logs/memwatch.csv` (ts, scope, current, peak, high_events, psi; giữ 14 ngày) cho slice và từng
 unit; slice ≥ 80% MemoryHigh 2 lượt liền thì 1 tin ops mỗi vụ, < 70% thì 1 tin hạ (câu Khanh duyệt nguyên văn 10/12, trong `tgkit/memwatch.py`).
 Sau ~48 giờ: `sudo -u truenest env PYTHONPATH=/opt/truenest/app/current/staging /opt/truenest/venv/bin/python -m tgkit.memwatch --env staging summary`
+
+**memwatch@prod chưa có prod (MEMWATCHPROD 12/12).** `install.sh` mục 9 chỉ bật `memwatch@<env>.timer` khi có `<env>.env`, thư mục logs VÀ `app/current/<env>`; unit cũng bỏ qua êm nếu thiếu `app/current/%i`. Máy đã lỡ bật `memwatch@prod` (lỗi 200/CHDIR mỗi 5 phút) thì tắt một lần, KHÔNG tự chạy trong deploy; dọn tay khi điều phối duyệt:
+
+```
+[ -d /opt/truenest/app/current/prod ] || { systemctl disable --now truenest-memwatch@prod.timer; systemctl reset-failed truenest-memwatch@prod.service; }
+```
+Khi cắt prod (có `app/current/prod`), chạy lại `install.sh` thì timer tự bật.
 in MB/giờ từng unit; dương đều = nghi rò rỉ. RAM vật lý của VPS chưa kiểm: tổng trần chỉ là trần, không phải số dùng.
 
 **Hai bản đường hầm song song (TUNNELWATCH vòng 3, 10/12):** mỗi env chạy HAI cloudflared cùng token: bản A (`truenest-tunnel-named-<env>`, metrics
@@ -300,6 +307,7 @@ Radar không chậm hơn quá 10%.
 Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ kiểm tra; dùng `--into DIR` để tạo
 `DIR/broker_bot.db` và `DIR/photos/` cho diễn tập; chỉ dùng `--apply` khi năm dịch vụ được kiểm tra đều đã dừng
 (thêm `--overwrite` nếu chủ động lưu DB prod cũ thành bản `before-promote`).
+Ngày cắt (Khanh duyệt 12/12): thêm `--hide-broker 8214732977` (lặp lại được cho nhiều ID) để giữ dữ liệu môi giới demo nhưng ẩn căn khỏi khách thật: mọi căn `submitted` của họ chuyển `expired` trên BẢN SAO (môi giới bật lại qua `PUT /api/listing/<id>/status`); số dòng `listing_changes` được giữ nguyên.
 
 ## Thứ tự cài (root, bằng tay)
 1. `bash install.sh --dry-run` rồi `bash install.sh` (chép unit, script, registry, sinh sudoers từ registry, `daemon-reload`; không bật gì).
@@ -312,6 +320,7 @@ Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ ki
 7. Soát bảo mật 15/11: `WEBAPP_DEV` trong env phải là 0 hoặc bỏ trống (`deploy.sh` từ chối deploy nếu khác); `ADMIN_TELEGRAM_ID` phải điền; `UNLIMITED_TELEGRAM_IDS` chỉ có Kevin; `WEBAPP_TRUSTED_PROXIES=127.0.0.1` (chỉ tin `CF-Connecting-IP` khi yêu cầu đến từ Caddy trên cùng máy).
 
 ### Cắt chuyển bản thật (PRODPREP 05/12/2026)
+- Sau cắt chuyển, staging đặt `SHARE_REDIRECT_BASE=https://app.truenest.vn` trong ít nhất 90 ngày.
 - Tên miền `app.truenest.vn` qua đường hầm có tên RIÊNG `truenest-tunnel-named-prod` (giống staging, không Caddy):
   Public Hostname `app.truenest.vn` → `http://127.0.0.1:18080`; ghi token: `.\deploy\vps\set-tunnel-token.ps1 -EnvName prod -Domain app.truenest.vn`
   (trước cắt chuyển health tên miền trả 502 là đúng: hầm nối, web prod chưa chạy).
@@ -321,7 +330,9 @@ Chạy `promote_staging_db.sh --src staging --dst prod --dry-run` để chỉ ki
   (chạy qua `ssh ... 'bash -s -- --dry-run' < deploy/vps/cutover-prod.sh`; ghi drop-in `/etc/systemd/system/<unit>.d/50-prodprep.conf`,
   không sửa unit trong repo; `--apply` đòi web@prod đang chạy). `disk_guard.sh` tự theo `OPS_HOST_ENV`; `deploy.sh` khởi động lại bot ops
   khi deploy đúng env mà `WorkingDirectory` của nó trỏ tới.
-- Cầu WhatsApp: cổng `BRIDGE_PORT=18090` cứng trong `truenest-wa@.service` cho mọi env → bật WA prod phải đổi cổng riêng trước.
+- Cầu WhatsApp: hai unit đọc cổng theo `/etc/truenest/<env>.env`; mặc định/staging giữ `BRIDGE_PORT=18090` và
+  `WA_TUNNEL_TARGET=http://127.0.0.1:18090`. Trong `prod.env` đặt `BRIDGE_PORT=18091` và
+  `WA_TUNNEL_TARGET=http://127.0.0.1:18091`; route `wa-webhook.*` của hầm prod trỏ `http://127.0.0.1:18091`.
 
 ## Việc Khanh phải cung cấp
 - Tên miền (cho `WEBAPP_URL` và Caddy) và email ACME.

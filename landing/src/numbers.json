@@ -7,7 +7,7 @@
  "fee_rate_pct": 25,
  "fee_on_rent": false,
  "fee_floor_vnd": 1000000,
- "fee_cap_vnd": 30000000,
+ "fee_cap_vnd": 0,
  "fee_max_share_pct": 25,
  "fee_short_months": 6,
  "fee_window_days": 90,

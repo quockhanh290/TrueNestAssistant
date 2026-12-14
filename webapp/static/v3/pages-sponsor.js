@@ -22,7 +22,7 @@
   var STATES = {
     renter_off: 'Khách này không nhận căn quảng cáo.',
     natural_open: 'Yêu cầu này còn chỗ cho các căn thường, nên chưa quảng cáo được.',
-    already_sent: 'Anh/chị đã quảng cáo một căn cho khách này rồi.',
+    already_sent: '__ADDRESS__ đã quảng cáo một căn cho khách này rồi.',
     cap_full: 'Khách này đã đủ 3 căn quảng cáo.',
     not_found: 'Yêu cầu này không còn nữa.'
   };
@@ -85,7 +85,7 @@
     }
     function view() {
       var state = data.state, rows = data.listings || [];
-      if (state !== 'ok' && state !== 'no_credit') return center(IC.info, T('Chưa quảng cáo được'), T(STATES[state] || ''), '', 'status');
+      if (state !== 'ok' && state !== 'no_credit') return center(IC.info, T('Chưa quảng cáo được'), UI.addressText(STATES[state] || ''), '', 'status');
       var head = data.summary ? '<div class="v3-sp__req"><span class="v3-sp__ava" aria-hidden="true">' + IC.user + '</span><span class="v3-sp__reqt"><b>' + esc(T('Khách cần {summary}', { summary: EN_ ? UI.reqText(data.summary) : data.summary })) + '</b>' + (data.since_text ? '<span>' + esc(sinceText(data.since_text)) + '</span>' : '') + '</span></div>' : '';
       var bal = '<div class="v3-sp__bal"><span>' + esc(T(WORDS.balance)) + '</span><b>' + esc(TN('{n} credit', data.available)) + '</b></div>';
       var warn = state === 'no_credit' ? '<p class="v3-sp__warn" role="status">' + IC.info + '<span>' + esc(SV(cap(data.pn || 'anh/chị') + ' đã hết credit quảng cáo. Nạp thêm để quảng cáo căn này.')) + '</span></p>' : '';

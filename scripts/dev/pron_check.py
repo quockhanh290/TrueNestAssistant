@@ -37,7 +37,7 @@ EXEMPTIONS = [
     {"what": "english lookup keys", "reason": "webapp/broker_text.py EN and the L2_EN/G*_EN batches: the dict key is the Vietnamese source text of the mini app (webapp/static/v3/i18n-en.js, same literal) and must match it character for character; the value is English with no address word"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
-RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
+RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "webapp/share_track.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("db/send_message.py", "fill_template"),
                 ("db/send_message.py", "client_pronoun"),
@@ -47,6 +47,7 @@ RENTER_MODULES = {("ai/ai_budget_text.py", "<module:_RENTER_TEXTS>"),
                   ("db/broker_page.py", "<module:LIST_STYLES>"),
                   ("account/consent_text.py", "<module:TEXTS>"),       # CONSENTGATE approved text, fixed anh/chị (04/12)
                   ("webapp/broker_text.py", "<module:EN>"), ("webapp/broker_text.py", "<module:L2_EN>"), ("webapp/broker_text.py", "<module:L2B_EN>"), ("webapp/broker_text.py", "<module:L2C_EN>"),           # keys = Vietnamese source literals of v3 JS, values English
+                  ("core/bot_text_en_intake.py", "<module:PAIRS>"),    # ENALL2 12/12: keys = Vietnamese literals of the bot code, values English
                   ("webapp/broker_text.py", "<module:CONSENT_EN>"),     # list-style code "anh" = large photo layout, not an address
                   ("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}

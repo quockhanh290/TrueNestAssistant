@@ -11,6 +11,7 @@ Env:
     WEBAPP_HOST  — interface to bind (default 127.0.0.1; cloudflared
                    reaches it via localhost, so the LAN never needs it)
     WEBAPP_URL   — public URL (used by the bot's web_app button)
+    SHARE_REDIRECT_BASE — optional HTTPS origin receiving old /s/ links
     BOT_DB_PATH  — SQLite path (default broker_bot.db next to bot.py)
     TELEGRAM_BOT_TOKEN — Telegram bot token, for initData validation
                    (same var as bot.py; BOT_TOKEN accepted as fallback)
@@ -77,6 +78,7 @@ import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import api_market  # noqa: E402
 import share  # noqa: E402
+import share_track  # noqa: E402  (WEBNOTIFY 12/12: /lich/<code>)
 import api_share_questions  # noqa: E402  (SASKQ 08/12: POST /s/<token>/ask + /questions)
 import public_rate  # noqa: E402
 import public_guard  # noqa: E402  (PUBLICGUARD 06/12)
@@ -101,6 +103,35 @@ from account import help_commands  # noqa: E402
 
 log = logging.getLogger("webapp")
 
+
+def _parse_share_redirect_base(raw):
+    """Return a normalized HTTPS origin, or disable the redirect safely."""
+    raw = str(raw or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = urlparse(raw)
+        valid = (
+            parsed.scheme.lower() == "https"
+            and bool(parsed.hostname)
+            and parsed.path in ("", "/")
+            and not parsed.params
+            and not parsed.query
+            and not parsed.fragment
+            and parsed.username is None
+            and parsed.password is None
+            and not any(ch.isspace() for ch in raw)
+        )
+        parsed.port  # also reject malformed ports
+    except ValueError:
+        valid = False
+    if not valid:
+        log.warning(
+            "SHARE_REDIRECT_BASE bi bo qua: can URL https chi co ten mien, khong co duong dan"
+        )
+        return None
+    return raw.rstrip("/")
+
 PORT = int(os.environ.get("WEBAPP_PORT", "8080"))
 HOST = os.environ.get("WEBAPP_HOST", "127.0.0.1")
 # start-all.ps1 and bot.py use TELEGRAM_BOT_TOKEN. Reading only BOT_TOKEN
@@ -109,6 +140,7 @@ BOT_TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN")
              or os.environ.get("BOT_TOKEN", ""))
 RENTER_BOT_TOKEN = os.environ.get("RENTER_BOT_TOKEN", "").strip()
 OPS_BOT_TOKEN = os.environ.get("OPS_BOT_TOKEN", "").strip()
+SHARE_REDIRECT_BASE = _parse_share_redirect_base(os.environ.get("SHARE_REDIRECT_BASE"))
 
 
 def _on_vps(env=None, here=None):
@@ -579,6 +611,7 @@ ROUTES = [
     Route("GET", "/api/market", lambda r: api_market.get_market_api(r.broker)),
     Route("GET", "/api/market/lookup", lambda r: api_market.get_market_lookup_api(
         r.broker, r.q.get("district"), r.q.get("bed"))),
+    Route("POST", "/api/market/open", lambda r: api_market.post_market_open_api(r.broker, r.body)),   # NENLAM9 12/12
     Route("GET", "/api/location-suggest", lambda r: api.location_suggest(
         r.q.get("kind", ""), r.q.get("q", ""))),
     Route("GET", "/api/renter/me", lambda r: api_renter.get_me(
@@ -632,6 +665,8 @@ ROUTES = [
           lambda r: api_renter.get_stock(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("POST", "/api/renter/stock/{request}/ask",
           lambda r: api_renter.post_stock_ask(r.broker, r.p["request"], r.body), role="renter"),
+    Route("POST", "/api/renter/stock/{request}/skip",
+          lambda r: api_renter.post_stock_skip(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/offers/{request}/shortlist",
           lambda r: api_renter.post_shortlist(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/schedule/{request}",
@@ -685,6 +720,10 @@ ROUTES = [
           lambda r: share.handle_booking_status(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/booking-cancel",
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
+    # WEBNOTIFY 12/12 (Khanh duyet A+B): the private tracking link of a web booking; the booking code IS the access
+    Route("GET", "/lich/{code}", lambda r: share_track.render_track_page(r.p["code"]), public=True, html=True),
+    Route("POST", "/lich/status", lambda r: share_track.handle_track_status(r.body, r.client_ip), public=True),
+    Route("POST", "/lich/cancel", lambda r: share_track.handle_track_cancel(r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/contact",
           lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip, user_agent=r.user_agent), public=True),
     Route("POST", "/s/{token}/seen",      # LISTINGREPORT L1: the visitor opened one home of a several-home link
@@ -1824,10 +1863,17 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- routing ------------------------------------------------------
     def do_OPTIONS(self):
+        if self._maybe_share_redirect("OPTIONS"):
+            return
         self._send(200, b"")
 
     def do_GET(self):
         self._guarded("GET")
+
+    def do_HEAD(self):
+        if self._maybe_share_redirect("HEAD"):
+            return
+        self.send_error(501, "Unsupported method ('HEAD')")
 
     def do_PUT(self):
         self._guarded("PUT")
@@ -1849,6 +1895,8 @@ class Handler(BaseHTTPRequestHandler):
         renter_rules.set_app_language(self.headers.get("X-App-Lang"))   # renter picked a language in the mini app
         ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
+            if self._maybe_share_redirect(method):
+                return
             # RANUT 07/12: one request reuses this thread's SQLite connections (the bot's pool since 10/11). Measured on
             # the staging VPS: a fresh connection re-reads the whole schema, GET /api/today opened ~100 of them
             # (1,496 ms); reused, the same call took 64 ms. The block closes them again when the request ends.
@@ -1886,6 +1934,20 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(500, {"error": "server_error"})
                 except Exception:
                     pass
+
+    def _maybe_share_redirect(self, method):
+        """Redirect only a non-empty /s/<token> path to the configured origin."""
+        if not SHARE_REDIRECT_BASE:
+            return False
+        parsed = urlparse(self.path or "")
+        if re.fullmatch(r"/s/[^/]+(?:/.*)?", parsed.path) is None:
+            return False
+        target = SHARE_REDIRECT_BASE + parsed.path
+        if parsed.query:
+            target += "?" + parsed.query
+        self._send(301 if method in ("GET", "HEAD") else 308, b"",
+                   "text/plain; charset=utf-8", {"Location": target})
+        return True
 
     def _handle(self, method):
         self._auth_user = None

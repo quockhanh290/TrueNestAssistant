@@ -215,7 +215,13 @@ async def send_due(send, *, now=None, path=None):
             await send(row["broker_id"], payload)
         except Exception as exc:
             error_name = type(exc).__name__
-            if error_name == "RetryAfter":
+            not_started = outbox_block.is_not_started_error(exc)
+            if not_started:
+                outbox_block.mark_not_started(row["broker_id"], str(exc), path)
+                status = "queued"
+                next_try = 253402300799.0
+                attempts -= 1
+            elif error_name == "RetryAfter":
                 status = "queued"
                 next_try = now + _retry_seconds(exc)
             else:

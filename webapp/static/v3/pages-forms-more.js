@@ -146,7 +146,7 @@
       var row = body.querySelector('[data-row="lease_months"]'); if (!row) return;
       var p = document.createElement('p');
       p.className = 'tn-hint'; p.setAttribute('data-rent-note', '');
-      p.textContent = T('Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí.', { n: n.short_months });
+      p.textContent = T('Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng. Bỏ trống = tính 12 tháng.');   // FEEMONTH 13/12
       row.appendChild(p);
       var old = T('Điều khoản (chỉ để ghi)');
       [].forEach.call(body.querySelectorAll('h2,h3,h4,legend,[class*="title"],[class*="head"]'), function (el) {
@@ -155,18 +155,30 @@
     }).catch(function () { /* the note is a nicety: the form works without it */ });
   }
 
+  /* NOCOMM 13/12 (Khanh «Giữ ô, không bắt buộc»): while the fee is on rent (GET /api/terms numbers.on_rent) the commission
+   * field stays but is optional; switch off = required as before. The flag is read in load(), before the form paints. */
+  var COMMISSION_FIELD_REQUIRED = true;
+  function commissionOptional(field) {
+    return API.terms().then(function (d) {
+      var onRent = !!(d && d.numbers && d.numbers.on_rent);
+      field.required = !onRent; field.optional = onRent;
+    }, function () { /* no flag: keep the field required, the server decides */ });
+  }
+
   App.route('/deals/new', T('Ghi nhận giao dịch'), function (ctx) {
     var m = F3.mount(ctx), pre = F.take('/deals/new');
     fillRoutePre(pre, PF.query(), true);
+    var commissionField = { name: 'commission_amount', label: T('Hoa hồng nhận được'), type: 'money', required: COMMISSION_FIELD_REQUIRED, placeholder: T('14tr') };
     return F3.create(m, {
-      polish: true, title: T('Ghi nhận giao dịch'), mainText: T('Lưu hoa hồng'), what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      polish: true, title: T('Ghi nhận giao dịch'), mainText: T('Lưu giao dịch'), what: 'form giao dịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id', rent_price_vnd: 'rent_price_vnd', move_in_date: 'move_in_date', lease_months: 'lease_months' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: T('Ngày chốt không được ở tương lai.'), bad_date: T('Ngày chốt chưa đúng.') } },
       validate: function (v) { var errs = needClient(v), le = F3.leaseError(v.lease_months); if (le) errs.lease_months = le; return errs; },
       afterPaint: function (body) { F3.leaseChips(body); rentNote(body); },
       load: function () {
-        return validateRoutePrefill(pre, true).then(function (r) {
+        return Promise.all([validateRoutePrefill(pre, true), commissionOptional(commissionField)]).then(function (all) {
+          var r = all[0];
           return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() }, labels: preLabels(pre) };
         });
       },
@@ -174,7 +186,7 @@
         clientSection(),
         { title: T('Căn đã chốt'), fields: [{ name: 'listing_id', label: T('Chọn căn đã chốt'), type: 'listings', multi: false, optional: true, noneLabel: T('Không gắn căn'), emptyText: T('Không gắn căn nào') }] },
         { title: T('Số tiền'), fields: [
-          { name: 'commission_amount', label: T('Hoa hồng nhận được'), type: 'money', required: true, placeholder: T('14tr') },
+          commissionField,
           { name: 'closed_date', label: T('Ngày chốt'), type: 'date', max: today }
         ] },
         /* QA3 Q15a (Khanh 23/11): dieu khoan chi de ghi, khong tinh phi tu gia chot. */
@@ -187,7 +199,8 @@
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
       build: function (v) {
-        var b = { commission_amount: money(v.commission_amount) };
+        var b = {};
+        if (String(v.commission_amount || '').trim()) b.commission_amount = money(v.commission_amount);   // NOCOMM: optional while on rent
         if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ
         if (v.listing_id && v.listing_id.length) b.listing_id = v.listing_id[0];
         if (v.closed_date) b.closed_date = v.closed_date;
@@ -205,7 +218,7 @@
           return true;
         }
         if (e.status === 409 && e.code === 'duplicate_deal') {
-          api.banner('warn', T('Khoản này đã ghi trước đó'), T('Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa.') + ' ', '<a href="' + U3.href('/deals') + '" data-go="/deals" class="v3-link">' + esc(T('Xem hoa hồng ›')) + '</a>');
+          api.banner('warn', T('Khoản này đã ghi trước đó'), T('Cùng khách và cùng căn đã có giao dịch trong 30 ngày qua nên không ghi thêm lần nữa.') + ' ', '<a href="' + U3.href('/deals') + '" data-go="/deals" class="v3-link">' + esc(T('Xem hoa hồng ›')) + '</a>');
           return true;
         }
         return false;
@@ -214,9 +227,12 @@
         var fee = res.fee;
         /* COMMREC 29/11: khong co khoi phi vi hai ly do khac nhau. Che do dung thu (fee_state 'hidden') hay khoan khong tinh phi
          * (khach rieng / cong tac thu phi tat, fee_state 'none', cau fee_note_vi cua may chu = cau bot). Truoc day ca hai deu ghi "dung thu". */
-        var noFee = res.fee_state === 'none' ? esc(T('Đã ghi nhận hoa hồng.')) + ' ' + esc(SV(res.fee_note_vi || '')) : esc(T('Đã ghi nhận hoa hồng. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.'));
-        var card = F.doneCard('wallet', 'green', T('Đã ghi hoa hồng'), fee ? T('Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.') : noFee, fee ? '<div>' + pill(T('Chờ trả phí giới thiệu'), 'soon') + '</div>' : '');
-        var rows = [[T('Hoa hồng'), res.commission_vnd != null ? T('{n} đ', { n: numFmt(res.commission_vnd) }) : '']];
+        var noFee = res.fee_state === 'none' ? esc(T('Đã ghi nhận giao dịch.')) + ' ' + esc(SV(res.fee_note_vi || '')) : esc(T('Đã ghi nhận giao dịch. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.'));
+        var card = F.doneCard('wallet', 'green', T('Đã ghi giao dịch'), fee ? T('Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.') : noFee, fee ? '<div>' + pill(T('Chờ trả phí giới thiệu'), 'soon') + '</div>' : '');
+        /* NOCOMM 13/12 M8: no commission typed -> the rent and the lease months instead of an empty «Hoa hồng» row */
+        var rows = res.commission_vnd != null ? [[T('Hoa hồng'), T('{n} đ', { n: numFmt(res.commission_vnd) })]] :
+          [[T('Giá thuê mỗi tháng'), res.rent_vnd != null ? T('{n} đ', { n: numFmt(res.rent_vnd) }) : '—'],
+            [T('Thời hạn thuê (tháng)'), res.lease_months != null ? String(res.lease_months) : '—']];
         if (fee) rows = rows.concat([
           [T('Phí giới thiệu cần chuyển'), fee.platform_fee_vnd != null ? T('{n} đ', { n: numFmt(fee.platform_fee_vnd) }) : ''],
           [T('Ngân hàng'), fee.bank], ['MoMo', fee.momo], [T('Nội dung chuyển khoản'), fee.transfer_note]]);

@@ -75,7 +75,7 @@ EN = {
     "Xem lại điều khoản": "Review the terms",
     "Điều khoản và quyền riêng tư": "Terms and privacy",
     "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} hoa hồng, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the {rate} referral fee, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
-    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the referral fee of {rate} of one month's rent, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
+    "Tôi đồng ý Điều khoản sử dụng, gồm phí giới thiệu khách {rate} một tháng tiền nhà cho mỗi 12 tháng thuê, chỉ áp dụng cho khách giao dịch với tôi thông qua hệ thống TrueNest, không áp dụng cho khách của cá nhân tôi được quản lý thông qua hệ thống TrueNest.": "I accept the Terms of use, including the referral fee of {rate} of one month's rent per 12 months of lease, which applies only to clients who deal with me through the TrueNest system, not to my own clients that I manage in the TrueNest system.",
     "Tôi đồng ý TrueNest xử lý dữ liệu cá nhân của tôi theo Chính sách quyền riêng tư.": "I agree that TrueNest processes my personal data under the Privacy policy.",
     "Đồng ý điều khoản trước {date}": "Accept the terms by {date}",
     "Tôi đồng ý": "I agree",
@@ -702,6 +702,7 @@ G4_EN = {
     "Hiện chưa có môi giới nào có căn phù hợp. Yêu cầu vẫn được giữ mở, em sẽ báo khi có môi giới đề xuất căn.": "No agent has a matching listing yet. Your request stays open and TrueNest will tell you when an agent offers one.",
     "Khách này đã hủy": "This client is cancelled",
     "Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.": "Tap Reopen client first, then you can book viewings, record commission or send listings.",
+    "Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi giao dịch hay gửi căn.": "Tap Reopen client first, then you can book viewings, record deals or send listings.",  # NOCOMM 13/12
     "Ghi chú": "Notes",
     "Căn đã xem": "Viewed",
     "Chưa có lịch xem nào với khách này.": "No viewings with this client yet.",
@@ -1476,7 +1477,7 @@ G5_EN = {
     "📋 Chép tin gửi {channel}": "📋 Copy message for {channel}",
     "Đã chép. Dán vào {channel} gửi khách nhé.": "Copied. Paste it into {channel} and send it to the client.",
     "Chưa chép được, __ADDRESS__ giữ và chọn tin bên dưới.": "Couldn't copy. Press and hold the message below to select it.",
-    "Căn đã xoá": "Deleted listing",
+    "Căn đã xóa": "Deleted listing",
     "Căn không còn để mở": "Listing no longer available",
     "Xem được": "Can view",
     "Không xem được": "Can't view",
@@ -1584,7 +1585,9 @@ G5_EN = {
     "Đặt lịch khác": "Book another",
     # 5. Ghi nhan giao dich (/deals/new)
     "Lưu hoa hồng": "Save commission",
+    "Lưu giao dịch": "Save transaction",  # NOCOMM 13/12
     "form hoa hồng": "commission form",
+    "form giao dịch": "transaction form",  # NOCOMM 13/12
     "Căn đã chốt": "Closed listing",
     "Chọn căn đã chốt": "Choose the closed listing",
     "Không gắn căn": "No listing",
@@ -1597,7 +1600,7 @@ G5_EN = {
     "Ngày chốt chưa đúng.": "That closing date isn't valid.",
     "Điều khoản (chỉ để ghi)": "Terms (for the record only)",
     "Điều khoản": "Terms",
-    "Hợp đồng dưới {n} tháng: phí còn một nửa. Bỏ trống = tính đủ phí.": "Leases under {n} months: the fee is halved. Leave blank = full fee.",
+    "Phí tính theo số tháng thuê: 6 tháng bằng nửa phí 12 tháng. Bỏ trống = tính 12 tháng.": "The fee follows the lease months: 6 months is half the 12-month fee. Leave blank = counted as 12 months.",
     "Giá thuê mỗi tháng": "Rent per month",
     "17tr": "17M",
     "Ngày dọn vào": "Move-in date",
@@ -1606,10 +1609,14 @@ G5_EN = {
     "Nội dung ghi chú": "Note",
     "Khoản này đã ghi trước đó": "Already recorded",
     "Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa.": "This client and listing already have a commission in the last 30 days, so it wasn't recorded again.",
+    "Cùng khách và cùng căn đã có giao dịch trong 30 ngày qua nên không ghi thêm lần nữa.": "This client and listing already have a transaction in the last 30 days, so it wasn't recorded again.",  # NOCOMM 13/12
     "Xem hoa hồng ›": "View commissions ›",
     "Đã ghi hoa hồng": "Commission recorded",
+    "Đã ghi giao dịch": "Transaction recorded",  # NOCOMM 13/12
     "Đã ghi nhận hoa hồng. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.": "Commission recorded. The referral fee is waived during the trial period.",
+    "Đã ghi nhận giao dịch. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.": "Transaction recorded. The referral fee is waived during the trial period.",  # NOCOMM 13/12
     "Đã ghi nhận hoa hồng.": "Commission recorded.",
+    "Đã ghi nhận giao dịch.": "Transaction recorded.",  # NOCOMM 13/12
     "Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.": "This deal is <b>waiting for its referral fee</b>. Transfer it as instructed, then send the receipt photo to the bot.",
     "Chờ trả phí giới thiệu": "Referral fee due",
     "Hoa hồng": "Commission",
@@ -1857,8 +1864,8 @@ L2_EN = {
     "Việc cần làm": "To do",
     "Khách khớp căn đang có": "Clients matching your listings",
     "Khi có khách của môi giới khác khớp căn của __ADDRESS__": "When another agent's client matches one of your listings",
-    "Khách đặt lịch": "Viewing bookings",
-    "Khi khách đặt lịch qua trang giới thiệu căn": "When a client books a viewing through your listing page",
+    "Nhắc khi khách đặt lịch mà chưa phản hồi": "Reminders for unanswered bookings",
+    "Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà __ADDRESS__ chưa phản hồi": "Remind me when a client books through a listing page and I haven't replied",
     "Nhắc lịch xem": "Viewing reminders",
     "Nhắc lịch xem nhà sắp tới": "Reminders for upcoming viewings",
     "Nhắc việc tồn (khách, tin cũ)": "Overdue reminders (clients, old listings)",
@@ -2599,7 +2606,7 @@ EN.update({
     'Chưa quảng cáo được': "Can't advertise yet",
     'Khách này không nhận căn quảng cáo.': "This client doesn't receive advertised listings.",
     'Yêu cầu này còn chỗ cho các căn thường, nên chưa quảng cáo được.': "This request still has room for regular listings, so it can't be advertised yet.",
-    'Anh/chị đã quảng cáo một căn cho khách này rồi.': "You've already advertised a listing to this client.",
+    '__ADDRESS__ đã quảng cáo một căn cho khách này rồi.': "You've already advertised a listing to this client.",
     'Khách này đã đủ 3 căn quảng cáo.': 'This client already has 3 advertised listings.',
     'Yêu cầu này không còn nữa.': 'This request no longer exists.',
     'Quảng cáo căn này cho khách? Em giữ 1 credit; chỉ trừ khi khách mở xem căn. Số dư khả dụng còn {n}.': "Advertise this listing to the client? I'll hold 1 credit and only deduct it if the client opens the listing. Available balance: {n}.",
@@ -2727,13 +2734,12 @@ EN.update({
     "Hiệu quả trang": "Page performance",
     "30 ngày qua": "Last 30 days",
     "Xem báo cáo trang": "View page report",
-    "Xem khách đến từ đâu, căn nào được xem nhiều, khách bấm gọi, Zalo, Telegram, WhatsApp từ trang của bạn.": "See where visitors come from, which listings get viewed most, and who taps Call, Zalo, Telegram or WhatsApp on your page.",
+    "Xem khách đến từ đâu, căn nào được xem nhiều, khách bấm gọi, Zalo, Telegram, WhatsApp từ trang của __ADDRESS__.": "See where visitors come from, which listings get viewed most, and who taps Call, Zalo, Telegram or WhatsApp on your page.",
     "Khách xem": "Visitors",
     "Hiệu quả trang cá nhân": "Personal page performance",
     "{n} căn đang hiện": "{n} listings shown",
     "{n} căn đang hiện|one": "{n} listing shown",
-    "Gợi ý cho bạn": "Tips for you",
-    "Khách từ {src} liên hệ nhiều nhất: {x} trên {n} lượt mở trang. Dán link trang vào các nhóm {srcp} bạn hay đăng.": "Visitors from {src} contact you most: {x} out of {n} page opens. Paste your page link into the {srcp} groups you post in.",
+    "Khách từ {src} liên hệ nhiều nhất: {x} trên {n} lượt mở trang. Dán link trang vào các nhóm {srcp} __ADDRESS__ hay đăng.": "Visitors from {src} contact you most: {x} out of {n} page opens. Paste your page link into the {srcp} groups you post in.",
     "Khách từ {src} liên hệ nhiều nhất: {x} trên {n} lượt mở trang. Chia sẻ trang qua {srcp} nhiều hơn.": "Visitors from {src} contact you most: {x} out of {n} page opens. Share your page through {srcp} more.",
     "{src} mang nhiều lượt mở nhất ({n}) nhưng chỉ {k} liên hệ. Bài {srcp} nên ghi giá và khu vực cụ thể.": "{src} brings the most page opens ({n}) but only {k} contacts. Your {srcp} posts should state the price and area.",
     "{n} căn không ai mở 14 ngày qua. Đổi ảnh bìa hoặc cập nhật giá.": "{n} listings had no opens in the last 14 days. Change the cover photo or update the price.",
@@ -2761,7 +2767,7 @@ EN.update({
     "Chia sẻ trang": "Share the page",
     "Lượt mở theo ngày": "Opens by day",
     "liên hệ": "contacts",
-    "Một khách mở trang nhiều lần trong 30 phút tính một lượt. Lượt bạn tự mở và bot xem trước link không tính. «Xem căn» gồm cả căn mở từ trang này, không gồm link gửi riêng cho khách.": "A visitor who opens your page several times within 30 minutes counts as one open. Opens by you and link-preview bots are not counted. “Listing views” includes listings opened from this page, not links you sent to clients privately.",
+    "Một khách mở trang nhiều lần trong 30 phút tính một lượt. Lượt __ADDRESS__ tự mở và bot xem trước link không tính. «Xem căn» gồm cả căn mở từ trang này, không gồm link gửi riêng cho khách.": "A visitor who opens your page several times within 30 minutes counts as one open. Opens by you and link-preview bots are not counted. “Listing views” includes listings opened from this page, not links you sent to clients privately.",
     "Trang chưa có lượt mở nào": "Your page has no opens yet",
     "Chia sẻ link trang lên Zalo, Facebook để khách tìm tới. Số liệu hiện ở đây khi có khách mở trang.": "Share your page link on Zalo and Facebook so clients can find it. Numbers appear here once clients open your page.",
     "Chép link trang": "Copy page link",
@@ -2833,3 +2839,28 @@ def js_source():
     return ("/* TU SINH tu webapp/broker_text.py bang tools/gen_broker_i18n.py - KHONG SUA TAY.\n"
             " * Bang vi->en cua mini app moi gioi v3 (BROKER-EN 03/12). */\n"
             "window.TrueNestI18nEN = " + body + ";\n")
+
+
+# --- ENALL 12/12 (Khanh duyệt trước câu en cho mọi phần còn thiếu): chi tiết yêu cầu hỗ trợ, lỗi tải Điều khoản/cổng
+# nhóm, báo cáo căn, mẫu không còn. Thêm sau cùng, không ghi đè khoá đã duyệt.
+ENALL_EN = {
+    'TrueNest trả lời': 'TrueNest replied',
+    'Gửi lúc {time}': 'Sent {time}',
+    'từ app': 'from the app',
+    'từ chat bot': 'from the bot chat',
+    'Yêu cầu #{id}': 'Request #{id}',
+    'Hỏi thêm': 'Ask more',
+    'Yêu cầu đã đóng.': 'Request closed.',
+    'Cần hỏi tiếp thì tạo yêu cầu mới ›': 'Need more help? Create a new request ›',
+    'Chưa gửi được vì mất kết nối. Nội dung vẫn giữ nguyên, __ADDRESS__ bấm Gửi lại.':
+        "Couldn't send because the connection was lost. Your text is still here; tap Send again.",
+    'Gửi': 'Send',
+    'Không tải được điều khoản': "Couldn't load the terms",
+    'Không tải được trang': "Couldn't load the page",
+    'báo cáo căn': 'listing report',
+    'Không tìm thấy mẫu này': 'Template not found',
+    'Về danh sách mẫu': 'Back to templates',
+    'Điều hướng chính': 'Main navigation',                                        # khung rộng máy tính (shell3)
+    'Chọn một mục trong danh sách để xem chi tiết.': 'Pick an item from the list to see the details.',
+}
+EN.update({k: v for k, v in ENALL_EN.items() if k not in EN})

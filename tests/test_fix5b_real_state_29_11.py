@@ -261,8 +261,9 @@ class Fix5bRealStateTest(fix5.Fix5PhotoThenTextTest):
         await self.private_text(uid, "giá 13tr nha")
         self.assertNotIn(uid, feat_intake._quiet_photos)
         self.assertEqual(self.listing_with(uid, "Võ Nguyên Giáp, Sơn Trà, 70m2")["photo_file_ids"], ["card0", "x1"])
-        # the price itself is the c2 rule (Đổi/Giữ), not written yet
-        self.assertEqual(self.listing_with(uid, "Võ Nguyên Giáp, Sơn Trà, 70m2")["parsed"]["price_vnd"], 14_000_000)
+        # FIXEDIT 13/12 (Khanh «Đổi luôn»): the card is still waiting to be saved, so the price is written at once
+        # (Đổi/Giữ is only for a saved listing); it stays a correction of this card, not a new post
+        self.assertEqual(self.listing_with(uid, "Võ Nguyên Giáp, Sơn Trà, 70m2")["parsed"]["price_vnd"], 13_000_000)
 
 
 # The inherited FIX5 tests already run in their own file; only the FIX5b cases run here.
