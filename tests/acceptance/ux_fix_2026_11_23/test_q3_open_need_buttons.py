@@ -85,7 +85,10 @@ def test_new_need_with_an_open_one_offers_the_app_doors(app_env, lang):
     rid = app_env.post(uid, FIRST[lang], code=lang)
     out = app_env.say(uid, FIRST[lang], code=lang)
     body = "\n".join(e["text"] or "" for e in out)
-    assert prod("renter.renter_text").get("open_need_first", lang) in body
+    # RENTERCOPY 07/12 (747e1702): the approved copy carries the open need's summary, so check the fixed text
+    # before and after the {summary} slot instead of the whole sentence with the "—" placeholder.
+    head, tail = prod("renter.renter_text").get("open_need_first", lang, summary="@@SUM@@").split("@@SUM@@")
+    assert head in body and tail in body
     _check(out, rid, lang)
 
 

@@ -109,16 +109,18 @@ def test_t5_a_broker_bot_init_data_is_not_a_renter(app, rw):
     assert len(questions(rw, rid)) == 1
 
 
-def test_a_broker_s_own_client_on_the_share_page_gets_no_block(app, rw):
-    """Khách của MG (not a TrueNest renter) sees /s/: section 8, not this round. The Ember home has it (control)."""
+def test_a_broker_s_own_client_on_the_share_page_gets_the_block(app, rw):
+    """Khách của MG (not a TrueNest renter) sees /s/. Was "not this round" (section 8); SASKQ UI 08/12 (e438d270,
+    Khanh «Hoi them ve can» on /s/) now ships the block there, so the page carries the approved copy (the strings
+    ship as the page's JSON text bundle). The Ember home has it too (control)."""
     rid, key, lid = one_home(app, rw)
     assert askq_of(home_ok(app, rid, key))["on"] is True
     token = rw.db.create_share_page(L, [lid], lang="vi")
     status, body = app.call("GET", "/s/" + token)
     assert status == 200, status
     html = dump(body)
-    for code in ("C01", "C04", "C18"):
-        assert C[code]["vi"] not in html, code
+    for code in ("C01", "C04"):
+        assert C[code]["vi"] in html, code
 
 
 # ---- T6 / T7: quick questions --------------------------------------------------------------------------------

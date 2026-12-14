@@ -36,7 +36,9 @@ def test_pro_broker_has_unlimited_cross_broker_matching(h):
 def test_pro_trial_status_on_web_is_unlimited_and_names_pro(h):
     body, code = api.get_trial(OWNER, "xbroker_match")
     assert code == 200 and body["remaining"] == -1, body
-    assert body["required_tier"] == "premium", body
+    # TIERSPLIT 06/12 (365fe132, db/trial.py TRIAL_TIER): receiving cross-broker requests is unlimited on every plan,
+    # so the gate names the "free" tier (it was "max", then "premium" after the two-plan switch).
+    assert body["required_tier"] == "free", body
 
 
 # ---------------------------------------------------------------- controls (green on main, must stay green)
@@ -46,6 +48,9 @@ def test_max_broker_stays_unlimited(h):
 
 
 def test_free_broker_still_starts_with_three_trials(h):
-    assert trial.check_trial(PROPOSER, "xbroker_match") == (True, 3)
-    body, code = api.get_trial(PROPOSER, "xbroker_match")
+    """TIERSPLIT 06/12 (365fe132): RECEIVING (xbroker_match) is unlimited on Free too; the 3 uses for life moved to
+    POSTING a request (xbroker_post)."""
+    assert trial.check_trial(PROPOSER, "xbroker_match") == (True, -1)
+    assert trial.check_trial(PROPOSER, "xbroker_post") == (True, 3)
+    body, code = api.get_trial(PROPOSER, "xbroker_post")
     assert code == 200 and body["remaining"] == 3 and body["limit"] == 3
