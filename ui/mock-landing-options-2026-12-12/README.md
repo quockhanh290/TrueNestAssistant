@@ -460,3 +460,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Trải đều 3 cột hết bề ngang (bạn 14/12): `justify-content:space-between`, rộng tối đa 620px như đoạn mở đầu; cột cuối thẳng lề phải đoạn chữ
   (đo: 1440px 192–812 khớp đoạn chữ 192–812; 375px 20–355 khớp; 390px lệch 1px do 3 nhãn gần đầy khung).
 - **Tiêu đề bấm thử môi giới (bạn 14/12):** «Từ một tin nhắn đến lúc chốt cọc.» (thay «Từ tin nhắn Zalo…»); bỏ câu «Ví dụ: căn 3PN ven sông Hàn…», giữ «Bấm vào ô đang nháy hoặc chọn «Tự chạy».»
+  Sau đó bỏ luôn câu «Bấm vào ô đang nháy hoặc chọn «Tự chạy».» (bạn 14/12); `h_stages` không in đoạn `.t` khi để trống. Trang người thuê chưa đổi.

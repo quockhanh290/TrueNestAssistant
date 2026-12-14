@@ -1832,9 +1832,9 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
               if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0">Xem lại từ giai đoạn 1 ↺</button>')
         panes.append('<div class="stp" data-s="%d"%s>%s%s</div>' % (i, "" if i == 0 else " hidden", tr, nx))
     return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
-            '<h2 style="margin-top:6px">%s</h2><p class="t">%s</p>%s</div>'
+            '<h2 style="margin-top:6px">%s</h2>%s%s</div>'
             '<div class="stg" data-stages><div class="stabs" role="tablist" aria-label="Giai đoạn">%s</div>%s</div></div></section>\n') % (
-        sid, eyebrow, h2, t, "".join(lists), '<b class="ln" aria-hidden="true"></b>'.join(tabs), "".join(panes))
+        sid, eyebrow, h2, ('<p class="t">%s</p>' % t) if t else "", "".join(lists), '<b class="ln" aria-hidden="true"></b>'.join(tabs), "".join(panes))
 
 
 def h_faq(items, more="Xem tất cả câu hỏi thường gặp"):
@@ -1889,7 +1889,7 @@ def build_h():
           '<div class="wall" aria-hidden="true" data-wall>' + ph + '</div>'
           '</div></section>\n')
     m += h_stages("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ một tin nhắn đến lúc chốt cọc.",
-                  "Bấm vào ô đang nháy hoặc chọn «Tự chạy».",
+                  "",
                   D_STAGES, "mg", BLOCKS)
     m += "<!-- gen:why-mg --><!-- /gen:why-mg -->\n"
     m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
