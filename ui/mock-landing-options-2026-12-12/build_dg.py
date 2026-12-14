@@ -804,8 +804,8 @@ H_CSS = """
 .try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
 .try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}  /* góc nghiêng gốc, bạn giữ 14/12 cho mọi khổ màn hình */
 /* bảng tuỳ chọn của bản mẫu (không thuộc trang thật) */
-.try .dev{transform:translate(-25%,-25%) scale(.5)}
-.try.tilt .dev{transform:translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)}
+.try .dev{transform:translate(-33.333%,-33.333%) scale(.3333)}
+.try.tilt .dev{transform:translate(-33.333%,-33.333%) perspective(3000px) var(--tilt) scale(.3067)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:0}
 .try .hot{opacity:0;transition:opacity .3s}  /* ô chạm vẫn bấm được; vòng nhấn hiện trên khối nổi, không hiện lại ở chỗ gốc */
@@ -845,7 +845,7 @@ H_CSS = """
 .rip{position:absolute;z-index:6;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--signal);opacity:0;pointer-events:none}
 .rip.go{animation:rip .55s ease-out}
 @keyframes rip{from{opacity:.45;transform:scale(.2)}to{opacity:0;transform:scale(2.4)}}
-@media (prefers-reduced-motion:reduce){.try .dev,.try.tilt .dev{transition:none;transform:translate(-25%,-25%) scale(.5)}.dimv{display:none}.pop{display:none}
+@media (prefers-reduced-motion:reduce){.try .dev,.try.tilt .dev{transition:none;transform:translate(-33.333%,-33.333%) scale(.3333)}.dimv{display:none}.pop{display:none}
   .tgw .was{display:none}.tgw .nw{display:block}.tgw .kb.nw{display:flex}.rip{display:none}.try .hot{opacity:1}}
 /* chat kiểu Telegram, dựng bằng HTML, chữ là câu thật của bot */
 .tgw{position:absolute;inset:0;contain:strict}
@@ -902,23 +902,25 @@ H_CSS = """
 .tgw [data-next]::after{animation:none}.try.dim .tgw.on [data-next]::after{animation:hotr 1.6s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.hot::after,.tap::after,.kr span[data-next]::after,.tm a[data-next]::after{animation:none}}
 /* chữ nét trong máy nghiêng (Khanh 13/12: «răng cưa»): có perspective thì Chrome vẽ nội dung máy ở độ phân giải thấp (đo độ nét còn ~1/2).
-   Dựng máy to GẤP ĐÔI (--pw2) rồi thu .5 trong chính phép 3D: trình duyệt vẽ ở độ phân giải gấp đôi, cỡ nhìn thấy giữ nguyên.
-   Lề âm trả chỗ trong bố cục về đúng cỡ cũ; các số px bên trong máy nhân đôi để nhìn như cũ. */
+   Dựng máy to GẤP --k LẦN (--pw2) rồi thu 1/k trong chính phép 3D: trình duyệt vẽ ở độ phân giải cao hơn, cỡ nhìn thấy giữ nguyên.
+   Lề âm trả chỗ trong bố cục về đúng cỡ cũ; các số px bên trong máy (viết theo k = 2) nhân --q = k/2 để nhìn như cũ.
+   14/12 (bạn báo còn răng cưa, giữ nguyên góc): k từ 2 lên 3, GPU có dư điểm ảnh để làm mịn mép và chữ khi xoay; đo k = 4 không hơn k = 3. */
+.try{--k:3;--q:calc(var(--k)/2)}
 .mid>.try[hidden]{display:none}.mid .try .dev{--pw:inherit}.mid>.try .cap{max-width:var(--pw)}
-.try .dev{--pw2:calc(var(--pw)*2);--u:calc((var(--pw2) - 24px)/100);width:var(--pw2);border-width:12px;border-radius:60px;outline-width:4px;outline-offset:4px;
-  margin:0 calc(var(--pw)*-1) calc(var(--pw)*-1298/600) 0}
-.try .dev .sc,.try .dimv{border-radius:48px}
-.try .dev .pop{gap:10px}.try .dev .pop .tap{margin-top:16px;padding:16px 24px}
-.try .dev .pop .pim,.try .dev .pop .pring{border-radius:24px}.try .dev .hot{border-radius:28px}
-.try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring{box-shadow:0 0 0 6px var(--signal)}
-.try .dev .pop .pim{box-shadow:var(--shadow-lg),0 0 0 6px var(--signal)}.try .dev .pop .pim.z{box-shadow:var(--shadow-lg)}
-.try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{inset:-6px;box-shadow:0 0 0 6px var(--signal)}
-.try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring,.try .dev .pop .tap,.try .dev .pop .pim{outline:6px solid transparent;outline-offset:8px}
-.try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{outline:8px solid transparent;outline-offset:10px}
+.try .dev{--pw2:calc(var(--pw)*var(--k));--u:calc((var(--pw2) - 24px*var(--q))/100);width:var(--pw2);border-width:calc(12px*var(--q));border-radius:calc(60px*var(--q));outline-width:calc(4px*var(--q));outline-offset:calc(4px*var(--q));
+  margin:0 calc(var(--pw)*(1 - var(--k))) calc(var(--pw)*(1 - var(--k))*1298/600) 0}
+.try .dev .sc,.try .dimv{border-radius:calc(48px*var(--q))}
+.try .dev .pop{gap:calc(10px*var(--q))}.try .dev .pop .tap{margin-top:calc(16px*var(--q));padding:calc(16px*var(--q)) calc(24px*var(--q))}
+.try .dev .pop .pim,.try .dev .pop .pring{border-radius:calc(24px*var(--q))}.try .dev .hot{border-radius:calc(28px*var(--q))}
+.try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring{box-shadow:0 0 0 calc(6px*var(--q)) var(--signal)}
+.try .dev .pop .pim{box-shadow:var(--shadow-lg),0 0 0 calc(6px*var(--q)) var(--signal)}.try .dev .pop .pim.z{box-shadow:var(--shadow-lg)}
+.try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{inset:calc(-6px*var(--q));box-shadow:0 0 0 calc(6px*var(--q)) var(--signal)}
+.try .dev .hot,.try .dev .pop .kr span[data-next],.try .dev .kr span[data-next],.try .dev .pop .pring,.try .dev .pop .tap,.try .dev .pop .pim{outline:calc(6px*var(--q)) solid transparent;outline-offset:calc(8px*var(--q))}
+.try .dev .hot::after,.try .dev .tap::after,.try .dev .kr span[data-next]::after,.try .dev .tm a[data-next]::after,.try .dev .pop .pring::after{outline:calc(8px*var(--q)) solid transparent;outline-offset:calc(10px*var(--q))}
 .try .pslot{position:absolute;z-index:3;background:var(--bg);pointer-events:none}.try .pslot.surface{background:var(--surface)}
-.try .dev .pop .pim.parts{background:none;box-shadow:none;overflow:visible;border-radius:0}.pop .pp{position:absolute;overflow:hidden;box-shadow:var(--shadow-lg);outline:6px solid transparent;outline-offset:8px}.pop .pp img{position:absolute;max-width:none}
-.try .dev .rip{width:120px;height:120px;margin:-60px 0 0 -60px}
-.try .dev .tm,.try .dev .kr span,.try .dev .tgd{border-width:2px}
+.try .dev .pop .pim.parts{background:none;box-shadow:none;overflow:visible;border-radius:0}.pop .pp{position:absolute;overflow:hidden;box-shadow:var(--shadow-lg);outline:calc(6px*var(--q)) solid transparent;outline-offset:calc(8px*var(--q))}.pop .pp img{position:absolute;max-width:none}
+.try .dev .rip{width:calc(120px*var(--q));height:calc(120px*var(--q));margin:calc(-60px*var(--q)) 0 0 calc(-60px*var(--q))}
+.try .dev .tm,.try .dev .kr span,.try .dev .tgd{border-width:calc(2px*var(--q))}
 .cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:1.6em;white-space:nowrap}
 .cap b{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:5px 9px;border-radius:99px;background:var(--primary);color:var(--on-primary);margin-right:6px;vertical-align:1px}
 .cap b.kh{background:var(--acc-teal);color:var(--white)}
@@ -1549,7 +1551,8 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
      shots=zw.querySelectorAll(':scope>[data-i]:not(.hot)'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
      n=t.querySelector('[data-n]'),go=t.querySelector('[data-go]'),N=caps.length,cur=0,auto=false,tok=0,busy=false,started=false,
-     reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+     reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,
+     Q=parseFloat(getComputedStyle(t).getPropertyValue('--k'))/2||1;  // số px trong máy viết theo khổ vẽ gấp 2
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
  pop.addEventListener('click',function(e){if(pop._wh||e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
  // nút gợi ý nằm DƯỚI máy, cùng hàng «Tự chạy | Từ đầu» (đặc tả 14/12 C.4): không còn viên chữ đè lên ô Message và tin cuối
@@ -1578,9 +1581,9 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    if(extra)pop.insertAdjacentHTML('beforeend',extra);
    pop.style.transition='none';pop.style.transform='none';pop.style.width=geo.w+'px';pop.style.left=geo.x+'px';pop.style.top=geo.y+'px';
    var h=pop.offsetHeight,DW=dev.offsetWidth,DH=dev.offsetHeight;void pop.offsetWidth;pop.style.transition='';
-   var S=Math.min(maxS,DW*(geo.fw||.9)/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+32,hi=DH-h*S/2-44,
+   var S=Math.min(maxS,DW*(geo.fw||.9)/geo.w,DH*.8/h),cy=geo.y+h/2,lo=h*S/2+32*Q,hi=DH-h*S/2-44*Q,
        c2=lo>hi?DH/2:Math.max(lo,Math.min(hi,cy)),tx=DW/2-(geo.x+geo.w/2),ty=c2-cy;
-   var fin='translate3d('+tx+'px,'+ty+'px,110px) scale('+S+')';t.classList.add('dim');
+   var fin='translate3d('+tx+'px,'+ty+'px,'+(110*Q)+'px) scale('+S+')';t.classList.add('dim');
    if(geo.air){pop.style.transition='none';pop.style.transform='scale(.97)';void pop.offsetWidth;pop.style.transition='';}
    pop.classList.add('on');pop.style.transform=fin;}
  // nhấc phần tử khỏi màn mini app. data-parts (Khanh 13/12): chỉ nhấc TỪNG NÚT (không kèm nền thẻ), mỗi nút một mảnh ảnh bo góc có bóng riêng;
@@ -1588,7 +1591,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  function liftImg(h,maxS){if(reduce)return;var img=zw.querySelector(':scope>img[data-i="'+cur+'"]'),src=img.getAttribute('src'),
      zW=zw.offsetWidth,zH=zw.offsetHeight,o=loc(h),el=document.createElement('div'),bx=h.offsetLeft,by=h.offsetTop,
      parts=(h.dataset.parts||'').split(';').filter(Boolean).map(function(q){var v=q.split(' ').map(Number);return{x:v[0]*zW,y:v[1]*zH,w:(v[2]-v[0])*zW,h:(v[3]-v[1])*zH,r:v[4]*zW}});
-   if(!parts.length){var p=12;parts=[{x:bx-p,y:by-p,w:h.offsetWidth+2*p,h:h.offsetHeight+2*p,r:24}]}
+   if(!parts.length){var p=12*Q;parts=[{x:bx-p,y:by-p,w:h.offsetWidth+2*p,h:h.offsetHeight+2*p,r:24*Q}]}
    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;parts.forEach(function(q){x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h)});
    var cx=bx+h.offsetWidth/2,cy=by+h.offsetHeight/2,hit=null;
    el.className='pim'+(h.dataset.parts?' parts':'');el.style.width=(x1-x0)+'px';el.style.height=(y1-y0)+'px';

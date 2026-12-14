@@ -421,3 +421,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Trả lại góc nghiêng gốc (bạn 14/12: «ai bảo sửa góc nghiêng»):** máy bấm thử dùng lại đúng `rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)`
   + `perspective(2000px)` + `scale(.46)` cho MỌI khổ màn hình (bỏ cả bản 1,5° trên điện thoại theo đặc tả C.2 và bản xoay phẳng chống răng cưa);
   hai máy hai bên hero điện thoại về lại ±4° như cũ. Không tự đổi góc nghiêng nữa khi chưa hỏi bạn.
+- **Làm mịn răng cưa mà giữ nguyên góc nghiêng (bạn 14/12):** máy bấm thử dựng gấp `--k: 3` (trước là gấp 2) rồi thu `1/k` trong chính phép 3D
+  (`perspective(3000px)`, `scale(.3067)`, dịch −33,333%); mọi số px bên trong máy và các số cố định trong JS (độ nhô tin nổi, lề, đệm nút ảnh)
+  nhân `k/2`. Đo DPR 1 và 2: cỡ máy như cũ (286 so với 289px), mép thẻ và chữ đều hơn rõ ở DPR 1, mịn hơn chút ở DPR 2; thử k = 1 (mờ),
+  1,5 / 1,75 (không hơn), 4 (không hơn 3). Đổi lại máy tốn bộ nhớ GPU hơn (khung vẽ ~2,25 lần). Kiểm: 6 giai đoạn + 16 chuỗi tính năng chạy hết.
