@@ -530,3 +530,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   viền màu nút), icon đặc 14px, dịch nhẹ sang phải cho cân thị giác.
 - **Icon nút «Bước tiếp theo» = hai tam giác đặc chồng nhau (bạn 14/12, chọn trong 4 phương án):** thêm `ff` vào
   `shared/icons.js`, icon 15px trong vòng tròn 30px.
+- **Icon «Bước tiếp theo» thêm vạch phải ⏭ (bạn 14/12):** `ff` = hai tam giác đặc + vạch đứng.

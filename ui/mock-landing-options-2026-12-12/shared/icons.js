@@ -7,7 +7,7 @@ var P={
  play:'<path d="M7 5l12 7-12 7z"/>',
  pause:'<path d="M9 5v14M15 5v14"/>',
  skip:'<path d="M6 5l10 7-10 7z"/><path d="M19 5v14"/>',
- ff:'<path d="M2.5 5.5l9.5 6.5-9.5 6.5z"/><path d="M12 5.5l9.5 6.5-9.5 6.5z"/>',
+ ff:'<path d="M1.5 5.5l8.5 6.5-8.5 6.5z"/><path d="M10 5.5l8.5 6.5-8.5 6.5z"/><path d="M21 5.5v13"/>',
  redo:'<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>',
  fwd:'<path d="M14 5l7 7-7 7"/><path d="M21 12H9a6 6 0 0 0-6 6v1"/>',
  dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
