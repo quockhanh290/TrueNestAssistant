@@ -11,6 +11,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -248,12 +249,21 @@ def _read_meter_isolation():
     same worker (own tmp DB) then got those rows written INSIDE its own GET (ISOLATE 14/12: test_preview_writes_
     nothing_to_the_db saw INSERT read_counts for 77401 and 790423). Clear it before and after every test.
     """
-    def _reset():
-        for name in ("read_meter", "webapp.read_meter"):
-            mod = sys.modules.get(name)
-            if mod is not None:
-                mod.reset()
-    _reset()
+    web_dir = str(Path(__file__).resolve().parents[1] / "webapp")
+    if web_dir not in sys.path:
+        sys.path.append(web_dir)    # server.py inserts it too; read_meter must be loaded HERE, not lazily inside a test
+    import read_meter  # noqa: F401
+    mods = [sys.modules[n] for n in ("read_meter", "webapp.read_meter") if n in sys.modules]
+
+    def _reset(start_window=False):
+        for mod in mods:
+            mod.reset()
+            if start_window:
+                # reset() sets the last-flush mark to 0, so the FIRST GET of the next test would write its count at
+                # once (ISOLATE 14/12: test_api_templates saw INSERT read_counts for its own GET). Start the 60 s
+                # window now; test_read_meter_06_12 calls reset() itself and drives flush() directly.
+                mod._last_flush = time.time()
+    _reset(start_window=True)
     yield
     _reset()
 
