@@ -29,7 +29,8 @@ EN = {"followup_progress_ask": ("where",), "followup_movein_ask": ("move in",), 
       "followup_movein_next_week": ("next week",), "followup_movein_this_month": ("this month",),
       "followup_movein_unsure": ("not sure",), "followup_close_yes": ("done",), "followup_close_no": ("keep",),
       "followup_moved_yes": ("moved",), "followup_moved_not_yet": ("not yet",), "followup_moved_fell_through": ("fell",)}
-VI = {"followup_progress_ask": ("tới đâu",), "followup_movein_ask": ("vào ở",), "followup_close_ask": ("dừng",),
+# RENTERCOPY 07/12 (747e1702): followup_progress_ask «tới đâu» -> «đang ở bước nào rồi?»
+VI = {"followup_progress_ask": ("bước nào",), "followup_movein_ask": ("vào ở",), "followup_close_ask": ("dừng",),
       "followup_remind_ask": ("tin",), "followup_moved_ask": ("nhận nhà",),
       "followup_deposited": ("cọc",), "followup_negotiating": ("thương lượng",), "followup_thinking": ("nghĩ",),
       "followup_dropped": ("bỏ",), "followup_movein_this_week": ("tuần này",),

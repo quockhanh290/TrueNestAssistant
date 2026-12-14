@@ -380,6 +380,9 @@ def test_every_edit_text_kind_exists_in_all_five_languages(rw):
         assert not any("{" in v or "}" in v for v in values.values()), f"unfilled slot in {kind}"
         if kind == "edit_bedroom_4plus":     # BEDS4 (Khanh 09/12): the chip is the sign "4+" in every language
             continue
+        if kind.startswith("edit_free_"):    # RFREE (Khanh 09/12, 5151de5a): vi/en approved, ru/zh/ko use English until translated
+            assert len(set(values.values())) >= 2, f"{kind}: vi must differ from en"
+            continue
         assert len(set(values.values())) >= 3, f"{kind} is not really translated"
 
 

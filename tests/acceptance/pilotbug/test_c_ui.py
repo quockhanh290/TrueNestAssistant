@@ -36,7 +36,8 @@ COPY = [
     "Tạo yêu cầu hỗ trợ", "Gửi kèm tự động", "Mã môi giới", "Màn đang mở", "Gửi yêu cầu", "Gửi lại",
     " đã gửi đủ ", " yêu cầu. Mai ", "Chưa gửi được yêu cầu vì mất kết nối. Nội dung vẫn giữ nguyên, ",
     "Đã gửi yêu cầu #", "TrueNest sẽ trả lời qua bot và tại đây.", "Xem yêu cầu", "Hỏi thêm", "Yêu cầu #",
-    "Yêu cầu đã đóng. ", "Cần hỏi tiếp thì tạo yêu cầu mới ›",
+    # ENALL 12/12 (1fd08a42): the closed line is now T('Yêu cầu đã đóng.') + ' ' (same words on screen, the space moved out).
+    "Yêu cầu đã đóng.", "Cần hỏi tiếp thì tạo yêu cầu mới ›",
     # 2.5 Quản trị (Hỗ trợ) + màn môi giới của đợt thử (admin-pilot3)
     "Yêu cầu hỗ trợ môi giới", "Không có yêu cầu nào ở mục này",
     "Môi giới gửi yêu cầu bằng /hotro hoặc từ mini app; bot ops nhắn anh ngay khi có.", "Trạng thái",

@@ -9,6 +9,17 @@ from offerbal_harness import (  # noqa: F401
     offers_row, real_photos, rw,
 )
 from cb3_harness import N1
+import pytest
+from db import lead_more
+
+_REAL_MAX_RUNS = lead_more.max_runs      # read at import, before any World patches it
+
+
+@pytest.fixture(autouse=True)
+def _auto_more_rule_on(rw):
+    """ACCEPT-REDS 08/12 (cab70f81) made the shared CB3 World switch the OFFERBAL auto-more rule off
+    (lead_more.max_runs -> 0) and said the rule keeps its own scenes here; this scene IS that rule, so it is on again."""
+    rw.mp.setattr(lead_more, "max_runs", _REAL_MAX_RUNS)
 
 MIN = 60
 

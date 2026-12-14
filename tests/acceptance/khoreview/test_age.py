@@ -208,8 +208,8 @@ def test_rented_vs_available_hides_the_home_and_tells_khanh_once(world, wire):
     assert len(sends) == 1
     token, _, payload = sends[0]
     assert token == OPS_TOKEN and payload["chat_id"] == ADMIN
-    assert payload["text"] == ("Kho: một căn bị báo trái nhau (11,5tr · 2PN · 65m² · Hải Châu). 1 môi giới báo Đã "
-                               "thuê, 1 môi giới báo Còn trống. Căn đã ẩn khỏi kho.")
+    assert payload["text"] == ("Danh mục: một căn bị báo trái nhau (11,5tr · 2PN · 65m² · Hải Châu). 1 môi giới báo Đã "
+                               "thuê, 1 môi giới báo Còn trống. Căn đã ẩn khỏi danh mục.")
     # OPSLOG 06/12 (Khanh): every ops message starts with one «Xem chi tiết» row -> /v3/admin/ops/<id>; the old row stays as is.
     rows = payload["reply_markup"]["inline_keyboard"]
     assert len(rows) == 2 and len(rows[0]) == 1 and rows[0][0]["text"] == "Xem chi tiết"

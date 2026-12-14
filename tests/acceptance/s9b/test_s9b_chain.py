@@ -22,7 +22,7 @@ def test_may_close_shows_t1_instead_of_tags_with_done_on_the_last_home(app, rw):
     assert not [t for t in TAG_LABELS if t in btns and "✓ " + t not in btns], f"T1 replaces the tag step: {sorted(btns)}"
     assert DONE in btns and NEXT not in btns, "Xong stays on the last (only) home"
     body = screen_text(sess)
-    assert sess.title in body and "tới đâu" in body.lower(), body
+    assert sess.title in body and "bước nào" in body.lower(), body   # RENTERCOPY 07/12 (747e1702): «tới đâu» -> «đang ở bước nào rồi?»
     assert all(len(d.encode()) <= 64 for d in followup_data(sess.screen)), "Telegram callback data is at most 64 bytes"
     assert all(d.startswith("rb:fp:") for d in followup_data(sess.screen))
 

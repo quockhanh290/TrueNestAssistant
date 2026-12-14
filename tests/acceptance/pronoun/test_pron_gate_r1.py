@@ -93,6 +93,10 @@ def test_product_strings_hold_no_broken_vietnamese_encoding():
                 s = node.value
                 # Page scripts use the JS ternary "a?b"; only text literals are scanned for "?" loss.
                 is_script = "===" in s or "function(" in s or "=>" in s
+                # SCRAPEALERT/OPS2 06/12 (edd73cad): ip_tail() masks an unknown address as the literal "????" on purpose;
+                # a string made only of "?" is a mask, not a Vietnamese letter lost to encoding.
+                if s and set(s) == {"?"}:
+                    continue
                 if _MOJIBAKE.search(s) or (not is_script and _LOST_CHAR.search(s)):
                     bad.append((path.relative_to(ROOT).as_posix(), node.lineno, s[:50]))
     assert not bad, (len(bad), bad[:40])

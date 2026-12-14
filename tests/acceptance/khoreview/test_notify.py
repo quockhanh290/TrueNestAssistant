@@ -112,7 +112,7 @@ def test_tick_sends_one_ops_message_with_a_web_app_button(wire, world):
     assert len(sends) == 1
     token, _, payload = sends[0]
     assert token == OPS_TOKEN and payload["chat_id"] == ADMIN
-    assert payload["text"].splitlines()[0] == "Kho: 5 nhóm tin cần chấm cùng căn hay khác căn (5 cặp)."
+    assert payload["text"].splitlines()[0] == "Danh mục: 5 nhóm tin cần chấm cùng căn hay khác căn (5 cặp)."
     assert _button(payload) == {"text": BUTTON_TEXT, "web_app": {"url": START_URL}}
     assert main(["tick"]) == 0
     assert len(_sends(wire)) == 1                                                       # no resend (D4)

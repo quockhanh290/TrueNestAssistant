@@ -53,10 +53,20 @@ def fast_disk(monkeypatch):
         yield
 
 
+@pytest.fixture(autouse=True)
+def quiet_hours_22_to_7(monkeypatch):
+    """The night scenes here are built on the renter quiet hours 22:00-07:00 (the default until KHOINVITE 09/12,
+    0d47262c, moved it to 23:00-06:00). The hours are an admin setting (RENTER_QUIET_START/END); the scenes pin the
+    old values through the setting's own env override so they keep testing «held until the quiet hours end»."""
+    monkeypatch.setenv("RENTER_QUIET_START", "22:00")
+    monkeypatch.setenv("RENTER_QUIET_END", "07:00")
+
+
 MARK = "§"
 FAR = (vn_ts(3, 9), vn_ts(3, 14))
 KEYS = {"proposals": "notice_offers_next",  # RENTERMSG2 (02/12): the fixed sentence of the new offers notice
-        "round_full": "notice_round_full", "no_offer": "notice_no_offer", "nudge": "notice_nudge",
+        # KHOINVITE 09/12 (0d47262c): notice:no_offer is now the one stock suggestion (milestone 1 words)
+        "round_full": "notice_round_full", "no_offer": "notice_kho_invite_1", "nudge": "notice_nudge",
         "expired": "notice_expired", "booked": "notice_booked", "declined": "notice_declined",
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled",
@@ -160,6 +170,11 @@ def scene_round_full(app, rw, lang, night):
 
 
 def scene_no_offer(app, rw, lang, night):
+    # KHOINVITE 09/12 (0d47262c): notice:no_offer is sent only when the stock has a home for the request (no stock, no
+    # message: tests/acceptance/kho/test_kho_invite.py, which also builds the real stock). Here only the words and the
+    # quiet hours are checked, so the stock is taken as non-empty.
+    from renter import renter_stock
+    rw.mp.setattr(renter_stock, "has_stock", lambda row: True)
     rid = rw.request({"areas": SON_TRA, "district": "Sơn Trà"}, lang=lang)
     return rid, go(rw, night, 0)
 
@@ -317,6 +332,9 @@ def test_every_notice_kind_in_the_code_has_a_scene_here():
     found -= {"auto_more", "auto_none"}
     # ASKQ cd017bc6 (Khanh 07/12, 42 approved codes): notice:askq_answer has its own scenes in tests/acceptance/askq.
     found -= {"askq_answer"}
+    # RCREATE 590190da (Khanh 09/12): notice:request_created_web (the request made in the mini app, echoed as the bot's
+    # saved card) has its own scenes in tests/test_rcreate_09_12.py.
+    found -= {"request_created_web"}
     assert found and found - set(KEYS) == set()
 
 

@@ -25,7 +25,7 @@ def test_five_groups_send_one_message(world):
     assert kr().run_digest(rec, path=world.path, now=T0 + 60) is True
     assert len(rec.calls) == 1
     text, button, url = rec.calls[0]
-    assert text.splitlines()[0] == "Kho: 5 nhóm tin cần chấm cùng căn hay khác căn (5 cặp)."   # spec 8.2 line 1
+    assert text.splitlines()[0] == "Danh mục: 5 nhóm tin cần chấm cùng căn hay khác căn (5 cặp)."   # spec 8.2 line 1
     assert button == BUTTON_TEXT and url == start_url()                                          # spec 8.2 button; V3CUT 27/11 prefix = WEBAPP_UI
     rows = world.rows("SELECT COUNT(*) AS n FROM kho_review_pairs WHERE notified_at IS NULL")
     assert rows == [{"n": 0}]                                                                    # spec 8.1
@@ -49,7 +49,7 @@ def test_three_day_rule(world):
     rec = Recorder()
     assert kr().run_digest(rec, path=world.path, now=T0 + 3 * DAY - 60) is False
     assert kr().run_digest(rec, path=world.path, now=T0 + 3 * DAY + 60) is True
-    assert rec.calls[0][0].splitlines()[0] == "Kho: 1 nhóm tin cần chấm cùng căn hay khác căn (1 cặp)."
+    assert rec.calls[0][0].splitlines()[0] == "Danh mục: 1 nhóm tin cần chấm cùng căn hay khác căn (1 cặp)."
 
 
 def test_three_day_rule_counts_only_unreported_pairs(world):
@@ -62,7 +62,7 @@ def test_three_day_rule_counts_only_unreported_pairs(world):
     kr().scan(path=world.path, now=T0 + 2 * DAY)
     assert kr().run_digest(rec, path=world.path, now=T0 + 3 * DAY + 60) is False
     assert kr().run_digest(rec, path=world.path, now=T0 + 5 * DAY + 60) is True
-    assert rec.calls[1][0].splitlines()[0] == "Kho: 1 nhóm tin cần chấm cùng căn hay khác căn (1 cặp)."
+    assert rec.calls[1][0].splitlines()[0] == "Danh mục: 1 nhóm tin cần chấm cùng căn hay khác căn (1 cặp)."
 
 
 def test_count_is_groups_not_pairs(world):
@@ -115,7 +115,7 @@ def test_group_line_format_and_no_house_number_or_phone(world):
     assert kr().run_digest(rec, path=world.path, now=T0 + 60) is True
     text = rec.calls[0][0]
     lines = text.splitlines()
-    assert lines[0] == "Kho: 6 nhóm tin cần chấm cùng căn hay khác căn (6 cặp)."
+    assert lines[0] == "Danh mục: 6 nhóm tin cần chấm cùng căn hay khác căn (6 cặp)."
     assert lines[2] == "", lines                                                           # spec 8.2 blank line
     # spec 8.2: "{i}. {bên} ↔ {bên} · {lý do}", bên = "{price_text} · {n}PN · {m²}m² · {quận}", oldest first then id
     assert lines[3] == "1. 12tr · 2PN · 65m² · Hải Châu ↔ 11,5tr · 2PN · 65m² · Sơn Trà · chung 1 ảnh; lệch quận"

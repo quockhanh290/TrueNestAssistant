@@ -124,7 +124,7 @@ def test_the_share_route_passes_the_client_ip(world, monkeypatch):
     from webapp import server
     seen = {}
 
-    def fake(token, lang=None, client_ip=None, accept_language=None):
+    def fake(token, lang=None, client_ip=None, accept_language=None, **_h7):   # H7 07/12 (9c30bacb): + user_agent/own/referer/query
         seen.update(token=token, lang=lang, ip=client_ip)
         return "<html></html>", 200
     route = next(r for r in server.ROUTES if r.method == "GET" and r.pattern == "/s/{token}")
@@ -132,6 +132,7 @@ def test_the_share_route_passes_the_client_ip(world, monkeypatch):
     class R:
         p, q, client_ip = {"token": "abc"}, {"lang": "en"}, "198.51.100.77"
         accept_language = None   # real requests always carry the attribute (RENTERFIX3 B2, c3564f23); may be None
+        user_agent = referer = None   # H7 07/12 (9c30bacb): the /s/ route reads them too (server.Request carries both)
     monkeypatch.setattr(server.share, "render_share_page", fake)   # the module object the route really calls
     route.fn(R())
     assert seen == {"token": "abc", "lang": "en", "ip": "198.51.100.77"}, seen

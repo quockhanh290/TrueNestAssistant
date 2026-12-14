@@ -340,9 +340,9 @@ def test_done_late_in_the_evening_still_gets_the_end_at_once(app, rw):
     sess.open_ask()
     vn = ZoneInfo("Asia/Ho_Chi_Minh")
     day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
-    late = dt.datetime(day.year, day.month, day.day, 22, 30, tzinfo=vn).timestamp()
-    assert late > rw.clock.t, "harness: the ask went out before 22:30 the same day"
-    assert in_quiet_hours(late), "harness: 22:30 must be inside the product's quiet hours"
+    late = dt.datetime(day.year, day.month, day.day, 23, 30, tzinfo=vn).timestamp()
+    assert late > rw.clock.t, "harness: the ask went out before 23:30 the same day"
+    assert in_quiet_hours(late), "harness: 23:30 must be inside the product's quiet hours (23:00-06:00 since KHOINVITE 09/12, 0d47262c)"
     sess.at(late)
     sess.press("Ưng")
     sess.press(DONE)
@@ -359,7 +359,7 @@ def test_auto_close_late_in_the_evening_also_goes_at_two_minutes(app, rw):
     sess.open_ask()
     vn = ZoneInfo("Asia/Ho_Chi_Minh")
     day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
-    late = dt.datetime(day.year, day.month, day.day, 22, 30, tzinfo=vn).timestamp()
+    late = dt.datetime(day.year, day.month, day.day, 23, 30, tzinfo=vn).timestamp()
     assert in_quiet_hours(late) and in_quiet_hours(late + LATE), "harness: the tap and the close are in quiet hours"
     sess.at(late)
     sess.press("Ưng")
@@ -544,11 +544,11 @@ def test_half_answered_close_late_at_night_sends_the_broker_now_and_the_renter_a
     sess, _ = _half_answered(app, rw)
     vn = ZoneInfo("Asia/Ho_Chi_Minh")
     day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
-    tap = dt.datetime(day.year, day.month, day.day, 20, 30, tzinfo=vn).timestamp()
-    assert tap > rw.clock.t, "harness: the ask went out before 20:30 the same day"
+    tap = dt.datetime(day.year, day.month, day.day, 21, 30, tzinfo=vn).timestamp()
+    assert tap > rw.clock.t, "harness: the ask went out before 21:30 the same day"
     sess.at(tap)
     sess.press("Thêm chi tiết")
-    press_tag(sess, "quiet")                     # last tap 20:30, the 2-hour close falls at 22:31
+    press_tag(sess, "quiet")                     # last tap 21:30, the 2-hour close falls at 23:31 (quiet 23:00 since 0d47262c)
     close = tap + HOURS2 + 60
     assert in_quiet_hours(close), "harness: the close must fall inside the product's quiet hours"
     sess.at(close).run()

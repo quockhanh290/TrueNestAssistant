@@ -440,6 +440,9 @@ STUBS = r"""
   window.TrueNestUI = new Proxy({}, { get: function (t, k) {
     if (k === 'esc') return function (s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); };
     if (k === 'ICON') return new Proxy({}, { get: function () { return fn; } });
+    /* BROKER-EN 08/12: forms.js reads UI.T / UI.TN / UI.sv / UI.addressText / UI.lang / UI.address when present and
+       falls back to the Vietnamese words otherwise; a stub answering '' for them blanked every label (the tr/k buttons). */
+    if (['T', 'TN', 'sv', 'addressText', 'lang', 'address'].indexOf(k) >= 0) return undefined;
     return fn; } });
   window.TrueNestAPI = new Proxy({}, { get: function (t, k) { return k === 'newKey' ? function () { return 'k'; } : function () { return Promise.resolve({}); }; } });
   window.TrueNestApp = new Proxy({}, { get: function (t, k) { return k === 'current' ? function () { return '/x'; } : fn; } });
