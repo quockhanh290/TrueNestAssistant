@@ -606,3 +606,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   tâm nhất» (30 ngày) thay các nhãn cũ. Mọi dòng một hàng ở 375. Chiều cao không đổi (988px ở 390).
 - **Khối 4 tab 2 (bạn 14/12):** bỏ thanh địa chỉ `truenest.vn/m/hai-yen` đầu khung (khung bắt đầu từ ảnh bìa); nút lưu trên ảnh
   đổi từ trái tim sang bookmark như trang thật (Khanh 12/12, `share._BM_PATH`), thêm icon `bmark`.
+- **Khối 4 tab 2 (bạn 14/12):** dòng tiêu đề đổi thành «Chuyên nghiệp hoá hình ảnh và danh mục của bạn».

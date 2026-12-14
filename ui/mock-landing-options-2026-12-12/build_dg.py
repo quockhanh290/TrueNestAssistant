@@ -1991,7 +1991,7 @@ def _tool_mock(k):
                         % (f.split("#")[0], ' style="object-position:100% 50%;transform:scaleX(-1)"' if f.endswith("#r") else "",
                            c, st, heart, E(t), sp(*spec), E(a), ic("tick"), E(fr), pr)
                         for f, c, st, t, a, pr, spec, fr in grid)
-        return ('<div class="tmk tm-nguon" aria-hidden="true"><p class="tmh tmh1"><svg class="ic"><use href="#i-home"/></svg>Một link gom mọi căn bạn đang cho thuê</p><div class="mvf"><div class="mvs">'
+        return ('<div class="tmk tm-nguon" aria-hidden="true"><p class="tmh tmh1"><svg class="ic"><use href="#i-home"/></svg>Chuyên nghiệp hoá hình ảnh và danh mục của bạn</p><div class="mvf"><div class="mvs">'
                 '<div class="mvc"><img src="../shared/img/photo3.webp" alt="" decoding="async"><span class="mvlg">' + ic("globe") + 'VI ›</span></div>'
                 '<div class="mvp"><div class="mva">N</div>'
                 '<p class="mvn"><b>Nguyễn Hải Yến</b><i>' + ic("tick") + '</i><span>' + ic("chat") + 'Liên hệ</span></p>'
