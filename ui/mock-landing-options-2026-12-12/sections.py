@@ -229,17 +229,27 @@ H_NOTE = "«Premium»: gói 299.000 đ / tháng. * Phí giới thiệu chỉ áp
 
 def why_h(eyebrow, h2, items, icons=None):
     ics = [("t-blue", "chat"), ("t-orange", "clock"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
-    return ('<section class="sec why"><div class="wrap">\n  <p class="eyebrow">%s</p>\n'
-            '  <h2 class="h2" style="margin-top:8px;max-width:820px">%s</h2>\n  <div class="whys">\n%s  </div>\n</div></section>') % (
+    # lướt ngang trên điện thoại: thẻ bằng cao, hít từng thẻ, thẻ sau ló ~15–20 %, chấm chỉ báo theo vị trí cuộn (bạn 14/12)
+    dots = "".join('<i%s></i>' % (' class="on"' if i == 0 else "") for i in range(len(items)))
+    js = ("<script>(function(s){var w=s.querySelector('.whys'),d=[].slice.call(s.querySelectorAll('.wdots i')),c=[].slice.call(w.children);"
+          "function up(){var a=w.getBoundingClientRect().left+parseFloat(getComputedStyle(w).paddingLeft),k=0,b=1e9;"
+          "if(w.scrollLeft>=w.scrollWidth-w.clientWidth-2)k=c.length-1;else c.forEach(function(e,i){var x=Math.abs(e.getBoundingClientRect().left-a);if(x<b){b=x;k=i}});"
+          "d.forEach(function(e,i){e.classList.toggle('on',i===k)})}"
+          "w.addEventListener('scroll',function(){requestAnimationFrame(up)},{passive:true});"
+          "d.forEach(function(e,i){e.addEventListener('click',function(){w.scrollTo({left:c[i].offsetLeft-c[0].offsetLeft,behavior:'smooth'})})})"
+          "})(document.currentScript.parentElement)</script>")
+    return ('<section class="sec why why-h"><div class="wrap">\n  <p class="eyebrow">%s</p>\n'
+            '  <h2 class="h2" style="margin-top:8px;max-width:820px">%s</h2>\n  <div class="whys">\n%s  </div>\n'
+            '  <div class="wdots" aria-hidden="true">%s</div>\n</div>%s</section>') % (
         eyebrow, h2, "".join('    <div class="wy"><span class="chipic %s"><svg class="ic"><use href="#i-%s"/></svg></span><b class="k num">%02d</b><h3>%s</h3><p>%s</p></div>\n'
-                             % (c, ic, i + 1, t, d) for i, ((c, ic), (t, d)) in enumerate(zip(icons or ics, items))))
+                             % (c, ic, i + 1, t, d) for i, ((c, ic), (t, d)) in enumerate(zip(icons or ics, items))), dots, js)
 
-WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chuyên nghiệp hơn trong mắt khách — mà vẫn giữ nguyên thói quen cũ.", [
- ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Tin đăng chủ nhà gửi qua Zalo hay WhatsApp, bạn cứ chuyển tiếp sang như bình thường."),
- ("Cắt giảm thao tác lặp", "Daisy lo từ khâu nhập căn, lưu gu khách, lọc căn hợp đến nhắc lịch xem. Mọi việc chính chỉ tốn tối đa 2 chạm."),
- ("Ghi điểm với khách ngoại", "Gửi khách trang giới thiệu căn bằng đúng tiếng mẹ đẻ của họ, kèm sẵn tên, số điện thoại và Zalo của bạn — không còn cảnh Google Dịch từng tin."),
- ("Có thêm nguồn khách mới", "Nhận thêm khách tìm nhà từ TrueNest và kèo kết hợp từ đồng nghiệp. Khách bạn tự tìm tuyệt đối không mất phí."),
- ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian và số lượng tin lưu. Chia sẻ căn với môi giới khác mà không lo lộ số điện thoại khách.")])
+WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chốt khách chuyên nghiệp hơn — ngay trên nền tảng quen thuộc.", [
+ ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Gặp tin hay từ Zalo, WhatsApp hay nhóm chat, bạn chỉ việc chuyển tiếp sang là xong."),
+ ("Tự động hóa việc lặp lại", "Daisy lo từ lên danh mục cho thuê, lưu hồ sơ khách, tự động khớp nhu cầu đến nhắc lịch hẹn. Mọi thao tác chính chỉ tốn tối đa 2 chạm."),
+ ("Ghi điểm với khách ngoại", "Gửi trang giới thiệu căn cá nhân hóa theo tiếng mẹ đẻ của khách, gắn sẵn danh thiếp của bạn — tạm biệt cảnh Google Dịch từng tin."),
+ ("Mở rộng nguồn khách & kèo hợp tác", "Nhận thêm khách thuê từ TrueNest và kết hợp cùng đồng nghiệp mà không lo lộ SĐT khách. Khách riêng của bạn miễn phí 100%."),
+ ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian, không giới hạn số lượng căn và hồ sơ khách lưu trữ. Nâng cấp bất cứ lúc nào khi cần mở rộng.")])
 KH_ICONS = [("t-blue", "chat"), ("t-green", "check"), ("t-teal", "shield"), ("t-purple", "globe"), ("t-orange", "heart")]
 WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn hẳn, từ lúc mở lời đến khi đi xem thực tế.", [
  ("Nhắn nhu cầu một lần duy nhất", "Ember gửi yêu cầu đến những môi giới đang có căn khớp, bạn không phải lặp lại cùng một câu chuyện với từng người."),

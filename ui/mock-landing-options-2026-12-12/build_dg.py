@@ -914,6 +914,12 @@ H_CSS = """
 .try{--k:3;--q:calc(var(--k)/2)}
 .mid>.try[hidden]{display:none}.mid .try .dev{--pw:inherit}.mid>.try .cap{max-width:var(--pw)}
 /* chú thích bước lên trên máy, chữ nhỏ (bạn 14/12 «hơi nhiều khoảng trắng, phần giải thích nhỏ lại, đưa lên trên»): ngữ cảnh ở trên, điều khiển sát dưới máy */
+/* khối «Vì sao …» trên điện thoại (bạn 14/12): thẻ bằng cao, hít từng thẻ, thẻ sau ló ~15–20 %, 5 chấm theo vị trí cuộn */
+@media (max-width:1023px){.why-h .whys{align-items:stretch;scroll-padding-inline:20px;overscroll-behavior-x:contain}.why-h .wy{width:calc(80vw - 16px);max-width:340px;scroll-snap-stop:always}}
+.why-h .wdots{display:flex;justify-content:center;gap:6px;margin-top:14px}
+.why-h .wdots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s,background .25s;cursor:pointer}
+.why-h .wdots i.on{width:16px;background:var(--primary)}
+@media (min-width:1024px){.why-h .wdots{display:none}}
 .try .cap{order:-1;font-size:13px;line-height:1.45;min-height:0}.try .cap b{font-size:11px;padding:4px 8px;margin-right:5px}
 .try .cap{margin-bottom:-40px;position:relative;z-index:2}.try .trypos{margin-top:-14px}
 .try .dev{--pw2:calc(var(--pw)*var(--k));--u:calc((var(--pw2) - 24px*var(--q))/100);width:var(--pw2);border-width:calc(12px*var(--q));border-radius:calc(60px*var(--q));outline-width:calc(4px*var(--q));outline-offset:calc(4px*var(--q));

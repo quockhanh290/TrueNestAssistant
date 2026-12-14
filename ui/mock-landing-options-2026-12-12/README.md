@@ -474,3 +474,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Chú thích bước lên trên máy, nhỏ lại, bớt khoảng trắng (bạn 14/12):** `.try .cap` lên đầu (`order:-1`), chữ 13px (nhãn 11px); ngữ cảnh (giai đoạn +
   bước) ở trên, điều khiển sát dưới máy. Khung máy chừa chỗ cho máy thẳng nên máy nghiêng để trống trên/dưới: kéo chú thích xuống 40px, hàng chấm lên 14px.
   Kiểm: mọi bước 2 trang × 375 / 1440px chú thích không đè máy, tin nổi không đè chú thích; 6 giai đoạn + 16 chuỗi chạy hết, 0 lỗi.
+- **Khối «Vì sao môi giới chọn Daisy» (bạn 14/12):** H2 «Làm việc nhàn hơn, chốt khách chuyên nghiệp hơn — ngay trên nền tảng quen thuộc.»; 5 thẻ theo câu bạn viết.
+  Điện thoại (< 1024px, lớp `.why-h`, không đụng `base.css` dùng chung): thẻ rộng `80vw − 16px`, bằng cao, hít từng thẻ (`scroll-snap` + `scroll-snap-stop`), thẻ sau ló ~16 % màn
+  (~21 % thẻ); 5 chấm dưới hàng thẻ theo vị trí cuộn, chạm chấm thì cuộn tới thẻ. Máy tính giữ lưới 5 cột, ẩn chấm. Khối «Vì sao tìm nhà cùng Ember» dùng chung nên cũng có.
+  Đo 375 / 390 / 430px: cao 222px cả 5 thẻ, chấm 0→4 đúng khi cuộn, không tràn ngang.
+  Lưu ý câu chữ: thẻ 05 ghi không giới hạn *hồ sơ khách*; bảng giá Miễn phí mới ghi không giới hạn *số tin lưu*.
