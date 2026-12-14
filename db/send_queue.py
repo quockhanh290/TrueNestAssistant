@@ -124,8 +124,10 @@ async def send_due(send, *, now=None, path=None):
             continue
         row = dict(fresh)
         # BOOKALL 08/12: share_booking_nudge answers a /s/ guest's booking to the BROKER; the renter-bot quiet hours
-        # never applied to it (it only has the broker's own, below). Same for share_booking_expired (also to the broker).
-        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "renter_proposal_closed"):
+        # never applied to it (it only has the broker's own, below). NIGHTMSG 13/12: share_booking_expired (also to the broker)
+        # is the exception: it is held in the shared 23:00-06:00 window (a broker without own quiet hours got it at 23:30).
+        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "renter_proposal_closed",
+                           "share_booking_expired"):
             from renter import renter_notify
             due = renter_notify.quiet_until(now)
             if due > now:

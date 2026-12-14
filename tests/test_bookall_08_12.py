@@ -282,7 +282,7 @@ class QueueQuietHours(BookAllBase):
             asyncio.run(send_queue.send_due(fake_send, now=2000.0))
         self.assertEqual(sent, ["share_booking_nudge"])        # the renter-bot night did not hold it back
 
-    def test_expired_notice_ignores_the_renter_quiet_hours(self):
+    def test_expired_notice_waits_for_the_shared_quiet_window(self):
         import asyncio
         from db import send_queue
         sent = []
@@ -293,7 +293,7 @@ class QueueQuietHours(BookAllBase):
         with patch("renter.renter_notify.quiet_until", return_value=10 ** 12), \
                 patch("db.notify.broker_quiet_until", return_value=0):
             asyncio.run(send_queue.send_due(fake_send, now=2000.0))
-        self.assertEqual(sent, ["share_booking_expired"])      # goes to the broker: only the broker's hours count
+        self.assertEqual(sent, [])      # NIGHTMSG 13/12: held in the shared 23:00-06:00 window (tests/test_nightmsg_13_12.py)
 
     def test_expired_notice_waits_for_the_broker_quiet_hours(self):
         import asyncio
