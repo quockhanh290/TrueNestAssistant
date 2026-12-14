@@ -598,3 +598,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   `lift`. Chú thích tab 1 đổi. Ba tab cao 943px ở 390.
 - **Khối 4 tab 1 (bạn 14/12):** thêm dòng tiêu đề «Tạo bài đăng đa ngôn ngữ từ thông tin chi tiết» (icon globe, cùng kiểu dòng
   «Hiển thị thông tin cá nhân chuyên nghiệp trên ảnh») ngay trên hàng «Bài đăng VI EN KR CN RU»; vạch ngăn dời lên trên dòng này.
+- **Khối 4 tab 1 (bạn 14/12):** vạch ngăn dưới khung xem trước bài đăng + dòng tiêu đề «Quản lý danh mục cho thuê chuyên nghiệp»
+  (icon list, cùng kiểu hai dòng tiêu đề kia) thay tiêu đề nhỏ «Quản lý căn · Cập nhật trạng thái 1 chạm». Ba tab cao 988px ở 390.
