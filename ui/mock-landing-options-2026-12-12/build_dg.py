@@ -1746,10 +1746,10 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 .hh .sw{text-decoration:none}.hh .sw .go{color:var(--night-signal);font-weight:600}.hh .sw:hover .go{text-decoration:underline;text-underline-offset:3px}
 /* «Khám phá Ember» phông mono (bạn 14/12); JetBrains Mono chỉ tự lưu độ đậm 500 nên không dùng 600 (tránh tô đậm giả) */
 .hh a.sw .go,.end2 a.sub .go{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:.9em;letter-spacing:-.01em}
-.end2 .sub{text-decoration:none}.end2 .sub .go{font-weight:600}.end2 .sub:hover .go{text-decoration:underline;text-underline-offset:3px}
+.end2 .sub{text-decoration:none}.hh .sw u,.end2 .sub u{text-underline-offset:3px;text-decoration-thickness:1px}.end2 .sub .go{font-weight:600}.end2 .sub:hover .go{text-decoration:underline;text-underline-offset:3px}
 .hh .sw:hover{color:var(--night-ink)}
 .hh .pend{margin-top:12px;font-size:14px;color:var(--night-ink-2);max-width:620px}
-.hh .pend.fine{font-size:12px;line-height:1.5;opacity:.85;max-width:520px}
+.hh .pend.fine{font-size:12px;line-height:1.5;opacity:.85;max-width:520px;font-style:italic}
 .btn .fn{font-size:.7em;line-height:0;vertical-align:.55em;margin-left:1px}
 .wall .phone.rk .scr img{object-fit:cover;object-position:top}
 .duo{display:grid;gap:14px;align-items:center;padding:22px;border-radius:24px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
@@ -1878,7 +1878,7 @@ def build_h():
           '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + '<span>Chat với Daisy<sup class="fn">*</sup></span></a>'
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
           '<p class="pend fine">* Đang thử nghiệm, chỉ dành cho môi giới được mời.</p>'
-          '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? <span class="go">Khám phá ' + bi + 'Ember →</span></a>'
+          '<a class="sw" href="#nguoi-thue"><u>Bạn đang tìm thuê nhà?</u> <span class="go">Khám phá ' + bi + 'Ember →</span></a>'
           '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
           '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
           '<div><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
@@ -1906,7 +1906,7 @@ def build_h():
                  "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng.")])
     m += h_end("mg-tham-gia", "Ít việc tay chân hơn. Nhiều thời gian cho khách hơn.",
                "Rổ hàng, danh sách khách và lịch xem nhà nằm hết trong một cuộc chat Telegram với Daisy.",
-               "Bắt đầu với Daisy trên Telegram", D_BOT, "Bạn đang tìm thuê nhà? <span class=\"go\">Khám phá " + bi + "Ember →</span>", "#nguoi-thue")
+               "Bắt đầu với Daisy", D_BOT, "<u>Bạn đang tìm thuê nhà?</u> <span class=\"go\">Khám phá " + bi + "Ember →</span>", "#nguoi-thue")
     m += '</main>' + h_foot("mg")
 
     # ---------- nhánh người đi thuê (đặc tả 14/12, mục D.2; Ember chạy trên Telegram) ----------

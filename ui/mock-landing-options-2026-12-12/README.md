@@ -446,3 +446,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Phần «Khám phá Ember →» ở đầu trang màu cam (`--night-signal`, như dòng cam của tiêu đề), đậm 600; ở cuối trang giữ trắng vì nền đã cam.
   Bỏ gạch dưới cả dòng (bạn hỏi «phải gạch dưới cả dòng à»): không gạch; «Khám phá Ember →» đậm, chỉ gạch khi rê chuột; cả đầu và cuối trang.
   «Khám phá Ember →» phông JetBrains Mono 500, cỡ 0,9em (bạn 14/12); mono chỉ tự lưu độ đậm 500 nên không đậm 600 để tránh tô đậm giả.
+- **Chú thích nghiêng, gạch dưới câu hỏi, nút cuối gọn (bạn 14/12):** «* Đang thử nghiệm…» in nghiêng (không có phông nghiêng tự lưu nên trình duyệt
+  tự nghiêng); «Bạn đang tìm thuê nhà?» gạch dưới ở đầu và cuối trang; nút cuối trang môi giới «Bắt đầu với Daisy» (bỏ «trên Telegram»).
