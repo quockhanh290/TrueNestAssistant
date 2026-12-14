@@ -504,3 +504,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   địa chỉ `truenest.vn/s/song-han-3pn` dưới thanh trạng thái. Đổi vai thì máy lật quanh trục dọc (`--fy` cộng vào phép
   nghiêng, góc nghiêng gốc giữ nguyên) + nhãn nổi ~1 giây, quầng sáng quanh máy đổi cam ↔ xanh. Đo 390 / 1440: Giai đoạn 1
   bước 3→4 lật sang khách, ↺ lật về môi giới, không lỗi, không tràn ngang.
+- **Bỏ nhãn vai trên đỉnh máy; nhãn «Chuyển sang màn hình…» lên trên máy (bạn 14/12):** `.rpill` bỏ hẳn; `.try` chừa
+  40px trên đầu, `.fnote` nằm đó (nền màu vai `--role`, chữ `--on-primary`), hiện ~1 giây lúc lật rồi mờ đi. Quầng sáng
+  quanh máy vẫn đổi cam ↔ xanh ngọc. Đo 390 / 1440: nhãn không đè thanh giai đoạn, không tràn ngang, không lỗi.

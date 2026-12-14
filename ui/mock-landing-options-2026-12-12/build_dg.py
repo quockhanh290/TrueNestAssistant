@@ -925,16 +925,14 @@ H_CSS = """
 /* đổi góc nhìn (bạn 14/12): bỏ chú thích trên đỉnh máy, thay bằng nhãn vai; khách mở /s/ thì máy là trình duyệt có thanh địa chỉ */
 .try .cap{display:none!important}
 .try{--role:var(--primary)}.try.r-kh{--role:var(--acc-teal)}
-.rpill{order:-1;position:relative;z-index:3;margin:0 0 -34px;display:inline-flex;align-items:center;padding:7px 14px;border-radius:99px;background:var(--role);color:var(--on-primary);
-  font:600 12.5px/1.2 'Be Vietnam Pro',sans-serif;white-space:nowrap;box-shadow:var(--shadow);transition:background .5s ease}
 .try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1),box-shadow .6s ease}
 .urlb{position:absolute;z-index:3;left:0;right:0;top:calc(var(--u)*10.5);height:calc(var(--u)*10);padding:0 calc(var(--u)*3.5) calc(var(--u)*1.6);background:var(--surface);display:none;align-items:flex-end}
 .try.web .urlb{display:flex}.try.web .zw{top:calc(var(--u)*20.5)}.try.web .sbar{background:var(--surface)}
 .urlb .url{flex:1;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.6);height:calc(var(--u)*7.6);border-radius:calc(var(--u)*2.6);background:var(--surface-2);color:var(--ink)}
 .urlb svg{width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);color:var(--ink-3);flex:none}.urlb b{font:500 calc(var(--u)*3.4)/1 'Be Vietnam Pro',sans-serif;white-space:nowrap}
-.fnote{position:absolute;left:50%;top:44%;z-index:9;transform:translate(-50%,-50%) scale(.96);opacity:0;pointer-events:none;margin:0;padding:10px 16px;border-radius:14px;
-  background:var(--scrim);color:var(--white);font:600 14px/1.35 'Be Vietnam Pro',sans-serif;white-space:nowrap;transition:opacity .25s,transform .25s}
-.fnote.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.try .trypos{margin-top:-14px}
+.try{padding-top:40px}.fnote{position:absolute;left:50%;top:2px;z-index:9;transform:translate(-50%,6px);opacity:0;pointer-events:none;margin:0;padding:10px 16px;border-radius:14px;
+  background:var(--role);color:var(--on-primary);font:600 13px/1.3 'Be Vietnam Pro',sans-serif;white-space:nowrap;box-shadow:var(--shadow);transition:opacity .25s,transform .25s,background .5s}
+.fnote.on{opacity:1;transform:translate(-50%,0)}.try .trypos{margin-top:-14px}
 .try .dev{--pw2:calc(var(--pw)*var(--k));--u:calc((var(--pw2) - 24px*var(--q))/100);width:var(--pw2);border-width:calc(12px*var(--q));border-radius:calc(60px*var(--q));outline-width:calc(4px*var(--q));outline-offset:calc(4px*var(--q));
 /* viền khung chat dày theo tỉ lệ máy (bạn 14/12 «răng cưa ở khung bot»): viền 1px cố định dựng gấp k rồi thu 1/k chỉ còn ~0,3px, vẽ thành bậc thang;
    u × 0,35 hiện ra ~1px, đường viền liền và mịn */
@@ -1163,8 +1161,8 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
                    "Môi giới" if who == "mg" else "Người thuê", E(st[3])) for i, st in enumerate(steps) for who in [st[2]])
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
     r0 = role(steps[0])
-    return ('<div class="try r-%s%s" data-try="%s" data-hint="%s"%s><p class="rpill" aria-live="polite"><span>%s</span></p>'
-            '<div class="dev scope-light"><div class="sc">' % ("kh" if r0 != "mg" else "mg", " web" if r0 == "web" else "", tid, E(hint), attrs, PILL[r0]) + SBAR + URLB +
+    return ('<div class="try r-%s%s" data-try="%s" data-hint="%s"%s>'
+            '<div class="dev scope-light"><div class="sc">' % ("kh" if r0 != "mg" else "mg", " web" if r0 == "web" else "", tid, E(hint), attrs) + SBAR + URLB +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
             '<div class="trypos"><span class="dots">%s</span><span data-n>1/%d</span>'
             '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button></div>'
@@ -1220,7 +1218,6 @@ R_BLOCKS = {
 # các nút nhấc khỏi màn mini app (px trên ảnh 780×1641, tách tự động theo nền; x0 y0 x1 y1 bo-góc), màu nền để che chỗ gốc
 # màn cuộn được: (ảnh cả trang 780 px, cuộn bao nhiêu px, mép trên thanh nút ghim đáy trên ảnh màn) — thanh nút đứng yên, phần trên cuộn
 WEB = {"app/h-en-fit.webp", "app/h-book-fit.webp"}  # màn trang /s/ khách mở trong trình duyệt
-PILL = {"mg": "📱 Góc nhìn Môi giới · Daisy Bot", "web": "👤 Góc nhìn Khách · Ivan (Trình duyệt)", "kh": "👤 Góc nhìn Người thuê · Ember Bot"}
 URLB = ('<div class="urlb" aria-hidden="true"><span class="url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
         '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>truenest.vn/s/song-han-3pn</b></span></div>')
 SCROLL = {"app/h-en-fit.webp": ("app/h-en-long.webp", 1600, 1509)}
@@ -1722,10 +1719,10 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    // dựng màn mới trong khung này, chạy tin ở khung sau: không dồn đổi màn + đo vị trí tin vào cùng một khung (giật lúc chuyển bước)
    busy=true;var k1=++tok;if(reduce)play(i);else requestAnimationFrame(function(){setTimeout(function(){if(k1===tok)play(i)},0)});
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
- // đổi góc nhìn (bạn 14/12): nhãn vai + màu quầng sáng theo người đang dùng; đổi vai thì máy lật ngang, nhãn nổi ~1 giây
- var pill=t.querySelector('.rpill span'),role=caps[0].dataset.r,ftok=0,PL={'mg': '📱 Góc nhìn Môi giới · Daisy Bot', 'web': '👤 Góc nhìn Khách · Ivan (Trình duyệt)', 'kh': '👤 Góc nhìn Người thuê · Ember Bot'},TO={web:'Chuyển sang màn hình của khách Ivan…',mg:'Quay lại màn hình của bạn (môi giới)…',kh:'Chuyển sang màn hình người thuê…'};
+ // đổi góc nhìn (bạn 14/12): màu quầng sáng theo người đang dùng; đổi vai thì máy lật ngang, nhãn nổi ~1 giây
+ var role=caps[0].dataset.r,ftok=0,TO={web:'Chuyển sang màn hình của khách Ivan…',mg:'Quay lại màn hình của bạn (môi giới)…',kh:'Chuyển sang màn hình người thuê…'};
  var fn=document.createElement('p');fn.className='fnote';fn.setAttribute('aria-hidden','true');t.appendChild(fn);
- function setRole(r){role=r;t.classList.toggle('r-kh',r!=='mg');t.classList.toggle('r-mg',r==='mg');t.classList.toggle('web',r==='web');pill.textContent=PL[r]}
+ function setRole(r){role=r;t.classList.toggle('r-kh',r!=='mg');t.classList.toggle('r-mg',r==='mg');t.classList.toggle('web',r==='web')}
  function show(i){var r=caps[i].dataset.r,kf=++ftok;if(r===role||reduce||!started){fn.classList.remove('on');dev.style.removeProperty('--fy');dev.style.transition='';setRole(r);show0(i);return}
    var tl=t.classList.contains('tilt'),a=tl?108:90,b=tl?-72:-90;go.disabled=true;fn.textContent=TO[r];fn.classList.add('on');
    dev.style.transition='transform .33s cubic-bezier(.5,0,.75,0)';dev.style.setProperty('--fy',a+'deg');
