@@ -253,14 +253,15 @@ def test_edit_form_last_photo_question_warns_more_than_a_normal_one(h):
 # ============================================================ item 6 (Q5)
 
 def test_status_sheet_offers_record_deal_after_rented(h):
+    """Row label «Ghi nhận giao dịch cho căn này ›» since FLOWFIXD 29/11 (028dc3ea) / BROKER-EN 08/12 (c946d8d7)."""
     lid = h.listing()
     res = run_page(h, "/listings/:id", {"id": lid}, [
-        {"click": "Còn trống"}, {"click": "Đã thuê"}, {"click": "Ghi deal cho căn này"}])
+        {"click": "Còn trống"}, {"click": "Đã thuê"}, {"click": "Ghi nhận giao dịch cho căn này"}])
     assert res["clicked"][:2] == ["content", "content"], f"setup: sheet not opened ({res['clicked']})"
     assert db.get_listing(lid)["status"] == "rented", "setup: status not changed"
     opened = [o for o in res.get("opened") or [] if o["route"] == "/deals/new"]
     assert res["clicked"][2] == "content" and opened, (
-        f"no 'Ghi deal cho căn này' row after Đã thuê (sheet closed {res['sheetClosed']}x)")
+        f"no 'Ghi nhận giao dịch cho căn này' row after Đã thuê (sheet closed {res['sheetClosed']}x)")
     assert opened[-1]["params"].get("listing_id") == lid, f"deal form not prefilled: {opened[-1]}"
 
 

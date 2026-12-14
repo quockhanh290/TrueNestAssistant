@@ -82,7 +82,7 @@ def coded(buttons, alert_id, env="staging", pair=None):
     PAIRLOG 01/12: điều phối cho phép nút Xem dòng thời gian: ĐÚNG MỘT nút web_app có url
     .../v3/admin/timeline/<request>/<broker> (khớp `pair` nếu có) được đứng cạnh các nút callback; nó không vào
     danh sách trả về. Mọi nút khác vẫn phải là callback act:."""
-    out, head, web = [], f"act:{env}:{alert_id}:", []
+    out, head, web, broker_web = [], f"act:{env}:{alert_id}:", [], []
     # OPSLOG 06/12 (Khanh): with an https app address every ops message starts with exactly one row
     # «Xem chi tiết» -> /v3/admin/ops/<id>; it is checked and left out, every other button is checked as before.
     buttons = [list(r) for r in (buttons or [])]
@@ -94,6 +94,12 @@ def coded(buttons, alert_id, env="staging", pair=None):
         buttons = buttons[1:]
     for label, data in flat(buttons):
         if data.startswith("{'web_app'"):
+            # ADMINBROKERS luot 2 (191cd47b, 05/12), 29599914: the ops alert about a broker may carry ONE «Xem môi giới»
+            # web_app button -> /v3/admin/brokers/<id>; like the timeline button it is checked and left out.
+            if re.fullmatch(r"\{'web_app': \{'url': 'https://[^']+/v3/admin/brokers/\d+'\}\}", data):
+                assert not broker_web, f"more than one «Xem môi giới» button: {broker_web + [label]}"
+                broker_web.append(label)
+                continue
             m = re.fullmatch(r"\{'web_app': \{'url': '(https://[^']+)/v3/admin/timeline/([^/']+)/(\d+)'\}\}", data)
             assert m, f"web_app button {data!r} is not the timeline link"
             if pair is not None:
