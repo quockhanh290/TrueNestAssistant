@@ -1864,7 +1864,7 @@ def build_h():
           '<h1>Bạn tập trung chốt khách.<br><span class="c">Vận hành để Daisy lo.</span></h1>'
           '<p class="lead">Trợ lý AI dành riêng cho môi giới cho thuê tại Đà Nẵng, hoạt động ngay trên Telegram. Chuyển tiếp tin đăng, ghi nhớ nhu cầu từng khách, '
           'gửi trang giới thiệu căn theo ngôn ngữ của họ và nhắc lịch xem — mọi thứ gói trong một khung chat.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + 'Đăng ký dùng thử</a>'
+          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + 'Chat với Daisy trên Telegram</a>'
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
           '<p class="pend">Giai đoạn thử nghiệm dành cho môi giới được mời.</p>'
           '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Xem Ember →</a>'

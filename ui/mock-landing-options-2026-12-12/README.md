@@ -428,3 +428,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Chữ trong tin nhắn đậm 500 (bạn 14/12 «chữ trong tin nhắn»):** chữ tin nhắn ~11px qua thu nhỏ 3D nét mảnh, rỗ ở DPR 1. Thử 4 cách: đậm 500,
   `geometricPrecision` / `antialiased`, k = 4, k = 4 + đậm 500; đậm 500 rõ nhất, hai cách làm mịn không đổi gì, k = 4 không hơn. Áp cho `.tgc`
   (tin trong máy) và `.pop` (tin nổi ra); chữ in đậm vốn có giữ nguyên. Phông 500 có sẵn trong `shared/fonts.css`, không phải tô đậm giả.
+- **Trả lại nút «Chat với Daisy trên Telegram» có icon bot ở đầu trang môi giới (bạn 14/12):** đặc tả 14/12 đổi nút thành «Đăng ký dùng thử», icon bot
+  không còn đứng trước chữ Daisy; bạn chọn giữ nút cũ. Dòng «Giai đoạn thử nghiệm dành cho môi giới được mời» bên dưới và nút «Đăng ký dùng thử» trên
+  thanh đầu giữ nguyên. Nút vừa khung ở 375/390px, không tràn.
