@@ -137,16 +137,21 @@ def test_q5_reminder_is_not_queued_after_the_booking_expired(monkeypatch, tmp_pa
 
 
 def test_old_booking_without_a_band_expires_after_its_time_and_waits_for_the_quiet_hours(h):
-    """Made before UX-FIX2 (no band, stored time 22:30): expires after 22:30, the message waits for 07:00."""
+    """Made before UX-FIX2 (no band, stored time 23:30): expires after 23:30, the message waits for the morning.
+    The expiry message goes to the BROKER: since BOOKALL 08/12 (2debc7ed) it follows only the broker's own quiet
+    hours (not the renter-bot ones), so the broker here has picked «ban đêm», 23:00-06:00 since KHOINVITE 09/12
+    (0d47262c); the scene moved from 22:30 to 23:30 to stay inside them."""
+    from db import notify
+    notify.set_quiet_hours(BROKER, {"mode": "night"}, path=h.db_path)
     b = booked(h)
-    late = vn_ts(2026, 11, 10, 22, 30)
+    late = vn_ts(2026, 11, 10, 23, 30)
     with __import__("contextlib").closing(__import__("sqlite3").connect(h.db_path)) as conn:
         conn.execute("UPDATE viewings SET preferred_band=NULL, scheduled_at=? WHERE id=?", (late, b["viewing_id"]))
         conn.execute("UPDATE share_bookings SET preferred_band=NULL WHERE id=?", (b["booking_id"],))
         conn.commit()
-    set_vn_clock(h, 2026, 11, 10, 22, 20)
+    set_vn_clock(h, 2026, 11, 10, 23, 20)
     assert expire() == 0
-    set_vn_clock(h, 2026, 11, 10, 22, 35)
+    set_vn_clock(h, 2026, 11, 10, 23, 35)
     since = len(h.outbox)
     assert expire() == 1
     drain(h)
