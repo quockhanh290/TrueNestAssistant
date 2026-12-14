@@ -14,6 +14,7 @@ from listings import write_core
 from db import vntime
 from reminders.feat_reminders import ReminderSender
 from parity_helpers import bot_call, web_call
+from db_wipe import wipe_all_tables
 from reminder_helpers import FakeBot, create_broker, create_client, make_now
 from test_flows import MockCallbackQuery, MockChat, MockContext, MockMessage, MockUpdate, MockUser
 
@@ -21,13 +22,7 @@ from test_flows import MockCallbackQuery, MockChat, MockContext, MockMessage, Mo
 @pytest.fixture(autouse=True)
 def reminder_db():
     db.init_db()
-    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
-        tables = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-        ).fetchall()
-        conn.execute("PRAGMA foreign_keys = OFF")
-        for (name,) in tables:
-            conn.execute("DELETE FROM " + name)
+    wipe_all_tables(config.DB_PATH)
 
 
 def _run(bot, now):

@@ -8,6 +8,7 @@ import pytest
 
 import bot
 from core import config
+from db_wipe import wipe_all_tables
 import db
 from broker_clients import feat_viewings
 from core import hints
@@ -23,16 +24,7 @@ def fresh_db():
     db.init_db()
     # Do not replace the database file between tests: the real HTTP server
     # used by web_call may have only just released a Windows file handle.
-    conn = sqlite3.connect(config.DB_PATH)
-    try:
-        tables = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-        ).fetchall()
-        conn.execute("PRAGMA foreign_keys = OFF")
-        for (name,) in tables:
-            conn.execute("DELETE FROM " + name)
-    finally:
-        conn.close()
+    wipe_all_tables(config.DB_PATH)
     db.get_or_create_broker(A, str(A), "Broker")
     db.update_broker(A, tier="pro")
     for key in hints.HINTS:
