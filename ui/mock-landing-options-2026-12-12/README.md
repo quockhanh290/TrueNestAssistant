@@ -440,5 +440,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   cho thuê tại Đà Nẵng: tạo danh mục cho thuê từ tin nhắn, theo dõi tệp khách hàng, tự động khớp nhu cầu, và gửi đề xuất chuyên nghiệp qua trang cá nhân
   hóa mang tên bạn.» Thay câu đặc tả 14/12. 390px: 6 dòng, không tràn.
 - **Nút đầu trang «Chat với Daisy*» + chú thích nhỏ (bạn 14/12):** bỏ «trên Telegram» khỏi nút, thêm dấu * (chữ nhỏ, nhô lên). Dòng dưới thành chú thích
-  12px: «* Daisy chạy trên Telegram. Trong giai đoạn thử nghiệm, Daisy chỉ mở cho môi giới được mời; tính năng có thể thay đổi trong thời gian này.»
+  12px: «* Đang thử nghiệm, chỉ dành cho môi giới được mời.» (bạn bảo ghi ngắn gọn)
   Nút cuối trang «Bắt đầu với Daisy trên Telegram» giữ nguyên.

@@ -1873,7 +1873,7 @@ def build_h():
           'tạo danh mục cho thuê từ tin nhắn, theo dõi tệp khách hàng, tự động khớp nhu cầu, và gửi đề xuất chuyên nghiệp qua trang cá nhân hóa mang tên bạn.</p>'
           '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + '<span>Chat với Daisy<sup class="fn">*</sup></span></a>'
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
-          '<p class="pend fine">* Daisy chạy trên Telegram. Trong giai đoạn thử nghiệm, Daisy chỉ mở cho môi giới được mời; tính năng có thể thay đổi trong thời gian này.</p>'
+          '<p class="pend fine">* Đang thử nghiệm, chỉ dành cho môi giới được mời.</p>'
           '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Xem Ember →</a>'
           '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
           '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
