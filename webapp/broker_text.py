@@ -282,6 +282,11 @@ EN = {
     "{n} căn khớp bộ lọc": "{n} listings match the filters",
     "Hiển thị {a} / {b} căn": "Showing {a} / {b} listings",
     "Xem thêm ({n} căn)": "Show more ({n} listings)",
+    # BUNDLEGROUP 14/12 (phuong an C): bai nhieu loai can gop mot dong o Quan ly can. CHO KHANH DUYET cau tieng Anh.
+    "từ {price}": "from {price}",
+    "{n} loại · {m} còn trống": "{n} types · {m} available",
+    "{n} loại căn trong bài": "{n} listing types in this post",
+    "Chạm một loại để mở căn đó: sửa, gửi khách, chốt deal.": "Tap a type to open that listing: edit, send it to a client, close a deal.",
     "Tình trạng": "Status",
     "Phòng ngủ": "Bedrooms",
     "Khu vực": "Area",

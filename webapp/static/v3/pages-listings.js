@@ -199,12 +199,21 @@
   }
   /* Hàng 2 như v2: icon giường + WC + m², ô trống ẩn hẳn. */
   /* BROKER-EN 08/12 (Khanh): dong danh sach hep -> ban Anh viet tat "5 bd · 5 ba · 520 m²", bo chu Land/Floors; man chi tiet giu "5 beds". Tieng Viet khong doi. */
-  function bedRow(l) { return EN_ ? (UI.bedShort ? UI.bedShort(cleanLabel(l.bedroom_label) ? l.bedroom_label : '') : cleanLabel(l.bedroom_label)) : cleanLabel(l.bedroom_label); }
-  function areaRow(l) { return EN_ && bothAreas(l) ? l.floor_area_m2 + ' m²' : areaText(l); }   /* Khanh 08/12: nha co ca dat va san -> chi hien so san */
+  /* BUNDLEGROUP 14/12 (Khanh): dòng gộp nhóm hiện thông số «tối thiểu+» (1+ bd, 1+ ba, 25+ m²). MỘT chỗ gắn «+»: groupSpecLabel;
+   * số nhỏ nhất và cờ group.plus do máy chủ tính (db/bundle_groups.spec_min). LUẬT TẠM, CHỜ KHANH CHỐT ca có Studio (Studio = 0, hiện «Studio+»).
+   * Tiếng Việt «+» ở cuối (như «3PN+»); tiếng Anh «+» ngay sau số, không có số (Studio) thì ở cuối. */
+  function groupSpecLabel(l, key, text) {
+    var g = l && l.group;
+    if (!g || !g.plus || !g.plus[key] || !text) return text;
+    if (EN_ && /\d/.test(text)) return text.replace(/\d+(?:[.,]\d+)?/, function (m) { return m + '+'; });
+    return text + '+';
+  }
+  function bedRow(l) { return groupSpecLabel(l, 'bed', EN_ ? (UI.bedShort ? UI.bedShort(cleanLabel(l.bedroom_label) ? l.bedroom_label : '') : cleanLabel(l.bedroom_label)) : cleanLabel(l.bedroom_label)); }
+  function areaRow(l) { return groupSpecLabel(l, 'area', EN_ && bothAreas(l) ? l.floor_area_m2 + ' m²' : areaText(l)); }   /* Khanh 08/12: nha co ca dat va san -> chi hien so san */
   function specLine(l) {
     var sp = [], bedroom = bedRow(l);
     if (bedroom) sp.push('<span class="v3-sp">' + UI.ICON.bed(13) + esc(bedroom) + '</span>');
-    if (l.bathrooms != null && l.bathrooms !== '') sp.push('<span class="v3-sp">' + UI.ICON.bath(13) + esc(EN_ && UI.bathShort ? UI.bathShort(l.bathrooms) : UI.bath(l.bathrooms)) + '</span>');
+    if (l.bathrooms != null && l.bathrooms !== '') sp.push('<span class="v3-sp">' + UI.ICON.bath(13) + esc(groupSpecLabel(l, 'bath', EN_ && UI.bathShort ? UI.bathShort(l.bathrooms) : UI.bath(l.bathrooms))) + '</span>');
     if (areaRow(l)) sp.push('<span class="v3-sp">' + UI.ICON.area(13) + esc(areaRow(l)) + '</span>');
     return sp.join('');
   }
@@ -235,19 +244,22 @@
   /* Ba hàng + cột phải: hàng 1 đường/tên căn; hàng 2 icon giường/WC/m²; hàng 3 "tình trạng · đường, khu" + icon tiện ích. */
   function rowInner(l, st, extra) {
     var rs = rowState(l, st);
-    var street = cleanLabel(l.street), area = UI.areaLabel(l), price = UI.fmtPrice(l.price_vnd);
+    var street = cleanLabel(l.street), area = UI.areaLabel(l), g = l.group, price = UI.fmtPrice(l.price_vnd);
+    /* BUNDLEGROUP: «từ {giá thấp nhất trong các loại CÒN TRỐNG}»; mọi loại đã thuê thì không còn giá «từ». */
+    if (g) price = g.open_n > 0 && g.from_price_vnd ? T('từ {price}', { price: UI.fmtPrice(g.from_price_vnd) }) : '';
     var title = U3.listingHead(l) || UI.titleText(l.title) || titleOf(l);
     /* Khanh 23/11: không hiện cột ⚠ N ở dòng danh sách; số mục thiếu chỉ ở chi tiết căn (Thiếu N mục). */
     var where = [street && street !== title ? street : '', area].filter(Boolean).join(', ');
     /* Khanh 23/11: KHÔNG hiện tên môi giới ở dòng căn (kể cả căn của môi giới khác). Kiểu Chat: đường, khu ở trái + huy hiệu tình trạng ở phải (CSS đảo thứ tự). */
-    var l3 = extra && extra.left3 !== undefined ? extra.left3 :
+    var l3 = extra && extra.left3 !== undefined ? extra.left3 : g ? '<span class="v3-st3">' + esc(T('{n} loại · {m} còn trống', { n: g.n, m: g.open_n })) + '</span>' +
+      (where ? '<span class="v3-sep"> · </span><span class="v3-where">' + esc(where) + '</span>' : '') :
       '<span class="v3-st3' + (rs.dot === 'attn' ? ' v3-late' : '') + '">' + esc(rs.label) + '</span>' +
       (where ? '<span class="v3-sep"> · </span><span class="v3-where">' + esc(where) + '</span>' : '');
     var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + (Number(l.age_days) < 1 ? esc(T('hôm nay')) : esc(T('{n} ngày', { n: l.age_days }))) + '</span>' : '';
     return photoCell(l, rs) +
       '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title) + '</span></span>' +
       '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span>' + (freshLine(l) || (extra && extra.left3 !== undefined ? '' : amenityLine(l))) + '</span>' +
-      '<span class="v3-lr__side"><span class="v3-lr__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || T('Chưa có giá')) + '</span>' + age + '</span>';
+      '<span class="v3-lr__side"><span class="v3-lr__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || (g && !g.open_n ? '' : T('Chưa có giá'))) + '</span>' + age + '</span>';
   }
   /* MISSINGLIST 08/12: nhãn «Thiếu: giá thuê, ảnh» (máy chủ trả item.missing = [{field,label}]); chạm dòng mở ô thiếu đầu tiên. */
   function missingText(l) {
@@ -259,14 +271,20 @@
     var st = UI.listingStatus(l), id = String(l.id);
     var mt = missingText(l);
     var left3 = mt ? '<span class="v3-st3 v3-late v3-miss">' + esc(mt) + '</span>' : l.possible_duplicate ? dupChip(l.possible_duplicate) : undefined;
-    var to = mt ? '/listings/' + id + '/edit?field=' + encodeURIComponent(l.missing[0].field) : '/listings/' + id;
-    return '<a class="v3-lr' + (st.quiet ? ' is-rented' : '') + '" data-id="' + esc(id) + '" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' +
+    var to = mt ? '/listings/' + id + '/edit?field=' + encodeURIComponent(l.missing[0].field) : l.group ? '/listings/group/' + encodeURIComponent(l.group.key) + '?ids=' + l.group.ids.map(encodeURIComponent).join(',') : '/listings/' + id;
+    return '<a class="v3-lr' + (st.quiet ? ' is-rented' : '') + (l.group ? ' v3-lr--g' : '') + '" data-id="' + esc(id) + '" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' +
       rowInner(l, st, { left3: left3 }) + '</a>';
   }
   function pickRow(l, on, bad, left3) {
     var st = UI.listingStatus(l), id = String(l.id);
     return '<div class="v3-lr v3-lr--pick' + (on ? ' is-on' : '') + (bad ? ' is-bad' : '') + '" role="checkbox" tabindex="0" data-id="' + esc(id) + '" data-pick="' + esc(id) + '" aria-checked="' + on +
       '" aria-pressed="' + on + '" aria-disabled="' + bad + '" aria-label="' + esc(T('Chọn {title}', { title: titleOf(l) })) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i>' + rowInner(l, st, { left3: left3 }) + '</div>';
+  }
+  /* BUNDLEGROUP: dòng nhóm ở chế độ chọn gửi. Chạm = chọn CẢ NHÓM (các loại gửi được); khi đã chọn, các loại hiện bên dưới để bỏ bớt từng loại. */
+  function groupPickRow(l, nOn, bad) {
+    var st = UI.listingStatus(l), key = String(l.group.key);
+    return '<div class="v3-lr v3-lr--pick v3-lr--grp' + (nOn ? ' is-on' : '') + (bad ? ' is-bad' : '') + '" role="checkbox" tabindex="0" data-pick-group="' + esc(key) + '" aria-checked="' + (nOn > 0) +
+      '" aria-pressed="' + (nOn > 0) + '" aria-disabled="' + bad + '" aria-label="' + esc(T('Chọn {title}', { title: titleOf(l) })) + '"><i class="v3-ck" aria-hidden="true">' + (nOn ? I.check(14) : '') + '</i>' + rowInner(l, st, {}) + '</div>';
   }
   function rowSkeleton(n) {
     var one = '<div class="v3-lr v3-lr--sk"><span class="v3-lr__ph tn-skb"></span><span class="v3-lr__b">' + UI.sb('58%', 16) + UI.sb('82%', 12, 'margin-top:4px') + UI.sb('68%', 12, 'margin-top:4px') + '</span></div>';
@@ -284,6 +302,12 @@
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, flag: '', filter: String((ctx.query || {}).filter || '') === 'missing' ? 'missing' : '', ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
+    /* BUNDLEGROUP 14/12: máy chủ gộp bài nhiều loại thành một dòng. `total`/offset/limit đếm DÒNG (nạp tiếp khớp); số «căn» hiện cho người dùng đếm CĂN thật
+     * (listing_total) để khớp các chip trạng thái. Tập gửi/đếm gửi được duyệt theo thành viên, không theo dòng. */
+    var listingTotal = null;
+    function members(l) { return l.group ? l.group.members : [l]; }
+    function flat() { var out = []; items.forEach(function (l) { members(l).forEach(function (m) { out.push(m); }); }); return out; }
+    function shownTotal() { return listingTotal != null ? listingTotal : total; }
     var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {}, includeStale = false, staleIds = {}, staleCount = 0, sendEmptyTitle = '';
     /* Trạng thái tập gửi được: 'loading' | 'ready' | 'error' (sendErr giữ lỗi để hiện khối lỗi / hết phiên 401). */
     var sendLoad = 'loading', sendErr = null;
@@ -421,7 +445,7 @@
       var sum = $('l-sum');
       if (selectMode) {
         var n = 0;
-        if (sendLoad === 'ready' && sendableIds) items.forEach(function (l) {
+        if (sendLoad === 'ready' && sendableIds) flat().forEach(function (l) {
           var id = String(l.id);
           if (sendableIds[id] && (includeStale || !staleIds[id])) n++;
         });
@@ -429,9 +453,9 @@
         footEl.innerHTML = n ? esc(T('Hiển thị {a} / {b} căn gửi được', { a: n, b: n })) : '';
         return;
       }
-      var count = state.flag ? view().length : total;
+      var count = state.flag ? view().reduce(function (n, l) { return n + members(l).filter(function (m) { return m[state.flag] === true; }).length; }, 0) : shownTotal();
       sum.innerHTML = count ? (anyFilter() ? (EN_ ? '<b>' + esc(TN('{n} căn khớp bộ lọc', count)) + '</b>' : '<b>' + count + ' căn</b> khớp bộ lọc') : '<b>' + esc(TN('{n} căn', count)) + '</b>') : '';
-      footEl.innerHTML = items.length && !state.flag ? esc(T('Hiển thị {a} / {b} căn', { a: items.length, b: total })) : '';
+      footEl.innerHTML = items.length && !state.flag ? esc(T('Hiển thị {a} / {b} căn', { a: flat().length, b: shownTotal() })) : '';
     }
     function clearKey(k) {
       if (k === 'price') { state.minPrice = ''; state.maxPrice = ''; } else if (k === 'pet') state.pet = false; else state[k] = '';
@@ -518,7 +542,7 @@
       return {
         q: state.q.trim(), status: state.status, bedrooms: state.bedrooms, district: state.district,
         min_price: state.minPrice ? Number(state.minPrice) * 1e6 : '', max_price: state.maxPrice ? Number(state.maxPrice) * 1e6 : '',
-        pet_friendly: state.pet ? 'true' : '', ids: state.ids, filter: state.filter, limit: PAGE, offset: offset || 0
+        pet_friendly: state.pet ? 'true' : '', ids: state.ids, filter: state.filter, group: 1, limit: PAGE, offset: offset || 0
       };
     }
     function selHead() {
@@ -554,7 +578,7 @@
     listEl.addEventListener('click', function (e) { if (e.target.closest('[data-empty-clear]')) { PF.haptic.select(); clearAllFilters(); } });
     function render() {
       renderChips();
-      if (!anyFilter() && !selectMode && !loading) knownAll = total;
+      if (!anyFilter() && !selectMode && !loading) knownAll = shownTotal();
       addBtn.hidden = selectMode;
       if (!view().length) {
         var filtered = anyFilter();
@@ -574,21 +598,33 @@
       } else {
         /* Máy chủ trả mới nhất trước; chế độ chọn giữ thứ tự tạo như v2 để gửi nhiều căn. */
         var visibleItems = selectMode ? view().slice().reverse() : view();
-        var cards = visibleItems.map(function (l) {
-          if (!selectMode) return listRow(l);
+        function pickCard(l, sub) {
           if (!includeStale && staleIds[String(l.id)]) return '';
           var bad = sendableIds ? !sendableIds[String(l.id)] : false;
           var meta = sendMeta[String(l.id)] || {};
-          return pickRow(l, selected.indexOf(String(l.id)) >= 0, bad,
+          var h = pickRow(l, selected.indexOf(String(l.id)) >= 0, bad,
             (meta.same_building_label || meta.stale) ? [meta.same_building_label ? esc(meta.same_building_label) : '', UI.staleBadge(meta)].filter(Boolean).join(' ') : undefined);
+          return sub ? h.replace('class="v3-lr v3-lr--pick', 'class="v3-lr v3-lr--sub v3-lr--pick') : h;
+        }
+        var cards = visibleItems.map(function (l) {
+          if (!selectMode) return listRow(l);
+          if (l.group) {
+            var ms = l.group.members.filter(function (m) { return includeStale || !staleIds[String(m.id)]; });
+            if (!ms.length) return '';
+            var nOn = ms.filter(function (m) { return selected.indexOf(String(m.id)) >= 0; }).length;
+            var nOk = ms.filter(function (m) { return sendableIds && sendableIds[String(m.id)]; }).length;
+            return groupPickRow(l, nOn, !nOk) + (nOn ? ms.map(function (m) { return pickCard(m, true); }).join('') : '');
+          }
+          return pickCard(l, false);
         }).join('');
         UI.setHtml(listEl, (selectMode ? selHead() + (staleCount ? U3.staleToggle(includeStale, staleCount) : '') : '') + '<div class="v3-lst">' + cards + '</div>' +
-          (items.length < total ? '<button type="button" class="v3-more" data-more>' + esc(TN('Xem thêm ({n} căn)', total - items.length)) + '</button>' : ''));
+          (items.length < total ? '<button type="button" class="v3-more" data-more>' + esc(TN('Xem thêm ({n} căn)', Math.max(1, shownTotal() - flat().length))) + '</button>' : ''));
         if (UI.scheduleListingAmenities) UI.scheduleListingAmenities(listEl);
       }
       setCount();
     }
     function absorb(data) {
+      listingTotal = isFinite(Number(data.listing_total)) && data.listing_total != null ? Number(data.listing_total) : null;
       groupCounts = data.status_group_counts || null; statusCounts = data.status_counts || null; chipCounts = data.chip_counts || null;
       (data.items || []).forEach(function (l) { if (l.district) districts[l.district] = 1; });
       if (state.ids) state.batchCount = Number(data.total) || 0;
@@ -652,16 +688,37 @@
         selectToast = T('Tối đa {max} căn; bỏ chọn một căn trước', { max: sendMax });
         UI.toast(selectToast); PF.haptic.error(); return;
       } else selected.push(id);
-      PF.haptic.select(); updatePickUI(id); App.refreshChrome(); window.scrollTo(0, scrollY);
+      PF.haptic.select(); if (isGrouped(id)) render(); else updatePickUI(id); App.refreshChrome(); window.scrollTo(0, scrollY);
     }
+    /* BUNDLEGROUP: chạm dòng nhóm = chọn cả nhóm (chỉ các loại gửi được, không quá sendMax); đã chọn rồi thì bỏ cả nhóm. */
+    function toggleGroup(key, row) {
+      var l = items.filter(function (x) { return x.group && String(x.group.key) === key; })[0]; if (!l) return;
+      var ms = l.group.members.filter(function (m) { return includeStale || !staleIds[String(m.id)]; });
+      var ids = ms.map(function (m) { return String(m.id); });
+      var ok = ids.filter(function (id) { return sendableIds && sendableIds[id]; });
+      if (!ok.length) { PF.haptic.error(); UI.toast(T('Căn này chưa gửi được: cần đang đăng, có giá và có ảnh.')); return; }
+      var scrollY = window.pageYOffset || 0, on = ids.filter(function (id) { return selected.indexOf(id) >= 0; });
+      if (on.length) selected = selected.filter(function (id) { return ids.indexOf(id) < 0; });
+      else {
+        var room = Math.max(0, sendMax - selected.length), take = ok.slice(0, room);
+        take.forEach(function (id) { selected.push(id); });
+        if (take.length < ok.length) { UI.toast(T('Tối đa {max} căn; bỏ chọn một căn trước', { max: sendMax })); PF.haptic.error(); if (!take.length) return; }
+      }
+      PF.haptic.select(); render(); App.refreshChrome(); window.scrollTo(0, scrollY);
+    }
+    function isGrouped(id) { return items.some(function (l) { return l.group && l.group.ids.indexOf(id) >= 0; }); }
     listEl.addEventListener('click', function (e) {
       if (!selectMode) return;
+      var grow = e.target.closest('[data-pick-group]');
+      if (grow) { e.preventDefault(); e.stopPropagation(); toggleGroup(String(grow.getAttribute('data-pick-group')), grow); return; }
       var row = e.target.closest('[data-pick]'); if (!row) return;
       e.preventDefault(); e.stopPropagation();
       togglePick(String(row.getAttribute('data-pick')), row);
     }, true);
     listEl.addEventListener('keydown', function (e) {
       if (!selectMode || (e.key !== 'Enter' && e.key !== ' ')) return;
+      var grow = e.target.closest && e.target.closest('[data-pick-group]');
+      if (grow) { e.preventDefault(); toggleGroup(String(grow.getAttribute('data-pick-group')), grow); return; }
       var row = e.target.closest && e.target.closest('[data-pick]'); if (!row) return;
       e.preventDefault(); togglePick(String(row.getAttribute('data-pick')), row);
     });
@@ -695,6 +752,45 @@
       } }, secondary: { text: T(allSelectedHidden() ? 'Hiện lại trên trang công khai' : 'Ẩn khỏi trang công khai'),
         onClick: toggleHide, disabled: hideBusy, loading: hideBusy } };
     }, onBack: leaveSelect };
+  });
+
+  /* ---------- BUNDLEGROUP 14/12: chi tiết nhóm (một bài nhiều loại căn) ----------
+   * Mở từ dòng nhóm ở Quản lý căn: /listings/group/<key>?ids=a,b,c (ids = các loại do máy chủ gộp). Dữ liệu: GET /api/listings?ids=... (một tin = một dòng,
+   * máy chủ kiểm quyền và bỏ tin đã xóa). Mỗi dòng = một loại: phòng, m²/WC, huy hiệu còn trống/đã thuê, giá, ›; chạm mở căn thật của loại đó (sửa, gửi, chốt deal).
+   * Bốn trạng thái do UI.load: đang tải, rỗng, lỗi mạng (Thử lại), hết phiên 401. Không nút đáy: hành động chính nằm ở căn thật. */
+  App.route('/listings/group/:key', function () { return T('Quản lý căn'); }, function (ctx) {
+    var ids = String((ctx.query || {}).ids || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 20);
+    ctx.el.innerHTML = '<main class="cx-page v3-page v3-lgroup"><div data-lg-body></div></main>';
+    var body = ctx.el.querySelector('[data-lg-body]');
+    function typeLabel(l) { return l.bedrooms === 0 || String(l.bedroom_label) === '0PN' ? 'Studio' : bedRow(l); }
+    function typeSub(l) {
+      var sp = [areaRow(l)];
+      if (l.bathrooms != null && l.bathrooms !== '') sp.push(EN_ && UI.bathShort ? UI.bathShort(l.bathrooms) : UI.bath(l.bathrooms));
+      return sp.filter(Boolean).join(' · ');
+    }
+    function view(d) {
+      var list = (d && d.items) || [];
+      if (!list.length) return '';
+      var open = list.filter(function (l) { return UI.listingStatus(l).key !== 'rented' && l.status !== 'draft' && l.status !== 'pending_info'; })
+        .map(function (l) { return Number(l.price_vnd) || 0; }).filter(Boolean);
+      var head = list[0], street = cleanLabel(head.street), title = U3.listingHead(head) || UI.titleText(head.title) || titleOf(head);
+      var where = [street && street !== title ? street : '', UI.areaLabel(head)].filter(Boolean).join(', ');
+      var sub = [where, open.length ? T('từ {price}', { price: UI.fmtPrice(Math.min.apply(null, open)) }) : ''].filter(Boolean).join(' · ');
+      var rows = list.map(function (l) {
+        var st = UI.listingStatus(l), rs = rowState(l, st);
+        return UI.row({ label: typeLabel(l), sub: typeSub(l), pill: UI.pill(rs.key === 'open' ? T('Còn trống') : rs.label, rs.key), val: UI.fmtPrice(l.price_vnd) || '', to: '/listings/' + l.id });
+      }).join('');
+      return '<div class="cx-detail"><h1 class="v3-h1" style="margin-top:.4em">' + esc(title) + '</h1>' + (sub ? '<p class="tn-hint cx-sum">' + esc(sub) + '</p>' : '') +
+        UI.sec(T('{n} loại căn trong bài', { n: list.length })) + '<div class="tn-rows" data-lg-rows>' + rows + '</div>' +
+        '<p class="tn-hint cx-sum">' + esc(T('Chạm một loại để mở căn đó: sửa, gửi khách, chốt deal.')) + '</p></div>';
+    }
+    UI.load(body, function () {
+      return ids.length ? API.listings({ ids: ids.join(','), limit: 100 }) : Promise.resolve({ items: [] });
+    }, function (d) { return U3.fix ? U3.fix(view(d)) : view(d); }, {
+      what: 'bài nhiều loại căn',
+      empty: U3.empty({ kind: 'first', icon: 'home', title: T('Chưa có căn nào'), text: '', btn: { to: '/listings', label: T('Quản lý căn') } })
+    });
+    return {};
   });
 
   /* ---------- sửa giá ngay trên chi tiết căn ----------

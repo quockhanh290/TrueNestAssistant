@@ -304,6 +304,11 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-lr.is-rented .v3-lr__t{color:var(--b-ink-2)}
 .v3-lr--pick{cursor:pointer}
 .v3-lr--pick.is-bad{opacity:.45}
+/* BUNDLEGROUP 14/12: các loại của nhóm hiện dưới dòng nhóm khi đã chọn, thụt vào để thấy thuộc nhóm. */
+.v3-lr--sub{padding-left:16px}
+/* Hàng thông số «tối thiểu+» của dòng nhóm dài hơn dòng thường (Studio+ · 1WC+ · 25 m²+): cho xuống dòng thay vì bị cắt mất dấu «+» (kiểu Chat). */
+:root:not([data-list="luoi"]):not([data-list="anh"]) :is(.v3-lr--g,.v3-lr--grp,.v3-lr--sub) .v3-lr__l2{flex-wrap:wrap;white-space:normal;overflow:visible;column-gap:8px;row-gap:0}
+:root:not([data-list="luoi"]):not([data-list="anh"]) :is(.v3-lr--g,.v3-lr--grp,.v3-lr--sub) .v3-lr__l2 .v3-sp{overflow:visible}
 .v3-lr--pick.is-on{background:var(--c-accent-soft)}
 .v3-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--b-ink-3);display:grid;place-items:center;color:var(--b-on-primary)}
 .v3-lr--pick.is-on .v3-ck{background:var(--b-primary);border-color:var(--b-primary)}
