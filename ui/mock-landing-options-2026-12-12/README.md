@@ -520,3 +520,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   và hàng chấm mờ đi (`.try.fl`), lật xong nhãn tắt, hàng chấm hiện lại. Đo 390: không lỗi, không tràn.
 - **Nút icon nhỏ lại, «Bước tiếp theo» dùng icon forward (bạn 14/12):** nút tròn 40 → 32px, icon 13px; thêm icon `skip`
   (▶| tam giác + vạch) vào `shared/icons.js` (tên `fwd` đã là mũi tên chuyển tiếp tin, không dùng lại).
+- **Nút ▷ / ▶| cỡ như ↺, nằm trước chấm chỉ bước (bạn 14/12):** icon trơn 16px không khung tròn (giống `.rs`); ▶| màu nút
+  với vòng nhấn nhỏ 2px, mờ ở bước cuối; hàng thành `▷ ▶| · chấm · 1/5 · ↺`. Đo 390: tự chạy, lật, ↺ đúng, không lỗi.

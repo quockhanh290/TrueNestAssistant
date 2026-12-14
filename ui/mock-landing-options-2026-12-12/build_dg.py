@@ -928,13 +928,12 @@ H_CSS = """
 /* nền tối (bạn 14/12 «hơi sáng quá trên nền đen»): xanh ngọc pha 35 % nền, quầng sáng nhạt hơn */
 @media (prefers-color-scheme:dark){.try{--role-kh:color-mix(in srgb,var(--acc-teal) 65%,var(--bg))}.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 40%,transparent)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.trypos .tbi{display:flex;gap:6px;margin-left:4px}
-.trypos .tbi button{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
-.trypos .tbi .ic{width:13px;height:13px;stroke-width:2.2}  /* nút nhỏ lại (bạn 14/12) */
-.trypos .tbi .au[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
-.trypos .tbi .go{border:0;background:var(--primary);color:var(--on-primary);transition:opacity .25s,background .25s}
-.trypos .tbi .go:disabled{background:var(--surface-2);color:var(--ink-3);cursor:default}
-.trypos .tbi .go:not(:disabled)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);animation:hotr 1.6s ease-out infinite;pointer-events:none}
+.trypos .tbi{display:flex;gap:4px;margin-right:2px}
+.trypos .tbi button{position:relative;border:0;background:transparent;color:var(--ink-3);padding:2px 4px;border-radius:6px;cursor:pointer;display:grid;place-items:center}
+.trypos .tbi .ic{width:16px;height:16px;stroke-width:2;display:block}.trypos .tbi button:hover{color:var(--primary)}
+.trypos .tbi .au[aria-pressed="true"]{color:var(--primary)}
+.trypos .tbi .go{color:var(--primary);transition:opacity .25s}.trypos .tbi .go:disabled{color:var(--ink-3);opacity:.45;cursor:default}
+.trypos .tbi .go:not(:disabled)::after{content:"";position:absolute;inset:-2px;border-radius:8px;box-shadow:0 0 0 2px var(--signal);animation:hotr 1.6s ease-out infinite;pointer-events:none}
 .off .trypos .go::after{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
 .try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .urlb{position:absolute;z-index:3;left:0;right:0;top:calc(var(--u)*10.5);height:calc(var(--u)*10);padding:0 calc(var(--u)*3.5) calc(var(--u)*1.6);background:var(--surface);display:none;align-items:flex-end}
@@ -1178,11 +1177,12 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
     return ('<div class="try r-%s%s" data-try="%s" data-hint="%s"%s>'
             '<div class="dev scope-light"><div class="sc">' % ("kh" if r0 != "mg" else "mg", " web" if r0 == "web" else "", tid, E(hint), attrs) + SBAR + URLB +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
-            '<div class="trypos"><span class="dots">%s</span><span data-n>1/%d</span>'
+            # nút icon cỡ như nút ↺, nằm trước chấm chỉ bước (bạn 14/12)
+            '<div class="trypos"><span class="tbi"><button type="button" class="au" data-auto aria-pressed="false" title="Tự chạy"><svg class="ic"><use href="#i-play"/></svg><span class="vh">Tự chạy</span></button>'
+            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-skip"/></svg><span class="vh">Bước tiếp theo</span></button></span>'
+            '<span class="dots">%s</span><span data-n>1/%d</span>'
             '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button>'
-            # nút thành icon nằm cạnh chấm chỉ bước (bạn 14/12)
-            '<span class="tbi"><button type="button" class="au" data-auto aria-pressed="false" title="Tự chạy"><svg class="ic"><use href="#i-play"/></svg><span class="vh">Tự chạy</span></button>'
-            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-skip"/></svg><span class="vh">Bước tiếp theo</span></button></span></div></div>') % (
+            '</div></div>') % (
         "".join(shots), "".join(hots), caps, dots, len(steps))
 
 
