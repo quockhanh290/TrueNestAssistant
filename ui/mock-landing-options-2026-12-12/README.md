@@ -567,3 +567,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   4 ô Đã gửi / Lượt xem / Liên hệ / Lịch xem, thanh nguồn lượt xem Zalo / Facebook / Mở trực tiếp, một dòng gợi ý «gửi qua Zalo
   trước»; chú thích tab 3 đổi theo. Tab 2: khung cuộn giãn theo chiều cao chung (tối thiểu 450px, ruột cuộn `position:absolute`).
   Chú thích ba tab nằm cùng một đáy. Đo 375 / 390 (sáng, tối) / 430 / 1440: khoảng hở dưới chú thích ≤ 25px, không tràn.
+- **Khối 4 tab 3 thêm «Căn được xem nhiều nhất · 30 ngày» (bạn 14/12):** theo màn Hiệu quả trang cá nhân thật, 3 dòng hạng
+  1–3 (ảnh nhỏ, tên căn, liên hệ / lịch xem, số lượt xem), đặt giữa Hiệu quả của căn và biểu đồ giá; chú thích tab 3 đổi.
+  Tab 3 thành tab dài nhất (823px ở 390) nên tab 1 thêm khung «Xem trước · Facebook» bài đăng soạn sẵn (theo màn Bài đăng
+  thật, nút «Sao chép bài đăng») giữa hàng ngôn ngữ và danh sách căn; tab 2 khung cuộn tự giãn. Hở dưới nội dung ≤ 32px mọi khổ.

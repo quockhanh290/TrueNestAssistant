@@ -988,8 +988,16 @@ H_CSS = """
 .turl{display:flex;align-items:center;justify-content:center;gap:6px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-3);padding:0 0 10px}
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
-.tkh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px;font-size:13px}.tkh small{font-size:11.5px;color:var(--ink-3)}
-.tkr{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.tpv{margin-top:12px;padding:11px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;line-height:1.5}
+.tpvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.tpvh span{font:500 11px/1 'JetBrains Mono',monospace;color:var(--ink-3)}
+.tpvh i{font:600 11px/1 'Be Vietnam Pro',sans-serif;font-style:normal;color:var(--on-primary);background:var(--primary);padding:6px 9px;border-radius:99px}
+.tmv{display:grid;grid-template-columns:14px 40px 1fr auto;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.tmh+.tmv{margin-top:8px}
+.tmv>span{font:700 12px/1 'Space Grotesk',sans-serif;color:var(--ink-3);text-align:center}
+.tmv img{width:40px;height:40px;border-radius:9px;object-fit:cover;display:block;background:var(--photo-bg)}
+.tmv b{display:block;font-size:13px;line-height:1.25}.tmv small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.tmv p{text-align:right}.tmv strong{display:block;font:700 17px/1 'Space Grotesk',sans-serif}.tmv p small{font-size:10.5px}
+.tkh{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 4px;font-size:13px}.tkh small{font-size:11.5px;color:var(--ink-3)}
+.tkr{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .tkr img{width:48px;height:48px;border-radius:10px;object-fit:cover;display:block;background:var(--photo-bg)}
 .tkr b{display:block;font-size:13.5px}.tkr small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
 .tkr p{text-align:right}.tkr strong{display:block;font:700 17px/1 'Space Grotesk',sans-serif}.tkr strong small{display:inline;font:500 10.5px 'Be Vietnam Pro',sans-serif}
@@ -1904,7 +1912,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
 TOOL_CAP = {  # một dòng chú thích dưới mỗi màn (bạn 14/12: bỏ danh sách 3 tính năng)
  "kho": "Tin nhiều loại phòng tách thành từng căn; ảnh có sẵn tên và SĐT của bạn; bài đăng soạn sẵn 5 ngôn ngữ.",
  "nguon": "Trang Môi giới cá nhân mang tên bạn: một link gom các căn nổi bật để gắn lên bio Zalo, Facebook.",
- "song": "Daisy hỏi lại tin cũ còn trống không chỉ 1 chạm; mỗi căn có lượt xem, liên hệ theo kênh và mặt bằng giá theo khu vực.",
+ "song": "Daisy hỏi lại tin cũ còn trống không chỉ 1 chạm; biết căn nào được xem nhiều, khách liên hệ qua kênh nào, giá khu vực ra sao.",
 }
 
 
@@ -1915,6 +1923,9 @@ def _tool_mock(k):
                 '<div class="tli"><div><b>Căn hộ 3PN · Sông Hàn Residence</b><small>An Hải, Sơn Trà · 112 m² · Cọc 2 tháng</small></div>'
                 '<p class="num">28<small> tr/tháng</small></p></div>'
                 '<div class="tlang"><small>Bài đăng</small><span class="on">VI</span><span>EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
+                '<div class="tpv"><p class="tpvh"><span>Xem trước · Facebook</span><i>Sao chép bài đăng</i></p>'
+                '<p>🏡 CHO THUÊ 3PN SÔNG HÀN RESIDENCE – SƠN TRÀ</p><p>💰 Giá: 28 triệu/tháng · cọc 2 tháng</p>'
+                '<p>📐 112 m² · 3PN 2WC · An Hải</p><p>🛋️ Nội thất đầy đủ, ban công nhìn sông Hàn</p><p>✅ Nhận khách nước ngoài, ký hợp đồng 6–12 tháng</p><p>📞 Hải Yến · 0905 ••• 286</p></div>'
                 '<p class="tkh"><b>Vào kho · tách từ 1 tin</b><small>3 căn mới</small></p>'
                 + "".join('<div class="tkr%s"><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>Sông Hàn Residence · %s</small></div>'
                           '<p><strong class="num">%s<small> tr</small></strong><i>%s</i></p></div>' % (c, f, t, m, pr, st)
@@ -1957,6 +1968,11 @@ def _tool_mock(k):
             '<p><span>Facebook</span><i style="--w:60%"></i><b class="num">3 xem</b></p>'
             '<p><span>Mở trực tiếp</span><i style="--w:100%"></i><b class="num">5 xem</b></p></div>'
             '<p class="tsg"><svg class="ic"><use href="#i-spark"/></svg>Khách qua Zalo liên hệ nhiều nhất: gửi căn này qua Zalo trước.</p></div>'
+            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-trend"/></svg>Căn được xem nhiều nhất · <b>30 ngày</b></p>'
+            + "".join('<div class="tmv"><span class="num">%d</span><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>%s</small></div><p><strong class="num">%s</strong><small>lượt xem</small></p></div>'
+                      % (n, f, t, sub, v) for n, f, t, sub, v in [(1, "photo1.webp", "1PN · Lotus Garden", "Chưa ai liên hệ", "84"),
+                                                                 (2, "app/sh-1.webp", "3PN · Sea Breeze Tower", "3 liên hệ · 1 lịch xem", "52"),
+                                                                 (3, "photo2.webp", "3PN · Sông Hàn Residence", "4 liên hệ · 2 lịch xem", "13")]) + '</div>'
             '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-chart"/></svg>Giá trung vị · Sơn Trà · 2PN</p>'
             '<div class="tq"><div><small><i class="d1"></i>Giá chào</small><b class="num">20 tr</b></div>'
             '<div><small><i class="d2"></i>Khách chịu trả</small><b class="num">16 tr</b></div></div>'
