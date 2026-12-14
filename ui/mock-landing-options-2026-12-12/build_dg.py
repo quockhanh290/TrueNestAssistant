@@ -1743,6 +1743,7 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 @media (max-width:439px){.top .brand{font-size:0;gap:0}}
 .hh h1{text-wrap:balance}
 .hh .sw{display:inline-block;margin-top:14px;font-size:15px;color:var(--night-ink-2)}
+.hh .sw .go{color:var(--night-signal);font-weight:600}
 .hh .sw:hover{color:var(--night-ink)}
 .hh .pend{margin-top:12px;font-size:14px;color:var(--night-ink-2);max-width:620px}
 .hh .pend.fine{font-size:12px;line-height:1.5;opacity:.85;max-width:520px}
@@ -1874,7 +1875,7 @@ def build_h():
           '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + '<span>Chat với Daisy<sup class="fn">*</sup></span></a>'
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
           '<p class="pend fine">* Đang thử nghiệm, chỉ dành cho môi giới được mời.</p>'
-          '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Khám phá ' + bi + 'Ember →</a>'
+          '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? <span class="go">Khám phá ' + bi + 'Ember →</span></a>'
           '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
           '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
           '<div><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'

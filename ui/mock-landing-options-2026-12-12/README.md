@@ -443,3 +443,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   12px: «* Đang thử nghiệm, chỉ dành cho môi giới được mời.» (bạn bảo ghi ngắn gọn)
   Nút cuối trang «Bắt đầu với Daisy trên Telegram» giữ nguyên.
 - **«Xem Ember» → «Khám phá [icon robot] Ember» (bạn 14/12):** đổi ở dòng chuyển trang dưới nút đầu trang và dưới nút cuối trang môi giới.
+  Phần «Khám phá Ember →» ở đầu trang màu cam (`--night-signal`, như dòng cam của tiêu đề), đậm 600; ở cuối trang giữ trắng vì nền đã cam.
