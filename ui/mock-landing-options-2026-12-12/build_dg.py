@@ -963,12 +963,17 @@ H_CSS = """
 .stabs button[aria-selected="true"] span{max-width:240px;opacity:1;margin-left:10px}
 @media (prefers-reduced-motion:reduce){.stabs *,.stabs button{transition:none}}
 .stp{display:grid;justify-items:center;gap:12px}.stp[hidden]{display:none}
-.stnext{border:0;background:transparent;color:var(--primary);font:600 15px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.stnext{margin-top:18px;width:min(100%,380px);border:1px solid var(--line);background:transparent;color:var(--primary);font:600 14px/1.3 'Be Vietnam Pro',sans-serif;padding:12px 16px;border-radius:12px;cursor:pointer;transition:background .2s,border-color .2s}
+.stnext:hover{background:var(--surface-2);border-color:var(--primary)}
 .tr .steps[hidden]{display:none}
 @media (max-width:767px){.cap{white-space:normal;max-width:min(92vw,340px);min-height:3.2em;text-wrap:balance}}
 .tr .stl{margin-top:18px;font:600 15px/1.3 'Be Vietnam Pro',sans-serif;color:var(--primary)}
 .tr .stl+.steps{margin-top:8px}
-.trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:10px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}
+/* hai nút cân đối (bạn 14/12): chính «Bước tiếp theo →», phụ «▶ Tự chạy» / «⏸ Tạm dừng»; «Từ đầu» thành icon ↺ cạnh số bước, ẩn ở bước 1 */
+.trybar{flex-wrap:nowrap}.trybar button,.stnext{display:inline-flex;align-items:center;justify-content:center;gap:6px}.trybar .ic,.stnext .ic{width:16px;height:16px;stroke-width:2}.trybar .au .ic{width:14px;height:14px}.trypos .rs .ic{width:16px;height:16px;stroke-width:2;display:block}.trybar .go,.trybar .au{flex:1 1 0;min-width:0;max-width:170px}
+.trybar .au{background:transparent;border:1px solid var(--line);color:var(--ink)}.trybar .au[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
+.trypos .rs{border:0;background:transparent;color:var(--ink-3);font:600 15px/1 'Be Vietnam Pro',sans-serif;padding:2px 4px;cursor:pointer;border-radius:6px}.trypos .rs:hover{color:var(--primary)}.trypos .rs[hidden]{display:none}
 @media (min-width:900px){
   .hh{padding:80px 0 0}
   .hh h1{font-size:64px;max-width:960px}
@@ -1135,9 +1140,11 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
     return ('<div class="try" data-try="%s" data-hint="%s"%s><div class="dev scope-light"><div class="sc">' % (tid, E(hint), attrs) + SBAR +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
-            '<div class="trypos"><span class="dots">%s</span><span data-n>1/%d</span></div>'
-            '<div class="trybar"><button class="go" data-go disabled>%s</button><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
-        "".join(shots), "".join(hots), caps, dots, len(steps), E(hint))
+            '<div class="trypos"><span class="dots">%s</span><span data-n>1/%d</span>'
+            '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button></div>'
+            '<div class="trybar"><button type="button" class="go" data-go disabled>Bước tiếp theo<svg class="ic"><use href="#i-arrow"/></svg></button>'
+            '<button type="button" class="au" data-auto aria-pressed="false"><svg class="ic"><use href="#i-play"/></svg><span>Tự chạy</span></button></div></div>') % (
+        "".join(shots), "".join(hots), caps, dots, len(steps))
 
 
 # demo bấm thử phía người thuê (Ember): chữ là câu thật của bot (TN_DEMOS k1, k2, k45 ở landing đang chạy), màn là ảnh mini app người thuê
@@ -1560,13 +1567,15 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
 [].forEach.call(document.querySelectorAll('[data-try]'),function(t){
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
      shots=zw.querySelectorAll(':scope>[data-i]:not(.hot)'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
-     n=t.querySelector('[data-n]'),go=t.querySelector('[data-go]'),N=caps.length,cur=0,auto=false,tok=0,busy=false,started=false,
+     n=t.querySelector('[data-n]'),go=t.querySelector('[data-go]'),ab=t.querySelector('[data-auto]'),rs=t.querySelector('[data-reset]'),N=caps.length,cur=0,auto=false,tok=0,busy=false,started=false,
      reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,
      Q=parseFloat(getComputedStyle(t).getPropertyValue('--k'))/2||1;  // số px trong máy viết theo khổ vẽ gấp 2
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
- pop.addEventListener('click',function(e){if(pop._wh||e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
+ pop.addEventListener('click',function(e){if(pop._wh||e.target.closest('[data-next],.tap,.pim')){A(false);tap()}});
  // nút gợi ý nằm DƯỚI máy, cùng hàng «Tự chạy | Từ đầu» (đặc tả 14/12 C.4): không còn viên chữ đè lên ô Message và tin cuối
- go.addEventListener('click',function(){auto=false;tap()});
+ go.addEventListener('click',function(){A(false);tap()});
+ // nút phụ: ▶ Tự chạy ↔ ⏸ Tạm dừng (bạn 14/12)
+ function A(v){auto=v;ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');ab.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy';ab.setAttribute('aria-pressed',v?'true':'false')}
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
  function unlift(keep){pop._wh=0;if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)
@@ -1668,7 +1677,8 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
        else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}}
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;if(s.dataset.scroll&&!await scrollShot(s,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
    busy=false;go.disabled=i===N-1;if(i===N-1)unlift();
-   if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
+   if(i===N-1&&auto)A(false);
+   if(auto){if(!await wait(2400,k))return;if(auto&&cur<N-1)tap()}}
  function show(i){var nx0=zw.querySelector(':scope>[data-i="'+i+'"]');
    if(nx0.tagName==='IMG'&&!nx0._ok){var k0=++tok;tnReady(nx0).then(function(){nx0._ok=1;if(k0===tok)show(i)});return}
    cur=i;go.disabled=true;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
@@ -1678,7 +1688,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    if(va&&vb&&va!==vb&&va.src&&va.dataset.src===vb.dataset.src){var ph=document.createComment('');va.replaceWith(ph);vb.replaceWith(va);ph.replaceWith(vb);vt=-1}
    else if(va&&va.src)vt=va.currentTime;[].forEach.call(zw.querySelectorAll('video.tgv'),function(v){if(v.closest('[data-i]')!==nx){v.pause()}else if(!reduce){if(!v.src)v.src=(window.TNV&&TNV[v.dataset.src])||v.dataset.src;if(vt>0){try{v.currentTime=vt}catch(e){}}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}});
    hots.forEach(function(h){h.hidden=+h.dataset.i!==i});caps.forEach(function(c){c.hidden=+c.dataset.i!==i});
-   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;
+   dots.forEach(function(d,k){d.classList.toggle('on',k===i)});n.textContent=(i+1)+'/'+N;rs.hidden=i===0;
    // dựng màn mới trong khung này, chạy tin ở khung sau: không dồn đổi màn + đo vị trí tin vào cùng một khung (giật lúc chuyển bước)
    busy=true;var k1=++tok;if(reduce)play(i);else requestAnimationFrame(function(){setTimeout(function(){if(k1===tok)play(i)},0)});
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
@@ -1688,15 +1698,15 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    if(pop.classList.contains('on')){var pt=pop.querySelector('[data-next],.tap,.pim');if(pt){pt.classList.add('prs')}d=180}
    else ripple(el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?null:s.querySelector('[data-next]')));
    setTimeout(function(){if(k!==tok)return;unlift();setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:700)},reduce?0:d);}
- hots.forEach(function(h){h.addEventListener('click',function(){auto=false;tap(h)})});
- t.querySelectorAll('.zw [data-next]').forEach(function(c0){c0.addEventListener('click',function(e){e.stopPropagation();auto=false;tap(c0.matches('.tgw')?null:c0)});
-   c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();auto=false;tap(c0)}})});
- t.querySelector('[data-reset]').onclick=function(){auto=false;show(0)};
- t.querySelector('[data-auto]').onclick=function(){auto=true;if(cur===N-1)show(0);else if(!busy)tap();};
+ hots.forEach(function(h){h.addEventListener('click',function(){A(false);tap(h)})});
+ t.querySelectorAll('.zw [data-next]').forEach(function(c0){c0.addEventListener('click',function(e){e.stopPropagation();A(false);tap(c0.matches('.tgw')?null:c0)});
+   c0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();A(false);tap(c0)}})});
+ rs.onclick=function(){A(false);show(0)};
+ ab.onclick=function(){if(auto){A(false);return}A(true);if(cur===N-1)show(0);else if(!busy)tap();};
  if(!reduce)t.classList.add('tilt');
  // máy bấm thử nằm trong phần trưng bày tính năng (data-emb): phần trưng bày gọi _play khi mở tab, _stop khi rời tab; _st cho biết đang ở bước nào
  t._st=function(){return{cur:cur,N:N,busy:busy}};
- t._play=function(a){started=true;auto=a!==false;show(0)};t._stop=function(){auto=false;tok++;unlift();busy=false};
+ t._play=function(a){started=true;A(a!==false);show(0)};t._stop=function(){A(false);tok++;unlift();busy=false};
  if(t.hasAttribute('data-emb'))return;
  // chỉ chạy khi đã thấy (gần) trọn máy, để người xem thấy từ tin đầu tiên
  new IntersectionObserver(function(es){var e=es[0],need=Math.min(.92,innerHeight/Math.max(1,e.boundingClientRect.height)*.92);if(!started&&e.intersectionRatio>=need-.001){started=true;show(0)}},{threshold:[0,.2,.4,.5,.6,.7,.8,.85,.9,.92,1]}).observe(dev);
@@ -1828,8 +1838,8 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
                      + h_steps(items).replace('<ol class="steps">', '<ol class="steps" data-s="%d"%s>' % (i, "" if i == 0 else " hidden"), 1))
         tr = h_try(steps, blocks if blocks is not None else {}, heads[hd], seen, "Chạm để đọc tiếp", "%s%d" % (pre, i + 1),
                    "" if i == 0 else " data-emb")
-        nx = ('<button type="button" class="stnext" data-go-s="%d">Tiếp: %s →</button>' % (i + 1, E(stages[i + 1][0]))
-              if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0">Xem lại từ giai đoạn 1 ↺</button>')
+        nx = ('<button type="button" class="stnext" data-go-s="%d">Sang Giai đoạn %d: %s<svg class="ic"><use href="#i-arrow"/></svg></button>' % (i + 1, i + 2, E(stages[i + 1][0]))
+              if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0"><svg class="ic"><use href="#i-redo"/></svg>Xem lại từ giai đoạn 1</button>')
         panes.append('<div class="stp" data-s="%d"%s>%s%s</div>' % (i, "" if i == 0 else " hidden", tr, nx))
     return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
             '<h2 style="margin-top:6px">%s</h2>%s%s</div>'

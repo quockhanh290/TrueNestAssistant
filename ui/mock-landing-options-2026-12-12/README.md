@@ -466,3 +466,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Trang người thuê bỏ câu dưới tiêu đề bấm thử (bạn 14/12):** bỏ «Ví dụ: tìm căn 2PN ở Sơn Trà… Bấm vào ô đang nháy hoặc chọn «Tự chạy».», như trang môi giới.
 - **Nhãn «Giai đoạn n · …» không còn mono (bạn 14/12 «header trải nghiệm thử và giai đoạn 1 cùng mono hơi kì»):** nhãn trên tiêu đề giữ mono in hoa
   (kiểu chung mọi mục); nhãn giai đoạn đổi Be Vietnam Pro 600 15px, chữ thường, màu `--primary`, cả hai trang.
+- **Điều khiển máy bấm thử (bạn 14/12):** chú thích bước + chấm 1/5 giữ nguyên. Hai nút cân đối: chính «Bước tiếp theo →» (thay «Chạm để đọc tiếp»),
+  phụ viền «▶ Tự chạy», đang tự chạy thành «⏸ Tạm dừng» (bấm là dừng, không nhảy bước). «Từ đầu» thành icon ↺ nhỏ cạnh số bước, ẩn ở bước 1.
+  Nút sang giai đoạn: viền mảnh rộng ngang, cách xa hơn, «Sang Giai đoạn 2: Đặt & Nhắc lịch →»; cuối: «↺ Xem lại từ giai đoạn 1».
+  Icon `play`, `pause`, `redo` thêm vào `shared/icons.js` (ký tự ⏸ / → không có trong Be Vietnam Pro, trình duyệt lấy phông khác, lệch dòng).
+  Kiểm: bấm tiếp, tự chạy → tạm dừng đứng yên 7 giây, ↺ về 1/5 và ẩn; 6 giai đoạn + 16 chuỗi tính năng chạy hết, 0 lỗi.
