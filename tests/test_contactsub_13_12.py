@@ -89,8 +89,8 @@ def test_sub_line_sums_to_tile_and_hides_zero_channels(world, ch):
     assert sub_sum(sub) == int(n), (n, sub)                        # tong dong phu = so cua o
     parts = [p.strip() for p in sub.split("·")]
     names = [("phone", "gọi"), ("zalo", "Zalo"), ("whatsapp", "WhatsApp"), ("telegram", "Telegram")]
-    expect = ["%d %s" % (ch[k], label) for k, label in names if ch[k] > 0]
-    assert parts == expect, (sub, expect)                          # dung thu tu, kenh = 0 khong hien
+    expect = ["%d %s" % (ch[k], label) for k, label in names if ch[k] > 0]
+    assert parts == expect, (sub, expect)                          # dung thu tu, kenh = 0 khong hien; so + ten kenh noi bang khoang trang khong ngat (NOWRAP 14/12)
     for k, label in names:
         if ch[k] == 0:
             assert label not in sub, sub
@@ -99,7 +99,7 @@ def test_sub_line_sums_to_tile_and_hides_zero_channels(world, ch):
 @pytest.mark.timeout(120)
 def test_sub_line_english(world):
     n, sub = tile_text(world, {"phone": 2, "zalo": 0, "whatsapp": 1, "telegram": 0}, lang="en")
-    assert sub == "2 call · 1 WhatsApp", sub
+    assert sub == "2 call · 1 WhatsApp", sub
     assert sub_sum(sub) == int(n)
 
 

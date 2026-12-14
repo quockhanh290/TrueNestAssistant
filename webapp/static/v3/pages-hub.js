@@ -396,7 +396,7 @@
   /* Dong phu o «Bam lien he»: moi kenh co so > 0, thu tu goi · Zalo · WhatsApp · Telegram; tong cac so = so cua o. */
   function tapsSub(ch) {
     return ['phone', 'zalo', 'whatsapp', 'telegram'].filter(function (k) { return num(ch && ch[k]) > 0; })
-      .map(function (k) { return UI.T(FUNNEL_COPY.tapsSub[k], { n: num(ch[k]) }); }).join(' · ');
+      .map(function (k) { return UI.T(FUNNEL_COPY.tapsSub[k], { n: num(ch[k]) }).replace(/ /g, ' '); }).join(' · ');   /* so + ten kenh khong tach dong (NOWRAP 14/12) */
   }
   function fc(key, slots) { return UI.addressText(UI.T(FUNNEL_COPY[key], slots)); }
   function funnelHint(h) {
