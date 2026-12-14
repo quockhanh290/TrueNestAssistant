@@ -548,3 +548,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Khối 4: 3 tính năng bỏ khung thẻ, chữ rút 2–3 dòng (bạn 14/12):** `.tcard` không nền / viền / bo, nằm thẳng trên nền
   trang, ngăn bằng vạch `--line`, mục cuối không vạch; icon nhỏ lại 32px. Tab 1 đúng chữ bạn đưa; tab 2–3 mình rút theo cùng
   tinh thần. Khung tab ở 390px thấp đi 850 → 733px. Đo 375 / 390 / 430 / 1440: không tràn, không lỗi.
+- **Khối 4 bỏ hẳn cảm giác hộp (bạn 14/12):** tab gạch chân (không nền, vạch `--line` dưới cả hàng, gạch 2px `--primary`
+  trượt theo tab; vẫn dính đầu trang, nền trùng `--bg`); màn minh hoạ tràn trên nền kem: tab 1 chip loại căn + ảnh bo 16 +
+  giá + hàng ngôn ngữ (bỏ dòng «Tách từ 1 tin · trùng: 0» vì mình tự đặt, bot không hiện); tab 2 ảnh Trang Môi giới bo 16
+  dưới dòng URL chữ nhạt; tab 3 bong bóng tin Daisy + biểu đồ giá thẳng trên nền. 3 tính năng bỏ, thay 1 dòng chú thích căn
+  giữa mỗi tab (`TOOL_CAP`). Máy tính: tiêu đề + tab + màn căn giữa. Khung tab 390px 733 → 419px. Đo 375 / 390 / 430 / 1440 ổn.
