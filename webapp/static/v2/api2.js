@@ -11,6 +11,18 @@
 (function (root) {
   'use strict';
 
+  /* ISOLATE 14/12: broker gate handlers (onTermsRequired / onGroupRequired / onAccountBlocked) are set by router.js in
+   * App.start. Since OPENFAST the hub's first calls fly BEFORE that, so a 403 can arrive with no handler yet and was
+   * dropped: a banned broker saw the generic error card. Keep the first such event and hand it over when the router
+   * calls TrueNestAPI.flushGates() right after it installs the handlers. */
+  var pendingGates = {};
+  function fireGate(name, e) {
+    root.setTimeout(function () {
+      var api = root.TrueNestAPI;
+      if (api && typeof api[name] === 'function') api[name](e); else if (!pendingGates[name]) pendingGates[name] = e;
+    }, 0);
+  }
+
   /* data = thân JSON máy chủ trả khi lỗi (có thể rỗng): form cần fields[], suggested_value, candidates[]... */
   function ApiError(status, code, message, data) {
     var e = new Error(message || code || ('HTTP ' + status));
@@ -19,16 +31,16 @@
     e.code = code || '';
     e.data = data || {};
     /* FEEBLOCK: the broker has not agreed to the terms. Tell whoever listens (the router opens /terms); no DOM here. */
-    if (status === 403 && (code === 'terms_required' || code === 'terms' || code === 'consent_required') && root.TrueNestAPI && typeof root.TrueNestAPI.onTermsRequired === 'function') {
-      root.setTimeout(function () { root.TrueNestAPI.onTermsRequired(e); }, 0);
+    if (status === 403 && (code === 'terms_required' || code === 'terms' || code === 'consent_required')) {
+      fireGate('onTermsRequired', e);
     }
     /* GROUPGATE: the broker is not in the test group. The router opens /groupgate with the server's text; no DOM here. */
-    if (status === 403 && code === 'group_required' && root.TrueNestAPI && typeof root.TrueNestAPI.onGroupRequired === 'function') {
-      root.setTimeout(function () { root.TrueNestAPI.onGroupRequired(e); }, 0);
+    if (status === 403 && code === 'group_required') {
+      fireGate('onGroupRequired', e);
     }
     /* 06/12 account_blocked: a banned broker. The router opens /accountblocked; no DOM here. */
-    if (status === 403 && code === 'account_blocked' && root.TrueNestAPI && typeof root.TrueNestAPI.onAccountBlocked === 'function') {
-      root.setTimeout(function () { root.TrueNestAPI.onAccountBlocked(e); }, 0);
+    if (status === 403 && code === 'account_blocked') {
+      fireGate('onAccountBlocked', e);
     }
     /* RENTERGATE: the renter side is not open to this renter yet. The router opens /me/closed with the server's text; no DOM here. */
     if (status === 403 && code === 'renter_closed' && root.TrueNestAPI && typeof root.TrueNestAPI.onRenterClosed === 'function') {
@@ -814,6 +826,12 @@
 
   API.prefetchRenter = prefetchRenter;
   API.prefetchBroker = prefetchBroker;
+  API.flushGates = function () {
+    Object.keys(pendingGates).forEach(function (name) {
+      var e = pendingGates[name];
+      if (typeof API[name] === 'function') { delete pendingGates[name]; API[name](e); }
+    });
+  };
   /** Chu du phong theo ngon ngu Telegram (man tu lay chu tu du lieu, vd Lich su, dung lam gia tri dau). */
   API.fallbackTexts = function () {
     var FB = root.TrueNestRenterFallback, p = P();

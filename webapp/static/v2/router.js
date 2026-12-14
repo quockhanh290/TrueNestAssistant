@@ -801,6 +801,8 @@
       PF.replace(path, { i: 0 });
       stack.push(mount(path, query));
       show();
+      /* ISOLATE 14/12: a gate 403 that came back before the handlers above existed (OPENFAST prefetch) is handed over now, with the first page mounted. */
+      if (!renterPath && root.TrueNestAPI && typeof root.TrueNestAPI.flushGates === 'function') root.setTimeout(function () { root.TrueNestAPI.flushGates(); }, 0);
       PF.setSettings(opsMode || renterPath ? null : function () { PF.haptic.tap(); App.go('/settings'); });
       PF.onPop(function (st) {
         var cur = top();

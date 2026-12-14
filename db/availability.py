@@ -32,7 +32,6 @@ NEW_POST_KINDS = ("new_post", "repost")       # spec 2.1 applies to these (E1, E
 SIGNAL_KINDS = ("viewing_ok", "xrent_kept", "price_drop", "viewing_moved", "debrief")   # L4: not new posts (2.1)
 KINDS = NEW_POST_KINDS + ("confirm",) + SIGNAL_KINDS   # E3 (and later E7/E8 of L3) = "confirm"
 BAD_NEWS_KINDS = ("rented", "deal", "deposited", "deposit_said")
-COPY_JACCARD = 0.9                            # spec 2.1: a verbatim copy of a peer's post does not refresh that peer
 LIVE = "submitted"
 PAIR_REVIEW_SOURCE = "avail"                  # kho-review queue label, never a listing changed_by/source
 
@@ -45,13 +44,11 @@ def _get(key, path=None):
 
 
 def enabled(path=None):
-    """AVAIL_ENABLED. Spec 8: on on staging, off on prod until the gate. An explicit value (Quản trị or env) wins;
-    left at its default it follows TRUENEST_ENV (staging = on). Unreadable -> off (nothing changes)."""
-    import os
+    """AVAIL_ENABLED. Spec 8: on on staging, off on prod until the gate. An explicit value (Quản trị or env) wins; left
+    at its default it follows TRUENEST_ENV (staging = on) - the rule lives in settings.ENV_DEFAULTS (AVAILOFF 14/12), so
+    Quản trị and this gate read the same value. Unreadable -> off (nothing changes)."""
     try:
         from . import settings
-        if settings.source_of("AVAIL_ENABLED", path) == "code":
-            return os.environ.get("TRUENEST_ENV", "").strip().lower() == "staging"
         return bool(settings.get("AVAIL_ENABLED", path))
     except Exception:
         return False
@@ -495,10 +492,8 @@ def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None,
     if kind not in KINDS or not enabled(path):
         return 0
     at = time.time() if at is None else float(at)
-    if kind in NEW_POST_KINDS:
-        origin = at if origin_ts is None else float(origin_ts)
-        if at - origin > _int("AVAIL_NEW_POST_DAYS", path) * DAY + _EPS:      # spec 2.1: an old post refreshes nobody
-            return 0
+    # Khanh 14/12 (AVAILFWD): spec 2.1's «origin <= AVAIL_NEW_POST_DAYS» and «verbatim copy» rules are gone: any new post
+    # or forward refreshes the whole group. origin_ts is still accepted (callers pass it) but no longer read.
     from . import listings
     with closing(connect(path)) as conn:
         row = conn.execute("SELECT * FROM tg_listings WHERE id=?", (str(listing_id),)).fetchone()
@@ -513,11 +508,6 @@ def on_confirmed(listing_id, kind="confirm", at=None, origin_ts=None, path=None,
                 snap_cache["snap"] = same_unit.Snapshot(conn)
             snap = snap_cache["snap"]
         found = peers(conn, me["id"], path=path, snap=snap)
-        if kind in NEW_POST_KINDS and found:
-            texts = {r["id"]: r["raw_text"] for r in conn.execute(
-                "SELECT id, raw_text FROM tg_listings WHERE id IN (%s)" % ",".join("?" * len(found)),
-                [p for p, _, _ in found]).fetchall()}
-            found = [p for p in found if jaccard(me.get("raw_text"), texts.get(p[0])) < COPY_JACCARD]
         migrate(conn)
         conn.execute("BEGIN IMMEDIATE")
         done = 0

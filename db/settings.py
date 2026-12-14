@@ -610,7 +610,24 @@ def _resolve(key, spec, rows, path=None):
     legacy = _legacy_value(spec)
     if legacy is not None:
         return legacy, "env"
-    return spec.default, "code"
+    return _default_of(key, spec), "code"
+
+
+# AVAILOFF 14/12: a key whose code default depends on the environment (staging on, prod off). The effective default is
+# resolved here, so Quản trị shows the value that really runs and settings.set compares against it.
+ENV_DEFAULTS = {
+    "AVAIL_ENABLED": lambda: os.environ.get("TRUENEST_ENV", "").strip().lower() == "staging",
+}
+
+
+def _default_of(key, spec):
+    fn = ENV_DEFAULTS.get(key)
+    if fn is not None:
+        try:
+            return bool(fn())
+        except Exception:
+            return spec.default
+    return spec.default
 
 
 # --- table access -----------------------------------------------------------------------------------------------
@@ -680,7 +697,7 @@ def describe(path=None):
             value, source = _pilot_enabled(path), "db"
         else:
             value, source = _resolve(key, spec, _rows(path), _path(path))
-        items.append({"key": key, "value": value, "source": source, "default": spec.default, "type": spec.type,
+        items.append({"key": key, "value": value, "source": source, "default": _default_of(key, spec), "type": spec.type,
                       "min": spec.min, "max": spec.max, "group": spec.group, "menu": MENU_OF.get(key, spec.group), "label_vi": spec.label_vi,
                       "help_vi": spec.help_vi, "unit_vi": spec.unit_vi, "money": spec.money,
                       "scale": spec.scale, "max_len": spec.max_len})
@@ -840,7 +857,7 @@ def reset(key, actor, source="webapp", path=None):
     spec = _spec(key)
     _check_admin(actor, key)
     if spec.storage == "pilot_mode":
-        return set(key, bool(spec.default), actor, source=source, path=path)
+        return set(key, bool(_default_of(key, spec)), actor, source=source, path=path)
     p = _path(path)
     with closing(connect(p)) as conn:
         _ensure_tables(conn)

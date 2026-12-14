@@ -259,6 +259,28 @@ start_all() {
   done
   return "$rc"
 }
+# OPSRETRY 14/12: mot dich vu chet 1 lan luc khoi dong (vd Telegram ConnectError thoang qua) roi systemd tu bat lai sau
+# RestartSec=10 la binh thuong. Truoc day chi kiem is-active sau TN_SETTLE (5 s): luc do unit dang "activating (auto-restart)"
+# nen deploy lui ban. Gio: dang cho systemd thi cho toi TN_REVIVE_WAIT (35 s); active sau khi da tu bat lai thi kiem them
+# mot chu ky; chet lien tuc (NRestarts > TN_MAX_RESTARTS=1), "failed"/"inactive" (het StartLimit, import loi) thi hong ngay.
+unit_settled() {
+  local u="$1" deadline=$((SECONDS + ${TN_REVIVE_WAIT:-35})) st nr confirm=0
+  while :; do
+    st="$(systemctl is-active "$u" 2>/dev/null || true)"
+    nr="$(systemctl show -p NRestarts --value "$u" 2>/dev/null || true)"; nr="${nr:-0}"
+    case "$nr" in *[!0-9]*) nr=0 ;; esac
+    if [ "$nr" -gt "${TN_MAX_RESTARTS:-1}" ]; then echo "$u tu khoi dong lai $nr lan: chet lien tuc"; return 1; fi
+    case "$st" in
+      active)
+        if [ "$nr" -eq 0 ] || [ "$confirm" = 1 ]; then return 0; fi
+        echo "$u da tu bat lai $nr lan, kiem them mot chu ky"; confirm=1; sleep "${TN_SETTLE:-5}"; continue ;;
+      activating|reloading|deactivating) confirm=0 ;;
+      *) echo "$u: $st"; return 1 ;;
+    esac
+    [ "$SECONDS" -lt "$deadline" ] || { echo "$u van $st sau ${TN_REVIVE_WAIT:-35}s"; return 1; }
+    sleep "${TN_REVIVE_POLL:-2}"
+  done
+}
 wait_healthy() {
   local deadline=$((SECONDS + HEALTH_WAIT)) i
   if [ -n "$WEB_HEALTH" ]; then
@@ -274,7 +296,7 @@ wait_healthy() {
       echo "worker ${UNITS[$i]}: $(systemctl is-active "${UNITS[$i]}" 2>/dev/null || true)"
       continue
     fi
-    systemctl is-active --quiet "${UNITS[$i]}" || { echo "${UNITS[$i]} khong con active sau khi start"; return 1; }
+    unit_settled "${UNITS[$i]}" || { echo "${UNITS[$i]} khong con active sau khi start"; return 1; }
   done
   return 0
 }

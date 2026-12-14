@@ -11,6 +11,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -239,6 +240,32 @@ def _photo_fetch_cache_isolation():
     cache = getattr(sys.modules.get("media.photos"), "_fetch_cache", None)
     if cache is not None:
         cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _read_meter_isolation():
+    """webapp/read_meter keeps per-account read counts in module RAM and flushes them into whatever DB is current
+    when the first GET after 60 s arrives. A test that made GETs left (account, hour) -> n dirty; a later test on the
+    same worker (own tmp DB) then got those rows written INSIDE its own GET (ISOLATE 14/12: test_preview_writes_
+    nothing_to_the_db saw INSERT read_counts for 77401 and 790423). Clear it before and after every test.
+    """
+    web_dir = str(Path(__file__).resolve().parents[1] / "webapp")
+    if web_dir not in sys.path:
+        sys.path.append(web_dir)    # server.py inserts it too; read_meter must be loaded HERE, not lazily inside a test
+    import read_meter  # noqa: F401
+    mods = [sys.modules[n] for n in ("read_meter", "webapp.read_meter") if n in sys.modules]
+
+    def _reset(start_window=False):
+        for mod in mods:
+            mod.reset()
+            if start_window:
+                # reset() sets the last-flush mark to 0, so the FIRST GET of the next test would write its count at
+                # once (ISOLATE 14/12: test_api_templates saw INSERT read_counts for its own GET). Start the 60 s
+                # window now; test_read_meter_06_12 calls reset() itself and drives flush() directly.
+                mod._last_flush = time.time()
+    _reset(start_window=True)
+    yield
+    _reset()
 
 
 @pytest.fixture(autouse=True)

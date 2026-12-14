@@ -80,6 +80,13 @@ def _page(world, path, scheme="light", width=390, height=844, init=""):
     page.goto("%s/v3%s%sdemo=1&broker_id=%d" % (world.base, path, sep, BROKER), wait_until="domcontentloaded")
     page.wait_for_selector("section.view", timeout=15000)
     page.wait_for_timeout(700)
+    # T2RED 14/12: trang chinh ve khung + khung xuong (skeleton) truoc, loi chao (h1 lon) chi hien sau khi 3 lenh API xong; 700 ms co dinh
+    # khong du khi may ban/lan dau lanh (do ca tren cb81385a lan HEAD: 4/10 lan do khi chay song song). Doi loi chao that hien roi moi do.
+    if page.evaluate("() => !!document.querySelector('.v3-hub--band')"):
+        try:
+            page.wait_for_function("() => { const g = document.querySelector('.v3-hub--band [data-greet]'); return !!g && g.children.length > 0 }", timeout=15000)
+        except Exception:
+            pass    # that su khong ve duoc (loi API): de cac assert phia sau do nguyen van
     return ctx, page
 
 

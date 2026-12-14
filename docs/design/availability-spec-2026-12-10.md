@@ -117,10 +117,13 @@ Cột "Căn riêng" chỉ nói về căn của **chính MG làm hành động**.
 **Đã bỏ khỏi bản trước:** câu hỏi E4/E5 tới MG khác, trạng thái `uncertain` + tạm ẩn cho căn MG khác, tự chuyển `rented` sau 3 ngày im (E9 cũ), `availability.answer_peer_ask`, cột mới cho `xrent_confirm`, nguồn `peer_signal`/`peer_timeout` trong `CHANGE_SOURCES`.
 
 ### 2.1 Thế nào là "bài mới" cho E1/E2
-Bài chỉ làm tươi thẻ kho khi đủ cả ba điều:
-- **Thời điểm gốc của bài ≤ `AVAIL_NEW_POST_DAYS` (7) ngày.** Với tin chuyển tiếp, lấy ngày gốc nếu intake có lưu. **Chưa kiểm** intake có lưu ngày gốc hay không; nếu không có thì dùng giờ nhận.
-- **Không phải bản chép của chính bài cùng căn đã có.** Chữ giống ≥ 0,9 (Jaccard trên chữ đã chuẩn hoá) với một bản thì không lan cho bản đó. RID: khác MG chỉ 4,4% cặp giống ≥ 0,9.
-- **Đúng cổng 1.2.**
+**Khanh 14/12 (AVAILFWD): bỏ hai luật «thời điểm gốc ≤ 7 ngày» và «bản chép chữ giống ≥ 0,9».** Lý do Khanh: «Người ta còn chuyển tiếp thì là còn trống.» Mọi bài mới hoặc chuyển tiếp, bất kể ngày gốc và độ giống chữ, đều làm tươi cả nhóm cùng căn, miễn:
+- **Đúng cổng 1.2** (khác MG, đủ ảnh chung, giá lệch trong ngưỡng, không nhãn «khác căn», chỉ cạnh trực tiếp).
+- Vẫn không ghi `tg_listings` hay nhật ký của MG khác.
+
+Khoá `AVAIL_NEW_POST_DAYS` còn trong registry (không xoá, tránh vỡ DB và Quản trị) nhưng không còn được code đọc; `COPY_JACCARD` đã bỏ.
+
+(Bản cũ, đã bỏ: ngày gốc ≤ `AVAIL_NEW_POST_DAYS`; chữ giống ≥ 0,9 với bản cùng căn thì không lan cho bản đó. RID: khác MG chỉ 4,4% cặp giống ≥ 0,9.)
 
 Căn của chính MG gửi bài luôn tươi (đó là căn mới của họ), kể cả khi bài không qua 2.1. Số đo nền RID: 90,9% bài trùng xuất hiện khi bài trước còn sống (< 15 ngày); p75 khoảng giữa hai lần đăng là 7 ngày.
 
@@ -260,7 +263,7 @@ Thêm vào `REGISTRY` (`db/settings.py`, cùng mẫu `SHARE_FRESH_MAX_DAYS` ở 
 | Khoá | Mặc định | Khoảng | Dùng ở |
 |---|---|---|---|
 | `AVAIL_ENABLED` | bật trên staging, tắt trên prod tới khi qua cổng | bool | mọi móc (tắt = không lan, không dấu ẩn, lọc tuổi về như cũ; hỏi khi chia sẻ có công tắc riêng là cài đặt của MG) |
-| `AVAIL_NEW_POST_DAYS` | 7 | 1–15 | 2.1 |
+| `AVAIL_NEW_POST_DAYS` | 7 | 1–15 | 2.1 (không còn dùng từ 14/12, giữ khoá) |
 | `AVAIL_MIN_SHARED_PHOTOS` | 3 | 2–6 | 1.2 |
 | `AVAIL_MAX_PRICE_GAP_PCT` | 20 | 0–50 | 1.2 |
 | `AVAIL_KHO_MARK_RELEASE_DAYS` | 30 | 7–120 | 2.3 (mới) |

@@ -12,17 +12,14 @@ from db import vntime
 from listings import write_core
 from reminders import feat_remind_viewings
 from reminders.feat_reminders import ReminderSender
+from db_wipe import wipe_all_tables
 from reminder_helpers import FakeBot, create_broker, create_client, make_now
 
 
 @pytest.fixture(autouse=True)
 def clean_db():
     db.init_db()
-    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
-        conn.execute("PRAGMA foreign_keys = OFF")
-        for (name,) in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
-            conn.execute("DELETE FROM " + name)
+    wipe_all_tables(config.DB_PATH)
 
 
 def _viewing(broker, when, *, created_before=7200, phone_hidden=False, phone="0901234567"):
