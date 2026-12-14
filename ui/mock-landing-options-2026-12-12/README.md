@@ -453,3 +453,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Kiểm câu chữ: bản đồ trang `docs/design/v3-page-map-2026-11-23.md` chỉ cam kết ≤ 2 chạm cho *hành động thường dùng*, đếm tới màn bắt đầu hành động;
   vài màn xem số vượt 2 (Hiệu quả của căn 3 chạm, báo cáo kho 4 chạm). Nên «chạm cho mọi thao tác» nói quá → «chạm tới việc thường dùng».
   «5 ngôn ngữ» đúng: `db/send_message.py`, `webapp/share_text.py` = vi, en, ko, zh, ru.
+  Sau đó (bạn «nhiều dòng quá, đổi icon thành tia chớp»): icon ≤ 2 thành tia chớp (`bolt`, thêm vào `shared/icons.js`); nhãn rút còn «chạm tới việc chính»;
+  dưới 390px khoảng cột 12px, nhãn 11,5px. Đo: cả 3 nhãn một dòng ở 375 / 390 / 1440px.

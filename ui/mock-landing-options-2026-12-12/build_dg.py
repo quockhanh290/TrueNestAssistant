@@ -747,6 +747,7 @@ H_CSS = """
 .cnt .num{font-size:34px;color:var(--night-ink)}
 .cnt span{font-size:12px;color:var(--night-ink-2)}
 .cnt .ic{width:22px;height:22px;color:var(--night-signal);margin-bottom:8px}
+@media (max-width:389px){.hh .cnt{gap:12px}.hh .cnt span{font-size:11.5px}}
 /* vòng cung hero chạy như slideshow (Khanh 12/12): 5 vị trí cung giữ nguyên, các màn trượt qua; máy giữa to nhất, trên cùng */
 .wall{position:relative;height:calc(var(--pw)*2.11 + 28px);margin-top:30px;--pw:185px;--x1:-.75;--x2:-1.24;--y1:34px;--y2:78px;--s1:.865;--s2:.757}
 .wall .phone{position:absolute;left:50%;top:0;margin-left:calc(var(--pw)/-2);transform-origin:50% 0;box-shadow:0 30px 60px var(--scrim);
@@ -1881,7 +1882,7 @@ def build_h():
           '<p class="pend fine">* Đang thử nghiệm, chỉ dành cho môi giới được mời.</p>'
           '<a class="sw" href="#nguoi-thue"><u>Bạn đang tìm thuê nhà?</u> <span class="go">Khám phá ' + bi + 'Ember →</span></a>'
           '<div class="cnt"><div><svg class="ic"><use href="#i-globe"/></svg><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
-          '<div><svg class="ic"><use href="#i-tap"/></svg><b class="num">≤ 2</b><span>chạm tới việc thường dùng</span></div>'
+          '<div><svg class="ic"><use href="#i-bolt"/></svg><b class="num">≤ 2</b><span>chạm tới việc chính</span></div>'
           '<div><svg class="ic"><use href="#i-gift"/></svg><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + ph + '</div>'
           '</div></section>\n')
