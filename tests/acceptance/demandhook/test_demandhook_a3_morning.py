@@ -167,7 +167,7 @@ def test_broker_with_listings_gets_the_hand_counted_block(monkeypatch, tmp_path)
     m, ln2 = line_num(text, r"(\d+) người hợp ít nhất một căn")
     assert m == 12, lines(text)
     assert "căn hợp nhiều nhất" in ln2 and "(7 người)" in ln2, ln2
-    p, ln3 = line_num(text, r"(\d+) người tìm .+ mà kho .*chưa có")
+    p, ln3 = line_num(text, r"(\d+) người tìm .+ mà danh mục .*chưa có")   # KHOCAN2 06/12 (ea4fb264): «kho» -> «danh mục»
     assert p == 4, lines(text)
     assert btn(got[0]["markup"], "📝 Chuyển tiếp thêm căn"), kb_spec(got[0]["markup"])
     assert not btn(got[0]["markup"], "✏️ Bổ sung căn thiếu thông tin"), kb_spec(got[0]["markup"])

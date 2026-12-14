@@ -337,9 +337,14 @@ def test_d2_no_map_jobs_are_registered():
 
 
 def test_d3_google_static_url_built_only_in_map_google():
+    # CLAUDE.md B.15 (Khanh 08/12 and 10/12): the Google Maps JavaScript API loader (maps.googleapis.com/maps/api/js,
+    # webapp/static/v3/gmap-near.js, GMAPPIN) is the one allowed second use; the STATIC image URL stays in map_google.
     hits = [f.relative_to(ROOT).as_posix() for f in _runtime_files()
-            if "maps.googleapis.com" in f.read_text(encoding="utf-8", errors="ignore")]
+            if "maps.googleapis.com" in f.read_text(encoding="utf-8", errors="ignore")
+            .replace("maps.googleapis.com/maps/api/js", "")]
     assert hits == ["geo/map_google.py"], hits
+    js = (ROOT / "webapp/static/v3/gmap-near.js").read_text(encoding="utf-8")
+    assert "maps.googleapis.com/maps/api/js" in js and "staticmap" not in js
 
 
 def test_d4_q7_the_bot_never_sends_a_map():
