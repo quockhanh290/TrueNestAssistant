@@ -388,3 +388,27 @@ Theo cách landing hiện tại (`landing/src/pages/index.html` + `home-6.js`): 
 - Câu bot phần 2 (hỏi hoa hồng, «Đã lưu giao dịch…») giữ nguyên: NOCOMM chỉ bỏ câu hỏi hoa hồng khi bật TRUENEST_FEE_ON_RENT (mặc định tắt).
 - Màn Ember của landing (`r-offers`, `r-compare`, `r-home`, `r-sched`, `r-booked`, `r-debrief`, `r-me`, `r-request`, `r-kept`; bấm thử người thuê + tường ảnh đầu trang) chụp lại bằng chính bộ chụp của landing `ui/mock-landing-2026-11-29/v8/real_kh.py` trên code mới (nút Lưu tim → dấu lưu; ảnh căn mẫu khác). Bố cục giữ nguyên nên toạ độ `R_BLOCKS` không đổi. Ảnh của bộ chụp không commit (thư mục `v8/shots_kh` trả về như cũ).
 - **Trang review** `review/index.html` (Khanh 14/12 «1 trang html gồm toàn bộ màn… cùng với câu chữ của bot»): `python3 review.py` đọc thẳng dữ liệu `build_dg.py`, liệt kê 20 chuỗi (96 bước): tin bot mới ở từng bước kèm nút, nút đang chờ chạm, màn app kèm khung vùng chạm, chú thích; cuối trang là các ảnh khác trên trang H. `python3 review.py --mot-tep OUT.html` ra một tệp nhúng ảnh.
+
+### 14/12 (26) — Sửa theo đặc tả «Truenest_Landing_H_Chinh_Sua.md»
+Chốt 4 điểm (bạn chọn 14/12): Premium **299.000 đ / tháng**; Daisy **phải được mời/duyệt** (nút đầu trang «Đăng ký dùng thử», giữ câu
+«Giai đoạn thử nghiệm dành cho môi giới được mời»); Ember chạy trên **Telegram**; nút «Nhận thông báo khi Ember mở cửa» mở bot Ember.
+Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn quá 60 ngày chưa xác nhận» (i18n v3), «Nên làm» là tên tab đúng
+(Nên làm / Thị trường / Số liệu), nên không sửa app, không chụp lại.
+- **Câu chữ (mục D):** thay nguyên văn hero, «Vì sao» (đánh số 01–05 thay 0 / ≤ 2 / 5 / + / 0 đ), thẻ Zalo · WhatsApp, banner Ember, bảng giá
+  (bỏ câu nội bộ «Số và câu này đọc từ máy chủ…», thêm link «Xem chi tiết quyền lợi và giới hạn các gói →»), Hỏi đáp, lời kêu gọi cuối, chân trang
+  (thêm Chính sách bảo mật và hotro@truenest.vn; câu ghi chú mới). Số điện thoại khách trong chat demo hiện «0905 ••• 209».
+  Link bot: bản mẫu trỏ hai bot thử (`D_BOT`, `E_BOT` trong build_dg.py); trang thật đọc tên bot từ máy chủ như landing hiện tại.
+- **Tất cả tính năng (mục B):** trang H bỏ các dòng «Sắp có», «Đang mở dần»; nhóm đổi tên «Kênh Zalo, WhatsApp và nhóm Telegram»;
+  nhóm 1 dòng «Trang cá nhân và danh mục công khai» gộp vào «Gửi căn cho khách» (`sections.py: mg_h()`). Thẻ tính năng không gắn nhãn «Đang mở dần».
+- **Một khối bấm thử, 3 giai đoạn (C.1):** `h_stages()` thay hai khối phần 1/phần 2. Daisy: Nhận tin & Khớp khách (5 bước) · Đặt & Nhắc lịch (3) ·
+  Phản hồi & Chốt cọc (5). Ember: Nhận & So sánh căn (4) · Đặt lịch & Nhắc giờ (5) · Đánh giá & Kết thúc (5). Thanh giai đoạn ngay trên máy,
+  danh sách bước bên chữ đổi theo giai đoạn, cuối mỗi giai đoạn có nút «Tiếp: … →». Giai đoạn 1 tự chạy khi thấy máy; giai đoạn khác mở từ bước 1.
+  Bớt bước: «soạn tin» và «mở link» gộp (link trong lời nhắn là ô chạm); bỏ màn «ghi ý kiến» giữa «buổi xem» và «khách thích».
+  Mã máy bấm thử: `mg1..mg3`, `kh1..kh3` (thay `mg`, `mg2`, `kh`, `kh2`).
+- **Nút gợi ý ra ngoài máy (C.4):** viên «Chạm để…» không còn đè lên ô Message và tin cuối; thành nút «Chạm để đọc tiếp» dưới máy, cùng hàng
+  «Tự chạy | Từ đầu» (sáng + vòng nháy khi đang chờ chạm, xám khi đang chạy). Chạm thẳng vào tin đang nổi vẫn sang bước được.
+- **Điện thoại < 768px:** máy bấm thử nghiêng nhẹ 1,5° (máy tính giữ 3°); hero 1 máy giữa + 2 máy ló hai mép; tính năng: thẻ cuộn ngang ngay trên
+  máy, mô tả dưới máy; đầu trang chỉ logo + công tắc «Môi giới / Người thuê» + «Dùng thử»; khoảng cách giữa các phần ~48–56px; chú thích dưới máy
+  xuống dòng thay vì bị cắt. Bỏ bảng «⚙ Mẫu» và nhãn «MẪU H».
+- Kiểm: 6 giai đoạn bấm hết bước bằng nút dưới máy + «Tự chạy» (390 và 1440, không lỗi JS); 10 chuỗi tính năng chạy hết; không tràn ngang ở 375;
+  không còn «Tinh gọn», «Đang mở dần», «bịa», «máy chủ» trên trang; «phù hợp» chỉ còn trong câu thật của bot. Mã màu ngoài token: 0.

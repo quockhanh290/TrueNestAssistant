@@ -148,7 +148,7 @@ def tag(t):
     cls = "prem" if t == P else ("roll" if t == R else "soon")
     return f' <span class="tag {cls}">{t}</span>'
 
-def all_list(groups, shown, title, sub, data_for="", opened=True, note=True):
+def all_list(groups, shown, title, sub, data_for="", opened=True, note=True, note_text=None):
     shown = set(shown.split())
     out, n = [], 0
     for g, items in groups:
@@ -161,8 +161,9 @@ def all_list(groups, shown, title, sub, data_for="", opened=True, note=True):
     return (f'<section class="sec allf"{df}><div class="wrap">\n  <p class="eyebrow">Tất cả tính năng</p>\n'
             f'  <h2 class="h2" style="margin-top:8px;max-width:760px">{title}</h2>\n'
             f'  <p class="lead" style="margin-top:10px">{sub.format(n=n)}</p>\n  <div class="fgs">{"".join(out)}</div>\n'
+            + (f'  <p class="note" style="margin-top:14px">{note_text}</p>\n' if note and note_text else '')
             + (f'  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. «Đang mở dần»: đã chạy, đang bật cho từng tài khoản. '
-            f'* Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>\n' if note else '') + '</div></section>')
+            f'* Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>\n' if note and not note_text else '') + '</div></section>')
 
 WHY_MG = '''<section class="sec why"{df}><div class="wrap">
   <p class="eyebrow">Vì sao môi giới chọn Daisy</p>
@@ -206,6 +207,47 @@ WHY_KH = '''<section class="sec why"{df}><div class="wrap">
   </div>
 </div></section>'''
 
+
+# ---- trang H theo đặc tả 14/12 (Truenest_Landing_H_Chinh_Sua.md, mục B và D) ----
+# «Tất cả tính năng»: chỉ giữ tính năng đã chạy (bỏ «Sắp có», «Đang mở dần»); đổi «Cầu» thành «Kênh»;
+# nhóm «Trang cá nhân và danh mục công khai» chỉ còn 1 dòng ở trang H nên gộp vào «Gửi căn cho khách».
+def mg_h():
+    out = []
+    for g, items in MG:
+        items = [x for x in items if x[2] not in (S, R)]
+        if g == "Cầu Zalo, WhatsApp và nhóm Telegram":
+            g = "Kênh Zalo, WhatsApp và nhóm Telegram"
+        if g == "Trang cá nhân và danh mục công khai":
+            for g2, it2 in out:
+                if g2 == "Gửi căn cho khách":
+                    it2.extend(items)
+            continue
+        out.append((g, list(items)))
+    return out
+
+H_NOTE = "«Premium»: gói 299.000 đ / tháng. * Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu."
+
+def why_h(eyebrow, h2, items, icons=None):
+    ics = [("t-blue", "chat"), ("t-orange", "clock"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
+    return ('<section class="sec why"><div class="wrap">\n  <p class="eyebrow">%s</p>\n'
+            '  <h2 class="h2" style="margin-top:8px;max-width:820px">%s</h2>\n  <div class="whys">\n%s  </div>\n</div></section>') % (
+        eyebrow, h2, "".join('    <div class="wy"><span class="chipic %s"><svg class="ic"><use href="#i-%s"/></svg></span><b class="k num">%02d</b><h3>%s</h3><p>%s</p></div>\n'
+                             % (c, ic, i + 1, t, d) for i, ((c, ic), (t, d)) in enumerate(zip(icons or ics, items))))
+
+WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chuyên nghiệp hơn trong mắt khách — mà vẫn giữ nguyên thói quen cũ.", [
+ ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Tin đăng chủ nhà gửi qua Zalo hay WhatsApp, bạn cứ chuyển tiếp sang như bình thường."),
+ ("Cắt giảm thao tác lặp", "Daisy lo từ khâu nhập căn, lưu gu khách, lọc căn hợp đến nhắc lịch xem. Mọi việc chính chỉ tốn tối đa 2 chạm."),
+ ("Ghi điểm với khách ngoại", "Gửi khách trang giới thiệu căn bằng đúng tiếng mẹ đẻ của họ, kèm sẵn tên, số điện thoại và Zalo của bạn — không còn cảnh Google Dịch từng tin."),
+ ("Có thêm nguồn khách mới", "Nhận thêm khách tìm nhà từ TrueNest và kèo kết hợp từ đồng nghiệp. Khách bạn tự tìm tuyệt đối không mất phí."),
+ ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian và số lượng tin lưu. Chia sẻ căn với môi giới khác mà không lo lộ số điện thoại khách.")])
+KH_ICONS = [("t-blue", "chat"), ("t-green", "check"), ("t-teal", "shield"), ("t-purple", "globe"), ("t-orange", "heart")]
+WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn hẳn, từ lúc mở lời đến khi đi xem thực tế.", [
+ ("Nhắn nhu cầu một lần duy nhất", "Ember gửi yêu cầu đến những môi giới đang có căn khớp, bạn không phải lặp lại cùng một câu chuyện với từng người."),
+ ("Chỉ hiện căn đã xác nhận còn trống", "Tin quá hạn không xác nhận sẽ tự ẩn; căn vừa đổi giá hoặc đã có người thuê, Ember báo bạn ngay."),
+ ("Giấu số điện thoại", "Môi giới chỉ thấy số của bạn khi họ xác nhận đồng ý lịch xem bạn đã đặt."),
+ ("Hỗ trợ đúng ngôn ngữ của bạn", "Dùng tiếng Việt, Anh, Nga, Trung hoặc Hàn xuyên suốt từ lúc mô tả nhu cầu đến khi đọc thông tin từng căn."),
+ ("Miễn phí cho người đi thuê", "Dùng hoàn toàn miễn phí. TrueNest không đứng ra làm bên thứ ba ký hợp đồng thuê nhà.")], KH_ICONS)
+
 T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
 
@@ -222,9 +264,9 @@ BLOCKS = {
    "all": all_list(MG, SHOWN["g"], "Câu chuyện mới kể một phần. Đây là phần còn lại.", "{n} tính năng nữa cho môi giới, gom theo việc.")
           + "\n" + all_list(KH, SHOWN["g"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
  "h-chot/index.html": {
-   "why-mg": WHY_MG.format(df="").split('\n  <div class="cmp">')[0] + "\n</div></section>",
-   "all-mg": all_list(MG, SHOWN["h"], *T_MG, opened=False),
-   "why-kh": WHY_KH.format(df="").split('\n  <div class="cmp">')[0] + "\n</div></section>",
+   "why-mg": WHY_MG_H,
+   "all-mg": all_list(mg_h(), SHOWN["h"], *T_MG, opened=False, note_text=H_NOTE),
+   "why-kh": WHY_KH_H,
    "all-kh": all_list(KH, SHOWN["dg-kh"], *T_KH, opened=False, note=False)},
  "c-trung-bay/index.html": {
    "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),

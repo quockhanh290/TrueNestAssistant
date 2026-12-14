@@ -20,9 +20,9 @@ MG = [
       p="Chuyển tiếp hoặc dán bài từ nhóm Zalo, Telegram. Daisy đọc giá, vị trí, số phòng, ảnh và chỉ hỏi phần còn thiếu.",
       pts=["Không gõ lại từng ô", "Báo ngay nếu căn đã có trong danh mục", "Điểm chất lượng tin chỉ ra mục còn thiếu"],
       chat=True, tags=["ill"], save="≈ 5 phút mỗi căn"),
- dict(id="bridge", k="Cầu Zalo · WhatsApp", ic="swap", t="Lưu tin ngay trong Zalo",
-      p="Liên kết Zalo một lần bằng mã. Từ đó chuyển tiếp bài ngay trong Zalo hoặc WhatsApp, gõ LUU để lưu, BO để bỏ.",
-      pts=["Không phải mở app khác để nhập căn", "Bài chuyển tiếp tự về Daisy để đăng căn"], img="app/bridges.webp"),
+ dict(id="bridge", k="Zalo · WhatsApp", ic="swap", t="Lưu tin cho thuê ngay từ Zalo",
+      p="Liên kết tài khoản Zalo một lần bằng mã. Sau đó, thấy tin đăng nào trên Zalo hoặc WhatsApp bạn cứ chuyển tiếp; gõ LUU để lưu vào kho, BO để bỏ qua.",
+      pts=["Không phải thoát ra vào lại để nhập tay từng căn", "Tin chuyển tiếp tự động đổ về Daisy thành bài đăng hoàn chỉnh"], img="app/bridges.webp"),
  dict(id="post", k="Đăng bài", ic="send", t="Đăng Facebook, Zalo kèm ảnh trong 2 chạm",
       p="Daisy soạn sẵn bài theo kênh và ngôn ngữ. Chạm Chia sẻ: ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.",
       pts=["Ảnh tải về có dải tên, số điện thoại và link trang của bạn", "Bài tiếng Việt, tiếng Anh; thêm Trung, Hàn, Nga với Premium"],
@@ -172,6 +172,33 @@ PLANS = """<section class="sec" id="gia" style="padding-top:0"><div class="wrap"
       </ul></div>
   </div>
   <p class="note" style="margin-top:14px">* Phí 25% trên hoa hồng thực nhận, chỉ với khách do TrueNest giới thiệu và chốt hợp đồng trong 90 ngày. Số và câu này đọc từ máy chủ như landing hiện tại.</p>
+</div></section>
+"""
+
+H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">Gói dành cho môi giới</p><h2 class="h2" style="margin:8px 0 20px">Bản Miễn phí đã đủ dùng mỗi ngày. Nâng cấp khi bạn cần chạy nhanh hơn.</h2>
+  <div class="plans">
+    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để quản lý rổ hàng và chăm khách hằng ngày.</p>
+      <ul>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Không giới hạn số tin lưu; tối đa 500 ảnh/ngày, gửi tối đa 5 căn/lần</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Thêm căn nhanh bằng cách chuyển tiếp hoặc dán tin từ Telegram, Zalo, WhatsApp</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Lưu hồ sơ khách và tự động gợi ý căn khớp nhu cầu</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang giới thiệu căn tự dịch 5 ngôn ngữ (Việt, Anh, Hàn, Trung, Nga), có bảng so sánh, bản đồ và nút đặt lịch</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Quản lý lịch xem, nhắc trước giờ hẹn, ghi nhận giao dịch và hoa hồng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Nhận thêm khách thuê từ hệ thống TrueNest*</li>
+      </ul></div>
+    <div class="plan hl"><h3>Premium <span class="tag prem">Dùng thử 14 ngày</span></h3><p class="pr num">299.000 đ<small> / tháng</small></p><p class="muted">cho 30 ngày, trả trước, không tự động gia hạn.</p>
+      <ul>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Đầy đủ tính năng gói Miễn phí, cộng thêm:</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách thuê từ hệ thống TrueNest</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang môi giới cá nhân mang tên bạn, kèm thống kê lượt xem căn và trang</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Soạn tin nhắn chat gửi khách bằng tiếng Trung, Hàn, Nga; lưu sẵn mẫu tin nhắn hay dùng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Tìm căn bằng câu tiếng Việt tự nhiên (như nhắn tin bình thường)</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Bảng thống kê hiệu quả và bản tin thị trường Đà Nẵng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Lưu tới 30 tin mới mỗi giờ; đăng tin tìm căn liên môi giới không giới hạn</li>
+      </ul></div>
+  </div>
+  <p class="note" style="margin-top:14px">* Phí 25% trên hoa hồng thực nhận, chỉ tính với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày. <a href="#">Xem chi tiết quyền lợi và giới hạn các gói →</a></p>
 </div></section>
 """
 
@@ -481,17 +508,17 @@ _COPY = {
  "fwd": ("Nhập căn", "Biến tin đăng thành thẻ căn đầy đủ",
          "Chuyển tiếp hoặc dán tin đăng từ nhóm Zalo, Telegram. Daisy tự động trích xuất giá thuê, vị trí, số phòng, hình ảnh và chỉ hỏi lại phần còn thiếu.",
          ["Không cần nhập lại từng thông tin", "Phát hiện ngay căn đã có trong danh mục", "Điểm chất lượng tin chỉ ra mục cần bổ sung"]),
- "bridge": ("Zalo · WhatsApp", "Lưu tin cho thuê ngay trong Zalo",
-            "Liên kết tài khoản Zalo một lần bằng mã. Sau đó bạn chuyển tiếp tin đăng ngay trong Zalo hoặc WhatsApp; gõ LUU để lưu, BO để bỏ qua.",
-            ["Không cần chuyển sang ứng dụng khác để nhập căn", "Tin chuyển tiếp tự động về Daisy để tạo tin cho thuê"]),
+ "bridge": ("Zalo · WhatsApp", "Lưu tin cho thuê ngay từ Zalo",  # đặc tả 14/12 D.1
+            "Liên kết tài khoản Zalo một lần bằng mã. Sau đó, thấy tin đăng nào trên Zalo hoặc WhatsApp bạn cứ chuyển tiếp; gõ LUU để lưu vào kho, BO để bỏ qua.",
+            ["Không phải thoát ra vào lại để nhập tay từng căn", "Tin chuyển tiếp tự động đổ về Daisy thành bài đăng hoàn chỉnh"]),
  "post": ("Đăng bài", "Đăng tin lên Facebook, Zalo kèm hình ảnh trong 2 chạm",
           "Daisy soạn sẵn bài đăng theo từng kênh và ngôn ngữ. Khi bạn chọn Chia sẻ, hình ảnh được tải lên và nội dung đã được sao chép sẵn, bạn chỉ cần dán vào ô soạn bài.",
           ["Hình ảnh tải về kèm tên, số điện thoại và đường dẫn trang của bạn", "Bài đăng tiếng Việt, tiếng Anh; thêm tiếng Trung, Hàn và Nga với gói Premium"]),
  "today": ("Hôm nay", "Nắm việc trong ngày ngay khi mở ứng dụng",
            "Trang chính tổng hợp lịch xem, yêu cầu chờ xác nhận và khách đang cần căn. Chạm vào từng mục để xử lý ngay.",
            ["Hiển thị tối đa 3 mục việc, phần còn lại trong «Xem tất cả»", "Bản tin việc buổi sáng, trưa và tối trên Telegram"]),
- "match": ("Khớp yêu cầu", "Đề xuất căn phù hợp ngay khi thêm khách",
-           "Dán tin nhắn nhu cầu của khách, Daisy đối chiếu với danh mục nhà bạn đang quản lý và giải thích lý do phù hợp của từng căn.",
+ "match": ("Khớp yêu cầu", "Đề xuất căn khớp ngay khi thêm khách",
+           "Dán tin nhắn nhu cầu của khách, Daisy đối chiếu với danh mục nhà bạn đang quản lý và giải thích vì sao từng căn khớp.",
            ["Khi có tin cho thuê mới, Daisy báo ngay khách nào đang tìm", "Miễn phí, không giới hạn"]),
  "send": ("Gửi khách", "Trang giới thiệu căn theo ngôn ngữ của khách",
           "Chọn tối đa 5 căn để tạo một trang giới thiệu bằng tiếng Việt, Anh, Hàn, Trung hoặc Nga, kèm bảng so sánh, bản đồ và công cụ đặt lịch xem.",
@@ -520,7 +547,7 @@ _COPY = {
             "Viết nhu cầu như một tin nhắn, bằng tiếng Việt, Anh, Nga, Trung hoặc Hàn; thả ghim nơi bạn muốn ở trên bản đồ.",
             ["Không cần lặp lại yêu cầu với từng môi giới"]),
  "r-offers": ("Đề xuất", "Nhận đề xuất từ nhiều môi giới",
-              "Các căn phù hợp từ nhiều môi giới được tập hợp tại một nơi; căn khớp tiêu chí nhất hiển thị đầu tiên.",
+              "Các căn khớp nhu cầu từ nhiều môi giới được tập hợp tại một nơi; căn khớp tiêu chí nhất hiển thị đầu tiên.",
               ["Hỏi thêm về căn bằng câu hỏi gợi ý sẵn"]),
  "r-compare": ("So sánh", "Đặt các căn đã lưu cạnh nhau",
                "Đối chiếu giá thuê, tiền cọc, diện tích và nội thất trên cùng một bảng, không cần tìm lại ảnh chụp màn hình.",
@@ -653,10 +680,10 @@ COMPOSE = ("bot", EN_MSG + "\n\n<i>👆 Tin nhắn đã soạn xong (🇬🇧 En
            [["📋 Copy tin nhắn"], ["📝 Đổi mẫu"], ["✅ Đã gửi cho khách"], ["🌐 Đổi ngôn ngữ"], ["⬅️ Chọn lại"]])
 SENT = ("bot", "Em đã ghi gửi 1 căn cho <b>Ivan Petrov</b> ✓. Anh ấy mở link đặt lịch xem là em báo chị ngay. Nếu anh ấy trả lời "
                "qua Zalo hay WhatsApp, chị bấm [Khách đã chọn căn] để ghi lại.\n🌐 " + LINK, [["Khách đã chọn căn"], ["☰ Trang chính"]])
-BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Ivan Petrov\n📱 0900000209 · Khách chọn WhatsApp\n"
+BOOK = ("bot", "📅 <b>Khách vừa đặt lịch xem!</b>\n\n👤 Ivan Petrov\n📱 0905 ••• 209 · Khách chọn WhatsApp\n"
                "🏠 3PN · Sông Hàn Residence · 28tr\n📍 Trần Hưng Đạo, An Hải\n📅 Muốn xem: Chủ nhật, 13/12 · buổi sáng",
         [["✅ 09:00", "✅ 10:00", "✅ 11:00"], ["🕙 Giờ khác", "🚫 Từ chối"], ["👀 Xem chi tiết"], ["Nhắn WhatsApp"]])
-DONE = ("bot", "Đã xác nhận lịch xem ✓\n🕙 Chủ nhật, 13/12 lúc 10:00\n👤 Ivan Petrov · 📱 0900000209 · Khách chọn WhatsApp",
+DONE = ("bot", "Đã xác nhận lịch xem ✓\n🕙 Chủ nhật, 13/12 lúc 10:00\n👤 Ivan Petrov · 📱 0905 ••• 209 · Khách chọn WhatsApp",
         [["Nhắn WhatsApp"], ["☰ Trang chính"]])
 DAY11 = ("day", "11 tháng 12")
 DAY12 = ("day", "12 tháng 12")
@@ -690,7 +717,7 @@ TRY = [
  ([DAY11] + CTX + [SENT[:2] + (None,), DAY12, BOOK[:2] + (None, "19:05"), DONE], None, "mg",
   "Đã chốt lịch xem 10:00."),
 ]
-H_GROUPS = [("Tinh gọn vận hành", ["bridge", "post", "today"]), ("Kết nối khách thuê", ["match", "send", "xbroker", "mpage"]),
+H_GROUPS = [("Vận hành hằng ngày", ["bridge", "post", "today"]), ("Kết nối khách thuê", ["match", "send", "xbroker", "mpage"]),
             ("Theo dõi hiệu quả", ["viewings", "lreport", "market"])]
 
 H_CSS = """
@@ -734,6 +761,8 @@ H_CSS = """
 .wall .phone[data-slot="2"]{--x:calc(var(--x2)*-1);--y:var(--y2);--r:9deg;--s:var(--s2);--z:3}
 .wall .phone[data-slot="-3"]{--x:calc(var(--x2)*1.5);--y:140px;--r:-14deg;--s:.6;--z:1;--o:0}
 .wall .phone[data-slot="3"]{--x:calc(var(--x2)*-1.5);--y:140px;--r:14deg;--s:.6;--z:1;--o:0}
+@media (max-width:767px){.wall{--pw:210px;--x1:-1.06;--y1:26px;--s1:.86}
+  .wall .phone[data-slot="2"],.wall .phone[data-slot="-2"]{--o:0}.wall .phone[data-slot="-1"]{--r:-3deg}.wall .phone[data-slot="1"]{--r:3deg}}
 .wall .scr{position:relative}.wall .hpo{position:absolute;z-index:3;border-radius:10px;background-repeat:no-repeat;font-style:normal;pointer-events:none;transition:transform .6s cubic-bezier(.2,1.25,.35,1),box-shadow .6s;transform-origin:50% 50%}
 .wall .hpo.up{transform:scale(1.14) translateY(-6px);box-shadow:var(--shadow-lg),0 0 0 2px var(--night-signal)}.wall .hb{position:absolute;left:0;right:0;z-index:2;background-repeat:no-repeat;font-style:normal;animation:hbin .55s cubic-bezier(.2,.8,.3,1) backwards}
 @keyframes hbin{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
@@ -774,18 +803,8 @@ H_CSS = """
 .try{position:relative}
 .try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
 .try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}
-body[data-tilt=nhe] .try{--tilt:rotateY(-10deg) rotateX(6deg) rotateZ(-1.5deg)}
-body[data-tilt=phai] .try{--tilt:rotateY(18deg) rotateX(10deg) rotateZ(3deg)}
-body[data-tilt=ngua] .try{--tilt:rotateX(24deg)}
-body[data-tilt=xoay] .try{--tilt:rotateX(26deg) rotateZ(-12deg)}
-body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
+@media (max-width:767px){.try{--tilt:rotateY(-10deg) rotateX(6deg) rotateZ(-1.5deg)}}
 /* bảng tuỳ chọn của bản mẫu (không thuộc trang thật) */
-.mopt{position:fixed;z-index:60;right:8px;bottom:8px;max-width:calc(100vw - 16px);font:500 12px/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
-.mopt>button{border:0;border-radius:99px;padding:9px 13px;background:var(--ink);color:var(--bg);font:600 12px/1 'Be Vietnam Pro',sans-serif;cursor:pointer;box-shadow:var(--shadow-lg);float:right}
-.mopt .pn{clear:both;display:none;margin-bottom:8px;padding:12px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg);width:300px;max-width:100%}
-.mopt.open .pn{display:grid;gap:10px}.mopt .pn b{font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
-.mopt .rw{display:flex;flex-wrap:wrap;gap:6px}.mopt .rw button{border:0;border-radius:99px;padding:7px 10px;background:var(--surface-2);color:var(--ink);font:500 12px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
-.mopt .rw button.on{background:var(--primary);color:var(--on-primary)}
 .try .dev{transform:translate(-25%,-25%) scale(.5)}
 .try.tilt .dev{transform:translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
@@ -904,10 +923,28 @@ body[data-tilt=thang] .try{--tilt:rotateX(0deg)}
 .cap{max-width:360px;text-align:center;font-size:15px;color:var(--ink-2);min-height:1.6em;white-space:nowrap}
 .cap b{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:5px 9px;border-radius:99px;background:var(--primary);color:var(--on-primary);margin-right:6px;vertical-align:1px}
 .cap b.kh{background:var(--acc-teal);color:var(--white)}
-.trybar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
-.trybar .dots{display:flex;gap:4px}
-.trybar .dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s}
-.trybar .dots i.on{width:16px;background:var(--primary)}
+.trypos{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
+.trypos .dots{display:flex;gap:4px}
+.trypos .dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s}
+.trypos .dots i.on{width:16px;background:var(--primary)}
+.trybar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:-4px}
+.trybar .go{position:relative;background:var(--primary);color:var(--on-primary);transition:opacity .25s,background .25s}
+.trybar .go:not(:disabled)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);animation:hotr 1.6s ease-out infinite;pointer-events:none}
+.trybar .go:disabled{background:var(--surface-2);color:var(--ink-3);cursor:default}
+.off .trybar .go::after{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.trybar .go::after{animation:none}}
+/* một khối bấm thử, ba giai đoạn (đặc tả 14/12 C.1): thanh giai đoạn ngay trên máy, nút «Tiếp: …» dưới máy */
+.stg{display:grid;justify-items:center;gap:14px;scroll-margin-top:72px}
+.stabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:400px;padding:4px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:none}
+.stabs button{border:0;background:transparent;color:var(--ink-2);font:600 13px/1.25 'Be Vietnam Pro',sans-serif;padding:9px 6px;border-radius:14px;cursor:pointer;text-align:center}
+.stabs button i{display:block;font:600 11px/1 'Space Grotesk',sans-serif;font-style:normal;margin-bottom:4px;opacity:.75}
+.stabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.stp{display:grid;justify-items:center;gap:12px}.stp[hidden]{display:none}
+.stnext{border:0;background:transparent;color:var(--primary);font:600 15px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.tr .steps[hidden]{display:none}
+@media (max-width:767px){.cap{white-space:normal;max-width:min(92vw,340px);min-height:3.2em;text-wrap:balance}}
+.tr .stl{margin-top:16px;font:500 11px/1 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tr .stl+.steps{margin-top:8px}
 .trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
 @media (min-width:900px){
   .hh{padding:80px 0 0}
@@ -989,7 +1026,7 @@ def tg_chat(msgs, hot, seen=(), head=("D", "Daisy · Trợ lý ảo TrueNest"), 
                     '<img src="../shared/img/app/sh-1.webp" alt="" loading="lazy" decoding="async"><span>+5</span></div>%s<i class="tt">09:41</i></div>' % (E(src), E(text)))
         body = text.replace("\n", "<br>")
         if hot == LINK and LINK in body:
-            body = body.replace("🌐 " + LINK, '🌐 <a data-next role="button" tabindex="0">%s</a>' % LINK, 1)
+            body = body.replace(LINK, '<a data-next role="button" tabindex="0">%s</a>' % LINK, 1)
         rows = m[2] if len(m) > 2 else None
         kb = ""
         if rows:
@@ -1050,7 +1087,7 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
             was = {j: ls[j] for j in range(min(len(scr), len(ls))) if (ls[j][0], ls[j][1]) not in keys and ls[j][0] == "bot"}
             last[hd[0]] = scr
             whole = ' data-next role="button" tabindex="0" aria-label="Chạm để sang bước sau"' if hot == "*" else ""
-            tip = '<span class="tap">%s</span>' % E(hint) if hot == "*" else ""
+            tip = ""
             shots.append('<div class="tgw%s" data-i="%d" data-h="%s"%s>%s%s</div>' % (on, i, hd[0], whole, tg_chat(scr, hot, prev, hd, was), tip))
         else:
             img, rect = scr
@@ -1075,8 +1112,9 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
     dots = "".join("<i%s></i>" % (' class="on"' if i == 0 else "") for i in range(len(steps)))
     return ('<div class="try" data-try="%s" data-hint="%s"%s><div class="dev scope-light"><div class="sc">' % (tid, E(hint), attrs) + SBAR +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
-            '<div class="trybar"><span class="dots">%s</span><span data-n>1/%d</span><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
-        "".join(shots), "".join(hots), caps, dots, len(steps))
+            '<div class="trypos"><span class="dots">%s</span><span data-n>1/%d</span></div>'
+            '<div class="trybar"><button class="go" data-go disabled>%s</button><button data-auto>Tự chạy</button><button data-reset>Từ đầu</button></div></div>') % (
+        "".join(shots), "".join(hots), caps, dots, len(steps), E(hint))
 
 
 # demo bấm thử phía người thuê (Ember): chữ là câu thật của bot (TN_DEMOS k1, k2, k45 ở landing đang chạy), màn là ảnh mini app người thuê
@@ -1157,7 +1195,7 @@ PARTS = {
 # Nguồn: reminders/feat_remind_viewings._pre30_text/_pre30_markup, _feedback_text/_feedback_markup; broker_clients/feat_viewings (vw:liked → «Đã ghi: Khách thích ✓»
 # + deal_button_rows), broker_clients/feat_deals._ask_deal_amount + câu «Đã lưu giao dịch…».
 S_D_DONE = DONE
-S_D_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Ivan Petrov\nĐiện thoại: 0900000209\nThời gian: 10:00, 13/12/2026\nCăn xem:\n• 3PN · Sông Hàn Residence",
+S_D_PRE = ("bot", "⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.\n\nKhách: Ivan Petrov\nĐiện thoại: 0905 ••• 209\nThời gian: 10:00, 13/12/2026\nCăn xem:\n• 3PN · Sông Hàn Residence",
            [["Xem lịch trong app"], ["Tắt thông báo này"]], "09:30")
 S_D_FB = ("bot", "💬 Sáng nay chị dẫn Ivan Petrov đi xem:\n• 3PN · Sông Hàn Residence\n\nKhách phản ứng thế nào ạ?",
           [["✅ Đã xem", "👍 Khách thích"], ["🚫 Không đến", "❌ Hủy lịch"], ["📱 Mở buổi xem trong app"], ["Tắt thông báo này"]], "12:00")
@@ -1382,6 +1420,66 @@ def r_try():
                  ("E", "Ember · Trợ lý thuê nhà TrueNest"), {R_REQ[:2], ("day", "3 tháng 11")}, "Chạm để xem", "kh")
 
 
+# ---- một khối bấm thử, 3 giai đoạn mỗi trang, mỗi giai đoạn 3–5 bước (đặc tả 14/12 mục C.1) ----
+# Dùng lại đúng các tin thật và ảnh màn ở trên; chỉ chia lại bước. Mỗi giai đoạn là một máy bấm thử riêng (h_try),
+# giai đoạn sau mở ra với cuộc chat đã có sẵn các tin của giai đoạn trước.
+D_C2 = [DAY11] + CTX + [SENT[:2] + (None,)]
+D_C3 = [DAY12, S_D_DONE, DAY13, S_D_PRE]
+D_STAGES = [
+ ("Nhận tin & Khớp khách", [
+   "Chuyển tiếp tin đăng từ Zalo cho Daisy; bot tự tách thông tin căn và điền sẵn điều khoản mặc định.",
+   "Lưu xong, Daisy báo ngay những khách đang khớp nhu cầu và soạn sẵn tin nhắn bằng ngôn ngữ của khách.",
+   "Khách mở trang giới thiệu căn, tự chọn ngày giờ muốn đi xem."],
+  [([DAY11, FWD, RECV, ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg", "Chuyển tiếp tin Zalo, Daisy đọc ra thẻ căn."),
+   ([DAY11] + CTX + [MATCH], "1. Gửi cho Ivan Petrov", "mg", "Daisy báo: căn hợp với Ivan."),
+   ([DAY11] + CTX + [COMPOSE], LINK, "mg", "Lời nhắn tiếng Anh soạn sẵn; Ivan mở link."),
+   (("app/h-en-fit.webp", [0.3256, 0.9305, 0.6359, 0.0585]), None, "kh", "Trang căn bằng tiếng Anh."),
+   (("app/h-book-fit.webp", None), None, "kh", "Ivan chọn ngày và buổi xem.")],
+  ("D", {DAY11[:2]})),
+ ("Đặt & Nhắc lịch", [
+   "Daisy báo lại ngay trong khung chat để bạn xác nhận lịch khách vừa đặt.",
+   "Trước giờ hẹn 30 phút, Daisy nhắn nhắc thông tin căn, tên và số điện thoại khách (0905 ••• 209)."],
+  [(D_C2 + [DAY12, BOOK], "✅ 10:00", "mg", "Ivan vừa đặt lịch; bạn chốt giờ."),
+   (D_C2 + [DAY12, BOOK[:2] + (None, "19:05"), DONE], "*", "mg", "Đã chốt lịch xem 10:00."),
+   (D_C2 + [DAY12, BOOK[:2] + (None, "19:05"), DONE, DAY13, S_D_PRE], None, "mg", "Chủ nhật 09:30: nhắc 30 phút trước giờ xem.")],
+  ("D", {m[:2] for m in D_C2})),
+ ("Phản hồi & Chốt cọc", [
+   "Xem nhà xong, Daisy hỏi thăm kết quả; bạn mở lịch hẹn và lưu phản hồi của khách chỉ với một chạm.",
+   "Khách chốt cọc, bạn ghi giao dịch ngay: thông tin khách và căn đã điền sẵn, chỉ việc nhập hoa hồng; trạng thái căn tự chuyển sang <i>Đã cho thuê</i>."],
+  [(D_C3 + [S_D_FB], "📱 Mở buổi xem trong app", "mg", "Xem xong, Daisy hỏi khách phản ứng thế nào."),
+   (("app/h2-after.webp", [0.0821, 0.4461, 0.3205, 0.0536]), None, "mg", "Mở buổi xem: ghi kết quả một chạm."),
+   (("app/h2-liked.webp", [0.0821, 0.5094, 0.8359, 0.0536]), None, "mg", "Khách chốt thì ghi giao dịch luôn."),
+   (("app/h2-deal.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Khách, căn đã điền sẵn; gõ hoa hồng."),
+   (("app/h2-done.webp", None), None, "mg", "Căn tự chuyển sang Đã cho thuê.")],
+  ("D", {m[:2] for m in D_C3})),
+]
+R2_DAY4 = ("day", "4 tháng 11")
+R_C3 = R2_CTX + [R2_EVE, R2_DAY4, R2_SOON]
+E_STAGES = [
+ ("Nhận & So sánh căn", [
+   "Ember báo có 5 căn mới khớp yêu cầu, từ 4 môi giới khác nhau.",
+   "Xem giá thuê, mức độ khớp tiêu chí rồi chọn những căn bạn ưng."],
+  R_TRY[:3] + [(("r-home.webp", None), None, "kh", "Xem kỹ căn, chọn căn ưng.")],
+  ("E", {R_REQ[:2], ("day", "3 tháng 11")})),
+ ("Đặt lịch & Nhắc giờ", [
+   "Chọn khung giờ rảnh và gửi đi — số điện thoại của bạn vẫn được giữ kín.",
+   "Môi giới xác nhận, lịch hẹn hiện ngay trong khung chat.",
+   "20:00 tối hôm trước, Ember nhắc giờ hẹn kèm 7 câu nên hỏi chủ nhà; trước giờ xem 30 phút, bot nhắc thêm 4 điều cần lưu ý và gắn sẵn nút gọi môi giới."],
+  [(("r-sched.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "kh", "Chọn giờ rảnh, gửi một chạm."),
+   (R2_CTX, "*", "kh", "Môi giới xác nhận, Ember báo ngay."),
+   (R2_CTX + [R2_EVE], "*", "kh", "20:00 tối hôm trước: nhắc giờ, kèm câu nên hỏi."),
+   (R_C3, "Xem lịch", "kh", "30 phút trước giờ xem: 4 điều nên nhớ."),
+   (("r-booked.webp", None), None, "kh", "Lịch đã đặt; tới nơi gọi môi giới một chạm.")],
+  ("E", {R_REQ[:2], R_NEW[:2], ("day", "3 tháng 11")})),
+ ("Đánh giá & Kết thúc", [
+   "Xem xong, bạn chấm nhanh từng căn với một chạm và ghi chú lại cảm nhận nếu cần.",
+   "Đánh giá môi giới dẫn xem; điểm đánh giá công khai được tổng hợp ẩn danh.",
+   "Chiều hôm đó, Ember hỏi thăm tiến độ; khi bạn báo đã thuê được nhà, bot tự động ngừng gửi tin mới."],
+  TRY_KH2[3:],
+  ("E", {m[:2] for m in R_C3})),
+]
+
+
 H_JS = """
 [].forEach.call(document.querySelectorAll('[data-wall]'),function(w){var ps=[].slice.call(w.children),N=ps.length,k=0,
    reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,vis=true,hover=false;
@@ -1410,14 +1508,6 @@ H_JS = """
    bt.push(setTimeout(function(){im.style.transition='none';im.style.opacity='';requestAnimationFrame(function(){requestAnimationFrame(function(){[].forEach.call(sc.querySelectorAll('.hb'),function(x){x.remove()});im.style.transition=''})})},380+(n-1)*85+600))}
  if(!reduce)setInterval(function(){if(vis&&!hover&&!document.hidden){k=(k+1)%N;place();rebuild()}},3200);
 });
-(function(){var m=document.querySelector('[data-mopt]');if(!m)return;
- m.querySelector('[data-mo-toggle]').onclick=function(){m.classList.toggle('open')};
- var q=location.search,ht=(q.match(/[?&]tilt=(\\w+)/)||[])[1],hh=(q.match(/[?&]hero=(\\w+)/)||[])[1];
- function pick(kind,v){[].forEach.call(m.querySelectorAll('[data-mo="'+kind+'"] button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
-   if(kind==='tilt'){if(v==='trai')delete document.body.dataset.tilt;else document.body.dataset.tilt=v}else if(window.tnHero)window.tnHero(v)}
- [].forEach.call(m.querySelectorAll('[data-mo] button'),function(b){b.onclick=function(){pick(b.parentNode.dataset.mo,b.dataset.v)}});
- if(ht)pick('tilt',ht);if(hh)pick('hero',hh);
-})();
 (function(){var els=document.querySelectorAll('section:not(.hh) .wrap>*');if(!('IntersectionObserver' in window))return;
  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
  els.forEach(function(el){if(el.getBoundingClientRect().top>innerHeight){el.classList.add('rv');io.observe(el)}});
@@ -1432,15 +1522,28 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  var io=new IntersectionObserver(function(es){es.forEach(function(e){var el=e.target,on=e.isIntersecting;el.classList.toggle('off',!on);
    [].forEach.call(el.querySelectorAll('video'),function(v){if(!on){if(!v.paused){v._was=1;v.pause()}}else if(v._was){v._was=0;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}})})},{rootMargin:'120px 0px'});
  [].forEach.call(document.querySelectorAll('[data-try],[data-wall],section'),function(el){io.observe(el)});})();
+// ba giai đoạn bấm thử: đổi thanh giai đoạn thì dừng máy đang chạy, mở máy của giai đoạn mới từ bước 1
+[].forEach.call(document.querySelectorAll('[data-stages]'),function(S){var sec=S.closest('section'),tabs=[].slice.call(S.querySelectorAll('.stabs button')),
+   ps=[].slice.call(S.querySelectorAll('.stp')),ls=[].slice.call(sec.querySelectorAll('.hd [data-s]')),cur=0;
+ function go(i,sc){if(i===cur)return;var a=ps[cur].querySelector('[data-try]');if(a&&a._stop)a._stop();cur=i;
+   tabs.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false')});
+   ps.forEach(function(p){p.hidden=+p.dataset.s!==i});ls.forEach(function(l){l.hidden=+l.dataset.s!==i});
+   if(sc){var r=S.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.4)S.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+   var t=ps[i].querySelector('[data-try]');if(t&&t._play)setTimeout(function(){if(cur===i)t._play(false)},sc?350:0)}
+ tabs.forEach(function(b,k){b.onclick=function(){go(k)}});
+ [].forEach.call(S.querySelectorAll('[data-go-s]'),function(b){b.onclick=function(){go(+b.dataset.goS,1)}});
+});
 [].forEach.call(document.querySelectorAll('[data-try]'),function(t){
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
      shots=zw.querySelectorAll(':scope>[data-i]:not(.hot)'),hots=t.querySelectorAll('.hot'),caps=t.querySelectorAll('.cap'),dots=t.querySelectorAll('.dots i'),
-     n=t.querySelector('[data-n]'),N=caps.length,cur=0,auto=false,tok=0,busy=false,
+     n=t.querySelector('[data-n]'),go=t.querySelector('[data-go]'),N=caps.length,cur=0,auto=false,tok=0,busy=false,started=false,
      reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  var pop=document.createElement('div');pop.className='pop scope-light';pop.setAttribute('aria-hidden','true');dev.appendChild(pop);
- pop.addEventListener('click',function(e){if(e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
+ pop.addEventListener('click',function(e){if(pop._wh||e.target.closest('[data-next],.tap,.pim')){auto=false;tap()}});
+ // nút gợi ý nằm DƯỚI máy, cùng hàng «Tự chạy | Từ đầu» (đặc tả 14/12 C.4): không còn viên chữ đè lên ô Message và tin cuối
+ go.addEventListener('click',function(){auto=false;tap()});
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
- function unlift(keep){if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
+ function unlift(keep){pop._wh=0;if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)
    var gs=(pop._src||[]).map(function(e){return e.closest('.ghost')}).filter(Boolean),sl=pop._slots||[];pop._src=null;pop._slots=null;setTimeout(function(){sl.forEach(function(c){c.remove()});gs.forEach(function(g){g.classList.remove('ghost')})},reduce?0:550)}
  function flip(box,fn){if(reduce){fn();return}var kids=[].slice.call(box.children),y=new Map();
@@ -1532,18 +1635,18 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
        if(qt||reduce)continue;
        // tin bật ra MỘT lần, cùng các nút của nó; tin có nút cần chạm thì ở nguyên trên cao chờ chạm
        var whole=s.matches('[data-next]'),hasT=whole?q===nw.length-1:!!(tg&&g.some(function(x){return x.contains(tg)}));
-       lift(g,hasT&&whole?'<span class="tap">'+(t.dataset.hint||'')+'</span>':null,1.1,null,1);
+       lift(g,null,1.1,null,1);if(hasT&&whole)pop._wh=1;
        if(hasT){lifted=1;break}
        if(!await wait(2100,k))return;unlift(1);if(!await wait(690,k))return;}
      if(!lifted&&!reduce){if(!await wait(350,k))return;
-       if(s.matches('[data-next]')){lift([tm0],'<span class="tap">'+(t.dataset.hint||'')+'</span>',1.08,null,1)}
+       if(s.matches('[data-next]')){lift([tm0],null,1.08,null,1);pop._wh=1}
        else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}}
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;if(s.dataset.scroll&&!await scrollShot(s,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
-   busy=false;if(i===N-1)unlift();
+   busy=false;go.disabled=i===N-1;if(i===N-1)unlift();
    if(auto){if(!await wait(i===N-1?0:2400,k))return;if(cur<N-1)tap()}}
  function show(i){var nx0=zw.querySelector(':scope>[data-i="'+i+'"]');
    if(nx0.tagName==='IMG'&&!nx0._ok){var k0=++tok;tnReady(nx0).then(function(){nx0._ok=1;if(k0===tok)show(i)});return}
-   cur=i;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
+   cur=i;go.disabled=true;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
    if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')&&pv.dataset.h===nx.dataset.h){pv.classList.add('cut');nx.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){pv.classList.remove('cut');nx.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
    // cùng một bot: chuyển CHÍNH video đang chạy sang màn mới (đổi chỗ hai thẻ video), không mở trình phát mới mỗi bước = hết khung giật
    var va=pv&&pv!==nx&&pv.querySelector('video.tgv'),vb=nx.querySelector('video.tgv'),vt=0;
@@ -1556,7 +1659,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
  function ripple(el){var e=el||sc,a=loc(sc),b=loc(e);
    rip.style.left=(b.x-a.x+e.offsetWidth/2)+'px';rip.style.top=(b.y-a.y+e.offsetHeight/2)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
- function tap(el){if(cur>=N-1)return;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
+ function tap(el){if(cur>=N-1)return;go.disabled=true;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;
    if(pop.classList.contains('on')){var pt=pop.querySelector('[data-next],.tap,.pim');if(pt){pt.classList.add('prs')}d=180}
    else ripple(el||t.querySelector('.hot[data-i="'+cur+'"]')||(s.matches('[data-next]')?null:s.querySelector('[data-next]')));
    setTimeout(function(){if(k!==tok)return;unlift();setTimeout(function(){if(k===tok)show(cur+1)},reduce?0:700)},reduce?0:d);}
@@ -1568,10 +1671,10 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  if(!reduce)t.classList.add('tilt');
  // máy bấm thử nằm trong phần trưng bày tính năng (data-emb): phần trưng bày gọi _play khi mở tab, _stop khi rời tab; _st cho biết đang ở bước nào
  t._st=function(){return{cur:cur,N:N,busy:busy}};
- t._play=function(){auto=true;show(0)};t._stop=function(){auto=false;tok++;unlift();busy=false};
+ t._play=function(a){started=true;auto=a!==false;show(0)};t._stop=function(){auto=false;tok++;unlift();busy=false};
  if(t.hasAttribute('data-emb'))return;
  // chỉ chạy khi đã thấy (gần) trọn máy, để người xem thấy từ tin đầu tiên
- var started=false;new IntersectionObserver(function(es){var e=es[0],need=Math.min(.92,innerHeight/Math.max(1,e.boundingClientRect.height)*.92);if(!started&&e.intersectionRatio>=need-.001){started=true;show(0)}},{threshold:[0,.2,.4,.5,.6,.7,.8,.85,.9,.92,1]}).observe(dev);
+ new IntersectionObserver(function(es){var e=es[0],need=Math.min(.92,innerHeight/Math.max(1,e.boundingClientRect.height)*.92);if(!started&&e.intersectionRatio>=need-.001){started=true;show(0)}},{threshold:[0,.2,.4,.5,.6,.7,.8,.85,.9,.92,1]}).observe(dev);
 });
 """
 
@@ -1588,7 +1691,7 @@ def h_demo(sid, eyebrow, h2, groups):
                        % ("true" if i == 0 else "false", i, f["ic"], E(f["k"])))
         # nhóm: nhãn nằm TRÊN các chip của nhóm (Khanh 12/12: nhãn nằm ngang cạnh chip trông như một nút)
         chips.append('<div class="grp">%s<div class="gc">%s</div></div>' % (('<span class="gl">%s</span>' % E(gname)) if gname else "", "".join(row)))
-    infos = "".join(ftext(f).replace('<div class="ft">', '<div class="ft%s" data-i="%d">' % (" on" if i == 0 else "", i), 1) for i, f in enumerate(feats))
+    infos = "".join(ftext(f).replace(TAGS["roll"], "").replace('<div class="ft">', '<div class="ft%s" data-i="%d">' % (" on" if i == 0 else "", i), 1) for i, f in enumerate(feats))
     def one(i, f):
         if f["id"] in CHAINS:  # chuỗi chat ↔ mini app, tự chạy khi mở tab (Khanh 13/12)
             ch = CHAINS[f["id"]]
@@ -1611,7 +1714,12 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 .pgsw{display:inline-flex;padding:3px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--line);user-select:none}
 .pgsw a{font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:99px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
 .pgsw a[aria-current]{background:var(--ink);color:var(--bg)}
-@media (max-width:479px){.top .btn-sm{display:none}.pgsw a{padding:8px 10px}}
+@media (max-width:767px){.tr{padding:48px 0 8px}.demo{padding:48px 0 8px}.sec{padding:52px 0}
+  .info{order:4}.box{gap:12px}.chips .gl{display:none}.chips .grp+.grp{padding-left:8px;margin-left:0}
+  .top .wrap{gap:8px}.top .lg{display:none}.pgsw a{padding:8px 10px}.top .btn-sm{padding-left:12px;padding-right:12px}}
+.top .sm{display:none}
+@media (max-width:767px){.top .lnk{display:none}.top .btn-sm .lg{display:none}.top .sm{display:inline}}
+@media (max-width:439px){.top .brand{font-size:0;gap:0}}
 .hh h1{text-wrap:balance}
 .hh .sw{display:inline-block;margin-top:14px;font-size:15px;color:var(--night-ink-2)}
 .hh .sw:hover{color:var(--night-ink)}
@@ -1620,7 +1728,8 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 .duo{display:grid;gap:14px;align-items:center;padding:22px;border-radius:24px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .duo .h2{margin-top:6px}
 .duo p{color:var(--ink-2);margin-top:8px;max-width:640px}
-.duo .btn{justify-self:start}
+.duo .btn{justify-self:start;max-width:100%;white-space:normal;text-align:left}
+.plan .pr small{font-size:.45em;font-weight:500;color:var(--ink-3)}
 .priv{display:grid;gap:12px;margin-top:18px}
 .priv div{padding:18px;border-radius:20px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .priv h3{font-size:17px}
@@ -1639,14 +1748,20 @@ H_ROUTE_JS = """
 """
 
 
+# link bot: trang thật đọc tên bot từ máy chủ (như landing hiện tại); bản mẫu dùng hai bot thử
+D_BOT = "https://t.me/truenest_assistant_stagingbot"
+E_BOT = "https://t.me/truenest_sale_stagingbot"
+
+
 def h_top(pg):
     mg = pg == "mg"
-    sw = ('<nav class="pgsw" aria-label="Chọn trang"><a href="#moi-gioi"%s>Môi giới</a><a href="#nguoi-thue"%s>Người đi thuê</a></nav>'
+    # điện thoại < 768px: chỉ logo + công tắc + «Dùng thử» (đặc tả C.6)
+    sw = ('<nav class="pgsw" aria-label="Chọn trang"><a href="#moi-gioi"%s>Môi giới</a><a href="#nguoi-thue"%s>Người<span class="lg"> đi</span> thuê</a></nav>'
           % (' aria-current="page"' if mg else "", "" if mg else ' aria-current="page"'))
     links = ('<a class="lnk" href="#mg-thu">Cách hoạt động</a><a class="lnk" href="#mg-tinh-nang">Tính năng</a><a class="lnk" href="#mg-goi">Gói dịch vụ</a>'
              if mg else '<a class="lnk" href="#kh-thu">Cách hoạt động</a><a class="lnk" href="#kh-tinh-nang">Tính năng</a><a class="lnk" href="#kh-rieng-tu">Quyền riêng tư</a>')
-    btn = ('<a class="btn btn-p btn-sm" href="#mg-tham-gia">Chat với Daisy</a>' if mg
-           else '<a class="btn btn-p btn-sm" href="#moi-gioi">Dành cho môi giới</a>')
+    btn = ('<a class="btn btn-p btn-sm" href="%s"><span class="lg">Đăng ký dùng thử</span><span class="sm">Dùng thử</span></a>' % D_BOT if mg
+           else '<a class="btn btn-p btn-sm" href="%s"><span class="lg">Mở bot Ember</span><span class="sm">Dùng thử</span></a>' % E_BOT)
     return ('<header class="top"><div class="wrap"><a class="brand" href="#%s"><img src="../shared/logo.svg" alt="">TrueNest</a>'
             '<span class="sp"></span>%s%s%s</div></header>\n') % ("moi-gioi" if mg else "nguoi-thue", links, sw, btn)
 
@@ -1656,8 +1771,9 @@ def h_foot(pg):
             '<a class="brand" href="#%s"><img src="../shared/logo.svg" alt="">TrueNest</a>'
             '<p>Nền tảng cho thuê nhà tại Đà Nẵng · 2026</p>'
             '<p><a href="#moi-gioi">Daisy cho môi giới</a> · <a href="#nguoi-thue">Ember cho người đi thuê (sắp ra mắt)</a></p>'
-            '<p><a href="#">Câu hỏi thường gặp</a> · <a href="#">Điều khoản sử dụng</a></p>'
-            '<p class="note">Ảnh màn hình chụp 12/12/2026 từ mini app v3 với dữ liệu demo (tên, số điện thoại bịa). Màn chat là minh họa dựng bằng HTML, lời nhắn là nội dung thật của bot.</p>'
+            '<p><a href="#">Câu hỏi thường gặp</a> · <a href="#">Điều khoản sử dụng</a> · <a href="#">Chính sách bảo mật</a> · '
+            '<a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a></p>'
+            '<p class="note"><i>Hình ảnh minh họa sử dụng dữ liệu mẫu; nội dung tin nhắn lấy từ bot thật.</i></p>'
             '</div></footer>\n') % ("moi-gioi" if pg == "mg" else "nguoi-thue")
 
 
@@ -1668,6 +1784,25 @@ def h_steps(items):
 def h_trysec(sid, eyebrow, h2, t, steps, dev):
     return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
             '<h2 style="margin-top:6px">%s</h2><p class="t">%s</p>%s</div>%s</div></section>\n') % (sid, eyebrow, h2, t, h_steps(steps), dev)
+
+
+def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
+    heads = {"D": ("D", "Daisy · Trợ lý ảo TrueNest"), "E": ("E", "Ember · Trợ lý thuê nhà TrueNest")}
+    tabs, lists, panes = [], [], []
+    for i, (name, items, steps, (hd, seen)) in enumerate(stages):
+        sel = "true" if i == 0 else "false"
+        tabs.append('<button type="button" role="tab" aria-selected="%s" data-s="%d"><i>%d</i>%s</button>' % (sel, i, i + 1, E(name)))
+        lists.append('<p class="stl" data-s="%d"%s>Giai đoạn %d · %s</p>' % (i, "" if i == 0 else " hidden", i + 1, E(name))
+                     + h_steps(items).replace('<ol class="steps">', '<ol class="steps" data-s="%d"%s>' % (i, "" if i == 0 else " hidden"), 1))
+        tr = h_try(steps, blocks if blocks is not None else {}, heads[hd], seen, "Chạm để đọc tiếp", "%s%d" % (pre, i + 1),
+                   "" if i == 0 else " data-emb")
+        nx = ('<button type="button" class="stnext" data-go-s="%d">Tiếp: %s →</button>' % (i + 1, E(stages[i + 1][0]))
+              if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0">Xem lại từ giai đoạn 1 ↺</button>')
+        panes.append('<div class="stp" data-s="%d"%s>%s%s</div>' % (i, "" if i == 0 else " hidden", tr, nx))
+    return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
+            '<h2 style="margin-top:6px">%s</h2><p class="t">%s</p>%s</div>'
+            '<div class="stg" data-stages><div class="stabs" role="tablist" aria-label="Giai đoạn">%s</div>%s</div></div></section>\n') % (
+        sid, eyebrow, h2, t, "".join(lists), "".join(tabs), "".join(panes))
 
 
 def h_faq(items, more="Xem tất cả câu hỏi thường gặp"):
@@ -1706,120 +1841,85 @@ def build_h():
                   for x, sl in zip(rwall, slots))
     bi = bot.replace('<svg ', '<svg class="bi" ', 1)
 
-    # ---------- nhánh môi giới ----------
+    # ---------- nhánh môi giới (câu chữ theo đặc tả 14/12, mục D.1) ----------
     m = h_top("mg") + '<main>'
     m += ('<section class="hh"><div class="wrap"><p class="eyebrow">Nền tảng cho thuê nhà tại Đà Nẵng</p>'
-          '<h1>Daisy lo phần vận hành.<br><span class="c">Bạn dành thời gian cho khách.</span></h1>'
-          '<p class="lead">Trợ lý AI của TrueNest dành cho môi giới cho thuê tại Đà Nẵng, hoạt động ngay trên Telegram. Daisy nhận tin đăng, ghi nhớ nhu cầu từng khách, '
-          'gửi căn bằng ngôn ngữ của khách và theo sát từng lịch xem. Ảnh màn hình trên trang được chụp từ ứng dụng thật.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="#mg-tham-gia">' + bi + 'Chat với Daisy trên Telegram</a>'
-          '<a class="btn btn-g" href="#mg-thu">Trải nghiệm thử Daisy</a></div>'
-          '<a class="sw" href="#nguoi-thue">Bạn đang tìm nhà thuê? Tìm hiểu Ember →</a>'
+          '<h1>Bạn tập trung chốt khách.<br><span class="c">Vận hành để Daisy lo.</span></h1>'
+          '<p class="lead">Trợ lý AI dành riêng cho môi giới cho thuê tại Đà Nẵng, hoạt động ngay trên Telegram. Chuyển tiếp tin đăng, ghi nhớ nhu cầu từng khách, '
+          'gửi trang giới thiệu căn theo ngôn ngữ của họ và nhắc lịch xem — mọi thứ gói trong một khung chat.</p>'
+          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + 'Đăng ký dùng thử</a>'
+          '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
+          '<p class="pend">Giai đoạn thử nghiệm dành cho môi giới được mời.</p>'
+          '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Xem Ember →</a>'
           '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
-          '<div><b class="num">≤ 2</b><span>chạm tới mọi việc</span></div>'
+          '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
           '<div><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + ph + '</div>'
           '</div></section>\n')
-    m += h_trysec("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ tin đăng Zalo đến lịch xem nhà.",
-                  "Một căn 3 phòng ngủ tại Sông Hàn và một khách nước ngoài tên Ivan. Lời nhắn của Daisy trong máy là nội dung thật của bot. "
-                  "Chạm vào ô đang nhấp nháy hoặc chọn «Tự chạy».",
-                  ["Chuyển tiếp tin đăng từ Zalo; Daisy trích xuất thông tin căn và tự điền điều khoản mặc định",
-                   "Sau khi lưu, Daisy báo căn phù hợp với khách nào và soạn sẵn tin nhắn bằng ngôn ngữ của khách",
-                   "Khách mở trang giới thiệu căn, tự chọn ngày và buổi xem",
-                   "Daisy báo ngay để bạn xác nhận giờ xem trong khung chat"], h_try())
-    m += h_trysec("mg-thu-sau", "Trải nghiệm thử · phần 2", "Nhắc lịch, ghi nhận kết quả và giao dịch.",
-                  "Tiếp nối phần trên: Ivan đã đặt lịch xem sáng Chủ nhật. Lời nhắn của Daisy là nội dung thật của bot, màn hình chụp từ ứng dụng thật. "
-                  "Chạm vào ô đang nhấp nháy hoặc chọn «Tự chạy».",
-                  ["30 phút trước giờ xem, Daisy nhắc bạn thông tin khách, số điện thoại và căn",
-                   "Sau buổi xem, Daisy hỏi kết quả; bạn mở buổi xem trong ứng dụng và ghi nhận phản hồi của khách chỉ với một chạm",
-                   "Khi khách chốt, bạn ghi giao dịch ngay: khách và căn đã điền sẵn, chỉ cần nhập hoa hồng; căn tự chuyển sang Đã cho thuê"],
-                  try_mg2())
+    m += h_stages("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ tin nhắn Zalo đến lúc chốt cọc.",
+                  "Ví dụ: căn 3PN ven sông Hàn và khách nước ngoài tên Ivan. Bấm vào ô đang nháy hoặc chọn «Tự chạy».",
+                  D_STAGES, "mg", BLOCKS)
     m += "<!-- gen:why-mg --><!-- /gen:why-mg -->\n"
-    m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi việc quen thuộc, một công cụ gọn gàng.", H_GROUPS)
+    m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
     m += "<!-- gen:all-mg --><!-- /gen:all-mg -->\n"
     m += ('<section class="sec" style="padding-top:0"><div class="wrap"><div class="duo"><div><p class="eyebrow">Ember · Sắp ra mắt</p>'
-          '<h2 class="h2">Một căn nhà, hai phía cùng được hỗ trợ.</h2>'
-          '<p>Daisy đồng hành cùng môi giới trong việc quản lý nguồn nhà và khách thuê; Ember giúp người đi thuê nêu nhu cầu, so sánh đề xuất và hẹn lịch xem.</p></div>'
+          '<h2 class="h2">Một giao dịch thuê nhà, cả hai phía đều nhẹ nhàng.</h2>'
+          '<p>Daisy giúp môi giới quản lý rổ hàng và lịch khách; Ember giúp người thuê nói rõ nhu cầu, so sánh các lựa chọn và tự hẹn giờ xem.</p></div>'
           '<a class="btn btn-g" href="#nguoi-thue">Xem Ember dành cho người đi thuê →</a></div></div></section>\n')
-    m += (PLANS.replace('id="gia"', 'id="mg-goi"')
-          .replace('<h2 class="h2" style="margin:8px 0 20px">Bắt đầu miễn phí</h2>',
-                   '<h2 class="h2" style="margin:8px 0 20px">Gói Miễn phí đủ cho công việc hằng ngày. Nâng cấp khi bạn cần.</h2>')
-          .replace("Số và câu này đọc từ máy chủ như landing hiện tại.", "Số và câu này đọc từ máy chủ như landing hiện tại."))
+    m += H_PLANS
     m += h_faq(["Câu hỏi thường gặp",
                 ("Tôi có phải cài thêm ứng dụng nào không?",
-                 "Không cần. Daisy chạy trong Telegram; tin đăng nhận qua Zalo hoặc WhatsApp vẫn chuyển tiếp cho Daisy như bình thường."),
+                 "Không. Daisy chạy ngay trong Telegram; tin đăng từ Zalo hay WhatsApp bạn cứ chuyển tiếp sang như bình thường."),
                 ("Khách do tôi tự tìm có bị thu phí không?",
-                 "Không. TrueNest chỉ thu phí giới thiệu với khách đến từ hệ thống TrueNest và giao dịch với bạn. Khách của riêng bạn, dù được lưu trong TrueNest, không phát sinh phí."),
+                 "Không. Phí giới thiệu chỉ tính cho khách đến từ hệ thống TrueNest. Khách cá nhân của bạn — kể cả khi bạn lưu và chăm sóc họ trên Daisy — hoàn toàn không mất phí."),
                 ("Gửi căn cho khách như thế nào?",
-                 "Bạn chọn tối đa 5 căn; Daisy dựng một trang giới thiệu theo ngôn ngữ của khách, có tên, số điện thoại và Zalo của bạn để khách liên hệ và đặt lịch xem trực tiếp."),
+                 "Bạn chọn tối đa 5 căn, Daisy sẽ tạo một trang giới thiệu bằng đúng ngôn ngữ của khách, hiển thị sẵn tên, số điện thoại và Zalo của bạn để họ liên hệ hoặc đặt lịch xem ngay trên trang. Đường dẫn có hiệu lực 30 ngày."),
                 ("Hiện ai có thể dùng Daisy?",
-                 "Trong giai đoạn thử nghiệm, Daisy dành cho các môi giới nhận được lời mời từ TrueNest.")])
-    m += h_end("mg-tham-gia", "Ít việc tay hơn. Nhiều thời gian cho khách hơn.",
-               "Nguồn nhà, khách thuê và lịch xem nằm gọn trong một cuộc chat Telegram với Daisy. Giai đoạn thử nghiệm dành cho môi giới được mời.",
-               "Bắt đầu với Daisy", "#", "Bạn đang tìm nhà thuê? Xem Ember →", "#nguoi-thue")
+                 "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng.")])
+    m += h_end("mg-tham-gia", "Ít việc tay chân hơn. Nhiều thời gian cho khách hơn.",
+               "Rổ hàng, danh sách khách và lịch xem nhà nằm hết trong một cuộc chat Telegram với Daisy.",
+               "Bắt đầu với Daisy trên Telegram", D_BOT, "Bạn đang tìm thuê nhà? Xem Ember →", "#nguoi-thue")
     m += '</main>' + h_foot("mg")
 
-    # ---------- nhánh người đi thuê ----------
+    # ---------- nhánh người đi thuê (đặc tả 14/12, mục D.2; Ember chạy trên Telegram) ----------
     k = h_top("kh") + '<main>'
     k += ('<section class="hh"><div class="wrap"><p class="eyebrow">Ember · Sắp ra mắt</p>'
-          '<h1>Nói nhu cầu một lần.<br><span class="c">Nhận những căn thật sự phù hợp.</span></h1>'
-          '<p class="lead">Bạn không phải kể lại yêu cầu với từng môi giới. Ember gửi nhu cầu đến những môi giới đang có căn phù hợp, '
-          'giúp bạn đặt các lựa chọn cạnh nhau và tự sắp xếp lịch xem.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="#kh-thu">' + bi + 'Xem Ember hoạt động</a>'
+          '<h1>Nói nhu cầu một lần.<br><span class="c">Chỉ nhận những căn thật sự hợp ý.</span></h1>'
+          '<p class="lead">Không cần nhắn đi nhắn lại một yêu cầu cho hàng chục môi giới. Ember hoạt động trên Telegram, tự chuyển mong muốn của bạn '
+          'đến đúng những người đang có căn khớp, đặt các lựa chọn cạnh nhau để bạn so sánh và tự chọn giờ đi xem.</p>'
+          '<div class="ctas"><a class="btn btn-p" href="#kh-thu">' + bi + 'Xem cách Ember hoạt động</a>'
           '<a class="btn btn-g" href="#moi-gioi">Dành cho môi giới</a></div>'
-          '<p class="pend">Ember đang được hoàn thiện; giai đoạn thử nghiệm hiện chỉ mở cho môi giới được mời.</p>'
-          '<div class="cnt"><div><b class="num">1</b><span>lần chia sẻ nhu cầu</span></div>'
+          '<p class="pend">Ember đang trong giai đoạn hoàn thiện; bản thử nghiệm hiện chỉ mở cho môi giới được mời.</p>'
+          '<div class="cnt"><div><b class="num">1 lần</b><span>nhắn nhu cầu</span></div>'
           '<div><b class="num">5</b><span>ngôn ngữ</span></div>'
           '<div><b class="num">0 đ</b><span>cho người đi thuê</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + rph + '</div>'
           '</div></section>\n')
     k += "<!-- gen:why-kh --><!-- /gen:why-kh -->\n"
-    k += h_trysec("kh-thu", "Trải nghiệm thử Ember · màn hình từ ứng dụng thật", "Từ thông báo căn mới đến lịch xem nhà.",
-                  "Bạn cần căn 2 phòng ngủ tại Sơn Trà, ngân sách tối đa 15 triệu. Lời nhắn của Ember trong máy là nội dung thật của bot. "
-                  "Chạm vào ô đang nhấp nháy hoặc chọn «Tự chạy».",
-                  ["Ember báo có 5 căn mới phù hợp nhu cầu, từ 4 môi giới",
-                   "So sánh giá thuê, mức độ phù hợp và chọn căn bạn muốn xem",
-                   "Chọn khung giờ rảnh và gửi; số điện thoại của bạn vẫn được bảo mật",
-                   "Môi giới xác nhận, lịch xem hiển thị ngay trong khung chat"], r_try())
-    k += h_trysec("kh-thu-sau", "Trải nghiệm thử Ember · phần 2", "Nhắc lịch, đánh giá và theo dõi sau buổi xem.",
-                  "Tiếp nối phần trên: bạn có lịch xem căn The Monarchy lúc 09:00. Lời nhắn của Ember là nội dung thật của bot, màn hình chụp từ ứng dụng thật. "
-                  "Chạm vào ô đang nhấp nháy hoặc chọn «Tự chạy».",
-                  ["Tối hôm trước, Ember nhắc giờ xem kèm 7 câu nên hỏi chủ nhà; 30 phút trước giờ xem, Ember nhắc 4 điều cần lưu ý và bạn có thể gọi môi giới ngay từ lịch hẹn",
-                   "Sau buổi xem, bạn đánh giá từng căn chỉ với một chạm và ghi thêm nhận xét nếu muốn",
-                   "Chấm điểm môi giới; điểm công khai được tổng hợp ẩn danh",
-                   "Chiều hôm đó, Ember hỏi bạn đang ở bước nào; khi bạn đã thuê được nhà, Ember ngừng gửi căn mới"], try_kh2())
+    k += h_stages("kh-thu", "Trải nghiệm thử Ember · màn hình từ ứng dụng thật", "Từ lúc có căn mới đến khi dọn vào ở.",
+                  "Ví dụ: tìm căn 2PN ở Sơn Trà, ngân sách tối đa 15 triệu. Bấm vào ô đang nháy hoặc chọn «Tự chạy».",
+                  E_STAGES, "kh", R_BLOCKS)
     k += h_demo("kh-tinh-nang", "Tính năng · Ember", "Mọi bước tìm nhà đều nằm trong tay bạn.", [("", [f["id"] for f in KH])])
     k += "<!-- gen:all-kh --><!-- /gen:all-kh -->\n"
     k += ('<section class="sec" id="kh-rieng-tu" style="padding-top:0"><div class="wrap"><p class="eyebrow">Quyền riêng tư</p>'
-          '<h2 class="h2" style="margin-top:8px;max-width:760px">Số điện thoại của bạn đến tay môi giới khi nào?</h2>'
+          '<h2 class="h2" style="margin-top:8px;max-width:760px">Khi nào môi giới thấy được số điện thoại của bạn?</h2>'
           '<div class="priv"><div><h3>Khi tìm qua Ember hoặc danh mục công khai</h3>'
-          '<p>Môi giới chỉ nhận số điện thoại sau khi xác nhận giờ xem bạn đã đặt.</p></div>'
-          '<div><h3>Khi đặt lịch từ trang môi giới gửi riêng</h3>'
-          '<p>Số điện thoại được lưu khi bạn đặt lịch và chỉ hiện với môi giới sau khi họ xác nhận giờ xem; '
-          'nếu bạn đã là khách của môi giới đó, số hiện ngay.</p></div></div>'
-          '<p style="margin-top:14px"><a href="#">Đọc quy định về dữ liệu →</a></p></div></section>\n')
-    k += h_faq(["Người đi thuê thường hỏi",
-                ("Tôi có phải trả phí khi dùng Ember không?", "Không. Người đi thuê dùng TrueNest hoàn toàn miễn phí."),
-                ("TrueNest có phải là bên cho thuê không?", "Không. TrueNest kết nối bạn với môi giới và không tham gia vào hợp đồng thuê nhà."),
+          '<p>Môi giới chỉ nhận được số điện thoại sau khi họ bấm xác nhận lịch xem bạn đã đặt.</p></div>'
+          '<div><h3>Khi đặt lịch từ link môi giới gửi riêng</h3>'
+          '<p>Với môi giới mới, họ chỉ thấy số của bạn sau khi xác nhận lịch hẹn; riêng những môi giới bạn đã từng làm việc trước đó sẽ thấy số ngay.</p></div></div>'
+          '<p style="margin-top:14px"><a href="#">Xem chính sách bảo mật dữ liệu →</a></p></div></section>\n')
+    k += h_faq(["Câu hỏi thường gặp",
+                ("Tôi có mất phí gì khi dùng Ember không?", "Không. Người đi thuê dùng TrueNest hoàn toàn miễn phí."),
+                ("TrueNest có phải là bên cho thuê không?",
+                 "Không. TrueNest là nền tảng kết nối giữa người đi thuê và môi giới, không đứng ra ký hợp đồng hay thu phí trung gian từ người thuê."),
                 ("Môi giới thấy số điện thoại của tôi từ lúc nào?",
-                 "Chỉ từ khi môi giới xác nhận giờ xem, dù bạn tìm qua Ember hay xin xem căn từ danh mục công khai."),
-                ("Tôi xóa hồ sơ được không?",
-                 "Được. Chọn «Xóa hồ sơ của tôi» trong Ember: họ tên, số điện thoại, tin nhắn và nhu cầu bị xóa, các yêu cầu đang mở được đóng lại."),
-                ("Khi nào Ember mở cho người đi thuê?", "Ember sẽ mở khi TrueNest ra mắt chính thức; giai đoạn thử nghiệm hiện chỉ dành cho môi giới.")])
+                 "Chỉ sau khi họ bấm xác nhận lịch xem nhà bạn đã đặt (trừ trường hợp bạn đã từng làm việc với môi giới đó trước đây).")])
     k += h_end("kh-tham-gia", "Ember sẽ sớm mở cho người đi thuê.",
-               "TrueNest đang thử nghiệm cùng một nhóm môi giới được mời. Khi ra mắt chính thức, bạn có thể bắt đầu tìm nhà cùng Ember.",
-               "Xem Daisy dành cho môi giới", "#moi-gioi", "Quay lại đầu trang Ember ↑", "#nguoi-thue", icon=False)
+               "TrueNest đang chạy thử nghiệm cùng nhóm môi giới tại Đà Nẵng. Để lại thông tin để nhận thông báo ngay khi Ember chính thức ra mắt.",
+               "Nhận thông báo khi Ember mở cửa", E_BOT, "Xem Daisy dành cho môi giới", "#moi-gioi")
     k += '</main>' + h_foot("kh")
 
     body = '<div data-page="moi-gioi">' + m + '</div>\n<div data-page="nguoi-thue">' + k + '</div>\n'
-    tilts = [("trai", "Nghiêng trái (đang dùng)"), ("nhe", "Nghiêng nhẹ"), ("phai", "Nghiêng phải"), ("ngua", "Ngửa ra sau"), ("xoay", "Ngửa + xoay"), ("thang", "Đứng thẳng")]
-    heros = [("off", "Như hiện tại"), ("dung", "Dựng màn"), ("bat", "Bật ra")]
-    body += ('<div class="mopt" data-mopt><button type="button" data-mo-toggle aria-label="Tuỳ chọn mẫu">⚙ Mẫu</button><div class="pn">'
-             '<b>Góc nghiêng máy bấm thử</b><div class="rw" data-mo="tilt">%s</div>'
-             '<b>Hero: máy ở giữa khi đổi màn</b><div class="rw" data-mo="hero">%s</div></div></div>') % (
-        "".join('<button type="button" data-v="%s"%s>%s</button>' % (k_, ' class="on"' if i == 0 else "", E(l)) for i, (k_, l) in enumerate(tilts)),
-        "".join('<button type="button" data-v="%s"%s>%s</button>' % (k_, ' class="on"' if i == 0 else "", E(l)) for i, (k_, l) in enumerate(heros)))
-    body += '<div class="mock-badge">MẪU H · 14/12</div>\n'
     desc = ("Bản mẫu landing TrueNest được đề xuất, tách hai nhánh như landing hiện tại: #moi-gioi (Daisy cho môi giới) và #nguoi-thue "
             "(Ember cho người đi thuê). Mỗi nhánh có đầu trang, phần bấm thử luồng thật, tính năng, Hỏi đáp và lời kêu gọi riêng.")
     head = HEAD.format(L="H", name="Phương án đề xuất", desc=E(desc), css=(E_CSS + H_CSS + H_SPLIT_CSS).strip(), pal="cl", bodyattr="")
