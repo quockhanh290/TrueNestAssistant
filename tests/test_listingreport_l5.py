@@ -370,7 +370,8 @@ def test_screen_d_row_opens_real_screen_b_of_l4(world):
         page.wait_for_url(re.compile(r"/v3/listings/tg:aaaaaaaaaaaa/report"))
         page.wait_for_selector("[data-lr-tile]")
         assert page.locator("[data-lr-tile]").count() == 6
-        assert "Hiệu quả của căn" in body_text(page) and seen and "tg:aaaaaaaaaaaa" in seen[0].replace("%3A", ":")
+        # HEADBRAND: the route title now lives in the header's [data-page-title] (hidden under the brand strip until scrolled), not in innerText
+        assert "Hiệu quả của căn" in page.text_content(".view:not([hidden]) [data-page-title]") and seen and "tg:aaaaaaaaaaaa" in seen[0].replace("%3A", ":")
     finally:
         done(page)
 
