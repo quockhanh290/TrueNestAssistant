@@ -38,3 +38,15 @@
 .v3-cg__card p+p{margin-top:8px}
 .v3-cg__chk{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;font:400 15px/22px var(--f-body);cursor:pointer}
 .v3-cg__chk input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--b-primary)}
+
+/* TERMSFIX 13/12: van ban phap ly (Dieu khoan, Chinh sach) trai het khung, khong the xam; le deu 4px nhu v3-h1 (mau chi qua token) */
+.v3-legal{margin:0 4px;color:var(--b-ink);font:400 15px/23px var(--f-body);overflow-wrap:anywhere}
+.v3-legal h2{margin:22px 0 8px;font:600 18px/24px var(--f-body)}
+.v3-legal h3{margin:16px 0 6px;font:600 15px/21px var(--f-body)}
+.v3-legal p{margin:0 0 10px}
+.v3-legal ul,.v3-legal ol{margin:0 0 10px;padding-left:22px}
+.v3-legal li{margin:0 0 6px}
+.v3-legal .v3-sub{margin:0 0 12px;color:var(--b-ink-2)}
+.v3-legal .v3-table{overflow-x:auto;margin:0 0 12px}
+.v3-legal table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
+.v3-legal td{border:1px solid var(--b-line);padding:6px 8px;vertical-align:top}

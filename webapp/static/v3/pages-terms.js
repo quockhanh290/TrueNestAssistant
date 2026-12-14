@@ -104,7 +104,8 @@
       ctx.el.innerHTML = U3.page(T(fallbackTitle), '<div data-legal></div>');
       var box = ctx.el.querySelector('[data-legal]');
       UI.load(box, function () { return API.legal(kind, UI.lang && UI.lang() === 'en' ? 'en' : 'vi'); }, function (d) {
-        return '<article class="tn-card v3-card"><h1 class="v3-h1">' + esc(d.title) + '</h1>' + (d.head ? '<p class="v3-sub">' + esc(d.head) + '</p>' : '') + (d.sections || []).map(function (s) {
+        /* TERMSFIX 13/12: one title only (the page frame's h1), no grey card; the text runs full width */
+        return '<article class="v3-legal">' + (d.head ?'<p class="v3-sub">' + esc(d.head) + '</p>' : '') + (d.sections || []).map(function (s) {
           return '<section><h2>' + esc(s.h) + '</h2>' + (s.blocks || []).map(renderBlock).join('') + '</section>'; }).join('') + '</article>';
       }, { what: T('văn bản pháp lý'), skeleton: UI.skWrap(UI.skCard(500)),
         errorHtml: function (e) { return U3.failure(e, T('Không tải được văn bản'), T('Kiểm tra mạng rồi thử lại.')); } });
