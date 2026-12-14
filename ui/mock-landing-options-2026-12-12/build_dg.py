@@ -665,9 +665,11 @@ BOOK = BOOK[:3] + ("19:05",)
 DONE = DONE[:3] + ("19:06",)
 # Mỗi bước: (màn, nút đang chờ chạm, ai làm, chú thích). Màn là list tin chat, hoặc (ảnh app, vùng chạm).
 RECV = ("bot", "Đã nhận ảnh, em đang đọc tin của chị…", None)
-# cả demo là MỘT cuộc chat liền mạch: mỗi bước giữ các tin trước đó; tin bot sửa tại chỗ (thẻ căn → đã lưu, báo hợp → lời nhắn
-# soạn sẵn → đã ghi gửi) thì thay đúng chỗ, như bot thật dùng edit_message_text
-CTX = [FWD, RECV, SAVED]
+# cả demo là MỘT cuộc chat liền mạch: mỗi bước giữ các tin trước đó; tin bot sửa tại chỗ (báo hợp → lời nhắn
+# soạn sẵn → đã ghi gửi) thì thay đúng chỗ, như bot thật dùng edit_message_text.
+# SAVEMSG (main 12/12): chạm «Đúng rồi, lưu tin» giữ thẻ căn (chỉ bỏ nút), «Đã lưu ✅» là tin MỚI (intake/feat_intake._keep_card_send_new).
+CARD_KEPT = ("bot", CARD, None)
+CTX = [FWD, RECV, CARD_KEPT, SAVED]
 TRY = [
  ([DAY11, FWD, RECV], "*", "mg",
   "Chuyển tiếp tin Zalo cho Daisy."),
@@ -1171,7 +1173,7 @@ TRY_MG2 = [
  (("app/h2-sheet.webp", [0.041, 0.9244, 0.4487, 0.0561]), None, "mg", "Ghi lại ý kiến của khách."),
  (("app/h2-liked.webp", [0.0821, 0.5094, 0.8359, 0.0536]), None, "mg", "Khách chốt thì ghi giao dịch luôn."),
  (("app/h2-deal.webp", [0.041, 0.9293, 0.9179, 0.0561]), None, "mg", "Khách, căn đã điền sẵn; gõ hoa hồng."),
- (("app/h2-done.webp", None), None, "mg", "Đã ghi hoa hồng; căn tự chuyển sang Đã cho thuê."),
+ (("app/h2-done.webp", None), None, "mg", "Đã ghi giao dịch; căn tự chuyển sang Đã cho thuê."),
 ]
 # Người thuê (Ember) nối tiếp demo Ember có sẵn (2PN Sơn Trà, The Monarchy, môi giới Linh Trần, 09:00 04/11), tiếng Việt.
 # Nguồn: renter/renter_prep.build_texts (tối hôm trước, 30 phút trước), renter/feat_renter.debrief_ask_content/_debrief_optional,
@@ -1227,11 +1229,11 @@ CH_BRIDGE = [
  (("app/h3-br1.webp", [0.3526, 0.5564, 0.3718, 0.0195]), None, "mg", "Mã hiện ngay; gửi link vào Telegram nếu cần."),
  ([("day", "13 tháng 12"), A_REQ], "*", "mg", "Daisy gửi mã và nút Mở Zalo."),
  ([("day", "13 tháng 12"), A_REQ, A_OK, A_ZFWD, A_CARD], "✅ Đúng rồi, lưu tin", "mg", "Gửi mã trong Zalo là liên kết xong. Bài chuyển tiếp trong Zalo về thành thẻ căn."),
- ([("day", "13 tháng 12"), A_REQ, A_OK, A_ZFWD, A_SAVED], None, "mg", "Lưu một chạm, không phải mở app khác."),
+ ([("day", "13 tháng 12"), A_REQ, A_OK, A_ZFWD, CARD_KEPT + ("09:20",), A_SAVED], None, "mg", "Lưu một chạm, không phải mở app khác."),
 ]
 B_SAVED = SAVED[:3] + ("09:21",)
 CH_POST = [
- ([("day", "13 tháng 12"), FWD[:3] + ("09:20",), B_SAVED], "*", "mg", "Căn vừa lưu. Mở app, vào căn đó."),
+ ([("day", "13 tháng 12"), FWD[:3] + ("09:20",), CARD_KEPT + ("09:20",), B_SAVED], "*", "mg", "Căn vừa lưu. Mở app, vào căn đó."),
  (("app/h3-detail.webp", [0.041, 0.482, 0.9179, 0.0634]), None, "mg", "Chi tiết căn › Bài đăng: bài viết sẵn tiếng Việt, tiếng Anh."),
  (("app/h3-post.webp", [0.041, 0.9293, 0.4487, 0.0561]), None, "mg", "Chọn kênh, ngôn ngữ; ảnh kèm tên của bạn."),
  (("app/h3-shared.webp", None), None, "mg", "Bài đã chép, mở Facebook rồi dán."),
@@ -1326,8 +1328,8 @@ CH_LR = [
 ]
 CH_MK = [
  ([D14, MK_BRIEF], "Bản tin thị trường tuần", "mg", "Thứ Hai, bản tin sáng có thêm tin thị trường."),
- (("app/h4-mk1.webp", [0.0487, 0.0689, 0.2962, 0.039]), None, "mg", "Năm điều đáng biết trong tuần."),
- (("app/h4-mk2.webp", None), None, "mg", "Việc nên làm cho đúng căn của bạn."),
+ (("app/h4-mk1.webp", [0.0487, 0.0743, 0.2962, 0.039]), None, "mg", "Năm điều đáng biết trong tuần."),
+ (("app/h4-mk2.webp", None), None, "mg", "Việc nên làm cho từng khách, từng căn của bạn."),
 ]
 CH_RNEED = [
  ([D3_11, E_NEED], "*", "kh", "Nhắn nhu cầu như nhắn tin."),

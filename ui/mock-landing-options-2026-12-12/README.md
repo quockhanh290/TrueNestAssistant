@@ -376,3 +376,13 @@ Theo cách landing hiện tại (`landing/src/pages/index.html` + `home-6.js`): 
 - **Người đi thuê:** hero «Chia sẻ nhu cầu một lần. Tiếp cận đúng lựa chọn phù hợp.» + dải ảnh Ember → Vì sao tìm nhà cùng Ember → bấm thử (2 phần) → Tính năng → Tất cả tính năng → «Khi nào thông tin liên hệ của bạn được chia sẻ?» → Hỏi đáp người đi thuê → «Ember chưa mở cho người đi thuê.»
 - Câu chữ viết lại theo `landing/src/strings.json`: câu đầy đủ, «người đi thuê», «tin cho thuê», «giao dịch», «đường dẫn», «ứng dụng», «xóa/hóa»; tiêu đề tính năng dạng danh từ («Tiếp nhận và chuẩn hóa tin cho thuê», «Quản lý và xác nhận lịch xem»). Chỉ tham khảo giọng văn và cách dùng từ, không chép câu: tiêu đề, Hỏi đáp, lời kêu gọi đều viết mới (rà tự động: không câu nào trùng nguyên văn `strings.json`, trừ nhãn chung «Câu hỏi thường gặp», «Điều khoản sử dụng», «Chat với Daisy trên Telegram»). Lời bot trong máy vẫn là câu thật của bot, không đổi.
 - Kiểm: hai máy bấm thử, các chuỗi trình diễn chạy đủ ở cả hai nhánh; không cuộn ngang ở 390 px.
+
+### 14/12 (25) — Rà lại màn app theo code mới (gộp main 14/12)
+- Khanh 14/12: «rà lại các màn, chụp lại đúng các màn ở code hiện có». Gộp origin/main (133 commit) vào nhánh, chụp lại từng màn bằng cùng DB demo + giờ giả, so pixel code cũ (3cdf712d) với code mới.
+- **Đổi theo code mới:**
+  - `h2-deal` nút đáy «Lưu hoa hồng» → «Lưu giao dịch»; `h2-done` «Đã ghi hoa hồng» → «Đã ghi giao dịch» (chú thích bước sửa theo). Vùng chạm không đổi.
+  - SAVEMSG: chạm «✅ Đúng rồi, lưu tin» giữ thẻ căn (chỉ bỏ nút), «Đã lưu ✅» là tin mới. Chuỗi chat bấm thử phần 1, Cầu Zalo, Đăng bài sửa theo.
+  - `h4-mk1`, `h4-mk2` (Thị trường: tab Nên làm có thẻ theo từng khách, thanh Sửa giá, «Căn hợp với…»), `h4-xb` (nút Lưu đổi tim → dấu lưu), `h4-lr` («cho chị» → «cho bạn»).
+  - Người thuê `h4-roff`, `h4-rcmp`, `h4-rhome`, `h4-rbook`, `h4-rwho`, `h4-rhist` chụp lại bằng `test_shoot_r3.py` trên code mới.
+- **Không đổi** (so pixel trùng): trang chính, Dashboard, Đăng bài, trang /m/, Số liệu, Căn hợp, chi tiết căn, chọn gửi, xem lại tin, trang khách /s/, đặt lịch, Liên kết Zalo (chỉ khác mã ngẫu nhiên), buổi xem, các màn h4 còn lại.
+- Câu bot phần 2 (hỏi hoa hồng, «Đã lưu giao dịch…») giữ nguyên: NOCOMM chỉ bỏ câu hỏi hoa hồng khi bật TRUENEST_FEE_ON_RENT (mặc định tắt).
