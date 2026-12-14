@@ -241,24 +241,50 @@ def main():
             groups.setdefault(bot, OrderedDict()).setdefault(it["f"], []).append(it)
     cnt = {b: {k: sum(1 for i in items if bot_of(i["f"]) == b and i["k"] == k) for k in ("tin", "nut", "cau")} for b in ("daisy", "ember", "ops")}
     lab = {"tin": "Tin", "nut": "Nút", "cau": "Câu"}
-    secs = []
+    titles = {"daisy": "Daisy · bot môi giới", "ember": "Ember · bot người thuê", "ops": "Vận hành · tin gửi quản trị (bot ops, cảnh báo, hoá đơn)"}
+    blocks = []                      # (bot, tệp, html khối tệp) theo đúng thứ tự trang đầy đủ
     for bot, files in groups.items():
-        title = {"daisy": "Daisy · bot môi giới", "ember": "Ember · bot người thuê", "ops": "Vận hành · tin gửi quản trị (bot ops, cảnh báo, hoá đơn)"}[bot]
-        fparts = []
         for f, its in files.items():
             rows = []
             for it in its:
                 rows.append('<li class="it k-%s" data-k="%s"><span class="kb">%s</span><div class="tx">%s</div><div class="src">%s:%d · %s%s</div></li>'
                             % (it["k"], it["k"], lab[it["k"]], render(it["t"]), html.escape(it["f"]), it["l"], html.escape(it["fn"]),
                                (" · " + html.escape(str(it["w"]))) if it["w"] else ""))
-            fparts.append('<details class="file" open><summary><code>%s</code> <span class="n">%d</span></summary><ul>%s</ul></details>'
-                          % (html.escape(f), len(its), "".join(rows)))
-        c = cnt[bot]
-        secs.append('<section id="%s" class="bot"><h2>%s</h2><p class="meta">%d tin · %d nút · %d câu soạn sẵn · %d tệp</p>%s</section>'
-                    % (bot, title, c["tin"], c["nut"], c["cau"], len(files), "".join(fparts)))
-    doc = PAGE % {"head": html.escape(head), "secs": "".join(secs), "total": len(items),
-                  "css": (ROOT / "webapp" / "static" / "v3" / "tokens.css").read_text(encoding="utf-8")}
-    OUT.write_text(doc, encoding="utf-8")
+            blocks.append((bot, f, '<details class="file" open><summary><code>%s</code> <span class="n">%d</span></summary><ul>%s</ul></details>'
+                           % (html.escape(f), len(its), "".join(rows))))
+    css = (ROOT / "webapp" / "static" / "v3" / "tokens.css").read_text(encoding="utf-8")
+
+    def page(bl, note=""):
+        secs, cur = [], None
+        for bot, f, h in bl:
+            if bot != cur:
+                if cur is not None:
+                    secs.append("</section>")
+                c = cnt[bot]
+                secs.append('<section id="%s" class="bot"><h2>%s</h2><p class="meta">Cả bot: %d tin · %d nút · %d câu soạn sẵn · %d tệp</p>'
+                            % (bot, titles[bot], c["tin"], c["nut"], c["cau"], len(groups[bot])))
+                cur = bot
+            secs.append(h)
+        secs.append("</section>")
+        return PAGE % {"head": html.escape(head) + note, "secs": "".join(secs), "total": len(items), "css": css}
+
+    OUT.write_text(page(blocks), encoding="utf-8")
+    # PHAN 14/12: trình xem chỉ hiện ~840 KB đầu của trang đầy đủ -> thêm các trang phần, mỗi phần <= ~380 KB và chỉ một bot
+    parts, curp, size = [], [], 0
+    for b in blocks:
+        n = len(b[2].encode("utf-8"))
+        if curp and (size + n > 380_000 or curp[-1][0] != b[0]):
+            parts.append(curp); curp, size = [], 0
+        curp.append(b); size += n
+    parts.append(curp)
+    pdir = OUT.parent / "phan"
+    pdir.mkdir(exist_ok=True)
+    for old in pdir.glob("phan-*.html"):
+        old.unlink()
+    for i, pb in enumerate(parts, 1):
+        note = " · PHẦN %d/%d: %s → %s" % (i, len(parts), pb[0][1], pb[-1][1])
+        (pdir / ("phan-%d.html" % i)).write_text(page(pb, note), encoding="utf-8")
+        print("phan-%d" % i, titles[pb[0][0]].split(" ·")[0], pb[0][1], "->", pb[-1][1], len(pb), "tệp")
     print("ok", OUT, len(items), json.dumps(cnt))
 
 
