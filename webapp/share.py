@@ -2721,6 +2721,14 @@ def _tg_entry_card(token, broker_id, contact, lang):
 
 def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None, user_agent=None, own=False,
                       referer=None, query=None):
+    # PERF5 13/12: _facts prices every home of the link against the market, and each price read grouped the whole
+    # market again (12 homes: 12 x 0.18 s). One read for the page, as the kho and the offers page already do.
+    with market.cells_scope():
+        return _render_share_page(token, requested_lang, client_ip, accept_language, user_agent, own, referer, query)
+
+
+def _render_share_page(token, requested_lang=None, client_ip=None, accept_language=None, user_agent=None, own=False,
+                       referer=None, query=None):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi.
 
     H7 07/12: a served page is one open of the broker's funnel (db.funnel), except a link-preview bot / crawler

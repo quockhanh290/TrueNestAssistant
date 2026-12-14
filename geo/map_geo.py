@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import collections
 import functools
 import unicodedata
 from urllib.parse import quote, urlencode
@@ -104,9 +105,33 @@ def _street_key_cached(value):
     return locations._strip_road_prefix(locations._norm(" ".join(tokens))).strip()
 
 
+# PERF5 13/12: the keys of a catalog entry (~1,750 buildings, ~3,700 streets) were folded again on every map
+# lookup, twice per detail page. They are a pure function of the entry's name and aliases, so they are kept per
+# entry object; the (name, aliases) tag is compared on every read, so an entry edited in place is recomputed.
+# Size-bounded; the value is a frozenset (callers only test membership).
+_KEYS_CACHE = {}
+_KEYS_CACHE_MAX = 40000
+
+
+def _cached_keys(kind, entry, compute):
+    tag = (entry.get("name"), tuple(entry.get("aliases") or ()))
+    slot = (id(entry), kind)
+    hit = _KEYS_CACHE.get(slot)
+    if hit is not None and hit[0] is entry and hit[1] == tag:
+        return hit[2]
+    keys = frozenset(compute(entry))
+    if len(_KEYS_CACHE) >= _KEYS_CACHE_MAX:
+        _KEYS_CACHE.clear()
+    _KEYS_CACHE[slot] = (entry, tag, keys)
+    return keys
+
+
 def _entry_keys(entry, street=False):
     clean = _street_key if street else locations._norm
-    return {clean(v) for v in [entry.get("name")] + list(entry.get("aliases") or []) if clean(v)}
+
+    def compute(e):
+        return {clean(v) for v in [e.get("name")] + list(e.get("aliases") or []) if clean(v)}
+    return _cached_keys("street" if street else "plain", entry, compute)
 
 
 def _accent_key(value):
@@ -123,7 +148,9 @@ def _has_accents(value):
 
 
 def _entry_accent_keys(entry):
-    return {k for k in (_accent_key(v) for v in [entry.get("name")] + list(entry.get("aliases") or [])) if k}
+    def compute(e):
+        return {k for k in (_accent_key(v) for v in [e.get("name")] + list(e.get("aliases") or [])) if k}
+    return _cached_keys("accent", entry, compute)
 
 
 def _area_refs(parsed, catalog):
@@ -214,7 +241,42 @@ def _cluster_target(parsed, catalog, chosen, spread):
     return _target("street", near_way)
 
 
+# PERF5 13/12: one detail page asked for the same map point twice (the map block and the "add the missing piece"
+# hint) and the broker / share pages once per home. The answer is a pure function of six parsed fields and the
+# loaded catalog, so it is remembered for the shared catalog only (a catalog passed in by a caller, e.g. a test
+# fixture, is never remembered). Size-bounded; each caller gets its own copy of the target dict.
+_TARGET_CACHE = collections.OrderedDict()
+_TARGET_CACHE_MAX = 4096
+_NO_TARGET = object()
+
+
 def resolve_map_target(parsed, *, catalog=None):
+    parsed = parsed or {}
+    shared = catalog is None or catalog is _CATALOG
+    if not shared:
+        return _resolve_map_target(parsed, catalog=catalog)
+    catalog = load_catalog()
+    spread = load_street_spread()
+    try:
+        key = (id(catalog), id(spread), json.dumps(
+            [sorted(parsed.get("guessed_fields") or []) if isinstance(parsed.get("guessed_fields") or [], (list, tuple, set))
+             else repr(parsed.get("guessed_fields")),
+             parsed.get("building_name"), parsed.get("street"), parsed.get("ward"), parsed.get("district")],
+            ensure_ascii=False, default=str))
+    except (TypeError, ValueError):
+        return _resolve_map_target(parsed, catalog=catalog)
+    hit = _TARGET_CACHE.get(key)
+    if hit is not None and hit[0] is catalog and hit[1] is spread:
+        _TARGET_CACHE.move_to_end(key)
+        return None if hit[2] is _NO_TARGET else dict(hit[2])
+    target = _resolve_map_target(parsed, catalog=catalog)
+    _TARGET_CACHE[key] = (catalog, spread, _NO_TARGET if target is None else dict(target))
+    while len(_TARGET_CACHE) > _TARGET_CACHE_MAX:
+        _TARGET_CACHE.popitem(last=False)
+    return target
+
+
+def _resolve_map_target(parsed, *, catalog=None):
     parsed = parsed or {}
     guessed = set(parsed.get("guessed_fields") or [])
     if guessed & {"district", "ward"}:

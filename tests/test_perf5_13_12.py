@@ -338,3 +338,138 @@ def test_dup_candidates_skip_marked_duplicates_and_deleted(monkeypatch):
     got = {c["id"] for c in ctx.candidates}
     assert got == {ids[0], ids[3]}
     assert ids[1] not in ctx._rows_by_id and ids[2] in ctx._rows_by_id   # photo-code table keeps marked duplicates
+
+
+# ------------------------------------------------------------------ (4) chi tiết căn: điểm bản đồ
+def test_entry_keys_same_as_uncached_and_recomputed_on_edit(monkeypatch):
+    from geo import map_geo, locations
+    entry = {"name": "Chung cư Monarchy", "aliases": ["Monarchy Plaza", ""], "lat": 16.0, "lon": 108.2}
+    street = {"name": "Đường Lê Duẩn", "aliases": ["Le Duan"], "lat": 16.07, "lon": 108.21}
+    want_plain = {locations._norm(v) for v in ["Chung cư Monarchy", "Monarchy Plaza", ""] if locations._norm(v)}
+    want_street = {map_geo._street_key(v) for v in ["Đường Lê Duẩn", "Le Duan"] if map_geo._street_key(v)}
+    assert map_geo._entry_keys(entry) == want_plain and map_geo._entry_keys(entry) == want_plain
+    assert map_geo._entry_keys(street, street=True) == want_street
+    entry["aliases"].append("Monarchy Tower")                       # edited in place -> not served from the cache
+    assert locations._norm("Monarchy Tower") in map_geo._entry_keys(entry)
+    entry["name"] = "Chung cư Khác"
+    assert locations._norm("Chung cư Khác") in map_geo._entry_keys(entry)
+    assert locations._norm("Chung cư Monarchy") not in map_geo._entry_keys(entry)
+
+
+def test_entry_keys_folded_once_per_entry(monkeypatch):
+    from geo import map_geo, locations
+    entries = [{"name": "Tòa %d" % i, "aliases": ["Alias %d" % i]} for i in range(30)]
+    calls = []
+    real = locations._norm
+    monkeypatch.setattr(locations, "_norm", lambda v: calls.append(v) or real(v))
+    for _ in range(4):
+        for e in entries:
+            map_geo._entry_keys(e)
+    assert len(calls) == 4 * 30                       # name + alias, each folded twice by the set expression, first pass only (was 4 passes)
+
+
+def test_entry_keys_cache_bounded(monkeypatch):
+    from geo import map_geo
+    monkeypatch.setattr(map_geo, "_KEYS_CACHE_MAX", 25)
+    map_geo._KEYS_CACHE.clear()
+    for i in range(100):
+        map_geo._entry_keys({"name": "Tòa số %d" % i})
+    assert len(map_geo._KEYS_CACHE) <= 25
+
+
+MAP_CASES = [
+    {"building_name": "Monarchy", "district": "Sơn Trà"},
+    {"street": "Lê Duẩn", "district": "Hải Châu", "ward": "Hải Châu"},
+    {"street": "An Thượng 4", "district": "Ngũ Hành Sơn"},
+    {"street": "Nguyễn Văn Linh"},
+    {"ward": "Mỹ An", "district": "Ngũ Hành Sơn"},
+    {"district": "Hải Châu", "guessed_fields": ["district"]},
+    {"street": "Đường không có thật", "ward": "Phước Mỹ"},
+    {},
+]
+
+
+def test_resolve_map_target_same_as_uncached():
+    from geo import map_geo
+    map_geo._TARGET_CACHE.clear()
+    for parsed in MAP_CASES:
+        want = map_geo._resolve_map_target(parsed, catalog=map_geo.load_catalog())
+        assert map_geo.resolve_map_target(parsed) == want
+        assert map_geo.resolve_map_target(parsed) == want            # from cache
+        assert map_geo.resolve_map_target(parsed, catalog=map_geo.load_catalog()) == want
+        got = map_geo.resolve_map_target(parsed)
+        if got:
+            got["lat"] = -1                                           # caller edits its copy
+            assert map_geo.resolve_map_target(parsed) == want
+
+
+def test_resolve_map_target_resolved_once_per_distinct_input_and_bounded(monkeypatch):
+    from geo import map_geo
+    map_geo._TARGET_CACHE.clear()
+    calls = []
+    real = map_geo._resolve_map_target
+    monkeypatch.setattr(map_geo, "_resolve_map_target", lambda *a, **k: calls.append(1) or real(*a, **k))
+    for _ in range(5):
+        map_geo.resolve_map_target({"street": "Lê Duẩn", "district": "Hải Châu"})
+    assert len(calls) == 1
+    map_geo.resolve_map_target({"street": "Lê Duẩn", "district": "Sơn Trà"})    # another district -> a fresh answer
+    assert len(calls) == 2
+    monkeypatch.setattr(map_geo, "_TARGET_CACHE_MAX", 10)
+    for i in range(40):
+        map_geo.resolve_map_target({"street": "Phố %d" % i})
+    assert len(map_geo._TARGET_CACHE) <= 10
+
+
+def test_resolve_map_target_does_not_remember_caller_catalogs():
+    from geo import map_geo
+    map_geo._TARGET_CACHE.clear()
+    cat = {"admin_units": [], "streets": [{"name": "Phố Thử", "lat": 16.0, "lon": 108.0, "osm_ids": [1]}],
+           "projects_buildings": [], "ward_districts": {}, "street_spread": {}}
+    first = map_geo.resolve_map_target({"street": "Phố Thử"}, catalog=cat)
+    cat["streets"][0]["lat"] = 16.5                                   # fixture edited in place
+    second = map_geo.resolve_map_target({"street": "Phố Thử"}, catalog=cat)
+    assert first and second and first != second and not map_geo._TARGET_CACHE
+
+
+def test_listing_detail_resolves_the_map_point_once(monkeypatch):
+    from geo import map_geo
+    from webapp import api
+    _make_db(monkeypatch)
+    res = db.create_listing(B, raw_text="Cho thuê nhà", status="submitted", lenient=True,
+                            parsed={"bedrooms": 2, "price_vnd": 9_000_000, "street": "Lê Duẩn",
+                                    "district": "Hải Châu", "property_type": "house"})
+    lid = res[0] if isinstance(res, tuple) else res
+    map_geo._TARGET_CACHE.clear()
+    calls = []
+    real = map_geo._resolve_map_target
+    monkeypatch.setattr(map_geo, "_resolve_map_target", lambda *a, **k: calls.append(1) or real(*a, **k))
+    body, code = api.get_listing(B, lid)
+    assert code == 200 and len(calls) == 1                           # the map block and the hint share one lookup
+
+
+# ------------------------------------------------------------------ (5) trang khách /s/
+def _share_fixture(monkeypatch, n=5):
+    _make_db(monkeypatch)
+    ids = []
+    for i in range(n):
+        res = db.create_listing(B, raw_text="Cho thuê căn %d" % i, status="submitted", lenient=True,
+                                parsed={"bedrooms": 1 + i % 3, "price_vnd": 8_000_000 + i * 500_000,
+                                        "district": "Hải Châu", "property_type": "apartment",
+                                        "building_name": "Monarchy" if i % 2 else "Fpt City"})
+        ids.append(res[0] if isinstance(res, tuple) else res)
+    return db.create_share_page(B, ids, title="PERF5")
+
+
+def test_share_page_reads_the_market_once_and_renders_the_same(monkeypatch):
+    from geo import market
+    from webapp import share
+    token = _share_fixture(monkeypatch, n=5)
+    bases = []
+    real = market._market_base
+    monkeypatch.setattr(market, "_market_base", lambda path=None: bases.append(1) or real(path))
+    scoped, st1 = share.render_share_page(token, own=True)
+    n_scoped = len(bases)
+    bases.clear()
+    plain, st2 = share._render_share_page(token, own=True)
+    assert st1 == st2 == 200 and scoped == plain                      # same bytes with and without the scope
+    assert n_scoped == 1 and len(bases) >= 5                          # one read vs one per home
