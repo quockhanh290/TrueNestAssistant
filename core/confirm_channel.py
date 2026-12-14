@@ -129,6 +129,8 @@ def _listing_channel(listing_id):
     if not row:
         return None
     value = str(row.get("source_channel") or "").strip().lower()
+    if value == "app":      # SRCINFO 13/12: typed in the mini app; its chat is the Telegram bot, as before
+        return "telegram"
     return value if value in CHANNELS else None
 
 

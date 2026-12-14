@@ -2864,3 +2864,18 @@ ENALL_EN = {
     'Chọn một mục trong danh sách để xem chi tiết.': 'Pick an item from the list to see the details.',
 }
 EN.update({k: v for k, v in ENALL_EN.items() if k not in EN})
+
+
+# --- SRCINFO 13/12 (Khanh duyệt nguyên văn): khối «Nguồn tin» cuối chi tiết căn, chỉ môi giới chủ căn thấy.
+SRCINFO_EN = {
+    'Nguồn tin': 'Source',
+    'Kênh': 'Channel',
+    'Nhóm': 'Group',
+    'Nhận lúc': 'Received',
+    'Tạo lúc': 'Created',
+    'Gõ trong ứng dụng': 'Typed in the app',
+    'Chuyển tiếp qua cầu Zalo': 'Forwarded through the Zalo link',
+    'Chuyển tiếp qua cầu WhatsApp': 'Forwarded through the WhatsApp link',
+    'Chỉ môi giới của căn này thấy, khách không thấy': "Only this listing's broker sees this. Clients do not.",
+}
+EN.update(SRCINFO_EN)

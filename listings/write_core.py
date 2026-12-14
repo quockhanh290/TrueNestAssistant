@@ -59,7 +59,9 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
             broker_id, raw_text=raw_text, photos=entries,
             parsed=parsed or {}, missing_fields=missing_fields or [],
             status="draft", content_hash=content_hash, lenient=lenient,
-            changed_by=actor)
+            changed_by=actor,
+            # SRCINFO 13/12 (Khanh): a home typed in the mini app has its own channel, never 'telegram'.
+            source_channel="app" if source == "webapp" else "telegram")
         if lenient:
             listing_id = listing_id[0]
         typed_description = str((parsed or {}).get("description") or "").strip()

@@ -713,6 +713,27 @@
     return (big ? base + 'đ' : base) + ' · ' + T(unit);
   }
   function fmtIso(v) { return UI.isoDay(v); }
+  /* SRCINFO 13/12 (Khanh, mẫu source-info-13-12 01a/02/04a): khối «Nguồn tin» cuối trang chi tiết, sau «Ghi chú riêng».
+   * Máy chủ chỉ gửi d.source cho môi giới chủ căn (GET /api/listing/<id>); căn cũ không ghi kênh -> null -> ẩn cả khối.
+   * Không tên người gửi; Nhóm chỉ có với căn từ nhóm Telegram; Zalo/WhatsApp chỉ Kênh + Nhận lúc kèm phụ đề cầu. */
+  var SRC_CH = { telegram: ['send', 'Telegram'], zalo: ['messageCircle', 'Zalo'], whatsapp: ['messageCircle', 'WhatsApp'], app: ['pencil', 'Gõ trong ứng dụng'] };
+  var SRC_SUB = { zalo: 'Chuyển tiếp qua cầu Zalo', whatsapp: 'Chuyển tiếp qua cầu WhatsApp' };
+  function sourceWhen(sec) {
+    var n = Number(sec); if (!isFinite(n) || n <= 0) return '';
+    var t = new Date((n + 7 * 3600) * 1000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };   /* giờ Việt Nam như UI.fmtDateTime */
+    var hm = p2(t.getUTCHours()) + ':' + p2(t.getUTCMinutes());
+    return (EN_ ? UI.dayShort(n) + ' ' + t.getUTCFullYear() : p2(t.getUTCDate()) + '/' + p2(t.getUTCMonth() + 1) + '/' + t.getUTCFullYear()) + ' · ' + hm;
+  }
+  function sourceBlock(src) {
+    var ch = src && SRC_CH[src.channel];
+    if (!ch) return '';
+    var rows = [U3.row({ icon: ch[0], label: T('Kênh'), sub: SRC_SUB[src.channel] ? T(SRC_SUB[src.channel]) : '', val: src.channel === 'app' ? T(ch[1]) : ch[1], attrs: ' data-src="channel"' })];
+    if (src.channel === 'telegram' && cleanLabel(src.group)) rows.push(U3.row({ icon: 'users', label: T('Nhóm'), val: src.group, attrs: ' data-src="group"' }));
+    var when = sourceWhen(src.at);
+    if (when) rows.push(U3.row({ icon: 'clock', label: T(src.channel === 'app' ? 'Tạo lúc' : 'Nhận lúc'), val: when, attrs: ' data-src="at"' }));
+    return UI.sec(T('Nguồn tin')) + '<div class="tn-rows v3-src" data-source="' + esc(src.channel) + '">' + rows.join('') + '</div>' +
+      '<p class="v3-src-note">' + I.lock(13) + '<span>' + esc(T('Chỉ môi giới của căn này thấy, khách không thấy')) + '</span></p>';
+  }
   function detailSkeleton() {
     return '<div role="status" aria-label="' + esc(T('Đang tải')) + '"><div class="tn-detail__hero">' + UI.sb('100%', 166, 'height:auto;aspect-ratio:4/3;border-radius:var(--r-card)') + '</div>' +
       '<div class="tn-dh">' + UI.sb('40%', 36) + UI.sb('75%', 18, 'margin-top:6px') + UI.sb('55%', 22, 'margin-top:8px') + UI.sb('70%', 16, 'margin-top:4px') + '</div>' +
@@ -908,6 +929,7 @@
       (descAdd ? ' type="button" data-edit-path="/listings/' + id + '/edit" data-edit-field="description" data-field="description"' : '') +
       '><div data-desc>' + esc(desc.missing ? (descAdd ? T('+ Chưa có') : T('Chưa có')) : desc.value) + '</div>' + descNote + '<button type="button" data-more hidden>' + esc(T('Xem thêm')) + '</button></' + descTag + '>';
     if (options.mode === 'broker' && cleanLabel(d.private_note)) h += UI.sec(T('Ghi chú riêng')) + '<div class="tn-private">' + I.lock(16) + '<div><b>' + esc(T('Chỉ môi giới thấy, khách không thấy')) + '</b><span>' + esc(d.private_note) + '</span></div></div>';
+    if (options.mode === 'broker') h += sourceBlock(d.source);
     return h + '</div>';
   }
 

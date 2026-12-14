@@ -144,7 +144,10 @@ def bridge_join_candidates(broker_id, received_at, now=None, channel=None):
                          "label": _label(row), "row": row})
     for row in db.list_broker_listings(
             broker_id, limit=1000, statuses=["submitted", "draft", "pending_info"]):
-        if channel is not None and row.get("source_channel") != channel:
+        row_channel = row.get("source_channel")
+        if row_channel == "app":    # SRCINFO 13/12: a mini-app home belongs to the Telegram chat, as before
+            row_channel = "telegram"
+        if channel is not None and row_channel != channel:
             continue
         created = float(row.get("created_at") or 0)
         if created and created <= stamp:
