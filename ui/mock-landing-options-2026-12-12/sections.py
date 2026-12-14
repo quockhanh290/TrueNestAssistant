@@ -166,13 +166,13 @@ def all_list(groups, shown, title, sub, data_for="", opened=True, note=True):
 
 WHY_MG = '''<section class="sec why"{df}><div class="wrap">
   <p class="eyebrow">Vì sao môi giới chọn Daisy</p>
-  <h2 class="h2" style="margin-top:8px;max-width:820px">Tinh gọn vận hành, chuyên nghiệp hơn trong mắt khách, giữ nguyên thói quen làm việc.</h2>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Gọn việc hơn, chuyên nghiệp hơn trong mắt khách, mà không phải đổi cách làm quen thuộc.</h2>
   <div class="whys">
     <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">0</b><h3>Không cần cài thêm ứng dụng</h3><p>Daisy hoạt động ngay trên Telegram. Tin đăng chủ nhà gửi qua Zalo, WhatsApp vẫn được chuyển tiếp như bạn vẫn làm.</p></div>
     <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-clock"/></svg></span><b class="k num">≤ 2</b><h3>Giảm việc lặp lại</h3><p>Daisy tiếp nhận tin đăng, ghi nhận nhu cầu khách, đề xuất căn phù hợp và nhắc lịch xem. Mọi việc thường dùng chỉ cách trang chính tối đa 2 chạm.</p></div>
     <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Chuyên nghiệp trong mắt khách</h3><p>Gửi khách trang giới thiệu căn bằng chính ngôn ngữ của họ, hiển thị tên, số điện thoại và Zalo của bạn.</p></div>
     <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-users"/></svg></span><b class="k num">+</b><h3>Mở rộng nguồn khách</h3><p>Nhận người đi thuê tìm qua TrueNest và yêu cầu từ môi giới khác. Khách bạn tự tìm không bị tính phí.</p></div>
-    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">0 đ</b><h3>Bắt đầu miễn phí</h3><p>Gói Miễn phí trọn đời, không giới hạn tổng số tin quản lý. Thông tin liên hệ của khách luôn được bảo mật khi chia sẻ với môi giới khác.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">0 đ</b><h3>Bắt đầu miễn phí</h3><p>Gói Miễn phí không thời hạn, không giới hạn tổng số tin quản lý. Thông tin liên hệ của khách luôn được bảo mật khi chia sẻ với môi giới khác.</p></div>
   </div>
   <div class="cmp">
     <div class="ch"><span></span><span>Zalo, nhóm, sổ tay</span><span>Với TrueNest</span></div>
@@ -187,9 +187,9 @@ WHY_MG = '''<section class="sec why"{df}><div class="wrap">
 
 WHY_KH = '''<section class="sec why"{df}><div class="wrap">
   <p class="eyebrow">Vì sao tìm nhà cùng Ember</p>
-  <h2 class="h2" style="margin-top:8px;max-width:820px">Trải nghiệm tìm nhà dễ dàng, không phải bắt đầu lại từ đầu.</h2>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Tìm nhà nhẹ nhàng hơn, từ lúc nêu nhu cầu đến buổi xem.</h2>
   <div class="whys">
-    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">1 lần</b><h3>Chia sẻ nhu cầu một lần</h3><p>Ember chuyển yêu cầu đến những môi giới có căn phù hợp, bạn không cần lặp lại với từng người.</p></div>
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">1 lần</b><h3>Nêu nhu cầu một lần</h3><p>Ember chuyển yêu cầu đến những môi giới có căn phù hợp, bạn không cần lặp lại với từng người.</p></div>
     <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-check"/></svg></span><b class="k num">Thật</b><h3>Căn được xác nhận còn trống</h3><p>Tin quá hạn xác nhận được tạm ẩn; khi căn đổi giá hoặc đã cho thuê, Ember báo ngay cho bạn.</p></div>
     <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">Kín</b><h3>Bảo mật số điện thoại</h3><p>Môi giới chỉ nhận số điện thoại của bạn khi xác nhận giờ xem bạn đã đặt.</p></div>
     <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Bằng ngôn ngữ của bạn</h3><p>Tiếng Việt, Anh, Nga, Trung, Hàn, từ khi mô tả nhu cầu đến trang giới thiệu căn.</p></div>
@@ -206,7 +206,7 @@ WHY_KH = '''<section class="sec why"{df}><div class="wrap">
   </div>
 </div></section>'''
 
-T_MG = ("Hệ thống công cụ giúp vận hành công việc bài bản.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
+T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
 
 BLOCKS = {
