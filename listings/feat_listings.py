@@ -1417,8 +1417,9 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
     post_notice = (result.get("post_sync") or {}).get("notice_vi") or ""
     if confirming:
         pn = get_pronoun(uid)
-        phone_note = (ctx.user_data.get(_cc.CK()) or {}).get("phone_note", "")
-        text, kb = _confirm_summary(l, pn, phone_note)
+        card = ctx.user_data.get(_cc.CK()) or {}
+        phone_note = card.get("phone_note", "")
+        text, kb = _confirm_summary(l, pn, phone_note, card.get("forward_source", ""))
         confirm = _edit_confirm_text(field, value, old_value)
         confirm += ("\n" + post_notice) if post_notice else ""
         if via_callback:
@@ -1627,8 +1628,9 @@ async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # in pre-save confirm mode, go back to the full summary
     if (ctx.user_data.get(_cc.CK()) or {}).get("listing_id") == c["lid"]:
         pn = get_pronoun(q.from_user.id)
-        phone_note = (ctx.user_data.get(_cc.CK()) or {}).get("phone_note", "")
-        text, kb = _confirm_summary(l, pn, phone_note)
+        card = ctx.user_data.get(_cc.CK()) or {}
+        phone_note = card.get("phone_note", "")
+        text, kb = _confirm_summary(l, pn, phone_note, card.get("forward_source", ""))
         await q.edit_message_text(text, reply_markup=kb)
         return
     text, kb = _detail_content(l, c["page"], c["filt"])

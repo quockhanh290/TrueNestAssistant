@@ -730,10 +730,13 @@ def _supplement_prefix(result):
 def _card_notes(ctx, listing_id):
     """BWFIX G (28/11): nhãn "(SĐT của anh)" và nguồn chuyển tiếp của thẻ đang xác nhận căn này; thẻ
     dựng lại sau khi bổ sung/Đổi phải giữ chúng (trước đây truyền chuỗi rỗng nên mất nhãn)."""
-    confirming = (getattr(ctx, "user_data", None) or {}).get("confirming") or {}
-    if confirming.get("listing_id") != listing_id:
-        return "", ""
-    return confirming.get("phone_note", "") or "", confirming.get("forward_source", "") or ""
+    # ZALOFWD 13/12: thẻ Zalo/WhatsApp nằm ở «confirming:<kênh>» (CHANNELQ), không ở «confirming».
+    ud = getattr(ctx, "user_data", None) or {}
+    for key in (_cc.CK(),) + tuple(_cc.CARD_KEYS):
+        confirming = ud.get(key)
+        if isinstance(confirming, dict) and confirming.get("listing_id") == listing_id:
+            return confirming.get("phone_note", "") or "", confirming.get("forward_source", "") or ""
+    return "", ""
 
 
 def _conflict_value_text(field, value):
@@ -5026,7 +5029,10 @@ async def draft_drop_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     if action == "dropno":
         confirming = ctx.user_data.get(_cc.CK()) or {}
-        text, kb = _confirm_summary(row, get_pronoun(uid), confirming.get("phone_note", ""))
+        if confirming.get("listing_id") != lid:
+            confirming = {}
+        text, kb = _confirm_summary(row, get_pronoun(uid), confirming.get("phone_note", ""),
+                                    confirming.get("forward_source", ""))
         await q.edit_message_text(text, reply_markup=kb)
         return
     result = listing_rules.change_listing_status(uid, lid, "deleted", source="bot")
