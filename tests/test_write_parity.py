@@ -47,7 +47,9 @@ def _rows(path, table):
            for row in rows]
     if table == "tg_listings":
         # W1 has no pasted raw text, so content hashes are intentionally omitted.
+        # SRCINFO 13/12: provenance differs by design (bot = "telegram", typed in the app = "app"); pinned in the test body.
         for row in out:
+            row["source_channel"] = "<path-provenance>"
             row.pop("content_hash", None)
             if row.get("photos"):
                 entries = json.loads(row["photos"])
@@ -105,6 +107,14 @@ def test_bot_and_web_write_rows_are_parity_checked_without_dropping_ids():
     with tempfile.TemporaryDirectory(prefix="tn_parity_") as td:
         bot_rows = _run(os.path.join(td, "bot.db"), False)
         web_rows = _run(os.path.join(td, "web.db"), True)
+        chan = {}
+        for n in ("bot", "web"):
+            con = sqlite3.connect(os.path.join(td, n + ".db"))
+            try:
+                chan[n] = con.execute("SELECT source_channel FROM tg_listings").fetchall()
+            finally:
+                con.close()
+    assert chan == {"bot": [("telegram",)], "web": [("app",)]}, chan
     # Intentional path-specific provenance is normalised above; all remaining
     # fields stay exact so this remains a detailed write-contract snapshot.
     assert bot_rows == web_rows, {t: (bot_rows[t], web_rows[t]) for t in TABLES if bot_rows[t] != web_rows[t]}
