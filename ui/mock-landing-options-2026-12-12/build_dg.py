@@ -974,6 +974,7 @@ H_CSS = """
 .stp{display:grid;justify-items:center;gap:12px}.stp[hidden]{display:none}
 .stnext{margin-top:18px;width:min(100%,380px);border:1px solid var(--line);background:transparent;color:var(--primary);font:600 14px/1.3 'Be Vietnam Pro',sans-serif;padding:12px 16px;border-radius:12px;cursor:pointer;transition:background .2s,border-color .2s}
 .stnext:hover{background:var(--surface-2);border-color:var(--primary)}
+.stp>.stnext{visibility:hidden;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s,visibility 0s .35s}.stp.end>.stnext{visibility:visible;opacity:1;transform:none;transition:opacity .35s,transform .35s,visibility 0s;background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.stp.end>.stnext:hover{filter:brightness(1.08)}@media (prefers-reduced-motion:reduce){.stp>.stnext{transition:none}}
 .tr .steps[hidden]{display:none}
 @media (max-width:767px){.cap{white-space:normal;max-width:min(92vw,340px);min-height:3.2em;text-wrap:balance}.try .cap{min-height:2.9em}}
 .tr .stl{margin-top:18px;font:600 15px/1.3 'Be Vietnam Pro',sans-serif;color:var(--primary)}
@@ -1567,7 +1568,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  function go(i,sc){if(i===cur)return;var a=ps[cur].querySelector('[data-try]');if(a&&a._stop)a._stop();cur=i;
    tabs.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false');b.classList.toggle('dn',k<i)});
    [].forEach.call(S.querySelectorAll('.stabs .ln'),function(l,k){l.classList.toggle('dn',k<i)});
-   ps.forEach(function(p){p.hidden=+p.dataset.s!==i});ls.forEach(function(l){l.hidden=+l.dataset.s!==i});
+   ps.forEach(function(p){p.hidden=+p.dataset.s!==i});ps[i].classList.remove('end');ls.forEach(function(l){l.hidden=+l.dataset.s!==i});
    if(sc){var r=S.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.4)S.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
    var t=ps[i].querySelector('[data-try]');if(t&&t._play)setTimeout(function(){if(cur===i)t._play(false)},sc?350:0)}
  tabs.forEach(function(b,k){b.onclick=function(){go(k)}});
@@ -1685,10 +1686,10 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
        if(s.matches('[data-next]')){lift([tm0],null,1.08,null,1);pop._wh=1}
        else if(tg){var grp=tgGroup(tg);lift(grp,null,tg.closest('.kb')?1.15:1.1,null,1);}}
    } else {if(!await build(s,k))return;if(!await wait(250,k))return;if(s.dataset.scroll&&!await scrollShot(s,k))return;var h=t.querySelector('.hot[data-i="'+i+'"]');if(h)liftImg(h,1.25)}
-   busy=false;go.disabled=i===N-1;if(i===N-1)unlift();
+   busy=false;go.disabled=i===N-1;if(i===N-1){unlift();var sp=t.closest('.stp');if(sp)sp.classList.add('end')}
    if(i===N-1&&auto)A(false);
    if(auto){if(!await wait(2400,k))return;if(auto&&cur<N-1)tap()}}
- function show(i){var nx0=zw.querySelector(':scope>[data-i="'+i+'"]');
+ function show(i){var nx0=zw.querySelector(':scope>[data-i="'+i+'"]'),sp0=t.closest('.stp');if(sp0&&i<N-1)sp0.classList.remove('end');
    if(nx0.tagName==='IMG'&&!nx0._ok){var k0=++tok;tnReady(nx0).then(function(){nx0._ok=1;if(k0===tok)show(i)});return}
    cur=i;go.disabled=true;[].forEach.call(zw.querySelectorAll('.scv'),function(x){x.remove()});var nx=zw.querySelector(':scope>[data-i="'+i+'"]'),pv=zw.querySelector(':scope>.on');
    if(pv&&pv!==nx&&pv.classList.contains('tgw')&&nx.classList.contains('tgw')&&pv.dataset.h===nx.dataset.h){pv.classList.add('cut');nx.classList.add('cut');requestAnimationFrame(function(){requestAnimationFrame(function(){pv.classList.remove('cut');nx.classList.remove('cut')})})}if(!reduce&&nx.tagName==='IMG'&&nx.dataset.blocks)nx.classList.add('bld');t.classList.toggle('app',zw.querySelector(':scope>[data-i="'+i+'"]').tagName==='IMG');shots.forEach(function(s){s.classList.toggle('on',+s.dataset.i===i)});
@@ -1836,7 +1837,7 @@ def h_trysec(sid, eyebrow, h2, t, steps, dev):
             '<h2 style="margin-top:6px">%s</h2><p class="t">%s</p>%s</div>%s</div></section>\n') % (sid, eyebrow, h2, t, h_steps(steps), dev)
 
 
-def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
+def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None, nexts=None):
     heads = {"D": ("D", "Daisy · Trợ lý ảo TrueNest"), "E": ("E", "Ember · Trợ lý thuê nhà TrueNest")}
     tabs, lists, panes = [], [], []
     for i, (name, items, steps, (hd, seen)) in enumerate(stages):
@@ -1847,8 +1848,10 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None):
                      + h_steps(items).replace('<ol class="steps">', '<ol class="steps" data-s="%d"%s>' % (i, "" if i == 0 else " hidden"), 1))
         tr = h_try(steps, blocks if blocks is not None else {}, heads[hd], seen, "Chạm để đọc tiếp", "%s%d" % (pre, i + 1),
                    "" if i == 0 else " data-emb")
-        nx = ('<button type="button" class="stnext" data-go-s="%d">Sang Giai đoạn %d: %s<svg class="ic"><use href="#i-arrow"/></svg></button>' % (i + 1, i + 2, E(stages[i + 1][0]))
-              if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0"><svg class="ic"><use href="#i-redo"/></svg>Xem lại từ giai đoạn 1</button>')
+        lead = (nexts or {}).get(i)
+        nx = ('<button type="button" class="stnext" data-go-s="%d">%s<svg class="ic"><use href="#i-arrow"/></svg></button>' % (
+                  i + 1, E(lead) if lead else "Sang Giai đoạn %d: %s" % (i + 2, E(stages[i + 1][0])))
+              if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0"><svg class="ic"><use href="#i-redo"/></svg>Xem lại từ đầu</button>')
         panes.append('<div class="stp" data-s="%d"%s>%s%s</div>' % (i, "" if i == 0 else " hidden", tr, nx))
     return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
             '<h2 style="margin-top:6px">%s</h2>%s%s</div>'
@@ -1909,7 +1912,7 @@ def build_h():
           '</div></section>\n')
     m += h_stages("mg-thu", "Trải nghiệm thử · màn hình từ ứng dụng thật", "Từ một tin nhắn đến lúc chốt cọc.",
                   "",
-                  D_STAGES, "mg", BLOCKS)
+                  D_STAGES, "mg", BLOCKS, {0: "Xem Daisy giúp bạn quản lý lịch xem như thế nào", 1: "Xem Daisy theo khách từ lúc xem nhà tới chốt cọc"})
     m += "<!-- gen:why-mg --><!-- /gen:why-mg -->\n"
     m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
     m += "<!-- gen:all-mg --><!-- /gen:all-mg -->\n"
@@ -1949,7 +1952,7 @@ def build_h():
     k += "<!-- gen:why-kh --><!-- /gen:why-kh -->\n"
     k += h_stages("kh-thu", "Trải nghiệm thử Ember · màn hình từ ứng dụng thật", "Từ lúc có căn mới đến khi dọn vào ở.",
                   "",
-                  E_STAGES, "kh", R_BLOCKS)
+                  E_STAGES, "kh", R_BLOCKS, {0: "Xem Ember giúp bạn đặt lịch và nhắc giờ xem nhà", 1: "Xem Ember giúp bạn đánh giá căn và kết thúc tìm nhà"})
     k += h_demo("kh-tinh-nang", "Tính năng · Ember", "Mọi bước tìm nhà đều nằm trong tay bạn.", [("", [f["id"] for f in KH])])
     k += "<!-- gen:all-kh --><!-- /gen:all-kh -->\n"
     k += ('<section class="sec" id="kh-rieng-tu" style="padding-top:0"><div class="wrap"><p class="eyebrow">Quyền riêng tư</p>'

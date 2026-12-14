@@ -485,3 +485,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   ảnh chụp thật trang tiếng Anh («Book a viewing», «Confirm your viewing request»). Đổi vai thì máy lật ngang (rotateY),
   hiện nhãn ~1 giây «Chuyển sang màn hình của khách Ivan…», quầng sáng đổi từ cam đất sét sang xanh ngọc. 5 bước, tin bot
   là chữ thật. Máy để phẳng (không nghiêng 3D) trong trang thử. Đo 390 / 1440: không lỗi, không tràn ngang, đi hết 5/5.
+- **Nút sang giai đoạn chỉ hiện ở bước cuối (bạn 14/12):** `.stnext` ẩn (giữ chỗ, không xô bố cục) tới khi máy bấm thử chạy
+  xong bước cuối của giai đoạn, rồi hiện nền đặc màu nút với câu dẫn: môi giới «Xem Daisy giúp bạn quản lý lịch xem như thế
+  nào», «Xem Daisy theo khách từ lúc xem nhà tới chốt cọc»; khách «Xem Ember giúp bạn đặt lịch và nhắc giờ xem nhà», «Xem
+  Ember giúp bạn đánh giá căn và kết thúc tìm nhà». Giai đoạn cuối: «Xem lại từ đầu». ↺, đổi giai đoạn, xem lại thì nút ẩn lại.
