@@ -154,13 +154,13 @@ def test_settings_preview_dot_uses_status_colour(world):
 
 
 # ------------------------------------------------------------------------------------------ 5. Ghi hoa hồng 2 chạm
-def test_clients_has_two_plus_rows_add_client_and_send(world):
+def test_clients_has_three_plus_rows_add_send_deal(world):
     """EMPTYCODE 13/12 (Khanh chon PA B): hai chip nho thanh hai dong «+» dau nhom Quan ly khach (Them khach, Gui can cho khach)."""
     page = open_page(world, "/clients")
     try:
         page.wait_for_selector('[data-addrow]:not([hidden])', timeout=5000)
         rows = ev(page, "return [...document.querySelectorAll('[data-addrow]')].filter(vis).map(a => [a.innerText.trim(), a.getAttribute('data-go'), Math.round(rect(a).h)]);")
-        assert [r[:2] for r in rows] == [["Thêm khách", "/clients/new"], ["Gửi căn cho khách", "/send/clients"]], rows
+        assert [r[:2] for r in rows] == [["Thêm khách", "/clients/new"], ["Gửi căn cho khách", "/send/clients"], ["Ghi nhận giao dịch", "/deals/new"]], rows
         assert all(r[2] >= 44 for r in rows), rows
         assert not page.query_selector(".v3-count__acts") and not page.query_selector(".v3-bottombar")
     finally:

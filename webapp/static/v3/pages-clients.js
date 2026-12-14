@@ -45,9 +45,10 @@
   App.route('/clients', function () { return TK('Khách', 'Quản lý khách'); }, function (ctx) {
     /* Thanh đầu đã mang tên trang; giữ một h1 ẩn cho trình đọc màn hình để không lặp tiêu đề nhìn thấy. */
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-clients"><h1 class="sr-only">' + esc(TK('Khách', 'Quản lý khách')) + '</h1>' + UI.sec(T('Quản lý khách')) + U3.rows([
-      /* EMPTYCODE 13/12 (PA B): hai lối «+» đầu nhóm; ẩn khi đang tải / lỗi / chưa có khách nào (khối rỗng đã có nút Thêm khách). */
+      /* EMPTYCODE 13/12 (PA B): ba lối «+» đầu nhóm (Thêm khách, Gửi căn cho khách, Ghi nhận giao dịch; Khanh chọn 13/12 để từ trang chính vẫn 2 chạm); ẩn khi đang tải / lỗi / chưa có khách nào (khối rỗng đã có nút Thêm khách). */
       U3.addRow({ to: '/clients/new', label: T('Thêm khách'), hidden: true }),
       U3.addRow({ to: '/send/clients', label: T('Gửi căn cho khách'), hidden: true }),
+      U3.addRow({ to: '/deals/new', label: T('Ghi nhận giao dịch'), hidden: true }),
       U3.row({ to: '/deals', icon: 'card', label: T('Giao dịch và hoa hồng') }),
       U3.row({ to: '/tools/templates', icon: 'doc', label: T('Mẫu tin nhắn') }),
       U3.row({ to: '/xbroker', icon: 'link', label: T('Yêu cầu đang tìm') })
@@ -67,7 +68,7 @@
         U3.tile({ icon: 'users', acc: 'blue', label: TK('Khách', 'Quản lý khách'), value: cs.length, hint: T('đang theo dõi') }) +
         U3.tile({ icon: 'alert', acc: 'red', label: T('Khách gấp'), value: urgent, hint: urgent ? T('cần liên hệ sớm') : T('không có khách gấp') }) + '</div>';
       h += '<div class="v3-count"><span><b>' + esc(TN('{n} khách', cs.length)) + '</b>' + (booked ? ' · ' + esc(T('{n} có lịch xem', { n: booked })) : '') + '</span></div>';
-      /* EMPTYCODE 13/12: hai lối «+» của trang này là Thêm khách và Gửi căn cho khách (Khanh chọn); Ghi nhận giao dịch nay ở Giao dịch và hoa hồng. */
+      /* EMPTYCODE 13/12: ba lối «+» của trang này: Thêm khách, Gửi căn cho khách, Ghi nhận giao dịch (Khanh chọn 13/12). */
       h += cs.length ? '<div class="tn-rows v3-grp">' + cs.map(function (c) { return clientListRow(c, nowSec); }).join('') + '</div>'
         : U3.empty({ kind: 'tab', icon: 'users', title: T('Không có khách đang theo dõi'), text: T('{n} khách đã đóng nằm ở nhóm bên dưới. Có người hỏi thuê thì thêm khách mới.', { n: closedCs.length }) });
       if (closedCs.length) h += UI.sec(T('Đã đóng (hủy / đã thuê)'), '<span class="tn-sec__n">' + closedCs.length + '</span>') +

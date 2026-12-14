@@ -95,7 +95,7 @@ EMPTY_INFO = """() => { const e = document.querySelector('.v3-empty'); if (!e) r
 CASES = [
     ("/v3/viewings", FULL, {"**/api/viewings**": ONLY_SCHED}, ["Đặt lịch xem"]),
     ("/v3/listings", FULL, {}, ["Thêm căn"]),
-    ("/v3/clients", FULL, {"**/api/clients**": CLIENTS}, ["Thêm khách", "Gửi căn cho khách"]),   # Quản lý khách giữ hai dòng «+»
+    ("/v3/clients", FULL, {"**/api/clients**": CLIENTS}, ["Thêm khách", "Gửi căn cho khách", "Ghi nhận giao dịch"]),   # Quản lý khách: 3 dòng «+» (Khanh chọn 13/12)
     ("/v3/deals", FULL, {}, ["Ghi nhận giao dịch"]),
     ("/v3/tools/templates", FULL, {}, ["Thêm mẫu"]),
 ]
@@ -141,6 +141,15 @@ def test_empty_list_hides_plus_row_and_keeps_one_button(world, path, routes, tit
     ctx.close()
     assert vis == [], vis
     assert info == {"kind": "first", "h": title, "p": text, "btns": btns, "art": True}, info
+
+
+def test_clients_three_plus_rows_in_order_and_deal_row_opens_deal_start(world):
+    ctx, page = _open(world, "/v3/clients", FULL, {"**/api/clients**": CLIENTS}, wait="[data-addrow]:not([hidden])")
+    vis = page.evaluate(VIS)
+    ctx.close()
+    assert [v["label"] for v in vis] == ["Thêm khách", "Gửi căn cho khách", "Ghi nhận giao dịch"], vis
+    assert [(v["go"] or "").rsplit("/v3", 1)[-1] for v in vis] == ["/clients/new", "/send/clients", "/deals/new"], vis
+    # Dem cham: trang chinh -> Quan ly khach (1 cham) -> dong «+ Ghi nhan giao dich» (2 cham) = man bat dau ghi deal.
 
 
 def test_clients_error_hides_plus_rows(world):
@@ -199,7 +208,7 @@ def test_clients_only_closed_shows_tab_empty_without_button(world):
     ctx.close()
     assert info["kind"] == "tab" and info["h"] == "Không có khách đang theo dõi" and info["btns"] == [], info
     assert info["p"] == "1 khách đã đóng nằm ở nhóm bên dưới. Có người hỏi thuê thì thêm khách mới.", info
-    assert [v["label"] for v in vis] == ["Thêm khách", "Gửi căn cho khách"]
+    assert [v["label"] for v in vis] == ["Thêm khách", "Gửi căn cho khách", "Ghi nhận giao dịch"]
 
 
 def test_shares_tab_empty_button_goes_to_all(world):

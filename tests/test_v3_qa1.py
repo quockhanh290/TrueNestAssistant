@@ -423,7 +423,7 @@ def test_q1_clients_nav_group_rows(world):
         rows = ev(page, r"""const grp = [...document.querySelectorAll('.v3-page .tn-rows')].find(g => g.previousElementSibling && g.previousElementSibling.textContent.includes('Quản lý khách'));
           return grp ? [...grp.querySelectorAll('[data-go]')].filter(vis).map(e => e.getAttribute('data-go')) : null;""")
         assert rows is not None, "không thấy nhóm Quản lý khách"
-        assert rows == ["/clients/new", "/send/clients", "/deals", "/tools/templates", "/xbroker"], rows   # EMPTYCODE 13/12: hai dòng «+» đầu nhóm
+        assert rows == ["/clients/new", "/send/clients", "/deals/new", "/deals", "/tools/templates", "/xbroker"], rows   # EMPTYCODE2 13/12: ba dòng «+» đầu nhóm
     finally:
         close(page)
 
