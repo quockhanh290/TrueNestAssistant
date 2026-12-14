@@ -369,3 +369,10 @@ Khung > 50 ms trong một lượt tự chạy (iPhone 13 giả lập):
 - Đã thử tách máy hay chú thích thành lớp riêng (`will-change`): tệ hơn (tới 12 khung > 50 ms), đã bỏ.
 
 Khung > 50 ms trong một lượt tự chạy, đo không có chuột lơ lửng (giống chạm trên điện thoại): CPU ×1 và ×2: 0 (khung dài nhất 17–33 ms); CPU ×4: 1–4, đều đúng lúc chuyển bước. Phần còn lại ở ×4 chủ yếu là trình duyệt kiểm lại vị trí con trỏ sau mỗi lần bố cục đổi (Chrome giả lập); WebView iOS của Telegram không làm việc này.
+
+### 14/12 (24) — tách hai nhánh Môi giới / Người đi thuê, câu chữ theo landing hiện tại
+Theo cách landing hiện tại (`landing/src/pages/index.html` + `home-6.js`): vẫn một tệp, hai trang `<div data-page="moi-gioi">` và `<div data-page="nguoi-thue">`, đổi theo `#moi-gioi` / `#nguoi-thue`; mã neo `mg-…` / `kh-…` tự mở đúng nhánh rồi cuộn tới. Đầu trang có nút chuyển «Môi giới | Người đi thuê».
+- **Môi giới:** hero «Bạn tập trung chốt khách. Vận hành để Daisy lo.» + dải ảnh app → bấm thử (2 phần) → Vì sao chọn Daisy → Tính năng → Tất cả tính năng → «Hai trợ lý. Một hệ thống kết nối.» (dẫn sang Ember) → Gói → Hỏi đáp → «Tinh gọn vận hành. Tập trung chốt giao dịch.»
+- **Người đi thuê:** hero «Chia sẻ nhu cầu một lần. Tiếp cận đúng lựa chọn phù hợp.» + dải ảnh Ember → Vì sao tìm nhà cùng Ember → bấm thử (2 phần) → Tính năng → Tất cả tính năng → «Khi nào thông tin liên hệ của bạn được chia sẻ?» → Hỏi đáp người đi thuê → «Ember chưa mở cho người đi thuê.»
+- Câu chữ viết lại theo `landing/src/strings.json`: câu đầy đủ, «người đi thuê», «tin cho thuê», «giao dịch», «đường dẫn», «ứng dụng», «xóa/hóa»; tiêu đề tính năng dạng danh từ («Tiếp nhận và chuẩn hóa tin cho thuê», «Quản lý và xác nhận lịch xem»). Hỏi đáp và lời kêu gọi lấy gần nguyên câu của landing hiện tại. Lời bot trong máy vẫn là câu thật của bot, không đổi.
+- Kiểm: hai máy bấm thử, các chuỗi trình diễn chạy đủ ở cả hai nhánh; không cuộn ngang ở 390 px.

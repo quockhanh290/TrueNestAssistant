@@ -91,7 +91,7 @@ MG = [  # (nhóm, [(id, chữ, nhãn)])
 ]
 
 KH = [
- ("Nói nhu cầu", [
+ ("Nhu cầu", [
   ("r-need", "Viết nhu cầu như nhắn tin, bằng tiếng Việt, Anh, Nga, Trung, Hàn", ""),
   ("r-pin", "Ghim bản đồ nơi muốn ở, chọn bán kính", ""),
   ("r-edit", "Sửa nhu cầu trong app, thấy rõ số lượt sửa còn lại và hạn của yêu cầu", ""),
@@ -104,7 +104,7 @@ KH = [
   ("r-catalog", "Xem danh mục cho thuê công khai và xin xem căn", ""),
   ("r-mpage", "Lưu căn từ trang của môi giới, đặt lịch ngay trên trang", ""),
  ]),
- ("Đi xem", [
+ ("Lịch xem", [
   ("r-list", "Danh sách xem: một ngày, một buổi cho cả danh sách", ""),
   ("r-times", "Chọn giờ rảnh một lần; môi giới chốt giờ cụ thể", ""),
   ("r-prep", "Nhắc tối hôm trước và trước giờ xem, kèm việc nên chuẩn bị", ""),
@@ -115,7 +115,7 @@ KH = [
   ("r-kept", "Giữ căn đã ưng và lịch sử xem, kể cả khi đã thôi tìm", ""),
   ("r-rate", "Đánh giá môi giới sau buổi xem; điểm công khai được gộp ẩn danh", ""),
  ]),
- ("Riêng tư", [
+ ("Quyền riêng tư", [
   ("r-privacy", "Số điện thoại chỉ tới môi giới khi họ xác nhận giờ xem", ""),
   ("r-who", "Mục Riêng tư liệt kê môi giới đã nhận số của bạn", ""),
   ("r-delete", "Xoá hồ sơ: họ tên, số điện thoại, tin nhắn, nhu cầu", ""),
@@ -148,7 +148,7 @@ def tag(t):
     cls = "prem" if t == P else ("roll" if t == R else "soon")
     return f' <span class="tag {cls}">{t}</span>'
 
-def all_list(groups, shown, title, sub, data_for="", opened=True):
+def all_list(groups, shown, title, sub, data_for="", opened=True, note=True):
     shown = set(shown.split())
     out, n = [], 0
     for g, items in groups:
@@ -161,18 +161,18 @@ def all_list(groups, shown, title, sub, data_for="", opened=True):
     return (f'<section class="sec allf"{df}><div class="wrap">\n  <p class="eyebrow">Tất cả tính năng</p>\n'
             f'  <h2 class="h2" style="margin-top:8px;max-width:760px">{title}</h2>\n'
             f'  <p class="lead" style="margin-top:10px">{sub.format(n=n)}</p>\n  <div class="fgs">{"".join(out)}</div>\n'
-            f'  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. «Đang mở dần»: đã chạy, đang bật cho từng tài khoản. '
-            f'* Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>\n</div></section>')
+            + (f'  <p class="note" style="margin-top:14px">«Premium»: gói 149.000 đ mỗi 30 ngày. «Sắp có»: đang hoàn thiện, chưa mở. «Đang mở dần»: đã chạy, đang bật cho từng tài khoản. '
+            f'* Phí giới thiệu chỉ áp dụng cho khách do TrueNest giới thiệu.</p>\n' if note else '') + '</div></section>')
 
 WHY_MG = '''<section class="sec why"{df}><div class="wrap">
-  <p class="eyebrow">Vì sao môi giới dùng TrueNest</p>
-  <h2 class="h2" style="margin-top:8px;max-width:820px">Bớt việc tay, trông chuyên nghiệp hơn, có thêm khách. Không đổi thói quen.</h2>
+  <p class="eyebrow">Vì sao môi giới chọn Daisy</p>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Tinh gọn vận hành, chuyên nghiệp hơn trong mắt khách, giữ nguyên thói quen làm việc.</h2>
   <div class="whys">
-    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">0</b><h3>Không cài thêm ứng dụng</h3><p>Daisy chạy trong Telegram. Tin chủ nhà gửi qua Zalo, WhatsApp vẫn chuyển tiếp như bạn đang làm.</p></div>
-    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-clock"/></svg></span><b class="k num">≤ 2</b><h3>Bớt việc lặp lại</h3><p>Daisy nhập tin, nhớ khách, gợi ý căn hợp, nhắc lịch xem. Mọi việc thường làm cách trang chính tối đa 2 chạm.</p></div>
-    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Chuyên nghiệp trong mắt khách</h3><p>Gửi khách một trang giới thiệu căn đúng ngôn ngữ của họ, mang tên, số điện thoại và Zalo của bạn.</p></div>
-    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-users"/></svg></span><b class="k num">+</b><h3>Thêm nguồn khách</h3><p>Nhận người thuê tìm qua TrueNest và yêu cầu từ môi giới khác. Khách bạn tự tìm không bao giờ tính phí.</p></div>
-    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">0 đ</b><h3>Bắt đầu không tốn gì</h3><p>Gói Miễn phí trọn đời, không giới hạn số tin. Liên hệ của khách luôn được giữ kín khi qua tay môi giới khác.</p></div>
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">0</b><h3>Không cần cài thêm ứng dụng</h3><p>Daisy hoạt động ngay trên Telegram. Tin đăng chủ nhà gửi qua Zalo, WhatsApp vẫn được chuyển tiếp như bạn vẫn làm.</p></div>
+    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-clock"/></svg></span><b class="k num">≤ 2</b><h3>Giảm việc lặp lại</h3><p>Daisy tiếp nhận tin đăng, ghi nhận nhu cầu khách, đề xuất căn phù hợp và nhắc lịch xem. Mọi việc thường dùng chỉ cách trang chính tối đa 2 chạm.</p></div>
+    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Chuyên nghiệp trong mắt khách</h3><p>Gửi khách trang giới thiệu căn bằng chính ngôn ngữ của họ, hiển thị tên, số điện thoại và Zalo của bạn.</p></div>
+    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-users"/></svg></span><b class="k num">+</b><h3>Mở rộng nguồn khách</h3><p>Nhận người đi thuê tìm qua TrueNest và yêu cầu từ môi giới khác. Khách bạn tự tìm không bị tính phí.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">0 đ</b><h3>Bắt đầu miễn phí</h3><p>Gói Miễn phí trọn đời, không giới hạn tổng số tin quản lý. Thông tin liên hệ của khách luôn được bảo mật khi chia sẻ với môi giới khác.</p></div>
   </div>
   <div class="cmp">
     <div class="ch"><span></span><span>Zalo, nhóm, sổ tay</span><span>Với TrueNest</span></div>
@@ -186,14 +186,14 @@ WHY_MG = '''<section class="sec why"{df}><div class="wrap">
 </div></section>'''
 
 WHY_KH = '''<section class="sec why"{df}><div class="wrap">
-  <p class="eyebrow">Vì sao tìm nhà qua TrueNest</p>
-  <h2 class="h2" style="margin-top:8px;max-width:820px">Ít phải nhắn lại, ít căn ảo, ít cuộc gọi làm phiền. Và miễn phí.</h2>
+  <p class="eyebrow">Vì sao tìm nhà cùng Ember</p>
+  <h2 class="h2" style="margin-top:8px;max-width:820px">Trải nghiệm tìm nhà dễ dàng, không phải bắt đầu lại từ đầu.</h2>
   <div class="whys">
-    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">1 lần</b><h3>Nói nhu cầu một lần</h3><p>Ember gửi tới những môi giới có căn hợp, không phải kể lại cho từng người.</p></div>
-    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-check"/></svg></span><b class="k num">Thật</b><h3>Căn được xác nhận còn trống</h3><p>Tin quá hạn tạm ẩn; căn đổi giá hay đã cho thuê, Ember báo ngay.</p></div>
-    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">Kín</b><h3>Số của bạn được giữ kín</h3><p>Môi giới chỉ thấy số điện thoại khi xác nhận giờ xem bạn đã đặt.</p></div>
-    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Đúng ngôn ngữ của bạn</h3><p>Việt, Anh, Nga, Trung, Hàn, từ lúc nói nhu cầu tới trang căn.</p></div>
-    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-heart"/></svg></span><b class="k num">0 đ</b><h3>Miễn phí cho người thuê</h3><p>TrueNest không thu phí người thuê và không phải một bên trong hợp đồng thuê.</p></div>
+    <div class="wy"><span class="chipic t-blue"><svg class="ic"><use href="#i-chat"/></svg></span><b class="k num">1 lần</b><h3>Chia sẻ nhu cầu một lần</h3><p>Ember chuyển yêu cầu đến những môi giới có căn phù hợp, bạn không cần lặp lại với từng người.</p></div>
+    <div class="wy"><span class="chipic t-green"><svg class="ic"><use href="#i-check"/></svg></span><b class="k num">Thật</b><h3>Căn được xác nhận còn trống</h3><p>Tin quá hạn xác nhận được tạm ẩn; khi căn đổi giá hoặc đã cho thuê, Ember báo ngay cho bạn.</p></div>
+    <div class="wy"><span class="chipic t-teal"><svg class="ic"><use href="#i-shield"/></svg></span><b class="k num">Kín</b><h3>Bảo mật số điện thoại</h3><p>Môi giới chỉ nhận số điện thoại của bạn khi xác nhận giờ xem bạn đã đặt.</p></div>
+    <div class="wy"><span class="chipic t-purple"><svg class="ic"><use href="#i-globe"/></svg></span><b class="k num">5</b><h3>Bằng ngôn ngữ của bạn</h3><p>Tiếng Việt, Anh, Nga, Trung, Hàn, từ khi mô tả nhu cầu đến trang giới thiệu căn.</p></div>
+    <div class="wy"><span class="chipic t-orange"><svg class="ic"><use href="#i-heart"/></svg></span><b class="k num">0 đ</b><h3>Miễn phí cho người đi thuê</h3><p>TrueNest miễn phí dành cho người đi thuê và không phải là một bên tham gia hợp đồng thuê nhà.</p></div>
   </div>
   <div class="cmp">
     <div class="ch"><span></span><span>Tự tìm qua nhóm</span><span>Qua TrueNest</span></div>
@@ -206,8 +206,8 @@ WHY_KH = '''<section class="sec why"{df}><div class="wrap">
   </div>
 </div></section>'''
 
-T_MG = ("Những việc Daisy còn làm, chưa kể ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")
-T_KH = ("Ember còn giúp bạn những việc này.", "{n} tính năng nữa cho người thuê.")
+T_MG = ("Hệ thống công cụ giúp vận hành công việc bài bản.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
+T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
 
 BLOCKS = {
  "a-mot-ngay/index.html": {"why": WHY_MG.format(df=""), "all": all_list(MG, SHOWN["a-mg"], *T_MG)},
@@ -222,9 +222,10 @@ BLOCKS = {
    "all": all_list(MG, SHOWN["g"], "Câu chuyện mới kể một phần. Đây là phần còn lại.", "{n} tính năng nữa cho môi giới, gom theo việc.")
           + "\n" + all_list(KH, SHOWN["g"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
  "h-chot/index.html": {
-   "why": WHY_MG.format(df="").split('\n  <div class="cmp">')[0] + "\n</div></section>\n"
-          + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"').split('\n  <div class="cmp">')[0] + "\n</div></section>",
-   "all": all_list(MG, SHOWN["h"], *T_MG, opened=False) + "\n" + all_list(KH, SHOWN["dg-kh"], *T_KH, opened=False).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
+   "why-mg": WHY_MG.format(df="").split('\n  <div class="cmp">')[0] + "\n</div></section>",
+   "all-mg": all_list(MG, SHOWN["h"], *T_MG, opened=False),
+   "why-kh": WHY_KH.format(df="").split('\n  <div class="cmp">')[0] + "\n</div></section>",
+   "all-kh": all_list(KH, SHOWN["dg-kh"], *T_KH, opened=False, note=False)},
  "c-trung-bay/index.html": {
    "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
    "all": all_list(MG, SHOWN["c"], "Chưa hết: những tính năng môi giới chưa có thẻ ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")
