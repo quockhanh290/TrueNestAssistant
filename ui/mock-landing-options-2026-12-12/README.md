@@ -571,3 +571,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   1–3 (ảnh nhỏ, tên căn, liên hệ / lịch xem, số lượt xem), đặt giữa Hiệu quả của căn và biểu đồ giá; chú thích tab 3 đổi.
   Tab 3 thành tab dài nhất (823px ở 390) nên tab 1 thêm khung «Xem trước · Facebook» bài đăng soạn sẵn (theo màn Bài đăng
   thật, nút «Sao chép bài đăng») giữa hàng ngôn ngữ và danh sách căn; tab 2 khung cuộn tự giãn. Hở dưới nội dung ≤ 32px mọi khổ.
+- **Khối 4 (bạn 14/12):** khung cuộn tab 2 rộng đúng bằng nội dung tab 1 và 3 (trước `min(92vw,400px)` nên hẹp hơn ở máy rộng,
+  1440 hẹp 40px); tab 1 đổi tên «Đăng tin & quản lý»; trên ảnh thêm dòng «Hiển thị thông tin cá nhân chuyên nghiệp trên ảnh».

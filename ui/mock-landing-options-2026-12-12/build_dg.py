@@ -947,7 +947,7 @@ H_CSS = """
 .tli p{font:700 22px/1 'Space Grotesk',sans-serif;white-space:nowrap}.tli p small{font:500 11px 'Be Vietnam Pro',sans-serif}
 .tlang{display:flex;align-items:center;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.tlang small{font-size:12px;color:var(--ink-3);margin-right:auto}
 .tlang span{font:500 11.5px/1 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-2)}.tlang span.on{background:var(--primary);color:var(--on-primary)}
-.tm-nguon{width:min(92vw,400px);margin-left:calc((100% - min(92vw,400px))/2)}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
+.tm-nguon{width:100%}.tmh1{margin-bottom:10px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
 .mvf{position:relative;height:450px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;background:var(--surface);isolation:isolate}
 .mvs{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;font-size:12.5px;line-height:1.4;color:var(--ink)}
 .mvs::-webkit-scrollbar{width:3px}.mvs::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
@@ -1885,7 +1885,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
 
 # ---- Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12): 3 tab, mỗi tab 1 mockup gọn + 3 thẻ; không lặp phần bấm thử (Khối 2) ----
 TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn đưa, tab 2–3 rút theo cùng tinh thần)
- ("Kho căn & Đăng bài", "kho",
+ ("Đăng tin & quản lý", "kho",
   [("t-blue", "dup", "Tách tin & Dò trùng tự động",
     "Tự động tách tin nhiều loại phòng từ Zalo/WhatsApp/Telegram, lọc trùng căn/ảnh và điền sẵn điều khoản mặc định của bạn."),
    ("t-orange", "photo", "Gắn sẵn tên & SĐT lên ảnh",
@@ -1919,6 +1919,7 @@ TOOL_CAP = {  # một dòng chú thích dưới mỗi màn (bạn 14/12: bỏ da
 def _tool_mock(k):
     if k == "kho":  # thẻ căn tách từ một tin nhiều loại phòng + ảnh có dải tên + chọn ngôn ngữ bài đăng
         return ('<div class="tmk tm-kho" aria-hidden="true">'
+                '<p class="tmh tmh1"><svg class="ic"><use href="#i-photo"/></svg>Hiển thị thông tin cá nhân chuyên nghiệp trên ảnh</p>'
                 '<figure class="tph"><img src="../shared/img/app/namebar-kem.webp" alt="" loading="lazy" decoding="async"></figure>'
                 '<div class="tli"><div><b>Căn hộ 3PN · Sông Hàn Residence</b><small>An Hải, Sơn Trà · 112 m² · Cọc 2 tháng</small></div>'
                 '<p class="num">28<small> tr/tháng</small></p></div>'
