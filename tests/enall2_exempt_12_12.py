@@ -435,7 +435,7 @@ EXEMPT = {
     '📅 Muốn xem': 'DATA: so khớp đầu dòng (startswith), không gửi riêng',
     '{amount}đ': 'FRAGMENT: số tiền ghép vào «Vượt ngân sách khoảng {shown}», «đ» giữ như các câu đã duyệt',
     "{index}. {html.escape(str(client.get('name') or 'Khách'))} — {html.escape(_client_summary(client))}": 'NAME: chữ Việt chỉ là tên khách mặc định trong ô {...}',
-    "🔁 Khách {name} báo sẽ ở tiếp căn {home}. Gia hạn bao nhiêu tháng ạ? Chọn nhanh hoặc gõ số tháng.": "OWNEN: feat_renewal.py có sẵn QUESTION_EN, chọn theo broker_lang (FEERENEW 13/12)",
-    "Khách không gia hạn": "OWNEN: feat_renewal.py có sẵn NOT_RENEWING_EN (FEERENEW 13/12)",
-    "Đã ghi gia hạn {n} tháng cho khách {name}.": "OWNEN: feat_renewal.py có sẵn DONE_EN (FEERENEW 13/12)",
+    "🔁 Khách {name} báo sẽ ở tiếp căn {home}. Gia hạn bao nhiêu tháng ạ? Chọn nhanh hoặc gõ số tháng.": "OWNEN: feat_renewal.py có sẵn QUESTION_EN, chọn theo broker_lang (FEERENEW 13/12; ghim nguyên văn EN: test_fee_renewal_13_12::test_english_broker)",
+    "Khách không gia hạn": "OWNEN: feat_renewal.py có sẵn NOT_RENEWING_EN (FEERENEW 13/12; ghim nguyên văn EN: test_fee_renewal_13_12::test_english_broker)",
+    "Đã ghi gia hạn {n} tháng cho khách {name}.": "OWNEN: feat_renewal.py có sẵn DONE_EN (FEERENEW 13/12; ghim nguyên văn EN: test_fee_renewal_13_12::test_english_broker)",
 }
