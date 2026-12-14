@@ -42,7 +42,9 @@ def world(h):
 
 # ---------------------------------------------------------------- Q1 detail price: big number, small dong
 GLUED = {"en": r"^12\.5M$", "ko": r"^1,250만$", "zh": r"^1250万$"}
-PRICE = ".detail .pstrip .price"
+# SREDESIGN 07/12 (fbe29e86, mau D): the price block is flat, `.s2-pr .price` inside `.s2-row[data-q=main]`: the currency
+# is a small «VND» (Space Grotesk 13px, `i.cur`) in front of the big number (32px), the unit small behind it.
+PRICE = '.detail [data-q="main"] .price'
 
 
 @pytest.mark.parametrize("lang", ("en", "ko", "zh"))
@@ -57,18 +59,18 @@ def test_q1_detail_price_big_number_small_dong(world, browser, lang):
     big = [n for n in nodes if re.match(GLUED[lang], n["t"])]
     assert big, f"{lang}: no text node that is exactly the glued number+unit: {nodes}"
     assert big[0]["fs"] == big_vi, f"{lang}: number {big[0]['fs']}px, vi number {big_vi}px"
-    dong = [n for n in nodes if "₫" in n["t"]]
-    assert dong, f"{lang}: '₫' missing from the price block: {nodes}"
+    dong = [n for n in nodes if n["t"] == "VND"]       # SREDESIGN 07/12: «VND» replaced the «₫» sign
+    assert dong, f"{lang}: 'VND' missing from the price block: {nodes}"
     assert all(d["fs"] <= unit_vi and d["fs"] < big_vi for d in dong), (
-        f"{lang}: '₫' at {[d['fs'] for d in dong]}px, must be <= vi unit {unit_vi}px: {nodes}")
+        f"{lang}: 'VND' at {[d['fs'] for d in dong]}px, must be <= vi unit {unit_vi}px: {nodes}")
 
 
 def test_q1_vi_price_block_unchanged(world, browser):
-    """Control: vi detail price = 12,5 (34px Space Grotesk) · triệu (18px) · / tháng (13px), as on main."""
+    """Control: vi detail price = VND (13px) · 12,5 (32px Space Grotesk) · triệu / tháng (13px) (SREDESIGN 07/12)."""
     nodes = S.measure(browser, world["tokens"]["single"], "vi", S.JS_TEXT_NODES, arg=PRICE)
     got = [(n["t"], n["fs"]) for n in nodes]
-    assert got == [("12,5", 34.0), ("triệu", 18.0), ("/ tháng", 13.0)], got
-    assert S.first_family(nodes[0]["ff"]) == "Space Grotesk", nodes[0]["ff"]
+    assert got == [("VND", 13.0), ("12,5", 32.0), ("triệu / tháng", 13.0)], got
+    assert S.first_family(nodes[1]["ff"]) == "Space Grotesk", nodes[1]["ff"]
 
 
 @pytest.mark.parametrize("lang", ("en", "ko", "zh"))
@@ -133,7 +135,8 @@ def test_q3_ko_durations_and_rent_unchanged(world):
 # ---------------------------------------------------------------- Q4 language switch font
 def test_q4_language_switch_uses_text_font(world, browser):
     m = S.measure(browser, world["tokens"]["single"], "vi", S.JS_LANG_FONT)
-    assert len(m["items"]) == 5, m
+    # SREDESIGN 07/12: the page carries the five-chip switch twice (header and foot), so 5 chips x 2 places.
+    assert len(m["items"]) in (5, 10) and {i["t"] for i in m["items"]} == {"EN", "VI", "RU", "ZH", "KO"}, m
     body = S.first_family(m["body"])
     assert body == "Be Vietnam Pro", m["body"]
     fams = {i["t"]: S.first_family(i["ff"]) for i in m["items"]}
@@ -197,7 +200,8 @@ def test_q6_every_detail_row_icon_resolves(world, lang):
 def test_q6_furnishing_row_still_shown(world):
     """Control: the furnishing row itself stays (label + value), only its icon is in question."""
     html = S.page_html(world, "single", "en")
-    labels = [r.get("label") for r in _icon_rows(html).rows]
+    # SREDESIGN 07/12: furnishing is a cell of the spec bar (.spec__l), no longer a .grow row.
+    labels = [r.get("label") for r in _icon_rows(html).rows] + re.findall(r'class="spec__l">([^<]*)<', html)
     assert "Furnishing" in labels, labels
 
 
@@ -218,8 +222,8 @@ UNSURE_CHIP = {"ru": "Не подтверждено", "vi": "Chưa xác nhận"}
 @pytest.mark.parametrize("lang", ("ru", "vi"))
 def test_q7_list_title_readable_next_to_chip(world, browser, lang):
     rows = S.measure(browser, world["tokens"]["multi"], lang, S.JS_ROWS)
-    # MOCKB 15/11: the first of the three homes is the big feature card, so only two homes are list rows.
-    assert len(rows) == 2 and any(r["chip"] == UNSURE_CHIP[lang] for r in rows), rows
+    # SREDESIGN 07/12 (fbe29e86): the many-homes page is a plain list again, all three homes are list rows.
+    assert len(rows) == 3 and any(r["chip"] == UNSURE_CHIP[lang] for r in rows), rows
     assert _row_problems(rows) == []
 
 
@@ -227,5 +231,5 @@ def test_q7_list_title_readable_next_to_chip(world, browser, lang):
 def test_q7_other_languages_rows_whole(world, browser, lang):
     """Control (green now): shorter chips leave the titles whole; must stay so after the fix."""
     rows = S.measure(browser, world["tokens"]["multi"], lang, S.JS_ROWS)
-    assert len(rows) == 2, rows   # MOCKB 15/11: first home = feature card, not a list row
+    assert len(rows) == 3, rows   # SREDESIGN 07/12: all three homes are list rows
     assert _row_problems(rows) == []

@@ -79,7 +79,7 @@ JS_TEXT_NODES = """(sel) => {
 
 # Every element between the main price number and <body> that paints a box of its own.
 JS_PRICE_BOXES = """() => {
-  const num = document.querySelector('.detail [data-q=main] .price .num, .detail .pstrip .price .num');
+  const num = document.querySelector('.detail [data-q=main] .price .pn, .detail [data-q=main] .price')   /* SREDESIGN 07/12 (fbe29e86): flat .s2-pr block, number in .pn */;
   if (!num) return null;
   const out = [];
   // Computed colours come back as rgb()/rgba() OR, for color-mix() tokens, as color(srgb r g b / a).
@@ -109,7 +109,7 @@ JS_LANG_FONT = """() => {
 
 # List rows: is the title cut, how wide is it, does the row overflow.
 JS_ROWS = """() => [...document.querySelectorAll('a.lrow')].filter(r => r.offsetParent !== null).map(r => {
-  const t = r.querySelector('.lrow__l1'), chip = r.querySelector('.chip');
+  const t = r.querySelector('.s2-lrow__n'), chip     /* SREDESIGN 07/12: title is .s2-lrow__n */  = r.querySelector('.chip');
   const tb = t.getBoundingClientRect(), cb = chip ? chip.getBoundingClientRect() : null;
   return {title: t.textContent.trim(), sw: t.scrollWidth, cw: t.clientWidth, w: Math.round(tb.width),
           lines: Math.round(tb.height / parseFloat(getComputedStyle(t).lineHeight || 20)),
