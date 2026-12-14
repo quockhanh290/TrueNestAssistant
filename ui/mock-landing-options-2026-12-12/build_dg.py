@@ -932,7 +932,7 @@ H_CSS = """
 .trypos .tbi button{position:relative;width:30px;height:30px;border:1px solid var(--line);background:transparent;color:var(--ink-2);padding:0;border-radius:50%;cursor:pointer;display:grid;place-items:center}
 .trypos .tbi .ic{width:14px;height:14px;stroke-width:2.4;display:block;fill:currentColor;stroke-linejoin:round}  /* icon đặc, nhỏ (bạn 14/12) */.trypos .tbi button:hover{color:var(--primary)}
 .trypos .tbi .au[aria-pressed="true"]{color:var(--primary);border-color:var(--primary)}
-.trypos .tbi .au .ic{margin-left:2px}.trypos .tbi .go .ic{margin-left:1px}
+.trypos .tbi .au .ic{margin-left:2px}.trypos .tbi .go .ic{margin-left:1px;width:15px;height:15px}
 .trypos .tbi .go{color:var(--primary);border-color:var(--primary);transition:opacity .25s}.trypos .tbi .go:disabled{color:var(--ink-3);border-color:var(--line);opacity:.45;cursor:default}
 .trypos .tbi .go:not(:disabled) .ic{animation:tbp 1.4s ease-in-out infinite}@keyframes tbp{50%{opacity:.35}}.try.auto .trypos .tbi .go .ic{animation:none}  /* đang tự chạy thì không giục bấm (bạn 14/12) */@media (prefers-reduced-motion:reduce){.trypos .tbi .go .ic{animation:none}}
 .off .trypos .go::after,.off .trypos .go .ic{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
@@ -1180,7 +1180,7 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
             # nút icon cỡ như nút ↺, nằm trước chấm chỉ bước (bạn 14/12)
             '<div class="trypos"><span class="tbi"><button type="button" class="au" data-auto aria-pressed="false" title="Tự chạy"><svg class="ic"><use href="#i-play"/></svg><span class="vh">Tự chạy</span></button>'
-            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-skip"/></svg><span class="vh">Bước tiếp theo</span></button></span>'
+            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-ff"/></svg><span class="vh">Bước tiếp theo</span></button></span>'
             '<span class="dots">%s</span><span data-n>1/%d</span>'
             '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button>'
             '</div></div>') % (
