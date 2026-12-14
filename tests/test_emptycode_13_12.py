@@ -230,7 +230,7 @@ def test_listings_filter_empty_has_clear_button_and_clear_restores(world):
     page.wait_for_selector(".v3-empty[data-empty=filter]", timeout=5000)
     info = page.evaluate(EMPTY_INFO)
     vis = page.evaluate(VIS)
-    assert info["h"] == "Không có căn nào khớp" and info["btns"] == ["Xoá từ khoá"], info
+    assert info["h"] == "Không có căn nào khớp" and info["btns"] == ["Xóa từ khoá"], info
     assert info["p"] == "Không có căn nào có «zzkhongco». Thử tên đường hoặc khu khác.", info
     assert [v["label"] for v in vis] == ["Thêm căn"], vis   # lọc rỗng vẫn còn dữ liệu nơi khác: dòng «+» giữ
     page.locator(".v3-empty [data-empty-clear]").tap()
@@ -280,7 +280,7 @@ EN_PAIRS = {
     "Đang lọc {filters}. Bỏ lọc để xem cả {n} căn.": "Filtering by {filters}. Clear filters to see all {n} listings.",
     "Không có căn nào có «{q}». Thử tên đường hoặc khu khác.": "Nothing matches “{q}”. Try another street or area.",
     "Bỏ lọc": "Clear filter",
-    "Xoá từ khoá": "Clear search",
+    "Xóa từ khoá": "Clear search",
     "Chưa có khách nào": "No clients yet",
     "Thêm khách khi có người hỏi thuê, hoặc gửi yêu cầu của khách vào chat bot. TrueNest tìm căn hợp cho từng khách.":
         "Add a client when someone asks to rent, or send their request to the bot chat. TrueNest finds matching listings for each client.",

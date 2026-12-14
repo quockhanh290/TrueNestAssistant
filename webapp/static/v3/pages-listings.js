@@ -543,7 +543,7 @@
         if (q) d.push(T('từ khoá «{q}»', { q: q }));
         text = knownAll ? T('Đang lọc {filters}. Bỏ lọc để xem cả {n} căn.', { filters: d.join(', '), n: knownAll }) : T('Đang lọc {filters}. Bỏ lọc để xem lại danh sách.', { filters: d.join(', ') });
       }
-      return U3.empty({ kind: 'filter', icon: 'sliders', title: T('Không có căn nào khớp'), text: text, btn: { label: onlyQ ? T('Xoá từ khoá') : T('Bỏ lọc'), attrs: 'data-empty-clear' } });
+      return U3.empty({ kind: 'filter', icon: 'sliders', title: T('Không có căn nào khớp'), text: text, btn: { label: onlyQ ? T('Xóa từ khoá') : T('Bỏ lọc'), attrs: 'data-empty-clear' } });
     }
     function clearAllFilters() {
       state.status = state.bedrooms = state.district = state.minPrice = state.maxPrice = ''; state.pet = false; state.flag = ''; state.q = ''; searchEl.value = '';

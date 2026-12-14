@@ -2920,7 +2920,7 @@ EMPTYCODE_EN = {
     'từ khoá «{q}»': 'keyword “{q}”',
     'căn được gửi': 'sent listings',
     'Bỏ lọc': 'Clear filter',
-    'Xoá từ khoá': 'Clear search',
+    'Xóa từ khoá': 'Clear search',
     'Chưa có khách nào': 'No clients yet',
     'Thêm khách khi có người hỏi thuê, hoặc gửi yêu cầu của khách vào chat bot. TrueNest tìm căn hợp cho từng khách.':
         'Add a client when someone asks to rent, or send their request to the bot chat. TrueNest finds matching listings for each client.',

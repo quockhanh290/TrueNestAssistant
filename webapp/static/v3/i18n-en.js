@@ -1787,7 +1787,7 @@ window.TrueNestI18nEN = {
  "Xem ở Cần xem": "View in To review",
  "Xin chào": "Hello",
  "Xong": "Done",
- "Xoá từ khoá": "Clear search",
+ "Xóa từ khoá": "Clear search",
  "Xác nhận": "Confirm",
  "Xác nhận buổi · {n} căn": "Confirm viewing · {n} listings",
  "Xác nhận buổi · {n} căn|one": "Confirm viewing · {n} listing",
