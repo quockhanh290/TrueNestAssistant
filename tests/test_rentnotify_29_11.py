@@ -129,7 +129,9 @@ def test_quiet_hours_defer_not_drop(monkeypatch):
     assert renter_notify.outbox_batch(now + 5) == []
     assert len(_rows(rid)) == 1 and _rows(rid)[0]["sent_at"] is None and _rows(rid)[0]["failed_at"] is None
     monkeypatch.setattr(renter_notify, "quiet_until", lambda t, path=None: t)
-    due = renter_notify.outbox_batch(now + 7200)
+    # The row was queued with next_try_at = the real end of the quiet hours (06:00 VN when the suite runs at night), so the
+    # second pass must be later than that whatever the wall clock: a full day on is past it at any hour.
+    due = renter_notify.outbox_batch(now + 86400 + 7200)
     assert "notice:listing_changed" in [d["row"]["kind"] for d in due]
 
 
