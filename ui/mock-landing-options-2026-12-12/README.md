@@ -418,3 +418,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Thanh 3 giai đoạn dạng bước tiến trình (bạn 14/12: «xuống dòng», «có điểm nhấn hơn»):** một dòng; giai đoạn đang xem là viên đất nung
   ghi số + tên đầy đủ, hai giai đoạn kia thu thành vòng số; đường nối và vòng của giai đoạn đã qua tô màu; đổi giai đoạn thì viên giãn/thu mượt.
   Đo: cao 44px, rộng 335px ở khổ 375, không xuống dòng ở cả 6 trạng thái.
+- **Trả lại góc nghiêng gốc (bạn 14/12: «ai bảo sửa góc nghiêng»):** máy bấm thử dùng lại đúng `rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)`
+  + `perspective(2000px)` + `scale(.46)` cho MỌI khổ màn hình (bỏ cả bản 1,5° trên điện thoại theo đặc tả C.2 và bản xoay phẳng chống răng cưa);
+  hai máy hai bên hero điện thoại về lại ±4° như cũ. Không tự đổi góc nghiêng nữa khi chưa hỏi bạn.

@@ -762,7 +762,7 @@ H_CSS = """
 .wall .phone[data-slot="-3"]{--x:calc(var(--x2)*1.5);--y:140px;--r:-14deg;--s:.6;--z:1;--o:0}
 .wall .phone[data-slot="3"]{--x:calc(var(--x2)*-1.5);--y:140px;--r:14deg;--s:.6;--z:1;--o:0}
 @media (max-width:767px){.wall{--pw:210px;--x1:-1.06;--y1:26px;--s1:.86}
-  .wall .phone[data-slot="2"],.wall .phone[data-slot="-2"]{--o:0}.wall .phone[data-slot="-1"]{--r:-3deg}.wall .phone[data-slot="1"]{--r:3deg}}
+  .wall .phone[data-slot="2"],.wall .phone[data-slot="-2"]{--o:0}}
 .wall .scr{position:relative}.wall .hpo{position:absolute;z-index:3;border-radius:10px;background-repeat:no-repeat;font-style:normal;pointer-events:none;transition:transform .6s cubic-bezier(.2,1.25,.35,1),box-shadow .6s;transform-origin:50% 50%}
 .wall .hpo.up{transform:scale(1.14) translateY(-6px);box-shadow:var(--shadow-lg),0 0 0 2px var(--night-signal)}.wall .hb{position:absolute;left:0;right:0;z-index:2;background-repeat:no-repeat;font-style:normal;animation:hbin .55s cubic-bezier(.2,.8,.3,1) backwards}
 @keyframes hbin{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
@@ -802,13 +802,10 @@ H_CSS = """
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .try{position:relative}
 .try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
-/* nghiêng phẳng (14/12, bạn báo «răng cưa»): phép 3D có phối cảnh làm trình duyệt vẽ máy thành ảnh rồi GPU thu nhỏ 0,46 không làm mịn
-   = mép và chữ vỡ bậc thang. Xoay phẳng thì chữ được vẽ lại đúng độ phân giải màn hình. Máy tính 3°, điện thoại 1,5° (đặc tả C.2). */
-.try{--tilt:-3deg}
-@media (max-width:767px){.try{--tilt:-1.5deg}}
+.try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}  /* góc nghiêng gốc, bạn giữ 14/12 cho mọi khổ màn hình */
 /* bảng tuỳ chọn của bản mẫu (không thuộc trang thật) */
 .try .dev{transform:translate(-25%,-25%) scale(.5)}
-.try.tilt .dev{transform:translate(-25%,-25%) rotate(var(--tilt)) scale(.48)}
+.try.tilt .dev{transform:translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:0}
 .try .hot{opacity:0;transition:opacity .3s}  /* ô chạm vẫn bấm được; vòng nhấn hiện trên khối nổi, không hiện lại ở chỗ gốc */
