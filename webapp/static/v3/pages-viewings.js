@@ -369,15 +369,15 @@
   }
 
   App.route('/viewings', T('Lịch xem'), function (ctx) {
-    ctx.el.innerHTML = U3.page(T('Lịch xem'), '<div class="v3-vwhead" data-vwhead hidden>' + goLink('/viewings/new', I.plus(16) + esc(T('Đặt lịch')), 'tn-btn tn-btn--soft tn-btn--sm') + '</div><div data-list></div>');
+    ctx.el.innerHTML = U3.page(T('Lịch xem'), '<div class="tn-rows v3-addrow-grp" data-vwhead hidden>' + U3.addRow({ to: '/viewings/new', label: TK('Đặt lịch xem', 'Đặt lịch xem|button') }) + '</div><div data-list></div>');
     var list = ctx.el.querySelector('[data-list]'), head = ctx.el.querySelector('[data-vwhead]');
     /* V3FIX 27/11: nút + Đặt lịch chỉ hiện khi đã tải được lịch (có dữ liệu hoặc rỗng); đang tải, lỗi mạng, hết phiên thì ẩn. */
     function showHead(on) { if (head) head.hidden = !on; }
     var requestedTab = String((ctx.query || {}).tab || ''), tab = ['pending', 'upcoming', 'past'].indexOf(requestedTab) >= 0 ? requestedTab : 'upcoming', model = null, handle;
     enterToGo(ctx);
     ctx.el.addEventListener('click', function (e) {
-      var tb = e.target.closest('[data-tab]');
-      if (tb && model) { PF.haptic.select(); tab = tb.getAttribute('data-tab'); list.innerHTML = view(); followTab(); }
+      var tb = e.target.closest('[data-tab],[data-tabgo]');
+      if (tb && model) { PF.haptic.select(); tab = tb.getAttribute('data-tab') || tb.getAttribute('data-tabgo'); list.innerHTML = view(); followTab(); window.scrollTo(0, 0); }
     });
     /* WIDE-REFRESH 08/12 (lỗi 3): màn rộng, khung phải đang mở một buổi xem mà tab mới không có dòng đó -> mở ngay dòng đầu
      * của tab mới (hoặc đóng khung khi tab rỗng); trước đây khung giữ buổi của tab cũ. Điện thoại: danh sách là trang trên
@@ -392,7 +392,14 @@
     }
 
     function sec(title, n) { return UI.sec(title, '<span class="tn-sec__n">' + n + '</span>'); }
-    function none(text) { return '<div class="tn-card">' + UI.note('calendar', text) + '</div>'; }
+    /* EMPTYCODE 13/12: tab trống mà tab khác còn dữ liệu -> màn trống kiểu `tab` + nút sang tab đầu tiên có dữ liệu (không tự mở tab). */
+    function tabName(k) { return k === 'upcoming' ? T('Sắp tới') : k === 'pending' ? T('Chờ chốt') : TK('Đã xem', 'Đã xem|tab'); }
+    function tabCount(k) { return k === 'upcoming' ? model.sched.length : k === 'pending' ? model.pend.length : model.aw.length + model.past.length; }
+    function tabEmpty(here, title, text) {
+      var go = ['upcoming', 'pending', 'past'].filter(function (k) { return k !== here && tabCount(k) > 0; })[0], n = go ? tabCount(go) : 0;
+      var label = go === 'pending' ? T('Xem Chờ chốt ({n})', { n: n }) : go ? T('Xem {tab} ({n})', { tab: tabName(go), n: n }) : '';
+      return U3.empty({ kind: 'tab', icon: 'calendar', title: title, text: text, btn: go ? { label: label, attrs: 'data-tabgo="' + go + '"' } : null });
+    }
     function view() {
       var m = model, today = UI.dayKey(Date.now() / 1000);
       var tabs = [['upcoming', T('Sắp tới'), m.sched.length], ['pending', T('Chờ chốt'), m.pend.length], ['past', TK('Đã xem', 'Đã xem|tab'), m.aw.length + m.past.length]];
@@ -401,11 +408,11 @@
       }).join('') + '</div>';
       if (tab === 'pending') {
         h += m.pend.length ? sec(UI.addressText('Chờ __ADDRESS__ xác nhận'), TN('{n} lịch', m.pend.length)) + '<div class="tn-list">' +
-          m.pend.map(function (v) { return row(v, m.kind[v.id]); }).join('') + '</div>' : none(T('Không có lịch chờ xác nhận.'));
+          m.pend.map(function (v) { return row(v, m.kind[v.id]); }).join('') + '</div>' : tabEmpty('pending', T('Không có lịch chờ xác nhận'), UI.addressText('Lịch cần __ADDRESS__ xác nhận giờ sẽ hiện ở đây.'));
       } else if (tab === 'past') {
         if (m.aw.length) h += sec(T('Chưa ghi kết quả'), TN('{n} lịch', m.aw.length)) + '<div class="tn-list">' + m.aw.map(function (v) { return row(v, 'await'); }).join('') + '</div>';
         if (m.past.length) h += sec(T('Đã qua'), TN('{n} lịch', m.past.length)) + '<div class="tn-list">' + m.past.map(function (v) { return row(v, m.kind[v.id]); }).join('') + '</div>';
-        if (!m.aw.length && !m.past.length) h += none(T('Chưa có buổi xem nào đã qua.'));
+        if (!m.aw.length && !m.past.length) h += tabEmpty('past', T('Chưa có buổi xem nào đã qua'), UI.addressText('Qua giờ hẹn, buổi xem chuyển sang đây để __ADDRESS__ ghi kết quả.'));
       } else {
         var groups = [], idx = {};
         m.sched.forEach(function (v) {
@@ -416,7 +423,7 @@
         groups.forEach(function (g) {
           h += sec(g.k === today ? T('{day} · Hôm nay', { day: UI.fmtDay(g.k) }) : UI.fmtDay(g.k), TN('{n} buổi', g.items.length)) + '<div class="tn-list">' + g.items.map(function (v) { return row(v, 'scheduled'); }).join('') + '</div>';
         });
-        if (!groups.length) h += none(T('Chưa có lịch sắp tới.'));
+        if (!groups.length) h += tabEmpty('upcoming', T('Không có lịch sắp tới'), m.pend.length ? UI.addressText('Có {n} lịch khách đặt đang chờ __ADDRESS__ xác nhận. Xác nhận xong, lịch chuyển sang đây.', { n: m.pend.length }) : T('Lịch đã hẹn với khách sẽ hiện ở đây, xếp theo ngày.'));
       }
       return h;
     }
@@ -444,8 +451,8 @@
       what: 'lịch xem', skeleton: skeleton(), errorHtml: U3.loadError('lịch xem'),
       /* DUPBTN 07/12: rỗng (model null) -> khối rỗng đã có nút Đặt lịch xem, ẩn nút đầu trang. */
       onData: function () { showHead(!!model); }, onError: function () { showHead(false); },
-      empty: UI.emptyState('calendar', T('Chưa có lịch xem sắp tới'), T('Đặt lịch xem cho khách, hoặc đặt từ thẻ căn.'),
-        goLink('/viewings/new', I.plus(16) + esc(TK('Đặt lịch xem', 'Đặt lịch xem|button'))) + ' ' + goLink('/listings', esc(T('Gửi căn cho khách')), 'tn-btn tn-btn--quiet'))
+      empty: U3.empty({ kind: 'first', icon: 'calendarPlus', title: T('Chưa có lịch xem nào'), text: T('Khi khách muốn xem căn, đặt lịch ở đây hoặc ngay trên thẻ căn. Bot sẽ nhắc trước giờ hẹn.'),
+        btn: { to: '/viewings/new', label: TK('Đặt lịch xem', 'Đặt lịch xem|button'), icon: 'plus' } })
     });
     return { buttons: function () { return {}; } };
   });

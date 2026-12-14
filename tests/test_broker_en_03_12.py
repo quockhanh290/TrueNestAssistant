@@ -681,7 +681,7 @@ def test_mutation_missing_group3_entry_shows_vietnamese(tmp_path, en_table, monk
 # --------------------------------------------------------------------------
 G4_EXPECT = {
     "/clients": ("Clients", "Deals and commission", "Message templates", "Active searches", "following", "Urgent clients", "contact soon", "7 clients",
-                 "1 with a viewing", "Record transaction", "Add client", "2 beds or 3 beds Hai Chau ~12.5M", "Listings sent", "Awaiting viewing time",
+                 "1 with a viewing", "Send a listing", "Add client", "2 beds or 3 beds Hai Chau ~12.5M", "Listings sent", "Awaiting viewing time",
                  "Viewing set", "Negotiating", "Contract signed", "Closed (cancelled / rented)", "Booked via listing page · Sunrise Tower", "viewing "),
     "/clients/c1": ("Budget / month", "10M – 15M", "2 beds or 3 beds", "Townhouse", "25 Dec", "3 months", "Pets", "Yes",
                     "High floor · Floor 5 or higher · Foreigners welcome · Has an EV", "Post to agent network", "+1 more", "General feedback: tot",
@@ -742,7 +742,7 @@ def test_group4_singular_forms(tmp_path, en_table):
 @n1.needs_node
 @pytest.mark.timeout(120)
 def test_group4_vietnamese_unchanged(tmp_path, en_table):
-    want = {"/clients": ("Khách", "Quản lý khách", "7 khách", "1 có lịch xem", "Gấp", "Đã gửi tin", "hẹn xem", "Ghi nhận giao dịch", "Đã đóng (hủy / đã thuê)"),
+    want = {"/clients": ("Khách", "Quản lý khách", "7 khách", "1 có lịch xem", "Gấp", "Đã gửi tin", "hẹn xem", "Gửi căn cho khách", "Đã đóng (hủy / đã thuê)"),
             "/clients/c1": ("Ngân sách / tháng", "25/12/2026", "3 tháng", "Gọi", "Căn đã xem", "Đăng tìm liên môi giới", "Hủy khách"),
             "/clients/c1/matches": ("2WC", "Hợp 88", "đã gửi ngày 25/12", "Chọn 3 căn hợp nhất", "Vượt ngân sách khoảng 1,5tr", "Khớp: hồ bơi"),
             "/send/review?ids=11,12&client=c1": ("2 căn cho 1 khách", "2 căn sẽ gửi", "Hôm nay", "Mẫu chào", "Xem lại trước khi gửi"),
@@ -1639,7 +1639,7 @@ L2_EXPECT = {
     "/support/new?cat=dang_can": ["Sent automatically", "Agent ID", "Current screen", "Screenshots (up to 3)", "Say what you were doing and what you need TrueNest to help with."],
     "/support/sent?id=5": ["Request #5 sent", "TrueNest will reply through the bot and here.", "View request"],
     "/tools/templates": ["Ready-made templates", "Greet a new client", "Negotiate the price", "Your templates", "I'm Alex, a rental agent in Da Nang.", "1 blank to fill in",
-                         "Ready to send", "No client selected", "Blanks stay as [ ]. Tap to pick a client or a listing.", "Copy template Greet a new client", "+ Add template"],
+                         "Ready to send", "No client selected", "Blanks stay as [ ]. Tap to pick a client or a listing.", "Copy template Greet a new client", "Add template"],
     "/tools/templates/new": ["Template name", "Content", "Insert a blank", "Client name", "Your name", "Rooms", "Area", "Price", "Time", "Date", "Preview",
                              "The template text will appear here.", "Insert Client name"],
     "/tools/marketing": ["Has a post", "No post yet", "Filter posts", "2 listings", "1 with a Vietnamese post", "3 beds · My Khe Horizon"],
@@ -1655,7 +1655,7 @@ L2_VI = {  # tiếng Việt không đổi chữ nào
     "/support/new": ["cần hỗ trợ về việc gì?", "Bot Daisy trả lời sai hoặc im lặng", "Không thuộc các mục trên"],
     "/support/new?cat=dang_can": ["Gửi kèm tự động", "Mã môi giới", "Màn đang mở", "Ảnh chụp màn hình (tối đa 3)"],
     "/support/sent?id=5": ["Đã gửi yêu cầu #5", "TrueNest sẽ trả lời qua bot và tại đây.", "Xem yêu cầu"],
-    "/tools/templates": ["Mẫu có sẵn", "Chào khách mới", "Thương lượng", "Còn 1 chỗ cần điền", "Sẵn sàng gửi", "Chưa chọn khách", "+ Thêm mẫu", "Sao chép mẫu Chào khách mới"],
+    "/tools/templates": ["Mẫu có sẵn", "Chào khách mới", "Thương lượng", "Còn 1 chỗ cần điền", "Sẵn sàng gửi", "Chưa chọn khách", "Thêm mẫu", "Sao chép mẫu Chào khách mới"],
     "/tools/templates/new": ["Tên mẫu", "Chèn chỗ cần điền", "Tên khách", "Số phòng", "Xem trước", "Nội dung mẫu sẽ hiện ở đây."],
     "/tools/marketing": ["Đã có bài", "Chưa có bài", "Lọc bài đăng", "2 căn", "1 đã có bài tiếng Việt", "3PN · My Khe Horizon"],
     "/shares": ["Lượt xem", "1 đặt lịch từ khách", "Hết hạn", "5 lượt xem", "Khách đặt xem qua trang giới thiệu căn"],

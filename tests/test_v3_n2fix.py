@@ -299,8 +299,9 @@ def test_a_head_row_holds_search_select_and_add(tmp_path):
     assert any((k.tag == "input" and k.attrs.get("type") == "search") or "data-search-open" in k.attrs for k in kids), \
         "ô tìm phải gộp vào hàng đầu"
     assert any("data-select-start" in k.attrs for k in kids), "nút Chọn để gửi phải ở hàng đầu"
-    add = [k for k in kids if k.attrs.get("data-go") == "/listings/new"]
-    assert add and "Thêm căn" in (add[0].attrs.get("aria-label") or "") , "nút + Thêm căn (aria-label) phải ở hàng đầu"
+    # EMPTYCODE 13/12 (PA B): nút + tròn rời hàng đầu, thành dòng «+ Thêm căn» đầu nhóm bên dưới (data-addrow).
+    assert not [k for k in kids if k.attrs.get("data-go") == "/listings/new"], "nút + tròn không còn ở hàng đầu"
+    assert [n for n in t.nodes if "data-addrow" in n.attrs and n.attrs.get("data-go") == "/listings/new"], "thiếu dòng + Thêm căn"
     d = {}
     for sel, decl in decls_for(lambda s: s == ".v3-lhead"):
         d.update(decl)

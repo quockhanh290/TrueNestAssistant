@@ -154,29 +154,22 @@ def test_settings_preview_dot_uses_status_colour(world):
 
 
 # ------------------------------------------------------------------------------------------ 5. Ghi hoa hồng 2 chạm
-def test_clients_has_record_commission_next_to_add_client(world):
+def test_clients_has_two_plus_rows_add_client_and_send(world):
+    """EMPTYCODE 13/12 (Khanh chon PA B): hai chip nho thanh hai dong «+» dau nhom Quan ly khach (Them khach, Gui can cho khach)."""
     page = open_page(world, "/clients")
     try:
-        page.wait_for_selector('.v3-count a[data-go="/clients/new"]', timeout=5000)
-        res = ev(page, """const a = document.querySelector('.v3-count a[data-go="/deals/new"]'), b = document.querySelector('.v3-count a[data-go="/clients/new"]');
-          if (!a) return null;
-          const cnt = document.querySelector('.v3-count > span');
-          const tl = e => { const tn = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); const rg = document.createRange();
-            return new Set(tn.flatMap(n => { rg.selectNodeContents(n); return [...rg.getClientRects()].map(r => Math.round(r.top)); })).size; };
-          return {t: a.innerText.trim(), ca: a.className, cb: b.className, ta: rect(a).t, tb: rect(b).t, ha: rect(a).h, hb: rect(b).h,
-                  ra: rect(a).r, rb: rect(b).r, la: tl(a), lb: tl(b), lc: textLines(cnt), vis: vis(a)};""")
-        assert res, "thiếu nút Ghi nhận giao dịch ở màn Quản lý khách"
-        assert res["t"] == "Ghi nhận giao dịch" and res["ca"] == res["cb"] and res["vis"], res
-        assert abs(res["ta"] - res["tb"]) <= 2 and abs(res["ha"] - res["hb"]) <= 2 and max(res["ra"], res["rb"]) <= 390, repr(sorted(res.items()))
-        assert res["la"] == res["lb"] == res["lc"] == 1, res
-        assert not page.query_selector(".v3-bottombar"), "không thêm thanh đáy"
+        page.wait_for_selector('[data-addrow]:not([hidden])', timeout=5000)
+        rows = ev(page, "return [...document.querySelectorAll('[data-addrow]')].filter(vis).map(a => [a.innerText.trim(), a.getAttribute('data-go'), Math.round(rect(a).h)]);")
+        assert [r[:2] for r in rows] == [["Thêm khách", "/clients/new"], ["Gửi căn cho khách", "/send/clients"]], rows
+        assert all(r[2] >= 44 for r in rows), rows
+        assert not page.query_selector(".v3-count__acts") and not page.query_selector(".v3-bottombar")
     finally:
         close(page)
 
 
 # ------------------------------------------------------------------------------------------ 6. bốn trạng thái
 def head_visible(page):
-    return ev(page, "return [...document.querySelectorAll('.v3-vwhead a[data-go=\"/viewings/new\"]')].some(vis);")
+    return ev(page, "return [...document.querySelectorAll('[data-vwhead] a[data-go=\"/viewings/new\"]')].some(vis);")
 
 
 @pytest.mark.parametrize("status", ["abort", 401])

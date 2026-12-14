@@ -64,8 +64,10 @@
       }).join('') + '</div>';
       var shown = ss.filter(function (s) { return filter === 'all' || (filter === 'open' ? !isOff(s) : isOff(s)); });
       h += '<div class="v3-count"><span><b>' + TN('{n} trang', shown.length) + '</b></span></div>';
+      /* EMPTYCODE 13/12: mục Đang mở / Hết hạn trống mà còn trang đã gửi -> màn `tab` + nút Xem tất cả (n). */
       return h + (shown.length ? '<div class="tn-list">' + shown.map(shareRow).join('') + '</div>'
-        : '<div class="tn-card">' + UI.note('nodes', T('Không có trang nào ở mục này.')) + '</div>');
+        : U3.empty({ kind: 'tab', icon: 'nodes', title: filter === 'open' ? T('Không có trang đang mở') : T('Không có trang hết hạn'), text: T('Chuyển sang Tất cả để xem {n} trang đã gửi.', { n: ss.length }),
+          btn: { label: T('Xem tất cả ({n})', { n: ss.length }), attrs: 'data-filter="all"' } }));
     }
     handle = UI.load(list, function () { return API.shares(); }, function (data) {
       shares = data.shares || [];
@@ -73,8 +75,8 @@
       return view();
     }, link.a({
       what: T('các trang đã chia sẻ'), skeleton: UI.skWrap(UI.sb('100%', 96, 'border-radius:20px') + '<div class="v3-gap">' + UI.sb('100%', 120, 'border-radius:20px') + '</div>'), errorHtml: U3.loadError(T('các trang đã chia sẻ')),
-      empty: UI.emptyState('share', T('Chưa chia sẻ trang nào'), T('Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.'),
-        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">' + esc(T('Mở danh sách căn')) + '</a>')
+      empty: U3.empty({ kind: 'first', icon: 'share', title: T('Chưa chia sẻ trang nào'), text: T('Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.'),
+        btn: { to: '/listings', label: T('Mở danh sách căn') } })
     }));
     return { buttons: function () { return {}; } };
   });

@@ -66,12 +66,12 @@
       /* V3FIX 27/11 (mẫu L3): hai ô đầu = số giao dịch + tổng hoa hồng, cùng một tổng. Ô phí sàn chỉ còn MỘT, số lấy thẳng từ
        * month_summary (đã nộp / còn nợ). Bỏ "N giao dịch · hoa hồng X" theo nhóm: nhóm closed của máy chủ = đã nộp HOẶC được miễn,
        * nên giao dịch khách riêng phí 0 nằm ở negotiating và ô "đã trả" ghi "0 giao dịch" cạnh "1 giao dịch" (ảnh 31). */
-      var h = '<div class="v3-tiles">' +
+      /* EMPTYCODE 13/12 (PA B): lối ghi nhận giao dịch duy nhất, dòng «+» ngay dưới tiêu đề, trước ô số liệu. */
+      var h = UI.rows([U3.addRow({ to: '/deals/new', label: T('Ghi nhận giao dịch') })]).replace('class="tn-rows"', 'class="tn-rows v3-addrow-grp"') + '<div class="v3-tiles">' +
         U3.tile({ icon: 'check', acc: 'blue', label: T('Giao dịch'), value: total, hint: T('đã chốt trong tháng') }) +
         U3.tile({ icon: 'card', acc: 'green', label: T('Hoa hồng {month}', { month: monthLabel }), value: UI.fmtMoney(data.month_total), hint: total ? TN('tổng {n} giao dịch', total) : T('chưa có giao dịch') }) + '</div>';
-      h += '<div class="v3-count"><span>' + (total ? '<b>' + esc(TN('{n} giao dịch', total)) + '</b>' : esc(T('Chưa có giao dịch trong tháng'))) + '</span>' +
-        goLink('/deals/new', I.plus(16) + esc(T('Ghi nhận giao dịch')), 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
-      if (!total) return h + UI.emptyState('wallet', T('Chưa có giao dịch trong tháng'), T('Bấm Ghi nhận giao dịch ở trên khi chốt được một căn.'));
+      if (total) h += '<div class="v3-count"><span><b>' + esc(TN('{n} giao dịch', total)) + '</b></span></div>';
+      if (!total) return h + U3.empty({ kind: 'tab', icon: 'wallet', title: T('Chưa có giao dịch trong tháng'), text: T('Chốt được căn trong tháng thì ghi giao dịch ở đây.') });
       h += '<div class="v3-tiles v3-tiles--one v3-gap">' + (showFee ?
         U3.tile({ icon: 'clock', acc: 'orange', label: T('Phí giới thiệu còn nợ'), value: UI.fmtMoney(data.fee_owed_vnd), hint: (owing ? '' : T('không còn nợ') + ' · ') + T('đã nộp {amount} trong tháng', { amount: UI.fmtMoney(data.fee_paid_vnd) }) }) :
         U3.tile({ icon: 'clock', acc: 'orange', label: T('Phí giới thiệu còn nợ'), value: T('được miễn'), hint: T('giai đoạn thử nghiệm miễn phí giới thiệu') })) + '</div>';
@@ -84,7 +84,8 @@
       return h;
     }, {
       what: 'hoa hồng', skeleton: U3.clientSkeleton(4, true), errorHtml: U3.loadError('hoa hồng', 'deals'),
-      empty: UI.emptyState('wallet', T('Chưa có giao dịch'), T('Bấm Ghi nhận giao dịch ở trên khi chốt được một căn.'), goLink('/deals/new', I.plus(16) + esc(T('Ghi nhận giao dịch'))))
+      empty: U3.empty({ kind: 'first', icon: 'wallet', title: T('Chưa có giao dịch nào'), text: T('Chốt được căn thì ghi giao dịch ở đây để theo dõi hoa hồng và phí.'),
+        btn: { to: '/deals/new', label: T('Ghi nhận giao dịch'), icon: 'plus' } })
     });
     return { buttons: function () { return {}; } };
   });

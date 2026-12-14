@@ -293,10 +293,10 @@
       '<div class="v3-lhead"><label class="v3-search">' + I.search(18) +
       '<input type="search" id="search" aria-label="' + esc(T('Tìm theo tên hoặc khu vực')) + '" placeholder="' + esc(T('Tìm theo tên, khu vực…')) + '" autocomplete="off" enterkeyhint="search"></label>' +
       '<button type="button" class="v3-sq" id="filter-btn" aria-label="' + esc(T('Bộ lọc')) + '">' + I.sliders(20) + '<span class="v3-sq__n" id="filter-badge" hidden></span></button>' +
-      '<button type="button" class="v3-sq" data-select-start aria-label="' + esc(T('Chọn để gửi')) + '" title="' + esc(T('Chọn để gửi')) + '">' + I.send(20) + '</button>' +
-      '<a class="v3-sq v3-sq--add" href="' + U3.href('/listings/new') + '" data-go="/listings/new" aria-label="' + esc(T('Thêm căn')) + '" title="' + esc(T('Thêm căn')) + '">' + I.plus(20) + '</a></div>' +
+      '<button type="button" class="v3-sq" data-select-start aria-label="' + esc(T('Chọn để gửi')) + '" title="' + esc(T('Chọn để gửi')) + '">' + I.send(20) + '</button></div>' +
       '<div class="v3-chips" id="chips"></div>' +
       '<div data-lnav>' + U3.rows([
+        U3.addRow({ to: '/listings/new', label: T('Thêm căn') }),   /* EMPTYCODE 13/12 (PA B): lối tạo căn duy nhất, đầu nhóm */
         U3.row({ to: '/shares', icon: 'share', label: T('Căn đã gửi') }),
         U3.row({ to: '/tools/marketing', icon: 'image', label: T('Bài đăng sẵn') })
       ]) + '</div>' +
@@ -304,7 +304,7 @@
       '<div class="v3-cnt"><span id="l-sum"></span></div><div class="v3-foot" id="l-foot"></div></div>';
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
-    var selectStart = el.querySelector('[data-select-start]'), addBtn = el.querySelector('.v3-sq--add'), lnav = el.querySelector('[data-lnav]');
+    var selectStart = el.querySelector('[data-select-start]'), addBtn = el.querySelector('[data-addrow]'), lnav = el.querySelector('[data-lnav]');
     /* HIDEBTN (Khanh 04/12): căn nào đang ẩn khỏi trang công khai (GET /api/broker-page -> hidden_ids). Lỗi/402 thì coi như chưa ẩn. */
     var hiddenIds = {}, hideBusy = false;
     function loadHidden() {
@@ -524,18 +524,46 @@
     function selHead() {
       return '<div class="v3-selhead"><b>' + esc(T('Đã chọn')) + ' <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="v3-tb" data-select-cancel>' + esc(T('Hủy')) + '</button></div>';
     }
+    /* EMPTYCODE 13/12: rỗng do lọc/tìm -> màn kiểu `filter` nêu đang lọc gì + nút Bỏ lọc / Xoá từ khoá. knownAll = tổng căn lúc không lọc (đã thấy ít nhất một lần). */
+    var knownAll = null;
+    function filterDescs() {
+      var d = [];
+      if (state.filter) d.push(T('Thiếu thông tin'));
+      if (state.ids) d.push(T('căn được gửi'));
+      if (state.status) { var qs = QUICK.filter(function (q) { return q.k === 'status' && q.v === state.status; })[0]; if (!qs) activeChips().forEach(function (c) { if (c.key === 'status') d.push(c.label); }); else d.push(T(qs.label)); }
+      if (state.flag) QUICK.forEach(function (q) { if (q.k === 'flag' && q.v === state.flag) d.push(T(q.label)); });
+      if (state.pet) d.push(T('Nuôi thú cưng'));
+      activeChips().forEach(function (c) { if (c.key !== 'status') d.push(c.label); });
+      return d;
+    }
+    function filterEmpty() {
+      var d = filterDescs(), q = state.q.trim(), onlyQ = !d.length && !!q, text;
+      if (onlyQ) text = T('Không có căn nào có «{q}». Thử tên đường hoặc khu khác.', { q: q });
+      else {
+        if (q) d.push(T('từ khoá «{q}»', { q: q }));
+        text = knownAll ? T('Đang lọc {filters}. Bỏ lọc để xem cả {n} căn.', { filters: d.join(', '), n: knownAll }) : T('Đang lọc {filters}. Bỏ lọc để xem lại danh sách.', { filters: d.join(', ') });
+      }
+      return U3.empty({ kind: 'filter', icon: 'sliders', title: T('Không có căn nào khớp'), text: text, btn: { label: onlyQ ? T('Xoá từ khoá') : T('Bỏ lọc'), attrs: 'data-empty-clear' } });
+    }
+    function clearAllFilters() {
+      state.status = state.bedrooms = state.district = state.minPrice = state.maxPrice = ''; state.pet = false; state.flag = ''; state.q = ''; searchEl.value = '';
+      if (state.filter) { state.filter = ''; PF.clearQuery('filter'); }
+      if (state.ids) { state.ids = ''; state.batchCount = 0; PF.clearQuery('ids'); }
+      reload();
+    }
+    listEl.addEventListener('click', function (e) { if (e.target.closest('[data-empty-clear]')) { PF.haptic.select(); clearAllFilters(); } });
     function render() {
       renderChips();
+      if (!anyFilter() && !selectMode && !loading) knownAll = total;
       addBtn.hidden = selectMode;
       if (!view().length) {
         var filtered = anyFilter();
         /* DUPBTN 07/12: kho trống không bộ lọc -> khối rỗng đã có nút Thêm căn, ẩn nút + ở đầu trang. */
         if (!filtered && !selectMode) addBtn.hidden = true;
         listEl.__tnHtml = null;
-        listEl.innerHTML = filtered
-          ? UI.emptyState('search', T('Không có căn nào khớp'), T('Thử bỏ bớt bộ lọc hoặc đổi từ khoá.'))
-          : UI.emptyState('building', T('Chưa có căn nào'), T('Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.'),
-            '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">' + I.plus(16) + esc(T('Thêm căn')) + '</a>');
+        listEl.innerHTML = filtered ? filterEmpty()
+          : U3.empty({ kind: 'first', icon: 'home', title: T('Chưa có căn nào'), text: T('Thêm căn đầu tiên ở đây, hoặc gửi tin cho thuê vào chat bot để bot đọc giúp. Ảnh gửi qua bot sau.'),
+            btn: { to: '/listings/new', label: T('Thêm căn'), icon: 'plus' } });
       } else if (selectMode && sendLoad !== 'ready') {
         listEl.__tnHtml = null;
         listEl.innerHTML = selHead() + (sendLoad === 'error' ? UI.errorState(sendErr, 'danh sách căn gửi được') : rowSkeleton(6));
@@ -962,7 +990,7 @@
       var head = '<h1 class="v3-h1">' + esc(pickPair(d.title) || T('Căn sắp hết ưu tiên')) + '</h1>' +
         '<div class="v3-fx__card"><p class="v3-fx__ex">' + esc(pickPair(d.explain)) + '</p><p class="v3-fx__lg">' + legendHtml(pickPair(d.legend)) + '</p>' +
         '<a class="v3-fx__faq" href="' + U3.href('/help') + '" data-go="/help">' + esc(pickPair(d.faq)) + '</a></div>';
-      if (!items.length) return head + UI.emptyState('check', T('Không có căn nào sắp hết ưu tiên'), T('Căn nào gần hết ưu tiên sẽ hiện ở đây.'));
+      if (!items.length) return head + U3.empty({ kind: 'quiet', icon: 'check', title: T('Không có căn nào sắp hết ưu tiên'), text: T('Căn nào gần hết ưu tiên sẽ hiện ở đây.') });
       return head + '<div class="v3-lst" data-fx-list>' + items.map(freshRow).join('') + '</div>';
     }
     function reload() { if (handle && handle.reload) handle.reload(); else App.refreshChrome(); }

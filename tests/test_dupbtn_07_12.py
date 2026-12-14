@@ -29,7 +29,7 @@ NONE = {"viewings": [], "awaiting_feedback": [], "pending_count": 0}
 JS = """() => { const vis = e => !!e && !e.hidden && !e.closest('[hidden]') && e.getClientRects().length > 0;
   const links = [...document.querySelectorAll('a[data-go="/viewings/new"]')].filter(vis);
   return {n: links.length, texts: links.map(a => a.textContent.trim()), inHead: links.filter(a => a.closest('[data-vwhead]')).length}; }"""
-JS_ADD = """() => { const a = document.querySelector('.v3-sq--add'); return !!a && !a.hidden && a.getClientRects().length > 0; }"""
+JS_ADD = """() => { const a = document.querySelector('[data-addrow]'); return !!a && !a.hidden && a.getClientRects().length > 0; }"""
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +77,7 @@ def _shot(page, name):
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_viewings_empty_has_exactly_one_add_button(world, scheme):
-    ctx, page = _open(world, "/v3/viewings", {"**/api/viewings**": NONE}, "text=Chưa có lịch xem sắp tới", scheme)
+    ctx, page = _open(world, "/v3/viewings", {"**/api/viewings**": NONE}, "text=Chưa có lịch xem nào", scheme)
     r = page.evaluate(JS)
     _shot(page, "viewings-empty-%s.png" % scheme)
     ctx.close()
@@ -90,7 +90,7 @@ def test_viewings_with_schedule_keeps_header_button(world, scheme):
     r = page.evaluate(JS)
     _shot(page, "viewings-with-%s.png" % scheme)
     ctx.close()
-    assert r["n"] == 1 and r["inHead"] == 1 and r["texts"] == ["Đặt lịch"], r
+    assert r["n"] == 1 and r["inHead"] == 1 and r["texts"] == ["Đặt lịch xem"], r
 
 
 def test_viewings_error_hides_header_button(world):

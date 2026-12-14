@@ -180,7 +180,7 @@ def test_today_screen_four_states(tmp_path):
     expired = n1.render(tmp_path, "/today", mode="401")["html"]
     assert "hết hạn" in expired and not n1.has_retry(expired)
     empty = n1.render(tmp_path, "/today", mode="data", replies=_hub(0))["html"]
-    assert "Hôm nay không có việc gấp" in empty and "Việc mới sẽ hiện ở đây khi có khách hoặc căn cần xử lý." in empty
+    assert "Hôm nay không có việc gấp" in empty and "Lịch xem, tin cần trả lời và căn cần làm mới sẽ hiện ở đây khi có." in empty
 
 
 def test_today_route_has_short_startapp_code_and_hub_links_to_it():

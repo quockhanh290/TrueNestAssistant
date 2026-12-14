@@ -344,5 +344,27 @@
     }).join('');
   }
 
-  window.TrueNestUI3 = { sendLangs: SEND_LANGS, sendLangKey: SEND_LANG_KEY, savedSendLang: savedSendLang, langChips: langChips, copySheet: copySheet, softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  /** EMPTYCODE 13/12 (Khanh duyệt kiểu 1): MỘT hàm màn trống cho mọi trang danh sách môi giới. Biểu tượng có sẵn của app 30px trong vòng tròn 72px,
+   * một tiêu đề, một câu, tối đa một nút. o: { kind: first|tab|filter|quiet, icon, title, text, btn: { to | attrs, label, icon, soft } }.
+   * first: nút đặc (tạo mới); tab/filter: nút mềm (sang tab khác / bỏ lọc); quiet: không nút. Chữ đã qua T() ở nơi gọi. */
+  function empty(o) {
+    var UI = window.TrueNestUI, esc = UI.esc, kind = o.kind || 'first', b = o.btn, btn = '';
+    if (b && kind !== 'quiet') {
+      var cls = 'tn-btn v3-empty__btn' + (kind === 'first' && !b.soft ? '' : ' tn-btn--soft'), ic = b.icon ? UI.ICON[b.icon](16) : '';
+      btn = b.to ? '<a class="' + cls + '" href="' + href(b.to) + '" data-go="' + esc(b.to) + '"' + (b.attrs ? ' ' + b.attrs : '') + '>' + ic + esc(b.label) + '</a>'
+        : '<button type="button" class="' + cls + '"' + (b.attrs ? ' ' + b.attrs : '') + '>' + ic + esc(b.label) + '</button>';
+    }
+    return '<section class="v3-empty v3-empty--' + kind + '" role="status" data-empty="' + kind + '">' +
+      (o.icon && UI.ICON[o.icon] ? '<span class="v3-empty__art" aria-hidden="true">' + UI.ICON[o.icon](30) + '</span>' : '') +
+      '<h2 class="v3-empty__t">' + esc(o.title) + '</h2>' + (o.text ? '<p class="v3-empty__p">' + esc(o.text) + '</p>' : '') + btn + '</section>';
+  }
+  /** EMPTYCODE 13/12 (phương án B): dòng «+ …» đầu danh sách, kiểu «Nhóm mới» của Telegram. Mỗi trang danh sách đúng một lối tạo mới
+   * (Quản lý khách có hai). o: { to, label, hidden, attrs }. Nhãn giống nút trong khối rỗng. Đặt trong nhóm dòng (UI.rows) ở khung đầu, trước tab/lọc. */
+  function addRow(o) {
+    var UI = window.TrueNestUI, esc = UI.esc;
+    return '<a class="tn-row tn-row--icon v3-addrow" data-addrow href="' + href(o.to) + '" data-go="' + esc(o.to) + '"' + (o.hidden ? ' hidden' : '') + (o.attrs ? ' ' + o.attrs : '') + '>' +
+      '<span class="tn-row__icon" aria-hidden="true">' + UI.ICON.plus(23) + '</span><span class="tn-row__lb">' + esc(o.label) + '</span></a>';
+  }
+
+  window.TrueNestUI3 = { sendLangs: SEND_LANGS, sendLangKey: SEND_LANG_KEY, savedSendLang: savedSendLang, langChips: langChips, copySheet: copySheet, softreqBlock: softreqBlock, bindSoftreq: bindSoftreq, listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError, empty: empty, addRow: addRow };
 })();

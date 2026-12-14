@@ -230,12 +230,12 @@
       var items = d.items || [], mine = items.filter(function (x) { return !x.builtin; }), builtin = items.filter(function (x) { return x.builtin; });
       var lim = d.limits || {}, full = lim.custom_max && lim.custom_count >= lim.custom_max;
       var h = '<div class="tn-rows v3-grp">' + ctxRow(d.context, st) + '</div>';
-      /* V3FIX 27/11 (mẫu T3: nút + thấy ngay khung đầu): lối Thêm mẫu ở đầu nhóm đầu tiên, không phải cuộn qua 8 mẫu có sẵn. */
-      h += UI.sec(T('Mẫu có sẵn'), '<span class="tn-sec__n">' + builtin.length + '</span>' + (full ? '' : ' ' + U3.secLink('/tools/templates/new', T('+ Thêm mẫu')))) + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
+      /* EMPTYCODE 13/12 (PA B): một lối Thêm mẫu duy nhất, dòng «+» ở khung đầu trước hai nhóm mẫu; đủ mẫu thì tắt dòng + câu nhắc cuối trang. */
+      if (!full) h = UI.rows([U3.addRow({ to: '/tools/templates/new', label: T('Thêm mẫu') })]).replace('class="tn-rows"', 'class="tn-rows v3-addrow-grp"') + h;
+      h += UI.sec(T('Mẫu có sẵn'), '<span class="tn-sec__n">' + builtin.length + '</span>') + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
       h += UI.sec(UI.addressText('Mẫu của __ADDRESS__'), '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += '<div class="tn-rows v3-grp">' + mine.map(listRow).join('') + '</div>';
       else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + '</div>';   /* DUPBTN 07/12: nút + Thêm mẫu ở đầu nhóm đầu đã đủ, bỏ nút trùng trong khối rỗng. */
-      if (mine.length && !full) h += '<p class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + esc(T('Thêm mẫu')), 'tn-btn tn-btn--soft tn-btn--sm') + '</p>';
       if (full) h += '<p class="tn-hint v3-gap">' + esc(T('Đã đủ {n} mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.', { n: lim.custom_max })) + '</p>';
       return h;
     }, {

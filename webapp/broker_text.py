@@ -2879,3 +2879,53 @@ SRCINFO_EN = {
     'Chỉ môi giới của căn này thấy, khách không thấy': "Only this listing's broker sees this. Clients do not.",
 }
 EN.update(SRCINFO_EN)
+
+
+# --- EMPTYCODE 13/12 (Khanh duyệt nguyên văn, README mục 2.3): màn trống chung + dòng «+ …» đầu danh sách.
+EMPTYCODE_EN = {
+    'Chưa có lịch xem nào': 'No viewings yet',
+    'Khi khách muốn xem căn, đặt lịch ở đây hoặc ngay trên thẻ căn. Bot sẽ nhắc trước giờ hẹn.':
+        'When a client wants to see a place, book it here or from the listing card. The bot reminds you before the time.',
+    'Không có lịch sắp tới': 'No upcoming viewings',
+    'Có {n} lịch khách đặt đang chờ __ADDRESS__ xác nhận. Xác nhận xong, lịch chuyển sang đây.':
+        '{n} booking(s) are waiting for your confirmation. Once confirmed, they move here.',
+    'Xem Chờ chốt ({n})': 'Open To confirm ({n})',
+    'Xem {tab} ({n})': 'Open {tab} ({n})',
+    'Lịch đã hẹn với khách sẽ hiện ở đây, xếp theo ngày.': 'Booked viewings show here, grouped by day.',
+    'Không có lịch chờ xác nhận': 'Nothing to confirm',
+    'Lịch cần __ADDRESS__ xác nhận giờ sẽ hiện ở đây.': 'Viewings waiting for your confirmation show here.',
+    'Chưa có buổi xem nào đã qua': 'No past viewings yet',
+    'Qua giờ hẹn, buổi xem chuyển sang đây để __ADDRESS__ ghi kết quả.':
+        'After the time, a viewing moves here so you can record the outcome.',
+    'Chưa có căn nào': 'No listings yet',
+    'Thêm căn đầu tiên ở đây, hoặc gửi tin cho thuê vào chat bot để bot đọc giúp. Ảnh gửi qua bot sau.':
+        'Add your first listing here, or send a rental post to the bot chat and it will read it for you. Photos go through the bot later.',
+    'Không có căn nào khớp': 'No matching listings',
+    'Đang lọc {filters}. Bỏ lọc để xem cả {n} căn.': 'Filtering by {filters}. Clear filters to see all {n} listings.',
+    'Đang lọc {filters}. Bỏ lọc để xem lại danh sách.': 'Filtering by {filters}. Clear filters to see the full list.',
+    'Không có căn nào có «{q}». Thử tên đường hoặc khu khác.': 'Nothing matches “{q}”. Try another street or area.',
+    'từ khoá «{q}»': 'keyword “{q}”',
+    'căn được gửi': 'sent listings',
+    'Bỏ lọc': 'Clear filter',
+    'Xoá từ khoá': 'Clear search',
+    'Chưa có khách nào': 'No clients yet',
+    'Thêm khách khi có người hỏi thuê, hoặc gửi yêu cầu của khách vào chat bot. TrueNest tìm căn hợp cho từng khách.':
+        'Add a client when someone asks to rent, or send their request to the bot chat. TrueNest finds matching listings for each client.',
+    'Không có khách đang theo dõi': 'No active clients',
+    '{n} khách đã đóng nằm ở nhóm bên dưới. Có người hỏi thuê thì thêm khách mới.':
+        '{n} closed clients are in the group below. Add a new client when someone asks to rent.',
+    'Chưa có giao dịch nào': 'No deals yet',
+    'Chốt được căn thì ghi giao dịch ở đây để theo dõi hoa hồng và phí.':
+        'When you close a rental, record it here to track commission and fees.',
+    'Chưa có giao dịch trong tháng': 'No deals this month',
+    'Chốt được căn trong tháng thì ghi giao dịch ở đây.': 'Record a deal here when you close a rental this month.',
+    'Ghi nhận giao dịch': 'Record transaction',
+    'Hôm nay không có việc gấp': 'Nothing urgent today',
+    'Lịch xem, tin cần trả lời và căn cần làm mới sẽ hiện ở đây khi có.':
+        'Viewings, messages to answer and listings to refresh will show here when they come up.',
+    'Không có trang đang mở': 'No open pages',
+    'Không có trang hết hạn': 'No expired pages',
+    'Chuyển sang Tất cả để xem {n} trang đã gửi.': 'Switch to All to see the {n} pages you sent.',
+    'Xem tất cả ({n})': 'See all ({n})',
+}
+EN.update(EMPTYCODE_EN)

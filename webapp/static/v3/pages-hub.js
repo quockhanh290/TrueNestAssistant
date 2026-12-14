@@ -220,8 +220,9 @@
   function todayScreen(d) {
     if (d && d.registered === false) { App.replace('/'); return ''; }
     var rows = allRowsOf(d);
-    if (!rows.length) return UI.emptyState('check', T('Hôm nay không có việc gấp'), T('Việc mới sẽ hiện ở đây khi có khách hoặc căn cần xử lý.'));
     var head = '<h1 class="v3-h1 hs-tvh">' + esc(T('Việc hôm nay')) + '</h1><p class="hs-tvs">' + esc(compactDay(d.date) + ' · ' + T('{n} việc', { n: rows.length })) + '</p>';
+    /* EMPTYCODE 13/12: rỗng vẫn giữ tiêu đề trang + ngày, thân là màn `quiet` (tin tốt, không nút). */
+    if (!rows.length) return head + U3.empty({ kind: 'quiet', icon: 'check', title: T('Hôm nay không có việc gấp'), text: T('Lịch xem, tin cần trả lời và căn cần làm mới sẽ hiện ở đây khi có.') });
     return head + TODAY_GROUPS.map(function (g) {
       var part = []; g.kinds.forEach(function (k) { rows.forEach(function (item) { if (item.kind === k) part.push(item); }); });
       if (!part.length) return '';

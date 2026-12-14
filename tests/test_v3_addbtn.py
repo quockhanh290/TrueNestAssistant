@@ -1,5 +1,5 @@
-"""V3 nut Them can (23/11/2026): bam nut + o Quan ly can (.v3-sq--add) va 'Them can dau tien' o hub phai mo form Dang can moi.
-Khanh bao tren staging nut + khong chay; may cuc bo (chuot + cham, co/khong Telegram gia) deu chay, nen test nay khoa hanh vi
+"""V3 nut Them can (23/11/2026): bam nut + o Quan ly can ([data-addrow]) va 'Them can dau tien' o hub phai mo form Dang can moi.
+EMPTYCODE 13/12: nut + tron nay thanh dong «+ Them can» (data-addrow) dau nhom Quan ly can. Khanh bao tren staging nut + khong chay; may cuc bo (chuot + cham, co/khong Telegram gia) deu chay, nen test nay khoa hanh vi
 de loi tai phat bi bat ngay. Moi lan bam do pageerror, console error, URL va tieu de form."""
 import _layout  # reorg: topic dirs on sys.path
 import sys
@@ -19,7 +19,7 @@ CloudStorage:{getItem:function(k,cb){cb&&cb(null,'')},setItem:function(k,v,cb){c
 safeAreaInset:{top:47,bottom:34,left:0,right:0},contentSafeAreaInset:{top:56,bottom:0,left:0,right:0},viewportHeight:844,viewportStableHeight:844,openLink:n,openTelegramLink:n,showConfirm:n,showAlert:n,isExpanded:true}}})();"""
 
 HIT = ("(b)=>{var t=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);"
-       "return !!(t&&t.closest('.v3-sq--add'))}")
+       "return !!(t&&t.closest('[data-addrow]'))}")
 
 
 @pytest.fixture(scope="module")
@@ -79,7 +79,7 @@ def test_plus_button_on_listings_opens_form(world, touch, tg):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page, errs = _open(browser, world, "/listings", world.full, touch, tg)
-        btn = page.locator(".v3-sq--add").first
+        btn = page.locator("[data-addrow]").first
         assert btn.is_visible()
         box = btn.bounding_box()
         assert box["width"] >= 40 and box["height"] >= 40
@@ -106,17 +106,17 @@ def test_plus_button_works_again_after_back_and_after_select_mode(world):
         browser = p.chromium.launch(headless=True)
         page, errs = _open(browser, world, "/listings", world.full, True, True)
         for _ in range(2):
-            page.locator(".v3-sq--add").first.tap()
+            page.locator("[data-addrow]").first.tap()
             _assert_form_opened(page, errs)
             page.go_back()
             page.wait_for_url("**/v3/listings?*", timeout=4000)
-            page.wait_for_selector(".v3-sq--add", timeout=4000)
+            page.wait_for_selector("[data-addrow]", timeout=4000)
         page.locator("[data-select-start]").tap()
         page.wait_for_timeout(300)
-        assert page.locator(".v3-sq--add").first.is_hidden()
+        assert page.locator("[data-addrow]").first.is_hidden()
         page.get_by_role("button", name="Hủy").first.tap()
         page.wait_for_timeout(300)
-        assert page.locator(".v3-sq--add").first.is_visible()
-        page.locator(".v3-sq--add").first.tap()
+        assert page.locator("[data-addrow]").first.is_visible()
+        page.locator("[data-addrow]").first.tap()
         _assert_form_opened(page, errs)
         browser.close()
