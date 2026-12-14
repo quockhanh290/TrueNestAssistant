@@ -916,6 +916,53 @@ H_CSS = """
 /* chú thích bước lên trên máy, chữ nhỏ (bạn 14/12 «hơi nhiều khoảng trắng, phần giải thích nhỏ lại, đưa lên trên»): ngữ cảnh ở trên, điều khiển sát dưới máy */
 /* khối «Vì sao …» trên điện thoại (bạn 14/12): thẻ bằng cao, hít từng thẻ, thẻ sau ló ~15–20 %, 5 chấm theo vị trí cuộn */
 @media (max-width:1023px){.why-h .whys{align-items:stretch;scroll-padding-inline:20px;overscroll-behavior-x:contain}.why-h .wy{width:calc(80vw - 16px);max-width:340px;scroll-snap-stop:always}}
+/* ---- Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12) ---- */
+.tools .h2{margin-top:8px;max-width:760px}.tools .lead{margin-top:10px;max-width:640px}
+.tseg{position:sticky;top:calc(var(--toph,58px) + 8px);z-index:6;margin:20px 0 16px;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--line);--ti:0;isolation:isolate}
+.tseg .tind{position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);
+  transform:translateX(calc(var(--ti)*100%));transition:transform .32s cubic-bezier(.3,.7,.2,1)}
+.tseg button{border:0;background:transparent;color:var(--ink-2);font:600 12.5px/1.25 'Be Vietnam Pro',sans-serif;padding:9px 6px;border-radius:10px;cursor:pointer;
+  min-height:48px;text-wrap:balance;transition:color .2s;user-select:none;-webkit-tap-highlight-color:transparent}
+.tseg button[aria-selected="true"]{color:var(--primary)}
+.tseg button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+/* mọi tab chồng cùng một ô lưới: khung cao bằng tab cao nhất, đổi tab không xô trang */
+.tstage{display:grid;scroll-margin-top:calc(var(--toph,58px) + 76px)}
+.tpane{grid-area:1/1;display:grid;gap:14px;align-content:start;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease,visibility 0s .28s}
+.tpane.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .28s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.tpane,.tpane.on,.tseg .tind{transition:none}}
+.tcards{display:grid;gap:10px}
+.tcard{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.tcard .chipic{width:36px;height:36px;border-radius:10px}.tcard .chipic .ic{width:19px;height:19px}
+.tcard h3{font-size:15px;line-height:1.3}.tcard p{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.tcard code{font:500 12.5px/1 'JetBrains Mono',monospace;background:var(--surface-2);padding:2px 5px;border-radius:5px;color:var(--ink)}
+/* mockup: khung trắng bo 16, cao vừa phải */
+.tmk{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);overflow:hidden}
+.tmh{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2)}.tmh .ic{width:15px;height:15px;color:var(--primary)}.tmh b{color:var(--ink)}
+.tsp{display:flex;gap:6px;margin:10px 0}.tsp span{flex:1;text-align:center;font:600 12px/1 'Be Vietnam Pro',sans-serif;padding:8px 4px;border-radius:99px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.tsp span.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.tph{margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:var(--surface-2)}.tph img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}  /* giữ dải tên ở đáy ảnh */
+.tli{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px}.tli b{font-size:14px;display:block}.tli small{font-size:12px;color:var(--ink-3)}
+.tli p{font:700 22px/1 'Space Grotesk',sans-serif;white-space:nowrap}.tli p small{font:500 11px 'Be Vietnam Pro',sans-serif}
+.tlang{display:flex;align-items:center;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.tlang small{font-size:12px;color:var(--ink-3);margin-right:auto}
+.tlang span{font:500 11.5px/1 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-2)}.tlang span.on{background:var(--primary);color:var(--on-primary)}
+.tm-nguon{padding:0;position:relative;max-height:380px}.tm-nguon img{display:block;width:100%;height:auto}
+.turl{display:flex;align-items:center;justify-content:center;gap:6px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-2);padding:9px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.turl .ic{width:12px;height:12px;color:var(--ink-3)}
+.tm-song{display:grid;gap:10px;background:var(--surface-2)}
+.tbot{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45}
+.tbh{display:flex;align-items:center;gap:7px;margin-bottom:6px}.tbh .av{width:22px;height:22px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:700 11px/1 'Be Vietnam Pro',sans-serif}
+.tbh small{margin-left:auto;color:var(--ink-3);font-size:11px}.tbl{color:var(--ink-2);margin-top:4px}
+.tbk{display:flex;gap:6px;margin-top:9px}.tbk span{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font:600 12.5px/1 'Be Vietnam Pro',sans-serif}
+.tmkt{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tq{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}.tq small{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3)}
+.tq b{font:700 22px/1.1 'Space Grotesk',sans-serif}.tq i{width:8px;height:8px;border-radius:50%}
+.d1,.trg .p1{background:var(--acc-blue)}.d2,.trg .p2{background:var(--primary)}
+.trg{position:relative;height:34px;margin:6px 8px 0}.trg .bar{position:absolute;left:0;right:0;top:6px;height:6px;border-radius:9px;background:var(--surface-2)}
+.trg .p1,.trg .p2{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid var(--surface)}
+.trg span{position:absolute;top:18px;transform:translateX(-50%);font:500 10.5px/1 'JetBrains Mono',monospace;color:var(--ink-3)}
+.tft{font-size:12px;color:var(--ink-2);margin-top:4px}.tft span{white-space:nowrap}.tft b{color:var(--ink)}
+@media (min-width:900px){.tstage .tpane{grid-template-columns:minmax(0,400px) 1fr;gap:28px;align-items:start}.tseg{max-width:640px}}
 .why-h .wdots{display:flex;justify-content:center;gap:6px;margin-top:14px}
 .why-h .wdots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s,background .25s;cursor:pointer}
 .why-h .wdots i.on{width:16px;background:var(--primary)}
@@ -1773,6 +1820,80 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
 });
 """
 
+# ---- Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12): 3 tab, mỗi tab 1 mockup gọn + 3 thẻ; không lặp phần bấm thử (Khối 2) ----
+TOOLS = [
+ ("Kho căn & Đăng bài", "kho",
+  [("t-blue", "dup", "Tách tin nhiều căn & Dò trùng tự động",
+    "Chuyển tiếp tin từ Zalo, WhatsApp hay Telegram — Daisy tự tách nếu chủ nhà báo nhiều loại phòng, lọc trùng căn/trùng ảnh và điền sẵn điều khoản mặc định của bạn."),
+   ("t-orange", "photo", "Tự động gắn tên lên ảnh",
+    "Tải ảnh về đăng Facebook/Zalo có sẵn dải tên và SĐT của bạn, không lo mất bản quyền tin khi chia sẻ."),
+   ("t-purple", "globe", "Soạn sẵn bài đăng 5 ngôn ngữ",
+    "Chép bài chuẩn format kèm ảnh chỉ trong 2 chạm; sửa bản tiếng Việt là các bản tiếng Anh, Hàn, Trung, Nga tự động dịch lại.")]),
+ ("Nguồn hàng & Thương hiệu", "nguon",
+  [("t-green", "home", "Trang Môi giới cá nhân",
+    "Một đường link riêng mang tên bạn, tổng hợp các căn nổi bật theo từng nhóm để gắn lên bio Zalo, Facebook hay danh thiếp."),
+   ("t-teal", "group", "Tìm căn liên môi giới",
+    "Đăng nhu cầu của khách vào nhóm đồng nghiệp để nhận đề xuất phù hợp mà vẫn giấu kín số điện thoại khách hàng."),
+   ("t-blue", "at", "Gửi nhanh bằng <code>@bot</code>",
+    "Gõ <code>@bot</code> kèm từ khóa ngay trong bất kỳ cuộc trò chuyện Telegram nào để chèn thẻ căn có sẵn ảnh và nút xem chi tiết.")]),
+ ("Giỏ hàng sống & Thị trường", "song",
+  [("t-green", "repeat", "Tự động giữ giỏ hàng luôn «sống»",
+    "Bot nhắc làm mới tin định kỳ và hỏi xác nhận tình trạng phòng trống 1 chạm cho từng tin cũ — tránh cảnh dẫn khách đi xem căn đã chốt."),
+   ("t-orange", "sun", "Bản tin sáng – trưa – tối & Checklist 21h",
+    "Tự động gom việc tồn trong ngày, lọc các căn thiếu thông tin và nhắc lịch hẹn xem nhà đúng giờ."),
+   ("t-purple", "chart", "Bản tin thị trường quét AI mỗi đêm",
+    "Cập nhật liên tục xu hướng tìm kiếm và mặt bằng giá cho thuê thực tế theo từng khu vực, kèm báo cáo lượt xem từng căn của bạn.")]),
+]
+
+
+def _tool_mock(k):
+    if k == "kho":  # thẻ căn tách từ một tin nhiều loại phòng + ảnh có dải tên + chọn ngôn ngữ bài đăng
+        return ('<div class="tmk tm-kho" aria-hidden="true">'
+                '<p class="tmh"><svg class="ic"><use href="#i-dup"/></svg>Tách từ 1 tin: <b>3 căn</b> · trùng: <b>0</b></p>'
+                '<div class="tsp"><span>Studio · 7 tr</span><span>2PN · 15 tr</span><span class="on">3PN · 28 tr</span></div>'
+                '<figure class="tph"><img src="../shared/img/app/namebar-kem.webp" alt="" loading="lazy" decoding="async"></figure>'
+                '<div class="tli"><div><b>Căn hộ 3PN · Sông Hàn Residence</b><small>An Hải, Sơn Trà · 112 m² · Cọc 2 tháng</small></div>'
+                '<p class="num">28<small> tr/tháng</small></p></div>'
+                '<div class="tlang"><small>Bài đăng</small><span class="on">VI</span><span>EN</span><span>KR</span><span>CN</span><span>RU</span></div></div>')
+    if k == "nguon":  # ảnh chụp thật Trang Môi giới cá nhân (phần đầu)
+        return ('<div class="tmk tm-nguon" aria-hidden="true"><p class="turl"><svg class="ic"><use href="#i-lock"/></svg>truenest.vn/m/ten-cua-ban</p>'
+                '<img src="../shared/img/app/h4-mpage.webp" alt="" loading="lazy" decoding="async"></div>')
+    # giỏ hàng sống: tin nhắc xác nhận phòng trống + mặt bằng giá theo khu vực (số từ màn Thị trường thật)
+    return ('<div class="tmk tm-song" aria-hidden="true">'
+            '<div class="tbot"><p class="tbh"><span class="av">D</span><b>Daisy</b><small>08:05</small></p>'
+            '<p>📋 1 tin đã quá 7 ngày chưa xác nhận. Căn còn trống không?</p><p class="tbl">🏠 2PN An Thượng, 12 tr — 9 ngày chưa cập nhật</p>'
+            '<div class="tbk"><span>✅ Còn trống</span><span>❌ Đã thuê</span></div></div>'
+            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-chart"/></svg>Giá trung vị · Sơn Trà · 2PN</p>'
+            '<div class="tq"><div><small><i class="d1"></i>Giá chào</small><b class="num">20 tr</b></div>'
+            '<div><small><i class="d2"></i>Khách chịu trả</small><b class="num">16 tr</b></div></div>'
+            '<div class="trg"><i class="bar"></i><i class="p2" style="left:30%"></i><i class="p1" style="left:50%"></i>'
+            '<span style="left:0">10</span><span style="left:25%">15</span><span style="left:50%">20</span><span style="left:75%">25</span><span style="left:100%">30</span></div>'
+            '<p class="tft"><span>Khách đủ ngân sách nếu đặt giá</span> <span>18 tr: <b>40 %</b> · 16 tr: <b>71 %</b></span></p></div></div>')
+
+
+def h_tools(sid):
+    tabs, panes = [], []
+    for i, (name, k, cards) in enumerate(TOOLS):
+        on = i == 0
+        tabs.append('<button type="button" role="tab" id="tt-%s" aria-controls="tp-%s" aria-selected="%s" tabindex="%d">%s</button>'
+                    % (k, k, "true" if on else "false", 0 if on else -1, E(name)))
+        cs = "".join('<div class="tcard"><span class="chipic %s"><svg class="ic"><use href="#i-%s"/></svg></span><div><h3>%s</h3><p>%s</p></div></div>'
+                     % (c, ic, t, d) for c, ic, t, d in cards)
+        panes.append('<div class="tpane%s" role="tabpanel" id="tp-%s" aria-labelledby="tt-%s"%s>%s<div class="tcards">%s</div></div>'
+                     % (" on" if on else "", k, k, "" if on else ' aria-hidden="true" inert', _tool_mock(k), cs))
+    js = ("<script>(function(s){var b=[].slice.call(s.querySelectorAll('.tseg [role=tab]')),p=[].slice.call(s.querySelectorAll('.tpane')),g=s.querySelector('.tseg');"
+          "function go(i,f){b.forEach(function(x,k){var o=k===i;x.setAttribute('aria-selected',o);x.tabIndex=o?0:-1;p[k].classList.toggle('on',o);"
+          "if(o){p[k].removeAttribute('aria-hidden');p[k].removeAttribute('inert')}else{p[k].setAttribute('aria-hidden','true');p[k].setAttribute('inert','')}});"
+          "g.style.setProperty('--ti',i);if(f)b[i].focus();var r=s.querySelector('.tstage').getBoundingClientRect();"
+          "if(r.top<0)s.querySelector('.tstage').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}"
+          "b.forEach(function(x,k){x.onclick=function(){go(k)};x.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();go((k+d+b.length)%b.length,1)}}})"
+          "})(document.currentScript.parentElement)</script>")
+    return ('<section class="sec tools" id="%s"><div class="wrap"><p class="eyebrow">Bộ công cụ chuyên sâu</p>'
+            '<h2 class="h2">Những việc lặt vặt ngốn hàng giờ mỗi ngày — nay gói gọn trong vài chạm.</h2>'
+            '<p class="lead">Từ lọc tin trùng, đóng dấu ảnh đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường.</p>'
+            '<div class="tseg" role="tablist" aria-label="Nhóm công cụ"><i class="tind" aria-hidden="true"></i>%s</div>'
+            '<div class="tstage">%s</div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
+
 
 def h_demo(sid, eyebrow, h2, groups):
     feats, chips = [], []
@@ -1969,7 +2090,9 @@ def build_h():
                   "",
                   D_STAGES, "mg", BLOCKS, {0: "Xem Daisy giúp bạn quản lý lịch xem như thế nào", 1: "Xem Daisy theo khách từ lúc xem nhà tới chốt cọc"})
     m += "<!-- gen:why-mg --><!-- /gen:why-mg -->\n"
-    m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
+    # Khối 4 (bạn 14/12): bộ công cụ chuyên sâu thay khối «Tính năng · Daisy» (h_demo giữ lại, bật lại bằng dòng dưới)
+    # m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
+    m += h_tools("mg-tinh-nang")
     m += "<!-- gen:all-mg --><!-- /gen:all-mg -->\n"
     m += ('<section class="sec" style="padding-top:0"><div class="wrap"><div class="duo"><div><p class="eyebrow">Ember · Sắp ra mắt</p>'
           '<h2 class="h2">Một giao dịch thuê nhà, cả hai phía đều nhẹ nhàng.</h2>'

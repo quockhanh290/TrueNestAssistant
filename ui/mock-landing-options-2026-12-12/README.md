@@ -531,3 +531,15 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Icon nút «Bước tiếp theo» = hai tam giác đặc chồng nhau (bạn 14/12, chọn trong 4 phương án):** thêm `ff` vào
   `shared/icons.js`, icon 15px trong vòng tròn 30px.
 - **Icon «Bước tiếp theo» thêm vạch phải ⏭ (bạn 14/12):** `ff` = hai tam giác đặc + vạch đứng.
+- **Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12), thay khối «Tính năng · Daisy» trên trang môi giới (`h_tools`, giữ id
+  `mg-tinh-nang` cho menu; `h_demo` còn nguyên trong code, bật lại bằng dòng đã chú thích trong `build_h`):** eyebrow / H2 / dẫn
+  đúng chữ bạn đưa; thanh 3 tab dạng segmented (dính dưới thanh đầu khi cuộn, nền trượt theo tab, phím ← →, `role=tab`);
+  mỗi tab 1 mockup + 3 thẻ (chỉ hiện tab đang chọn). Ba tab chồng chung một ô lưới nên khung cao bằng tab cao nhất, đổi tab
+  chỉ mờ + trượt nhẹ, không xô trang. Mockup: (1) thẻ căn «Tách từ 1 tin: 3 căn», ảnh thật có dải tên + SĐT ở đáy (cắt 16:9
+  giữ đáy), chọn ngôn ngữ VI·EN·KR·CN·RU; (2) ảnh chụp thật Trang Môi giới cá nhân dưới thanh URL minh hoạ; (3) tin nhắc
+  «1 tin đã quá 7 ngày chưa xác nhận. Căn còn trống không?» (chữ thật của `kho_stale_remind`) + giá trung vị Sơn Trà 2PN
+  (20 tr / 16 tr, 40 % / 71 % lấy từ màn Thị trường thật). Đã dò code: 5 ngôn ngữ (`SUPPORTED_TRANSLATION_LANGS`), checklist
+  21h (`feat_evening`), bản tin 8h / 12h / 20h (`feat_remind_digests`), AI đọc lại tin thị trường mỗi đêm (`db/market/ai_reader`),
+  tách tin nhiều căn (`intake/feat_bridge`), dải tên ảnh (`webapp/photo_namebar`), @bot (`feat_inline`). Chưa thấy hỏi phòng
+  trống «sau mỗi lần gửi khách» → thẻ ghi «cho từng tin cũ». Đo 375 / 390 / 430 / 1440: tab cao 48–49px, không tràn, không lỗi.
+  Trang một tệp nhẹ đi ~6,3 → 4 MB (bỏ ảnh/video các chuỗi của khối cũ).
