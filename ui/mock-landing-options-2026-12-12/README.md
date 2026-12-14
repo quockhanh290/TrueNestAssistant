@@ -600,3 +600,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   «Hiển thị thông tin cá nhân chuyên nghiệp trên ảnh») ngay trên hàng «Bài đăng VI EN KR CN RU»; vạch ngăn dời lên trên dòng này.
 - **Khối 4 tab 1 (bạn 14/12):** vạch ngăn dưới khung xem trước bài đăng + dòng tiêu đề «Quản lý danh mục cho thuê chuyên nghiệp»
   (icon list, cùng kiểu hai dòng tiêu đề kia) thay tiêu đề nhỏ «Quản lý căn · Cập nhật trạng thái 1 chạm». Ba tab cao 988px ở 390.
+- **Khối 4 dòng tiêu đề cho tab 2 và tab 3 (bạn 14/12)**, cùng kiểu tab 1 (icon màu đất sét + chữ nhỏ, từ khối thứ hai có vạch ngăn):
+  tab 2 «Một link gom mọi căn bạn đang cho thuê» trên khung cuộn; tab 3 «Gợi ý việc nên làm mỗi tuần cho từng căn», «Mặt bằng giá
+  thực tế theo khu vực» (phải: Sơn Trà · 2PN), «Theo dõi hiệu quả từng căn» (3PN Sông Hàn · 30 ngày), «Biết căn nào được khách quan
+  tâm nhất» (30 ngày) thay các nhãn cũ. Mọi dòng một hàng ở 375. Chiều cao không đổi (988px ở 390).

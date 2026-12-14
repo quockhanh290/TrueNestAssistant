@@ -947,7 +947,7 @@ H_CSS = """
 .tli p{font:700 22px/1 'Space Grotesk',sans-serif;white-space:nowrap}.tli p small{font:500 11px 'Be Vietnam Pro',sans-serif}
 .tlang{display:flex;align-items:center;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.tlang small{font-size:12px;color:var(--ink-3);margin-right:auto}
 .tlang span{font:500 11.5px/1 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-2)}.tlang span.on{background:var(--primary);color:var(--on-primary)}
-.tm-nguon{width:100%}.tmh1{margin-bottom:10px}.tmh2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tmh3{margin-top:16px;padding-top:14px}.tmh3+.tkc{margin-top:10px}.tmh2+.tlang{border-top:0;padding-top:0;margin-top:8px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
+.tm-nguon{width:100%}.tmh1{margin-bottom:10px}.tmh2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tm-nguon{grid-template-rows:auto 1fr}.tm-song .tmh1{margin-bottom:-8px}.tmr{margin-left:auto;padding-left:8px;font-size:11px;color:var(--ink-3);white-space:nowrap}.tm-song .tmh2{margin-top:0}.tmh3{margin-top:16px;padding-top:14px}.tmh3+.tkc{margin-top:10px}.tmh2+.tlang{border-top:0;padding-top:0;margin-top:8px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
 .mvf{position:relative;height:450px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;background:var(--surface);isolation:isolate}
 .mvs{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;font-size:12.5px;line-height:1.4;color:var(--ink)}
 .mvs::-webkit-scrollbar{width:3px}.mvs::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
@@ -1991,7 +1991,7 @@ def _tool_mock(k):
                         % (f.split("#")[0], ' style="object-position:100% 50%;transform:scaleX(-1)"' if f.endswith("#r") else "",
                            c, st, heart, E(t), sp(*spec), E(a), ic("tick"), E(fr), pr)
                         for f, c, st, t, a, pr, spec, fr in grid)
-        return ('<div class="tmk tm-nguon" aria-hidden="true"><div class="mvf"><div class="mvs">'
+        return ('<div class="tmk tm-nguon" aria-hidden="true"><p class="tmh tmh1"><svg class="ic"><use href="#i-home"/></svg>Một link gom mọi căn bạn đang cho thuê</p><div class="mvf"><div class="mvs">'
                 '<p class="mvu">' + ic("lock") + 'truenest.vn/m/hai-yen</p>'
                 '<div class="mvc"><img src="../shared/img/photo3.webp" alt="" decoding="async"><span class="mvlg">' + ic("globe") + 'VI ›</span></div>'
                 '<div class="mvp"><div class="mva">N</div>'
@@ -2014,24 +2014,25 @@ def _tool_mock(k):
                 '})(document.currentScript.previousElementSibling)</script></div>')
     # Tin thị trường (bạn 14/12): việc nên làm + giá theo khu (số từ màn Thị trường thật) + hiệu quả căn
     return ('<div class="tmk tm-song" aria-hidden="true">'
+            '<p class="tmh tmh1"><svg class="ic"><use href="#i-spark"/></svg>Gợi ý việc nên làm mỗi tuần cho từng căn</p>'
             '<div class="tdo"><p class="tdoh"><b>5 việc nên làm tuần này cho 3 căn của bạn.</b><small>Cập nhật 07:00 sáng nay · chỉ bạn thấy</small></p>'
             '<div class="tdoi"><span class="num">1</span><div><b>Xem lại giá căn 2PN · Sơn Trà (22 tr)</b>'
             '<p>Chỉ 28,8% khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr; 62,0% tin cùng loại tuần này chào bằng hoặc thấp hơn.</p>'
             '<p class="tdom"><small>52 khách có ngân sách, 90 ngày qua</small><i>Sửa giá ›</i></p></div></div></div>'
-            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-chart"/></svg>Giá trung vị · Sơn Trà · 2PN</p>'
+            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-chart"/></svg>Mặt bằng giá thực tế theo khu vực<small class="tmr">Sơn Trà · 2PN</small></p>'
             '<div class="tq"><div><small><i class="d1"></i>Giá chào</small><b class="num">20 tr</b></div>'
             '<div><small><i class="d2"></i>Khách chịu trả</small><b class="num">16 tr</b></div></div>'
             '<div class="trg"><i class="bar"></i><i class="p2" style="left:30%"></i><i class="p1" style="left:50%"></i>'
             '<span style="left:0">10</span><span style="left:25%">15</span><span style="left:50%">20</span><span style="left:75%">25</span><span style="left:100%">30</span></div>'
             '<p class="tft"><span>Khách đủ ngân sách nếu đặt giá</span> <span>18 tr: <b>40 %</b> · 16 tr: <b>71 %</b></span></p></div>'
-            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-eye"/></svg>Hiệu quả của căn · <b>3PN Sông Hàn</b> · 30 ngày</p>'
+            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-eye"/></svg>Theo dõi hiệu quả từng căn<small class="tmr">3PN Sông Hàn · 30 ngày</small></p>'
             '<div class="tef"><span><small>Đã gửi</small><b class="num">5</b></span><span><small>Lượt xem</small><b class="num">13</b></span>'
             '<span><small>Liên hệ</small><b class="num">4</b></span><span><small>Lịch xem</small><b class="num">2</b></span></div>'
             '<div class="tch"><p><span>Zalo</span><i style="--w:100%"></i><b class="num">5 xem · 4 liên hệ</b></p>'
             '<p><span>Facebook</span><i style="--w:60%"></i><b class="num">3 xem</b></p>'
             '<p><span>Mở trực tiếp</span><i style="--w:100%"></i><b class="num">5 xem</b></p></div>'
             '<p class="tsg"><svg class="ic"><use href="#i-spark"/></svg>Khách qua Zalo liên hệ nhiều nhất: gửi căn này qua Zalo trước.</p></div>'
-            '<div class="tmkt"><p class="tmh"><svg class="ic"><use href="#i-trend"/></svg>Căn được xem nhiều nhất · <b>30 ngày</b></p>'
+            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-trend"/></svg>Biết căn nào được khách quan tâm nhất<small class="tmr">30 ngày</small></p>'
             + "".join('<div class="tmv"><span class="num">%d</span><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>%s</small></div><p><strong class="num">%s</strong><small>lượt xem</small></p></div>'
                       % (n, f, t, sub, v) for n, f, t, sub, v in [(1, "photo1.webp", "1PN · Lotus Garden", "Chưa ai liên hệ", "84"),
                                                                  (2, "app/sh-1.webp", "3PN · Sea Breeze Tower", "3 liên hệ · 1 lịch xem", "52"),
