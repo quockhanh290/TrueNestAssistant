@@ -310,15 +310,18 @@ def test_a_visit_takes_five_homes(app, rw):
 
 
 def test_schedule_viewing_default_stays_three_and_five_needs_the_argument(rw):
+    """BOOKALL 08/12 (7038ec25): listings/write_core.py VIEWING_MAX_LISTINGS = 5 (was 3), so five is now the default;
+    the max_listings argument still lowers the cap (3 here) and six is always too many."""
     wc = prod("listings.write_core")
     assert __import__("inspect").signature(wc.schedule_viewing).parameters.get("max_listings"), "no max_listings"
+    assert wc.VIEWING_MAX_LISTINGS == 5
     ids = [rw.home(L, 9_000_000 + i * 100_000) for i in range(6)]
     client = rw.db.create_client(L, name="K", phone="0905000111")
     at = vn_ts(1, 9)
-    assert wc.schedule_viewing(L, client_id=client, listing_ids=ids[:4], scheduled_at=at)["kind"] == "too_many_listings"
-    assert wc.schedule_viewing(L, client_id=client, listing_ids=ids[:3], scheduled_at=at)["ok"]
-    assert wc.schedule_viewing(L, client_id=client, listing_ids=ids[:5], scheduled_at=at + HOUR, max_listings=5)["ok"]
-    six = wc.schedule_viewing(L, client_id=client, listing_ids=ids, scheduled_at=at + 2 * HOUR, max_listings=5)
+    assert wc.schedule_viewing(L, client_id=client, listing_ids=ids[:4], scheduled_at=at, max_listings=3)["kind"] == "too_many_listings"
+    assert wc.schedule_viewing(L, client_id=client, listing_ids=ids[:3], scheduled_at=at, max_listings=3)["ok"]
+    assert wc.schedule_viewing(L, client_id=client, listing_ids=ids[:5], scheduled_at=at + HOUR)["ok"]
+    six = wc.schedule_viewing(L, client_id=client, listing_ids=ids, scheduled_at=at + 2 * HOUR)
     assert six["kind"] == "too_many_listings"
 
 
