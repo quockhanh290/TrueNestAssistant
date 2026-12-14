@@ -30,8 +30,12 @@ class SipLimitTest(unittest.TestCase):
         self._patch.start()
         db.init_db()
         _forget_ram()
+        # _rate_hit() overwrites the module-level limit from the admin setting; other tests in the same worker leave 3 or 10 behind
+        self._limit = kho_public._rate.limit
+        kho_public._rate.limit = kho_public.PER_MINUTE
 
     def tearDown(self):
+        kho_public._rate.limit = self._limit
         self._patch.stop()
         for suffix in ("", "-wal", "-shm"):
             try:
