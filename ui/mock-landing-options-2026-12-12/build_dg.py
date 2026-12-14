@@ -954,31 +954,46 @@ H_CSS = """
 .mvu{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:5px;height:30px;font:500 11.5px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-3);
   background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
 .mvu .ic{width:11px;height:11px}
-.mvc{height:96px;background:var(--photo-bg)}.mvc img{width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
+/* bố cục theo trang /m/ thật (webapp/broker_page.py, MPROFILE + MAVALEFT 10/12), thu nhỏ ~0,85 cho khung */
+.mvc{position:relative;height:104px;background:var(--photo-bg)}.mvc>img{width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
+.mvlg{position:absolute;right:10px;top:9px;display:flex;align-items:center;gap:3px;padding:5px 8px;border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);font:600 11px/1 'Be Vietnam Pro',sans-serif;color:var(--ink)}
+.mvlg .ic{width:12px;height:12px}
 .mvp{padding:0 14px}
-.mva{width:64px;height:64px;margin-top:-32px;border-radius:50%;border:3px solid var(--surface);background:color-mix(in srgb,var(--acc-blue) 18%,var(--surface));color:var(--acc-blue);
-  display:grid;place-items:center;font:700 26px/1 'Space Grotesk',sans-serif;position:relative}
-.mvn{display:flex;align-items:center;gap:6px;margin-top:8px;font:700 17px/1.2 'Be Vietnam Pro',sans-serif}
-.mvn i{display:inline-flex;align-items:center;gap:3px;font:600 10.5px/1 'Be Vietnam Pro',sans-serif;font-style:normal;color:var(--open);background:color-mix(in srgb,var(--open) 12%,transparent);padding:4px 6px 4px 4px;border-radius:99px}
-.mvn i .ic{width:11px;height:11px}
-.mvm{margin-top:3px;font-size:12px;color:var(--ink-2)}
-.mvk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
-.mvk span{display:grid;justify-items:center;gap:4px;padding:8px 2px 7px;border-radius:12px;background:var(--surface-2);font:600 10.5px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-2)}
-.mvk span .ic{width:16px;height:16px;color:var(--primary)}.mvk span.on{background:var(--primary);color:var(--on-primary)}.mvk span.on .ic{color:var(--on-primary)}
-.mvt{display:flex;gap:6px;margin:12px -14px 0;padding:0 14px;overflow:hidden}
+.mva{width:72px;height:72px;margin-top:-36px;border-radius:50%;box-shadow:0 0 0 3px var(--surface);background:color-mix(in srgb,var(--acc-blue) 18%,var(--surface));color:var(--acc-blue);
+  display:grid;place-items:center;font:600 30px/1 'Be Vietnam Pro',sans-serif;position:relative}
+.mvn{display:flex;align-items:center;gap:8px;margin-top:9px}.mvn b{font:700 17px/1.2 'Be Vietnam Pro',sans-serif}
+.mvn i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}.mvn i .ic{width:10px;height:10px;stroke-width:3}
+.mvn span{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font:600 11.5px/1 'Be Vietnam Pro',sans-serif}.mvn span .ic{width:13px;height:13px;color:var(--primary)}
+.mvm{margin-top:3px;font:500 12px/1.4 'Space Grotesk',sans-serif;color:var(--ink-2)}
+.mvo{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:12px;color:var(--ink-2)}.mvo .ic{width:13px;height:13px}
+.mvtb{display:grid;grid-template-columns:1fr 1fr;padding:3px;margin-top:12px;border-radius:12px;background:var(--surface-2)}
+.mvtb span{text-align:center;padding:7px 0;border-radius:9px;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-2)}.mvtb span.on{background:var(--primary);color:var(--on-primary)}
+.mvh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px;font:700 13.5px/1.2 'Be Vietnam Pro',sans-serif}.mvh small{font:500 11.5px 'Space Grotesk',sans-serif;color:var(--ink-3)}
+.mvft{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.mvft figure{position:relative;margin:0;aspect-ratio:16/10;background:var(--photo-bg)}.mvft figure img{width:100%;height:100%;object-fit:cover;display:block}
+.mvst{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:99px;font:600 10.5px/1.4 'Be Vietnam Pro',sans-serif;background:color-mix(in srgb,var(--open) 85%,var(--surface));color:var(--white)}
+.mvst.so{background:color-mix(in srgb,var(--soon) 85%,var(--surface))}
+.mvhe{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--ink)}.mvhe .ic{width:14px;height:14px}
+.mvfb{display:flex;justify-content:space-between;gap:8px;padding:9px 11px 10px}.mvfb b{display:block;font-size:13.5px}.mvfb small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.mvfb p{text-align:right;white-space:nowrap}.mvfb p strong{font:700 20px/1 'Space Grotesk',sans-serif}.mvfb p small{font-size:10.5px}.mvfb p em{font:600 9.5px 'Space Grotesk',sans-serif;font-style:normal;margin-right:3px}
+.mvsp{padding:0 11px 10px;font-size:11px;color:var(--ink-2)}
+.mvd{display:flex;justify-content:center;gap:4px;margin-top:8px}.mvd i{width:5px;height:5px;border-radius:9px;background:var(--line)}.mvd i.on{width:14px;background:var(--primary)}
+.mvsb{display:grid;grid-template-columns:1fr 34px 34px;gap:6px;margin-top:14px}
+.mvsb span{height:34px;border-radius:11px;background:var(--surface-2);display:grid;place-items:center;color:var(--ink-2)}.mvsb span .ic{width:15px;height:15px}
+.mvsb span:first-child{display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;color:var(--ink-3)}.mvsb span.on{background:var(--primary);color:var(--on-primary)}
+.mvt{display:flex;gap:6px;margin:10px -14px 0;padding:0 14px;overflow:hidden}
 .mvt span{flex:none;padding:7px 11px;border-radius:99px;border:1px solid var(--line);font:600 11.5px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-2);white-space:nowrap}
 .mvt span small{font:500 10.5px 'Space Grotesk',sans-serif;color:var(--ink-3);margin-left:3px}
 .mvt span.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.mvt span.on small{color:inherit;opacity:.8}
-.mvh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 8px;font:700 13.5px/1.2 'Be Vietnam Pro',sans-serif}.mvh small{font:500 11px 'Be Vietnam Pro',sans-serif;color:var(--ink-3)}
-.mvl{display:grid;grid-template-columns:96px 1fr;gap:11px;padding:9px 0;border-top:1px solid var(--line)}
-.mvl figure{margin:0;height:78px;border-radius:12px;overflow:hidden;background:var(--photo-bg)}.mvl img{width:100%;height:100%;object-fit:cover;display:block}
-.mvl b{display:block;font-size:13px;line-height:1.25}.mvl small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:2px}
-.mvl p{margin-top:7px;display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.mvl p strong{font:700 16px/1 'Space Grotesk',sans-serif}.mvl p strong small{display:inline;font:500 10.5px 'Be Vietnam Pro',sans-serif;margin:0}
-.mvl p em{font:500 11px/1 'JetBrains Mono',monospace;font-style:normal;color:var(--ink-2)}
-.mvx{margin-top:14px;padding:16px 14px 18px;background:var(--surface-2);text-align:center}
-.mvx b{display:block;font-size:13.5px}.mvx small{display:block;margin-top:3px;font-size:11.5px;color:var(--ink-2)}
-.mvx p{margin-top:12px;font-size:10.5px;color:var(--ink-3)}.mvx p b{display:inline;font-size:inherit;color:var(--primary)}
+.mvgr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mvgc{border-radius:14px;overflow:hidden;background:var(--surface-2)}
+.mvgc figure{position:relative;margin:0;height:92px;background:var(--photo-bg)}.mvgc figure img{width:100%;height:100%;object-fit:cover;display:block}
+.mvgc .mvst{left:6px;top:6px;font-size:9.5px;padding:2px 6px}.mvgc .mvhe{right:6px;top:6px;width:22px;height:22px}.mvgc .mvhe .ic{width:12px;height:12px}
+.mvgc div{padding:7px 9px 9px}.mvgc b{display:block;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvgc small{display:block;font-size:10.5px;color:var(--ink-3);margin-top:1px}.mvgc strong{display:block;margin-top:5px;font:700 15px/1 'Space Grotesk',sans-serif}.mvgc strong small{display:inline;font:500 10px 'Be Vietnam Pro',sans-serif}
+.mvnf{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 6px;font:500 12.5px/1.3 'Be Vietnam Pro',sans-serif}
+.mvnf span{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border-radius:11px;background:var(--primary);color:var(--on-primary);font-weight:600}.mvnf span .ic{width:14px;height:14px}
+.mvx{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 0 22px;font-size:11.5px;color:var(--ink-2)}.mvx img{width:16px;height:16px}.mvx b{color:var(--ink)}
 /* gợi ý cuộn: lớp mờ 36px ở đáy + nhãn, tự ẩn khi bắt đầu vuốt; lớp mờ tắt khi đã tới cuối */
 .mvg{position:absolute;left:0;right:0;bottom:0;height:36px;pointer-events:none;z-index:3;background:linear-gradient(to bottom,color-mix(in srgb,var(--surface) 0%,transparent),var(--surface));transition:opacity .3s}
 .mvg span{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);white-space:nowrap;font:600 11px/1 'Be Vietnam Pro',sans-serif;color:var(--on-primary);background:color-mix(in srgb,var(--primary) 92%,transparent);
@@ -1892,7 +1907,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
     "Tải ảnh về đăng Facebook/Zalo có sẵn dải thương hiệu cá nhân, không lo mất bản quyền tin."),
    ("t-purple", "globe", "Soạn sẵn bài đăng 5 ngôn ngữ",
     "Chép bài chuẩn format chỉ trong 2 chạm; sửa tiếng Việt là các bản Anh, Hàn, Trung, Nga tự dịch lại.")]),
- ("Nguồn hàng & Thương hiệu", "nguon",
+ ("Danh mục & Trang cá nhân", "nguon",
   [("t-green", "home", "Trang Môi giới cá nhân",
     "Một link riêng mang tên bạn, gom căn nổi bật theo nhóm để gắn lên bio Zalo, Facebook hay danh thiếp."),
    ("t-teal", "group", "Tìm căn liên môi giới",
@@ -1933,26 +1948,35 @@ def _tool_mock(k):
                           for c, f, t, m, pr, st in [("s-open", "photo2.webp", "3PN · Sông Hàn Residence", "An Hải, Sơn Trà · 112 m²", "28", "Còn trống"),
                                                     ("s-soon", "app/sh-1.webp", "2PN · Sea Breeze Tower", "Mân Thái, Sơn Trà · 86 m²", "18", "Trống từ 20/12"),
                                                     ("s-rent", "photo1.webp", "1PN · Lotus Garden", "Mỹ An, Ngũ Hành Sơn · 52 m²", "9", "Đã thuê")]) + '</div>')
-    if k == "nguon":  # Trang Môi giới cá nhân dựng bằng HTML trong khung 450px cuộn được (bạn 14/12)
+    if k == "nguon":  # Trang Môi giới cá nhân /m/ theo đúng bố cục thật (broker_page.py), khung cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
-        cards = [("photo2.webp", "Căn hộ 3PN · Sông Hàn Residence", "An Hải, Sơn Trà", "28", "112 m²"),
-                 ("app/sh-1.webp", "Căn hộ 2PN view biển", "Mân Thái, Sơn Trà", "18", "86 m²"),
-                 ("photo1.webp", "Căn hộ 2PN An Thượng", "Mỹ An, Ngũ Hành Sơn", "15", "78 m²"),
-                 ("photo3.webp", "Biệt thự hồ bơi 4PN", "Hoà Hải, Ngũ Hành Sơn", "65", "320 m²")]
-        rows = "".join('<div class="mvl"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"></figure>'
-                       '<div><b>%s</b><small>%s</small><p><strong class="num">%s<small> tr/tháng</small></strong><em>%s</em></p></div></div>'
-                       % (f, E(t), E(a), pr, ar) for f, t, a, pr, ar in cards)
+        heart = '<span class="mvhe">' + ic("heart") + '</span>'
+        grid = [("photo1.webp", "", "Còn trống", "2PN · An Thượng", "Mỹ An", "15"),
+                ("app/sh-1.webp", "so", "Sắp trống", "2PN · Sea Breeze", "Mân Thái", "18"),
+                ("photo3.webp", "", "Còn trống", "Biệt thự hồ bơi 4PN", "Hoà Hải", "65"),
+                ("photo1.webp#r", "", "Còn trống", "1PN · Lotus Garden", "Phước Mỹ", "9")]
+        cards = "".join('<div class="mvgc"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"%s>'
+                        '<span class="mvst %s">%s</span>%s</figure><div><b>%s</b><small>%s</small>'
+                        '<strong class="num">%s<small> triệu/tháng</small></strong></div></div>'
+                        % (f.split("#")[0], ' style="object-position:100% 50%;transform:scaleX(-1)"' if f.endswith("#r") else "", c, st, heart, E(t), E(a), pr)
+                        for f, c, st, t, a, pr in grid)
         return ('<div class="tmk tm-nguon" aria-hidden="true"><div class="mvf"><div class="mvs">'
-                '<p class="mvu">' + ic("lock") + 'truenest.vn/m/hai-yen</p><div class="mvc"><img src="../shared/img/photo3.webp" alt="" decoding="async"></div>'
+                '<p class="mvu">' + ic("lock") + 'truenest.vn/m/hai-yen</p>'
+                '<div class="mvc"><img src="../shared/img/photo3.webp" alt="" decoding="async"><span class="mvlg">' + ic("globe") + 'VI ›</span></div>'
                 '<div class="mvp"><div class="mva">N</div>'
-                '<p class="mvn">Nguyễn Hải Yến <i>' + ic("check") + 'Đã xác minh</i></p>'
-                '<p class="mvm">Môi giới cho thuê · Đà Nẵng · 22 căn</p>'
-                '<div class="mvk"><span class="on">' + ic("phone") + 'Gọi</span><span>' + ic("chat") + 'Zalo</span>'
-                '<span>' + ic("chat") + 'WhatsApp</span><span>' + ic("send") + 'Telegram</span></div>'
-                '<div class="mvt"><span class="on">Tất cả<small>22</small></span><span>Căn hộ 2-3PN<small>15</small></span><span>Biệt thự<small>4</small></span></div>'
-                '<p class="mvh">Căn nổi bật<small>4 / 22</small></p>' + rows + '</div>'
-                '<div class="mvx"><b>Nguyễn Hải Yến</b><small>Môi giới cho thuê căn hộ, biệt thự · Đà Nẵng</small>'
-                '<small>Zalo / Gọi: 0905 ••• 286</small><p>Trang tạo bằng <b>TrueNest</b></p></div>'
+                '<p class="mvn"><b>Nguyễn Hải Yến</b><i>' + ic("tick") + '</i><span>' + ic("chat") + 'Liên hệ</span></p>'
+                '<p class="mvm">22 căn · 4 khu vực · 9 căn đã cho thuê</p>'
+                '<p class="mvo">' + ic("brief") + 'Môi giới · Đà Nẵng</p>'
+                '<div class="mvtb"><span class="on">Danh sách</span><span>Bản đồ</span></div>'
+                '<p class="mvh">Căn nổi bật<small>3</small></p>'
+                '<div class="mvft"><figure><img src="../shared/img/photo2.webp" alt="" loading="lazy" decoding="async"><span class="mvst">Còn trống</span>' + heart + '</figure>'
+                '<div class="mvfb"><div><b>Căn hộ 3PN</b><small>An Hải</small></div><p><em>VND</em><strong class="num">28</strong><small> triệu / tháng</small></p></div>'
+                '<p class="mvsp">3PN · 2WC · 112 m²</p></div><div class="mvd"><i class="on"></i><i></i><i></i></div>'
+                '<div class="mvsb"><span>' + ic("search") + 'Tìm theo tên, khu vực…</span><span>' + ic("sliders") + '</span><span class="on">' + ic("grid") + '</span></div>'
+                '<div class="mvt"><span class="on">Tất cả<small>22</small></span><span>Sơn Trà<small>8</small></span><span>Ngũ Hành Sơn<small>7</small></span><span>Hải Châu<small>4</small></span></div>'
+                '<div class="mvgr">' + cards + '</div>'
+                '<p class="mvnf">Chưa ưng căn nào?<span>Nhắn ' + ic("bot") + 'Ember</span></p></div>'
+                '<p class="mvx">Powered by <img src="../shared/logo.svg" alt=""><b>TrueNest</b></p>'
                 '</div><div class="mvg"><span>Vuốt để xem toàn trang ↓</span></div></div>'
                 '<script>(function(f){var s=f.querySelector(".mvs");s.addEventListener("scroll",function(){'
                 'if(s.scrollTop>4)f.classList.add("sc");f.classList.toggle("end",s.scrollTop+s.clientHeight>=s.scrollHeight-2)},{passive:true})'

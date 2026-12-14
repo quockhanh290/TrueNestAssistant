@@ -576,3 +576,10 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Khối 4 tab 1 (bạn 14/12):** «Vào kho · tách từ 1 tin» đổi thành «Quản lý căn · 22 căn · 3 khu vực», 3 căn từ 3 tin khác nhau
   (3PN Sông Hàn Còn trống, 2PN Sea Breeze Trống từ 20/12, 1PN Lotus Garden Đã thuê; nhãn màu `--open` / `--soon` / `--rented`).
   Chọn danh sách thay lưới 4 căn để tab 1 không dài hơn hai tab kia. Chú thích tab 1 bỏ ý tách tin, thêm ý quản lý trạng thái.
+- **Khối 4 tab 2 «Danh mục & Trang cá nhân» dựng lại đúng trang /m/ thật (bạn 14/12):** theo `webapp/broker_page.py`
+  (MPROFILE + MAVALEFT 10/12) thu nhỏ ~0,85: ảnh bìa + nút ngôn ngữ «VI ›», avatar tròn bên trái đè mép bìa, tên + dấu tích
+  xác minh + nút viền «Liên hệ» cùng hàng, «22 căn · 4 khu vực · 9 căn đã cho thuê», «Môi giới · Đà Nẵng», tab Danh sách / Bản đồ,
+  «Căn nổi bật» thẻ lớn (nhãn trạng thái, tim, giá VND 28 triệu / tháng, thông số) + chấm trang, ô tìm «Tìm theo tên, khu vực…»
+  + nút lọc + nút lưới (đang bật), chip khu vực, lưới 2 cột 4 căn, «Chưa ưng căn nào? [Nhắn Ember]», chân «Powered by TrueNest».
+  Bỏ dải 4 nút liên hệ và chip «Biệt thự» của bản trước (trang thật không có). Thêm icon `search`, `sliders`, `grid`, `brief`.
+  Ảnh: không dùng ảnh tin thật trong `ui/mock-dupcompare-*`; thẻ 4 dùng nửa phải photo1 lật ngang. Nội dung khung cao 1154px.
