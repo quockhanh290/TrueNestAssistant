@@ -591,3 +591,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Khối 4 tab 1 lưới Quản lý căn thêm dòng thông số + xác nhận (bạn 14/12):** icon giường / tắm / diện tích, khu đầy đủ,
   «✓ Xác nhận hôm nay / hôm qua / 3 ngày trước»; căn Đã thuê không có dòng xác nhận (chỉ căn trống mới được hỏi), giá dồn đáy thẻ
   cho hai thẻ cùng hàng thẳng nhau. Ba tab cao 1025px ở 390 (từ 948). Bản một tệp kiểm 67/67 ảnh.
+- **Khối 4 tab 1 bỏ trùng với tab 2 (bạn 14/12):** lưới «Quản lý căn» giống lưới trang /m/ nên đổi sang đúng màn Quản lý căn
+  thật trong mini app (kiểu dòng `chat` mặc định, ảnh `listings.webp`): chip Tất cả 22 / Còn trống 14 / Sắp trống 3 / Đã thuê 5,
+  3 dòng ảnh 72px có chấm trạng thái, tên, icon thông số, đường + khu, tiện ích (Hồ bơi / Gym / Thang máy / Sân vườn),
+  cột phải giá, số ngày, «Trống ngay» / «Trống 20/12» / «Đã thuê». Tab 2 giữ lưới (góc nhìn của khách). Thêm icon `pool`, `gym`,
+  `lift`. Chú thích tab 1 đổi. Ba tab cao 943px ở 390.
