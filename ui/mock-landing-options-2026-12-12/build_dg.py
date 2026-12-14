@@ -1978,7 +1978,7 @@ def _tool_mock(k):
                               ("s-rent", "photo3.webp", "Đường Hoàng Sa", ("5PN", "5WC", "400 m²"), "Thọ Quang, Sơn Trà", (("pool", "Hồ bơi"), ("tick", "Sân vườn")), "75tr", "4 ngày", "Đã thuê")]) + '</div>')
     if k == "nguon":  # Trang Môi giới cá nhân /m/ theo đúng bố cục thật (broker_page.py), khung cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
-        heart = '<span class="mvhe">' + ic("heart") + '</span>'
+        heart = '<span class="mvhe">' + ic("bmark") + '</span>'  # nút lưu là bookmark (Khanh 12/12 thay tim, share._BM_PATH)
         sp = lambda bd, ba, m2: ('<span class="mvsx">' + ic("bed") + bd + '</span><span class="mvsx">' + ic("bath") + ba
                                  + '</span><span class="mvsx">' + ic("area") + m2 + ' m²</span>')
         grid = [("photo1.webp", "", "Còn trống", "2PN · An Thượng", "Mỹ An", "15", ("2PN", "2WC", "78"), "Xác nhận hôm nay"),
@@ -1992,7 +1992,6 @@ def _tool_mock(k):
                            c, st, heart, E(t), sp(*spec), E(a), ic("tick"), E(fr), pr)
                         for f, c, st, t, a, pr, spec, fr in grid)
         return ('<div class="tmk tm-nguon" aria-hidden="true"><p class="tmh tmh1"><svg class="ic"><use href="#i-home"/></svg>Một link gom mọi căn bạn đang cho thuê</p><div class="mvf"><div class="mvs">'
-                '<p class="mvu">' + ic("lock") + 'truenest.vn/m/hai-yen</p>'
                 '<div class="mvc"><img src="../shared/img/photo3.webp" alt="" decoding="async"><span class="mvlg">' + ic("globe") + 'VI ›</span></div>'
                 '<div class="mvp"><div class="mva">N</div>'
                 '<p class="mvn"><b>Nguyễn Hải Yến</b><i>' + ic("tick") + '</i><span>' + ic("chat") + 'Liên hệ</span></p>'

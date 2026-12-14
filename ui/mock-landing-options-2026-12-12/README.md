@@ -604,3 +604,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   tab 2 «Một link gom mọi căn bạn đang cho thuê» trên khung cuộn; tab 3 «Gợi ý việc nên làm mỗi tuần cho từng căn», «Mặt bằng giá
   thực tế theo khu vực» (phải: Sơn Trà · 2PN), «Theo dõi hiệu quả từng căn» (3PN Sông Hàn · 30 ngày), «Biết căn nào được khách quan
   tâm nhất» (30 ngày) thay các nhãn cũ. Mọi dòng một hàng ở 375. Chiều cao không đổi (988px ở 390).
+- **Khối 4 tab 2 (bạn 14/12):** bỏ thanh địa chỉ `truenest.vn/m/hai-yen` đầu khung (khung bắt đầu từ ảnh bìa); nút lưu trên ảnh
+  đổi từ trái tim sang bookmark như trang thật (Khanh 12/12, `share._BM_PATH`), thêm icon `bmark`.
