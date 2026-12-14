@@ -972,16 +972,14 @@ H_CSS = """
 .stabs button[aria-selected="true"] span{max-width:240px;opacity:1;margin-left:10px}
 @media (prefers-reduced-motion:reduce){.stabs *,.stabs button{transition:none}}
 .stp{display:grid;justify-items:center;gap:12px}.stp[hidden]{display:none}
-.stnext{margin-top:18px;width:min(100%,380px);border:1px solid var(--line);background:transparent;color:var(--primary);font:600 14px/1.3 'Be Vietnam Pro',sans-serif;padding:12px 16px;border-radius:12px;cursor:pointer;transition:background .2s,border-color .2s}
-.stnext:hover{background:var(--surface-2);border-color:var(--primary)}
-.stp>.stnext{visibility:hidden;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s,visibility 0s .35s}.stp.end>.stnext{visibility:visible;opacity:1;transform:none;transition:opacity .35s,transform .35s,visibility 0s;background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.stp.end>.stnext:hover{filter:brightness(1.08)}@media (prefers-reduced-motion:reduce){.stp>.stnext{transition:none}}
+.stnext{position:absolute;z-index:8;left:calc(var(--u)*4);right:calc(var(--u)*4);bottom:calc(var(--u)*5);display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.8);border:0;border-radius:calc(var(--u)*3.6);background:var(--primary);color:var(--on-primary);padding:calc(var(--u)*3) calc(var(--u)*4);text-align:left;cursor:pointer;box-shadow:var(--shadow-lg);font:600 calc(var(--u)*3.9)/1.3 'Be Vietnam Pro',sans-serif;visibility:hidden;opacity:0;transform:translateY(calc(var(--u)*3));transition:opacity .4s,transform .4s,visibility 0s .4s}.stnext small{font:500 calc(var(--u)*2.9)/1.3 'Be Vietnam Pro',sans-serif;opacity:.85}.stnext span{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);width:100%}.stnext .ic{flex:none;width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);stroke-width:2}.stnext:hover{filter:brightness(1.08)}.stp.end .stnext{visibility:visible;opacity:1;transform:none;transition:opacity .4s,transform .4s,visibility 0s}@media (prefers-reduced-motion:reduce){.stnext{transition:none}}
 .tr .steps[hidden]{display:none}
 @media (max-width:767px){.cap{white-space:normal;max-width:min(92vw,340px);min-height:3.2em;text-wrap:balance}.try .cap{min-height:2.9em}}
 .tr .stl{margin-top:18px;font:600 15px/1.3 'Be Vietnam Pro',sans-serif;color:var(--primary)}
 .tr .stl+.steps{margin-top:8px}
 .trybar button{border:0;background:var(--surface-2);color:var(--ink);font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:10px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}
 /* hai nút cân đối (bạn 14/12): chính «Bước tiếp theo →», phụ «▶ Tự chạy» / «⏸ Tạm dừng»; «Từ đầu» thành icon ↺ cạnh số bước, ẩn ở bước 1 */
-.trybar{flex-wrap:nowrap}.trybar button,.stnext{display:inline-flex;align-items:center;justify-content:center;gap:6px}.trybar .ic,.stnext .ic{width:16px;height:16px;stroke-width:2}.trybar .au .ic{width:14px;height:14px}.trypos .rs .ic{width:16px;height:16px;stroke-width:2;display:block}.trybar .go,.trybar .au{flex:1 1 0;min-width:0;max-width:170px}
+.trybar{flex-wrap:nowrap}.trybar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.trybar .ic{width:16px;height:16px;stroke-width:2}.trybar .au .ic{width:14px;height:14px}.trypos .rs .ic{width:16px;height:16px;stroke-width:2;display:block}.trybar .go,.trybar .au{flex:1 1 0;min-width:0;max-width:170px}
 .trybar .au{background:transparent;border:1px solid var(--line);color:var(--ink)}.trybar .au[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
 .trypos .rs{border:0;background:transparent;color:var(--ink-3);font:600 15px/1 'Be Vietnam Pro',sans-serif;padding:2px 4px;cursor:pointer;border-radius:6px}.trypos .rs:hover{color:var(--primary)}.trypos .rs[hidden]{display:none}
 @media (min-width:900px){
@@ -1572,7 +1570,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    if(sc){var r=S.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.4)S.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
    var t=ps[i].querySelector('[data-try]');if(t&&t._play)setTimeout(function(){if(cur===i)t._play(false)},sc?350:0)}
  tabs.forEach(function(b,k){b.onclick=function(){go(k)}});
- [].forEach.call(S.querySelectorAll('[data-go-s]'),function(b){b.onclick=function(){go(+b.dataset.goS,1)}});
+ [].forEach.call(S.querySelectorAll('[data-go-s]'),function(b){b.onclick=function(e){e.stopPropagation();go(+b.dataset.goS,1)}});
 });
 [].forEach.call(document.querySelectorAll('[data-try]'),function(t){
  var zw=t.querySelector('.zw'),sc=t.querySelector('.sc'),dev=t.querySelector('.dev'),rip=t.querySelector('.rip'),
@@ -1849,10 +1847,15 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None, nexts=None):
         tr = h_try(steps, blocks if blocks is not None else {}, heads[hd], seen, "Chạm để đọc tiếp", "%s%d" % (pre, i + 1),
                    "" if i == 0 else " data-emb")
         lead = (nexts or {}).get(i)
-        nx = ('<button type="button" class="stnext" data-go-s="%d">%s<svg class="ic"><use href="#i-arrow"/></svg></button>' % (
-                  i + 1, E(lead) if lead else "Sang Giai đoạn %d: %s" % (i + 2, E(stages[i + 1][0])))
-              if i + 1 < len(stages) else '<button type="button" class="stnext" data-go-s="0"><svg class="ic"><use href="#i-redo"/></svg>Xem lại từ đầu</button>')
-        panes.append('<div class="stp" data-s="%d"%s>%s%s</div>' % (i, "" if i == 0 else " hidden", tr, nx))
+        if i + 1 < len(stages):
+            nx = ('<button type="button" class="stnext" data-go-s="%d"><small>Tiếp theo · Giai đoạn %d: %s</small>'
+                  '<span>%s<svg class="ic"><use href="#i-arrow"/></svg></span></button>') % (
+                i + 1, i + 2, E(stages[i + 1][0]), E(lead) if lead else "Sang Giai đoạn %d" % (i + 2))
+        else:
+            nx = ('<button type="button" class="stnext" data-go-s="0"><small>Bạn đã xem hết %d giai đoạn</small>'
+                  '<span>Xem lại từ đầu<svg class="ic"><use href="#i-redo"/></svg></span></button>') % len(stages)
+        tr = tr.replace('<i class="dimv"></i>', nx + '<i class="dimv"></i>', 1)  # nút sang giai đoạn nằm TRONG màn hình máy (bạn 14/12)
+        panes.append('<div class="stp" data-s="%d"%s>%s</div>' % (i, "" if i == 0 else " hidden", tr))
     return ('<section class="tr" id="%s"><div class="wrap"><div class="hd"><p class="eyebrow">%s</p>'
             '<h2 style="margin-top:6px">%s</h2>%s%s</div>'
             '<div class="stg" data-stages><div class="stabs" role="tablist" aria-label="Giai đoạn">%s</div>%s</div></div></section>\n') % (

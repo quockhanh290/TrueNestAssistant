@@ -489,3 +489,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   xong bước cuối của giai đoạn, rồi hiện nền đặc màu nút với câu dẫn: môi giới «Xem Daisy giúp bạn quản lý lịch xem như thế
   nào», «Xem Daisy theo khách từ lúc xem nhà tới chốt cọc»; khách «Xem Ember giúp bạn đặt lịch và nhắc giờ xem nhà», «Xem
   Ember giúp bạn đánh giá căn và kết thúc tìm nhà». Giai đoạn cuối: «Xem lại từ đầu». ↺, đổi giai đoạn, xem lại thì nút ẩn lại.
+- **Nút sang giai đoạn nằm TRONG màn hình máy (bạn 14/12):** `.stnext` chèn vào `.sc` (trước `.dimv`), thẻ ghim đáy màn
+  (đơn vị `--u` nên co theo máy), nền màu nút, 2 dòng: nhỏ «Tiếp theo · Giai đoạn N: tên», lớn câu dẫn + →; giai đoạn
+  cuối «Bạn đã xem hết 3 giai đoạn / Xem lại từ đầu ↺». Vẫn chỉ hiện khi xong bước cuối.
+- **Bản một tệp của trang thử góc nhìn:** `python3 mot_tep.py goc-nhin goc-nhin-mot-tep` (mot_tep.py nhận nguồn/đích,
+  mặc định vẫn h-chot → h-mot-tep); thư mục đầu ra không commit, đăng thành artifact riêng để mở trên điện thoại.
