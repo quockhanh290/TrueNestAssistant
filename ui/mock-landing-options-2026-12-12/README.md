@@ -412,3 +412,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   xuống dòng thay vì bị cắt. Bỏ bảng «⚙ Mẫu» và nhãn «MẪU H».
 - Kiểm: 6 giai đoạn bấm hết bước bằng nút dưới máy + «Tự chạy» (390 và 1440, không lỗi JS); 10 chuỗi tính năng chạy hết; không tràn ngang ở 375;
   không còn «Tinh gọn», «Đang mở dần», «bịa», «máy chủ» trên trang; «phù hợp» chỉ còn trong câu thật của bot. Mã màu ngoài token: 0.
+- **Hết răng cưa ở máy bấm thử (bạn báo 14/12):** máy nghiêng bằng phép 3D có phối cảnh thì trình duyệt vẽ máy thành ảnh rồi GPU thu nhỏ 0,46
+  không làm mịn, mép thẻ và chữ vỡ bậc thang (thấy rõ ở màn DPR 1 và màn ảnh app). Đổi sang xoay phẳng `rotate(var(--tilt)) scale(.48)`,
+  máy tính −3°, điện thoại −1,5° (vẫn đúng đặc tả C.2); chữ được vẽ lại theo độ phân giải màn hình. Chạy lại 6 giai đoạn: đủ bước, không lỗi.

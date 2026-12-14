@@ -130,11 +130,13 @@
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .try{position:relative}
 .try .dev{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
-.try{--tilt:rotateY(-18deg) rotateX(10deg) rotateZ(-3deg)}
-@media (max-width:767px){.try{--tilt:rotateY(-10deg) rotateX(6deg) rotateZ(-1.5deg)}}
+/* nghiêng phẳng (14/12, bạn báo «răng cưa»): phép 3D có phối cảnh làm trình duyệt vẽ máy thành ảnh rồi GPU thu nhỏ 0,46 không làm mịn
+   = mép và chữ vỡ bậc thang. Xoay phẳng thì chữ được vẽ lại đúng độ phân giải màn hình. Máy tính 3°, điện thoại 1,5° (đặc tả C.2). */
+.try{--tilt:-3deg}
+@media (max-width:767px){.try{--tilt:-1.5deg}}
 /* bảng tuỳ chọn của bản mẫu (không thuộc trang thật) */
 .try .dev{transform:translate(-25%,-25%) scale(.5)}
-.try.tilt .dev{transform:translate(-25%,-25%) perspective(2000px) var(--tilt) scale(.46)}
+.try.tilt .dev{transform:translate(-25%,-25%) rotate(var(--tilt)) scale(.48)}
 .try .dimv{position:absolute;inset:0;z-index:5;border-radius:24px;background:var(--scrim);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .try.dim .dimv{opacity:0}
 .try .hot{opacity:0;transition:opacity .3s}  /* ô chạm vẫn bấm được; vòng nhấn hiện trên khối nổi, không hiện lại ở chỗ gốc */
