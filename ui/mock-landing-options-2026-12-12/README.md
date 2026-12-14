@@ -553,3 +553,11 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   giá + hàng ngôn ngữ (bỏ dòng «Tách từ 1 tin · trùng: 0» vì mình tự đặt, bot không hiện); tab 2 ảnh Trang Môi giới bo 16
   dưới dòng URL chữ nhạt; tab 3 bong bóng tin Daisy + biểu đồ giá thẳng trên nền. 3 tính năng bỏ, thay 1 dòng chú thích căn
   giữa mỗi tab (`TOOL_CAP`). Máy tính: tiêu đề + tab + màn căn giữa. Khung tab 390px 733 → 419px. Đo 375 / 390 / 430 / 1440 ổn.
+- **Khối 4 tab 2 thành khung xem trước cuộn được (bạn 14/12):** thay ảnh chụp tĩnh bằng Trang Môi giới cá nhân dựng HTML
+  (`truenest.vn/m/hai-yen`) trong khung cao 450px, bo 20, viền mực 8 % (`color-mix`, không rgba cứng), rộng `min(92vw,400px)`
+  căn giữa, bên trong `overflow-y:auto`. Khung đầu thấy đủ: thanh địa chỉ dính đầu, ảnh bìa, avatar tròn, tên «Nguyễn Hải Yến»
+  + huy hiệu «Đã xác minh», 4 nút Gọi / Zalo / WhatsApp / Telegram, chip Tất cả / Căn hộ 2-3PN / Biệt thự (đáy chip ở 306px).
+  Cuộn xuống: «Căn nổi bật» 4 thẻ (ảnh, tên, khu, giá, m²) + chân trang mang tên môi giới. Đáy khung có lớp mờ 36px +
+  nhãn «Vuốt để xem toàn trang ↓», nhãn ẩn khi bắt đầu vuốt, lớp mờ tắt khi tới cuối. Nội dung cao 867px.
+  Không chặn cuộn chuỗi: hết trang trong thì vuốt tiếp chạy sang trang ngoài. Đo 375 / 390 (sáng, tối) / 430 / 1440 ổn.
+  Lưu ý: trang /m/ thật có một nút «Liên hệ» và chip lọc theo khu vực, không có dải 4 nút và chip «Biệt thự»; mẫu theo đề bài.
