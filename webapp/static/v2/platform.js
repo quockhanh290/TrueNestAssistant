@@ -196,8 +196,13 @@
     }
     if (since('7.10')) safe(function () { t.setBottomBarColor(bg); });
   }
+  /* HEADBRAND2 13/12 (Khanh chon): app KHONG toan man hinh trong Telegram (may tinh, hoac chi expand) -> Telegram tu ve thanh dau co ten bot,
+     dai cua app hien thang ten trang, bo logo. fsPending: da goi requestFullscreen, chua co fullscreenChanged/Failed -> chua coi la cua so (tranh nhay). */
+  var fsPending = false;
+  function isWindowed() { return inTelegram() && !tg().isFullscreen && !fsPending; }
   function applyViewport() {
     var t = tg();
+    doc.documentElement.classList.toggle('tg-windowed', isWindowed());
     if (!inTelegram()) return;
     var h = t.viewportStableHeight || t.viewportHeight;
     if (h) doc.documentElement.style.setProperty('--tg-viewport-stable-height', h + 'px');
@@ -504,16 +509,16 @@
       /* Telegram vẫn cho thu nhỏ bằng cách kéo thanh tiêu đề; ứng dụng không can thiệp cử chỉ đó. */
       if (since('7.7')) safe(function () { t.disableVerticalSwipes(); });
       safe(function () { t.ready(); });
-      if (wantsFullscreen()) safe(function () { t.requestFullscreen(); });
+      if (wantsFullscreen()) { fsPending = true; safe(function () { t.requestFullscreen(); }); }
       else safe(function () { t.expand(); });
       if (t.onEvent) {
         safe(function () { t.onEvent('themeChanged', applyTheme); });
         safe(function () { t.onEvent('viewportChanged', applyViewport); });
-        safe(function () { t.onEvent('fullscreenChanged', applyViewport); });
+        safe(function () { t.onEvent('fullscreenChanged', function () { fsPending = false; applyViewport(); }); });
         safe(function () { t.onEvent('fullscreenChanged', applySafeAreas); });
         safe(function () { t.onEvent('safeAreaChanged', applySafeAreas); });
         safe(function () { t.onEvent('contentSafeAreaChanged', applySafeAreas); });
-        safe(function () { t.onEvent('fullscreenFailed', function () { t.expand(); }); });
+        safe(function () { t.onEvent('fullscreenFailed', function () { fsPending = false; applyViewport(); t.expand(); }); });
       }
     } else if (root.matchMedia) {
       var mq = root.matchMedia('(prefers-color-scheme: light)');
@@ -525,7 +530,7 @@
   }
 
   root.TrueNestPlatform = {
-    init: init, inTelegram: inTelegram, since: since,
+    init: init, inTelegram: inTelegram, isWindowed: isWindowed, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, autoLanguage: autoLanguage, settleLanguage: settleLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
     prefGet: prefGet, prefSet: prefSet, prefLoad: prefLoad, reloadPage: reloadPage,

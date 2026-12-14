@@ -1554,5 +1554,8 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .tn-page-header[data-lt-scrolled]{border-bottom-color:var(--b-line)}
 .tn-page-header[data-lt-scrolled] .tn-page-header__brand{opacity:0;visibility:hidden;transition:opacity var(--motion,.15s) ease,visibility 0s linear var(--motion,.15s)}
 .tn-page-header[data-lt-scrolled] .tn-page-header__lt{opacity:1;visibility:visible;transition:opacity var(--motion,.15s) ease,visibility 0s}
+/* HEADBRAND2: khong toan man hinh (Telegram da ve thanh dau co ten bot) -> dai hien thang ten trang, khong logo */
+html.tg-windowed .tn-page-header[data-lt] .tn-page-header__brand{display:none}
+html.tg-windowed .tn-page-header[data-lt] .tn-page-header__lt{opacity:1;visibility:visible}
 @media (prefers-reduced-motion:reduce){.tn-page-header[data-lt],.tn-page-header__brand,.tn-page-header__lt{transition:none}}
 .v3-h1.tn-lt-h1{margin:8px 4px var(--gap-ctl)}

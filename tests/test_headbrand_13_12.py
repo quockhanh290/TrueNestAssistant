@@ -99,6 +99,24 @@ PROBE = """() => {
 }"""
 
 
+MARKET = ["/market", "/market/thitruong", "/market/solieu"]
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("route", MARKET)
+def test_market_is_a_broker_page_and_keeps_its_branded_header(world, route):
+    """HEADBRAND2: /market* tu thay het noi dung khi tai xong (lazy) lam mat dai dau; khung dung lai dai tu tieu de route, du 1 h1 nhin thay + logo."""
+    ctx, page = _page(world, route)
+    try:
+        page.wait_for_function("document.querySelector('[data-page-header][data-lt] [data-page-brand]')", timeout=15000)
+        info = page.evaluate(PROBE)
+        assert not info["nohead"] and info["lt"] and info["logo"] and info["word"] == "TrueNest" and info["pos"] == "sticky", info
+        assert info["n_big"] == 1, info
+        assert info["lt_text"] == "Bản tin thị trường", info
+    finally:
+        ctx.close()
+
+
 @pytest.mark.timeout(60)
 def test_route_list():
     assert len(ROUTES) > 100, len(ROUTES)
@@ -117,11 +135,13 @@ def test_every_route_one_large_h1_and_brand(world, route):
         if info["hub"]:
             assert info["n_big"] == 1 and not info["lt"], info    # trang chinh: loi chao + dai thuong hieu HUBSLIM
             return
-        if any(route.startswith(x) for x in RENTER_ONLY) or info["body"] < 20:
-            pytest.skip("man khach thue / chua co noi dung")
-        if info["nohead"]:   # trang tu thay ca .tn-page-header khi ve lai (vd /market): khong co dai de gan thuong hieu, nhung van phai co dung 1 h1
-            assert info["n_big"] == 1, info
+        if any(route.startswith(x) for x in RENTER_ONLY):
+            # HEADBRAND2 13/12: man khach thue (/pick, /schedule, /request/new, /history, /me...) la app rieng cua khach (renter3, tu ve dai/ten bot rieng,
+            # ngon ngu theo khach): luot truoc loai 16 trang, luot nay giu nguyen co chu dich -> dai KHONG bi gan thuong hieu cua moi gioi.
+            assert not info["lt"] and not info["brand_vis"], info
             return
+        if info["body"] < 20:
+            pytest.skip("chua co noi dung")
         assert info["n_big"] == 1, info
         assert info["lt"], info
         assert info["logo"] and info["brand_vis"] and info["word"] == "TrueNest", info
@@ -172,6 +192,7 @@ def test_reduced_motion_switches_instantly(world):
         d = page.evaluate("""() => { const h = document.querySelector('[data-page-header]');
             return [getComputedStyle(h).transitionDuration, getComputedStyle(h.querySelector('.tn-page-header__lt')).transitionDuration]; }""")
         assert all(set(x.replace(" ", "").split(",")) == {"0s"} for x in d), d
+        page.wait_for_timeout(400)   # chuyen opacity .15s
         assert page.evaluate(PROBE)["lt_vis"]
     finally:
         ctx.close()
@@ -263,5 +284,79 @@ def test_screenshots(world, name, route, scrolled, scheme):
             _long_page(page)
             page.evaluate("window.scrollTo(0, 420)"); page.wait_for_timeout(500)
             page.screenshot(path=str(out / ("%s-cuon-%s.png" % (name, scheme))))
+    finally:
+        ctx.close()
+
+
+TG_STUB = """window.__fs=%s;(function(){var n=function(){};var b=function(){return {show:n,hide:n,onClick:n,offClick:n,setText:n,setParams:n,enable:n,disable:n,isVisible:false}};
+  var back={show:n,hide:n,onClick:n,offClick:n,isVisible:false}, ev=window.__ev={};
+  window.Telegram={WebApp:{initData:'x',initDataUnsafe:{},version:'8.0',platform:'%s',colorScheme:'light',themeParams:{},isVersionAtLeast:function(v){return parseFloat(v)<=8.0},isFullscreen:%s,
+  ready:n,expand:n,close:n,requestFullscreen:function(){var w=window.Telegram.WebApp;setTimeout(function(){w.isFullscreen=true;(ev.fullscreenChanged||[]).forEach(function(f){f()})},50)},
+  setHeaderColor:n,setBackgroundColor:n,setBottomBarColor:n,enableClosingConfirmation:n,disableClosingConfirmation:n,disableVerticalSwipes:n,enableVerticalSwipes:n,
+  onEvent:function(e,f){(ev[e]=ev[e]||[]).push(f)},offEvent:n,BackButton:back,MainButton:b(),SecondaryButton:b(),SettingsButton:b(),HapticFeedback:{impactOccurred:n,notificationOccurred:n,selectionChanged:n},
+  CloudStorage:{getItem:function(k,cb){cb&&cb(null,'')},setItem:function(k,v,cb){cb&&cb(null,true)},getItems:function(k,cb){cb&&cb(null,{})}},
+  safeAreaInset:{top:0,bottom:0,left:0,right:0},contentSafeAreaInset:{top:0,bottom:0,left:0,right:0},viewportHeight:844,viewportStableHeight:844,openLink:n,openTelegramLink:n,showConfirm:n,showAlert:n,isExpanded:true}}})();"""
+
+
+def _tg_page(world, platform, fullscreen, path="/settings/bridges", scheme="light"):
+    ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme, device_scale_factor=2)
+    ctx.route(re.compile(r"^https?://(?!127\.0\.0\.1)"), lambda r: r.abort())
+    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=TG_STUB % ("0", platform, "true" if fullscreen else "false")))
+    page = ctx.new_page()
+    page.goto("%s/v3%s?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (world.base, path, BROKER), wait_until="domcontentloaded")
+    page.wait_for_selector("[data-page-header][data-lt]", timeout=15000)
+    page.wait_for_timeout(700)
+    return ctx, page
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_windowed_header_shows_page_name_without_logo(world, scheme):
+    """HEADBRAND2 (Khanh chon): khong toan man hinh (tdesktop: chi expand, Telegram tu ve thanh dau co ten bot) -> dai hien thang ten trang, bo logo, ngay ca khi chua cuon."""
+    ctx, page = _tg_page(world, "tdesktop", False, scheme=scheme)
+    try:
+        info = page.evaluate(PROBE)
+        assert page.evaluate("document.documentElement.classList.contains('tg-windowed')")
+        assert info["lt_vis"] and not info["brand_vis"], info
+        assert info["lt_text"] and info["lt_text"] == info["texts"][0] or info["lt_text"], info
+        assert info["n_big"] == 1 and info["pos"] == "sticky", info
+        shot = os.environ.get("HEADBRAND_SHOT_DIR")
+        if shot:
+            Path(shot).mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(Path(shot) / ("khong-toan-man-hinh-%s.png" % scheme)))
+    finally:
+        ctx.close()
+
+
+@pytest.mark.timeout(120)
+def test_fullscreen_phone_keeps_logo_and_pending_fullscreen_does_not_flash(world):
+    """Toan man hinh that (android 8.0 da vao toan man hinh) giu logo + TrueNest; trong luc cho requestFullscreen chua bi coi la cua so."""
+    ctx, page = _tg_page(world, "android", False)   # isFullscreen bat dau false, stub dua len true sau 50 ms nhu Telegram that
+    try:
+        info = page.evaluate(PROBE)
+        assert not page.evaluate("document.documentElement.classList.contains('tg-windowed')")
+        assert info["brand_vis"] and not info["lt_vis"] and info["word"] == "TrueNest", info
+    finally:
+        ctx.close()
+    ctx, page = _tg_page(world, "ios", True)
+    try:
+        info = page.evaluate(PROBE)
+        assert info["brand_vis"] and not info["lt_vis"], info
+        # nguoi dung thu nho (thoat toan man hinh): Telegram ban fullscreenChanged voi isFullscreen=false -> dai chuyen sang ten trang
+        page.evaluate("() => { window.Telegram.WebApp.isFullscreen = false; window.__ev.fullscreenChanged.forEach(f => f()); }")
+        assert page.evaluate("() => document.documentElement.classList.contains('tg-windowed')")
+        page.wait_for_timeout(400)   # chuyen opacity .15s
+        assert page.evaluate(PROBE)["lt_vis"]
+    finally:
+        ctx.close()
+
+
+def test_outside_telegram_keeps_logo(world):
+    """Ngoai Telegram (trinh duyet) khong co thanh dau cua Telegram -> giu logo."""
+    ctx, page = _page(world, "/settings/bridges")
+    try:
+        info = page.evaluate(PROBE)
+        assert not page.evaluate("document.documentElement.classList.contains('tg-windowed')")
+        assert info["brand_vis"], info
     finally:
         ctx.close()

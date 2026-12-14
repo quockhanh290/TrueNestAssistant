@@ -177,6 +177,11 @@
   function brandSync(entry) {
     var st = entry.brand; if (!st) return;
     var head = entry.el.querySelector && entry.el.querySelector('[data-page-header]');
+    /* HEADBRAND2 13/12: trang tu thay het noi dung khi ve lai (vd /market tai lazy roi innerHTML) lam mat dai dau -> dung lai dai tu tieu de route (chi trang moi gioi co tieu de). */
+    if (!head && entry.el.insertAdjacentHTML && brandEligible(entry) && entry.route && entry.route.title && entry.el.querySelector('h1, .tn-page, main')) {
+      entry.el.insertAdjacentHTML('afterbegin', root.TrueNestUI.pageHeader(titleFor(entry, entry.titleData)));
+      head = entry.el.querySelector('[data-page-header]');
+    }
     if (!head || typeof head.contains !== 'function' || !doc.createElement || !entry.el.querySelectorAll) return;   /* DOM gia cua test node: khong co thi bo qua */
     if (!brandEligible(entry)) {
       brandRelease(entry);
