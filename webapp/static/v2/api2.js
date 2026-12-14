@@ -137,7 +137,17 @@
       var hit = preCache[key];
       if (hit && !prefetching) {
         delete preCache[key];
-        if (Date.now() - hit.t < 20000) return hit.p;
+        if (Date.now() - hit.t < 20000) {
+          /* OPENFAST 14/12: lenh doc san con dang bay thi trang thu hai hoi cung GET (router + trang chinh deu hoi
+           * /api/profile) dung chung no, nhu luat RANUT ben duoi, khong gui lenh thu hai. */
+          var hk = key + '#' + writeVersion;
+          if (!inflight[hk]) {
+            inflight[hk] = hit.p;
+            var hsettle = function () { if (inflight[hk] === hit.p) delete inflight[hk]; };
+            hit.p.then(hsettle, hsettle);
+          }
+          return hit.p;
+        }
       }
       if (prefetching) {
         var started = doRequest(method, path, params, body, extraHeaders);
@@ -198,6 +208,19 @@
           }
         });
       }
+    } catch (e) { prefetching = false; }
+  }
+
+  /* OPENFAST 14/12: trang chinh moi gioi hoi bot-status + profile + today + terms chi SAU KHI tai va chay xong ~78 tep ma
+   * (do staging 14/12: 1,2 s khong co lenh nao toi may chu). Loader goi ham nay ngay khi api2.js chay xong, nen bon lenh do
+   * bay song song voi viec tai ma; trang dung lai qua preCache (cung url, toi da 20 giay, mot lan). Chi trang chinh, khong
+   * co start_param (start_param chon man khac). Lenh nao khong ai dung thi het han, khong ghi gi. */
+  function prefetchBroker(path) {
+    try {
+      if (path !== '/' || (P().startParam && P().startParam())) return;
+      prefetching = true;
+      try { API.botStatus(false); API.profile(); API.today(); API.terms(); } catch (e) { /* khong lam hong viec mo man */ }
+      prefetching = false;
     } catch (e) { prefetching = false; }
   }
 
@@ -790,6 +813,7 @@
   };
 
   API.prefetchRenter = prefetchRenter;
+  API.prefetchBroker = prefetchBroker;
   /** Chu du phong theo ngon ngu Telegram (man tu lay chu tu du lieu, vd Lich su, dung lam gia tri dau). */
   API.fallbackTexts = function () {
     var FB = root.TrueNestRenterFallback, p = P();

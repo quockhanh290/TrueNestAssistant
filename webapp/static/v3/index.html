@@ -348,6 +348,9 @@ html,body{margin:0;background:var(--b-bg)}
       /* Man khach: hoi du lieu ngay khi api2.js san sang, khong cho tai het ma cac trang. */
       if (renterMode && baseName(sources[index]) === 'api2') {
         try { TrueNestAPI.prefetchRenter(TrueNestPlatform.path()); } catch (e) { /* di duong thuong */ }
+      } else if (baseName(sources[index]) === 'api2') {
+        /* OPENFAST 14/12: trang chinh moi gioi hoi du lieu ngay, song song voi viec tai phan ma con lai. */
+        try { TrueNestAPI.prefetchBroker(TrueNestPlatform.path()); } catch (e) { /* di duong thuong */ }
       }
     }
     return true;
