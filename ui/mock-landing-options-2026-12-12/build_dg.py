@@ -1450,9 +1450,9 @@ D_C2 = [DAY11] + CTX + [SENT[:2] + (None,)]
 D_C3 = [DAY12, S_D_DONE, DAY13, S_D_PRE]
 D_STAGES = [
  ("Nhận tin & Khớp khách", [
-   "Chuyển tiếp tin đăng từ Zalo cho Daisy; bot tự tách thông tin căn và điền sẵn điều khoản mặc định.",
-   "Lưu xong, Daisy báo ngay những khách đang khớp nhu cầu và soạn sẵn tin nhắn bằng ngôn ngữ của khách.",
-   "Khách mở trang giới thiệu căn, tự chọn ngày giờ muốn đi xem."],
+   "Chuyển tiếp tin từ Zalo, WhatsApp hay Telegram — Daisy tự tách thông tin và tạo thẻ căn.",
+   "Lưu xong, Daisy báo ngay những khách đang khớp nhu cầu và soạn sẵn tin nhắn.",
+   "Khách mở link giới thiệu, xem thông tin và đặt lịch xem."],
   [([DAY11, FWD, RECV, ("bot", CARD, CARD_ROWS)], "✅ Đúng rồi, lưu tin", "mg", "Chuyển tiếp tin Zalo, Daisy đọc ra thẻ căn."),
    ([DAY11] + CTX + [MATCH], "1. Gửi cho Ivan Petrov", "mg", "Daisy báo: căn hợp với Ivan."),
    ([DAY11] + CTX + [COMPOSE], LINK, "mg", "Lời nhắn tiếng Anh soạn sẵn; Ivan mở link."),

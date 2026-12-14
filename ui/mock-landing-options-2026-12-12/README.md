@@ -461,3 +461,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   (đo: 1440px 192–812 khớp đoạn chữ 192–812; 375px 20–355 khớp; 390px lệch 1px do 3 nhãn gần đầy khung).
 - **Tiêu đề bấm thử môi giới (bạn 14/12):** «Từ một tin nhắn đến lúc chốt cọc.» (thay «Từ tin nhắn Zalo…»); bỏ câu «Ví dụ: căn 3PN ven sông Hàn…», giữ «Bấm vào ô đang nháy hoặc chọn «Tự chạy».»
   Sau đó bỏ luôn câu «Bấm vào ô đang nháy hoặc chọn «Tự chạy».» (bạn 14/12); `h_stages` không in đoạn `.t` khi để trống. Trang người thuê chưa đổi.
+- **3 bước giai đoạn 1 môi giới (bạn 14/12, câu bạn viết):** «Chuyển tiếp tin từ Zalo, WhatsApp hay Telegram — Daisy tự tách thông tin và tạo thẻ căn.» ·
+  «Lưu xong, Daisy báo ngay những khách đang khớp nhu cầu và soạn sẵn tin nhắn.» · «Khách mở link giới thiệu, xem thông tin và đặt lịch xem.» (thêm dấu chấm cuối cho đều).
