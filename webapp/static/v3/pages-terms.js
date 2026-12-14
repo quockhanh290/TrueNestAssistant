@@ -120,7 +120,7 @@
    * States: loading (skeleton), network error / 401 (U3.failure), member again (back to the hub), refused (text + link). */
   App.route('/groupgate', 'TrueNest', function (ctx) {
     var gate = null, en = !!(UI.lang && UI.lang() === 'en');
-    ctx.el.innerHTML = U3.page('TrueNest', '<div data-groupgate></div>');
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><div data-groupgate></div></div>';   /* GATEPAGES 13/12: the title is the one h1, inside the content */
     var box = ctx.el.querySelector('[data-groupgate]');
     function pick(d, key) { return (en && d[key + '_en']) || d[key + '_vi'] || ''; }
     function openGroup() { if (gate && gate.invite_link) { PF.haptic.tap(); PF.openTelegramLink(gate.invite_link); } }
@@ -132,7 +132,7 @@
     }, function (r) {
       if (r.member) { gate = null; window.setTimeout(function () { App.replace('/'); }, 0); return ''; }
       gate = r.gate;
-      return '<div class="tn-card v3-card v3-cg__card"><h1 class="v3-h1">' + esc(pick(gate, 'title')) + '</h1><p>' +
+      return '<div class="v3-cg__card v3-gate"><h1 class="v3-h1">' + esc(pick(gate, 'title')) + '</h1><p>' +
         esc(pick(gate, 'error')) + '</p></div>';
     }, { what: 'TrueNest', skeleton: UI.skWrap(UI.skCard(120)),
       errorHtml: function (e) { return U3.failure(e, T('Không tải được trang'), T('Kiểm tra mạng rồi thử lại.')); },
@@ -148,7 +148,7 @@
    * States: loading (skeleton), network error / 401 (U3.failure), unlocked again (back to the hub), blocked (the card).
    * The probe is GET /api/terms: any route but /api/profile answers 403 to a banned broker. */
   App.route('/accountblocked', 'TrueNest', function (ctx) {
-    ctx.el.innerHTML = U3.page('TrueNest', '<div data-accountblocked></div>');
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><div data-accountblocked></div></div>';   /* GATEPAGES 13/12: one h1, inside the content */
     var box = ctx.el.querySelector('[data-accountblocked]');
     UI.load(box, function () {
       /* /api/profile stays open to a banned broker: read the chosen form of address before painting (no flash of "bạn"). */
@@ -160,7 +160,7 @@
       });
     }, function (r) {
       if (r.open) { window.setTimeout(function () { App.replace('/'); }, 0); return ''; }
-      return '<div class="tn-card v3-card v3-cg__card" role="alert"><h1 class="v3-h1">' +
+      return '<div class="v3-cg__card v3-gate" role="alert"><h1 class="v3-h1">' +
         esc(UI.addressText(T('Tài khoản của __ADDRESS__ đang bị tạm khoá.'))) + '</h1><p>' +
         esc(UI.addressText(T('Nếu __ADDRESS__ cho rằng đây là nhầm lẫn, bấm Gửi yêu cầu hỗ trợ để TrueNest xem lại.'))) + '</p>' +
         '<a class="tn-btn" href="' + U3.href('/support/new?cat=khoa') + '" data-go="/support/new?cat=khoa">' + esc(T('Gửi yêu cầu hỗ trợ')) + '</a></div>';   /* HOTRO S15 */

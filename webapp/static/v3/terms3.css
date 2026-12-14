@@ -34,6 +34,10 @@
 
 /* CONSENTGATE: the tom tat + o tich dong y (mau chi qua token) */
 .v3-cg__card{padding:14px 16px;margin-top:10px}
+/* GATEPAGES 13/12: groupgate / accountblocked: khong the xam, noi dung full-width, le deu 4px nhu v3-h1 */
+.v3-gate.v3-cg__card{padding:0;margin:8px 4px 0}
+.v3-gate .v3-h1{margin:0 0 10px}
+.v3-gate .tn-btn{margin-top:16px}
 .v3-cg__card p{margin:0;font:400 15px/22px var(--f-body)}
 .v3-cg__card p+p{margin-top:8px}
 .v3-cg__chk{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;font:400 15px/22px var(--f-body);cursor:pointer}
