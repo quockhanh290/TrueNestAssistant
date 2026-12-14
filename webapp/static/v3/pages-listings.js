@@ -199,13 +199,13 @@
   }
   /* Hàng 2 như v2: icon giường + WC + m², ô trống ẩn hẳn. */
   /* BROKER-EN 08/12 (Khanh): dong danh sach hep -> ban Anh viet tat "5 bd · 5 ba · 520 m²", bo chu Land/Floors; man chi tiet giu "5 beds". Tieng Viet khong doi. */
-  /* BUNDLEGROUP 14/12 (Khanh): dòng gộp nhóm hiện thông số «tối thiểu+» (1+ bd, 1+ ba, 25+ m²). MỘT chỗ gắn «+»: groupSpecLabel;
-   * số nhỏ nhất và cờ group.plus do máy chủ tính (db/bundle_groups.spec_min). LUẬT TẠM, CHỜ KHANH CHỐT ca có Studio (Studio = 0, hiện «Studio+»).
-   * Tiếng Việt «+» ở cuối (như «3PN+»); tiếng Anh «+» ngay sau số, không có số (Studio) thì ở cuối. */
+  /* BUNDLEGROUP 14/12 (Khanh chốt): dòng gộp nhóm hiện thông số «tối thiểu+»: «Studio+ · 1+ WC · 25+ m²». MỘT chỗ gắn «+»: groupSpecLabel;
+   * số nhỏ nhất và cờ group.plus do máy chủ tính (db/bundle_groups.spec_min; Studio = 0 nên hiện «Studio+»).
+   * «+» ngay sau số (có khoảng trắng trước đơn vị), cả Việt lẫn Anh; không có số (Studio) thì «+» ở cuối. */
   function groupSpecLabel(l, key, text) {
     var g = l && l.group;
     if (!g || !g.plus || !g.plus[key] || !text) return text;
-    if (EN_ && /\d/.test(text)) return text.replace(/\d+(?:[.,]\d+)?/, function (m) { return m + '+'; });
+    if (/\d/.test(text)) return text.replace(/(\d+(?:[.,]\d+)?)\s*/, '$1+ ').replace(/\s+$/, '');
     return text + '+';
   }
   function bedRow(l) { return groupSpecLabel(l, 'bed', EN_ ? (UI.bedShort ? UI.bedShort(cleanLabel(l.bedroom_label) ? l.bedroom_label : '') : cleanLabel(l.bedroom_label)) : cleanLabel(l.bedroom_label)); }
@@ -754,44 +754,8 @@
     }, onBack: leaveSelect };
   });
 
-  /* ---------- BUNDLEGROUP 14/12: chi tiết nhóm (một bài nhiều loại căn) ----------
-   * Mở từ dòng nhóm ở Quản lý căn: /listings/group/<key>?ids=a,b,c (ids = các loại do máy chủ gộp). Dữ liệu: GET /api/listings?ids=... (một tin = một dòng,
-   * máy chủ kiểm quyền và bỏ tin đã xóa). Mỗi dòng = một loại: phòng, m²/WC, huy hiệu còn trống/đã thuê, giá, ›; chạm mở căn thật của loại đó (sửa, gửi, chốt deal).
-   * Bốn trạng thái do UI.load: đang tải, rỗng, lỗi mạng (Thử lại), hết phiên 401. Không nút đáy: hành động chính nằm ở căn thật. */
-  App.route('/listings/group/:key', function () { return T('Quản lý căn'); }, function (ctx) {
-    var ids = String((ctx.query || {}).ids || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 20);
-    ctx.el.innerHTML = '<main class="cx-page v3-page v3-lgroup"><div data-lg-body></div></main>';
-    var body = ctx.el.querySelector('[data-lg-body]');
-    function typeLabel(l) { return l.bedrooms === 0 || String(l.bedroom_label) === '0PN' ? 'Studio' : bedRow(l); }
-    function typeSub(l) {
-      var sp = [areaRow(l)];
-      if (l.bathrooms != null && l.bathrooms !== '') sp.push(EN_ && UI.bathShort ? UI.bathShort(l.bathrooms) : UI.bath(l.bathrooms));
-      return sp.filter(Boolean).join(' · ');
-    }
-    function view(d) {
-      var list = (d && d.items) || [];
-      if (!list.length) return '';
-      var open = list.filter(function (l) { return UI.listingStatus(l).key !== 'rented' && l.status !== 'draft' && l.status !== 'pending_info'; })
-        .map(function (l) { return Number(l.price_vnd) || 0; }).filter(Boolean);
-      var head = list[0], street = cleanLabel(head.street), title = U3.listingHead(head) || UI.titleText(head.title) || titleOf(head);
-      var where = [street && street !== title ? street : '', UI.areaLabel(head)].filter(Boolean).join(', ');
-      var sub = [where, open.length ? T('từ {price}', { price: UI.fmtPrice(Math.min.apply(null, open)) }) : ''].filter(Boolean).join(' · ');
-      var rows = list.map(function (l) {
-        var st = UI.listingStatus(l), rs = rowState(l, st);
-        return UI.row({ label: typeLabel(l), sub: typeSub(l), pill: UI.pill(rs.key === 'open' ? T('Còn trống') : rs.label, rs.key), val: UI.fmtPrice(l.price_vnd) || '', to: '/listings/' + l.id });
-      }).join('');
-      return '<div class="cx-detail"><h1 class="v3-h1" style="margin-top:.4em">' + esc(title) + '</h1>' + (sub ? '<p class="tn-hint cx-sum">' + esc(sub) + '</p>' : '') +
-        UI.sec(T('{n} loại căn trong bài', { n: list.length })) + '<div class="tn-rows" data-lg-rows>' + rows + '</div>' +
-        '<p class="tn-hint cx-sum">' + esc(T('Chạm một loại để mở căn đó: sửa, gửi khách, chốt deal.')) + '</p></div>';
-    }
-    UI.load(body, function () {
-      return ids.length ? API.listings({ ids: ids.join(','), limit: 100 }) : Promise.resolve({ items: [] });
-    }, function (d) { return U3.fix ? U3.fix(view(d)) : view(d); }, {
-      what: 'bài nhiều loại căn',
-      empty: U3.empty({ kind: 'first', icon: 'home', title: T('Chưa có căn nào'), text: '', btn: { to: '/listings', label: T('Quản lý căn') } })
-    });
-    return {};
-  });
+  /* BUNDLEGROUP 14/12: nhãn một loại căn trên thanh chọn loại của trang nhóm (0 phòng ngủ = Studio). */
+  function typeLabel(l) { return l.bedrooms === 0 || String(l.bedroom_label) === '0PN' ? 'Studio' : bedRow(l); }
 
   /* ---------- sửa giá ngay trên chi tiết căn ----------
    * Một ô + nút Lưu trong bảng. Gửi PUT /api/listing/<id> {fields:{price_vnd}}: cùng đường máy chủ với form Sửa
@@ -986,7 +950,7 @@
       (options.mode === 'broker' ? '<button type="button" class="v3-hero-st tn-s-' + st.key + '" data-act="status"><i class="v3-dot v3-dot--' + (DOT[st.key] || 'soon') + '"></i>' + esc(heroLabel) + '</button>' : '') + '</div>';
     var missing = d.missing_required || [];
     h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc((EN_ && d.price ? UI.moneyEn(d.price) : d.price) || UI.fmtPrice(d.price_vnd) || T('Chưa có giá')) + '</span><small>' + esc(T('/tháng')) + '</small>' + mkSmall('price_vnd') + '</div>' +
-      '<h1 class="tn-dn">' + esc(U3.listingHead(d, addressLine(d)) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
+      '<h1 class="tn-dn">' + esc(U3.listingHead(d, addressLine(d)) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>' + (options.typeBar || '');
     var specs = [
       ['bed',T('Phòng ngủ'), 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath',T('Phòng tắm'),'bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area', T(bothAreas(d) ? 'Đất · Sàn' : 'Diện tích'), 'area_m2', bothAreas(d) ? d.land_area_m2 + ' · ' + d.floor_area_m2 + ' m²' : areaText(d)], ['sofa',T('Nội thất'),'furnishing', tl(d.labels && d.labels.furnishing)],
       ['eye',T('Tầm nhìn'),'view', tlList(d.view_labels)], ['paw',T('Thú cưng'),'pet_policy', detailPetLabel(d)],
@@ -1124,8 +1088,15 @@
     };
   });
 
-  App.route('/listings/:id', 'TrueNest', function (ctx) {
-    var id = ctx.params.id, el = ctx.el, listing = null, busy = false, copyBusy = false, viewer = null;
+  /* BUNDLEGROUP 14/12 (Khanh duyệt): trang nhóm = đúng trang chi tiết căn + thanh chọn loại (Studio | 1PN | 2PN). Mỗi loại là một căn thật (id riêng):
+   * đổi loại thì giá, m², WC, trạng thái, phần chung và nút đáy (Gửi khách, Hẹn xem...) đổi theo căn đó. Mở bằng /listings/group/<key>?ids=a,b,c. */
+  App.route('/listings/:id', 'TrueNest', function (ctx) { return detailPage(ctx, { id: ctx.params.id }); });
+  App.route('/listings/group/:key', 'TrueNest', function (ctx) {
+    var ids = String((ctx.query || {}).ids || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 20);
+    return detailPage(ctx, { group: { key: ctx.params.key, ids: ids } });
+  });
+  function detailPage(ctx, cfg) {
+    var id = cfg.id || '', el = ctx.el, listing = null, busy = false, copyBusy = false, viewer = null, gmembers = null;
     el.innerHTML = '<div class="tn-page v3-page v3-detail"><div id="d-body" style="padding-top:12px"></div></div>';
     var body = el.querySelector('#d-body');
     UI.bindCalls(body);
@@ -1177,8 +1148,30 @@
       viewer = null; App.refreshChrome();
     }
 
+    /* Loại mặc định = loại còn trống rẻ nhất; không có loại còn trống thì loại đầu (theo thứ tự phòng rồi giá). */
+    function defaultType(list) {
+      var open = list.filter(function (m) { var k = UI.listingStatus(m).key; return k !== 'rented' && m.status !== 'draft' && m.status !== 'pending_info'; })
+        .sort(function (a, b) { return (Number(a.price_vnd) || 1e15) - (Number(b.price_vnd) || 1e15); });
+      return String((open[0] || list[0]).id);
+    }
+    function typeBar() {
+      return '<div class="v3-chips v3-lgtypes" role="tablist" data-lg-types>' + gmembers.map(function (m) {
+        return chip(typeLabel(m), { on: String(m.id) === String(id), hint: UI.listingStatus(m).key === 'rented' ? T('Đã thuê') : '', attrs: 'role="tab" data-lg-type="' + esc(m.id) + '"' });
+      }).join('') + '</div>';
+    }
     function render(data) {
-      return renderDetail(data[0], { mode: 'broker', tier: data[1].tier });
+      if (!data) return '';
+      return renderDetail(data[0], { mode: 'broker', tier: data[1].tier, typeBar: cfg.group ? typeBar() : '' });
+    }
+    function loadAll() {
+      var pre = !cfg.group || gmembers ? Promise.resolve() : API.listings({ ids: cfg.group.ids.join(','), limit: 100 }).then(function (d) {
+        gmembers = (d && d.items) || [];
+        if (gmembers.length) id = defaultType(gmembers);
+      });
+      return pre.then(function () {
+        if (cfg.group && !gmembers.length) return null;
+        return Promise.all([API.listing(id), API.profile ? API.profile() : Promise.resolve({ tier: 'pro' })]);
+      });
     }
     var activeTip = null, tipTrigger = null;
     function closeTip() {
@@ -1205,6 +1198,12 @@
     if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', onTipKey);
     body.addEventListener('click', function (e) {
       if (activeTip && !activeTip.contains(e.target) && !e.target.closest('[data-tip]')) closeTip();
+      var lt = cfg.group && e.target.closest('[data-lg-type]');
+      if (lt) {
+        var nid = lt.getAttribute('data-lg-type');
+        if (String(nid) !== String(id)) { PF.haptic.select(); closeTip(); id = nid; listing = null; App.refreshChrome(); handle.reload(); }
+        return;
+      }
       var copy = e.target.closest('[data-copy-link]');
       if (copy) {
         if (copyBusy) return;
@@ -1299,12 +1298,13 @@
         });
       }));
     }
-    var handle = UI.load(body, function () {
-      return Promise.all([API.listing(id), API.profile ? API.profile() : Promise.resolve({ tier: 'pro' })]);
-    }, render, { what: 'căn này', notFound: 'listings', skeleton: detailSkeleton(), onError: function () {
+    var handle = UI.load(body, loadAll, render, { what: cfg.group ? 'bài nhiều loại căn' : 'căn này', notFound: 'listings', skeleton: detailSkeleton(),
+      empty: cfg.group ? U3.empty({ kind: 'first', icon: 'home', title: T('Chưa có căn nào'), text: '', btn: { to: '/listings', label: T('Quản lý căn') } }) : '',
+      onError: function () {
         /* no home on screen -> no bottom buttons for it */
         listing = null; App.refreshChrome();
       }, onData: function (data) {
+        if (!data) { listing = null; App.refreshChrome(); return; }
         var d = data[0], tier = data[1].tier;
         listing = d; ctx.setTitle('TrueNest'); App.refreshChrome();
         bindGalleryCounters(body);
@@ -1354,7 +1354,7 @@
       onHide: function () { closeTip(); closeViewer(); },
       destroy: function () { closeTip(); closeViewer(); if (window.removeEventListener) window.removeEventListener('scroll', closeTip, true); if (typeof document !== 'undefined' && document.removeEventListener) document.removeEventListener('keydown', onTipKey); }
     };
-  });
+  }
   window.TrueNestV3Detail = { render: renderDetail };
   /* VIEWINGTIME 1a: màn chi tiết buổi xem dùng lại đúng ruột dòng căn của Quản lý căn. */
   window.TrueNestV3Rows = { inner: function (l, extra) { return rowInner(l, UI.listingStatus(l), extra); }, pick: pickRow, skeleton: rowSkeleton };

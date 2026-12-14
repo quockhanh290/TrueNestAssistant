@@ -100,8 +100,8 @@ def test_s2_group_facts(env):
     assert g2["group"]["from_price_vnd"] == 9_000_000 and g2["group"]["open_n"] == 2
 
 
-def test_s2b_group_specs_min_plus_rule_PENDING_KHANH_studio_is_zero(env):
-    """LUẬT TẠM, CHỜ KHANH CHỐT ca có Studio (14/12). Hàng thông số «tối thiểu+»: phòng ngủ/WC/m² lấy số nhỏ nhất,
+def test_s2b_group_specs_min_plus_rule_studio_is_zero(env):
+    """Luật chính, Khanh chốt 14/12. Hàng thông số «tối thiểu+»: phòng ngủ/WC/m² lấy số nhỏ nhất,
     «+» chỉ khi các loại khác nhau; Studio = 0 phòng ngủ nên Studio 25 m² + 1PN + 2PN ra «Studio+», 25+ m², WC không «+»."""
     from webapp import api
     a = _mk(B, 1, 9_000_000, bathrooms=1, area_m2=40)
@@ -124,11 +124,11 @@ def test_s2b_group_specs_min_plus_rule_PENDING_KHANH_studio_is_zero(env):
     assert g2["group"]["plus"]["bed"] is False and g2["bedroom_label"] == "2PN"
 
 
-def test_s2c_specs_rule_removed_turns_s2b_red_PENDING_KHANH(env, monkeypatch):
+def test_s2c_specs_rule_removed_turns_s2b_red(env, monkeypatch):
     """Mutation: gỡ luật tối thiểu+ (trả số đầu, không «+») thì test ca Studio + 1PN + 2PN phải đỏ."""
     monkeypatch.setattr(bundle_groups, "spec_min", lambda values: (next((v for v in values if v is not None), None), False))
     with pytest.raises(AssertionError):
-        test_s2b_group_specs_min_plus_rule_PENDING_KHANH_studio_is_zero(env)
+        test_s2b_group_specs_min_plus_rule_studio_is_zero(env)
 
 
 def test_spec_min_unit():

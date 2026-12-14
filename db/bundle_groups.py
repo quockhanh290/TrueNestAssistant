@@ -76,7 +76,7 @@ def describe(members):
 def spec_min(values):
     """MỘT chỗ giữ luật hàng thông số của dòng gộp (phòng ngủ, WC, m²): (số nhỏ nhất, có «+» không).
     «+» khi các loại có số khác nhau; mọi loại bằng nhau thì không «+»; không loại nào có số thì (None, False).
-    TẠM, CHỜ KHANH CHỐT (14/12): Studio tính là 0 phòng ngủ, nên nhóm Studio + 1PN + 2PN ra «Studio+»."""
+    Luật chính, Khanh chốt 14/12: Studio tính là 0 phòng ngủ, nên nhóm Studio + 1PN + 2PN ra «Studio+»."""
     nums = [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
     if not nums:
         return None, False

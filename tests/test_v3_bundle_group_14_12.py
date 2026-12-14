@@ -4,9 +4,9 @@ Máy chủ gộp (tests/test_bundle_group_server_14_12.py); ở đây ghim phía
   G1 danh sách: nhóm 3 loại = một dòng «từ {giá}», «{n} loại · {m} còn trống», chạm mở chi tiết nhóm; tin lẻ không đổi.
   G2 số đếm: «{n} căn» và «Hiển thị a / b căn» đếm CĂN thật (listing_total), không đếm dòng.
   G3 mọi loại đã thuê: dòng mờ «đã thuê», không còn «từ xx».
-  G4 hàng thông số «tối thiểu+». LUẬT TẠM, CHỜ KHANH CHỐT ca có Studio (Studio = 0, hiện «Studio+»).
+  G4 hàng thông số «tối thiểu+». Khanh chốt 14/12: Studio = 0, hiện «Studio+».
   G5 chọn để gửi: chạm dòng nhóm = chọn cả nhóm (loại gửi được), bỏ bớt từng loại, giới hạn sendMax, loại đã thuê không vào.
-  G6 chi tiết nhóm: các loại, huy hiệu, giá, mở căn thật; bốn trạng thái.
+  G6 trang nhóm = trang chi tiết căn + thanh chọn loại (đổi loại đổi cả nút đáy); bốn trạng thái.
   G7 tiếng Anh. G8 đột biến: gỡ «+» / gỡ giá «từ» -> kiểm tra tương ứng đỏ.
 """
 import _layout  # noqa: F401
@@ -153,16 +153,16 @@ def test_list_all_rented_group_shows_rented_without_from_price(tmp_path):
 # ---------------------------------------------------------------- G4
 def check_specs_pending(html):
     sp = spec_text(row_of(html, "g1a"))
-    assert sp.startswith("Studio+ · 25 m²+"), sp
+    assert sp.startswith("Studio+ · 25+ m²"), sp
 
 
 @needs_node
-def test_list_group_specs_min_plus_PENDING_KHANH_studio_is_zero(tmp_path):
-    """LUẬT TẠM chờ Khanh: nhóm Studio 25 m² + 1PN + 2PN hiện «Studio+», WC «1WC+», «25 m²+»; mọi loại bằng nhau không «+»."""
+def test_list_group_specs_min_plus_studio_is_zero(tmp_path):
+    """Luật chính (Khanh chốt 14/12): nhóm Studio 25 m² + 1PN + 2PN hiện «Studio+», WC «1+ WC», «25+ m²»; mọi loại bằng nhau không «+»."""
     r = n2.v3(tmp_path, "/listings", replies=LIST)
     check_specs_pending(r["html"])
     g = row_of(r["html"], "g1a")
-    assert "1WC+" in g.text
+    assert "1+ WC" in g.text
     flat_g = group_item([mem("e1", 2, 9_000_000), mem("e2", 2, 10_000_000)], "e1", 9_000_000)
     r2 = n2.v3(tmp_path, "/listings", replies=listing_reply([flat_g], 2))
     assert "+" not in spec_text(row_of(r2["html"], "e1")), "mọi loại bằng nhau thì không có «+»"
@@ -215,63 +215,118 @@ def test_select_group_with_no_sendable_type_is_refused(tmp_path):
     assert r["afters"][1]["buttons"] == {} and r["afters"][1]["haptics"][-1] == "error"
 
 
-# ---------------------------------------------------------------- G6
+# ---------------------------------------------------------------- G6 trang nhóm = trang chi tiết căn + thanh chọn loại
 DPATH = "/listings/group/g1a?ids=g1a,g1b,g1c"
-DETAIL_REPLY = {"/api/listings": {"items": [S, P1, P2], "total": 3}}
 
 
-def check_detail(html):
-    t = n2.text_of(html)
-    assert "Toà Sunrise A" in t and "3 loại căn trong bài" in t and "Chạm một loại để mở căn đó: sửa, gửi khách, chốt deal." in t, t[:400]
-    assert "từ 7,5tr" in t, "giá «từ» chỉ tính các loại còn trống"
-    go = n2.go_nodes(html, r"/listings/g1[abc]")
-    assert [n.attrs["data-go"] for n in go] == ["/listings/g1a", "/listings/g1b", "/listings/g1c"]
-    labels = [n.text for n in go]
-    assert labels[0].startswith("Studio") and "25 m² · 1WC" in labels[0] and "Còn trống" in labels[0] and "7,5tr" in labels[0], labels
-    assert labels[1].startswith("1PN") and "Đã thuê" in labels[1] and "9,5tr" in labels[1], labels
-    assert labels[2].startswith("2PN") and "55 m² · 2WC" in labels[2] and "14tr" in labels[2], labels
+def det(i, bed, price, status, desc, label=None):
+    return dict(n2.DETAIL, id=i, status=status, price_vnd=price, bedrooms=bed, bedroom_label=label or "%dPN" % bed,
+                description=desc, area_m2=25 + bed * 15, bathrooms=1 if bed < 2 else 2, street="Nguyễn Văn Linh",
+                address="12 Nguyễn Văn Linh", building_name="Toà Sunrise A")
+
+
+def group_replies(members=None, details=None):
+    members = [S, P1, P2] if members is None else members
+    details = details if details is not None else [det("g1a", 0, 7_500_000, "submitted", "Mô tả Studio", "Studio"), det("g1b", 1, 9_500_000, "rented", "Mô tả 1PN"),
+                          det("g1c", 2, 14_000_000, "submitted", "Mô tả 2PN")]
+    rep = {"/api/listings": {"items": members, "total": len(members)}, "/api/profile": {"tier": "pro", "name": "K", "stats": {}}}
+    for d in details:
+        rep["/api/listing/%s" % d["id"]] = d
+        rep["/api/listing/%s/clients" % d["id"]] = {"items": [], "count": 0}
+    return rep
+
+
+def chips(html):
+    return [n for n in n2.tree(html).nodes if n.attrs.get("data-lg-type")]
+
+
+def check_bar(html):
+    cs = chips(html)
+    assert [c.attrs["data-lg-type"] for c in cs] == ["g1a", "g1b", "g1c"], "thanh chọn loại thiếu hoặc sai thứ tự"
+    assert [c.attrs.get("aria-pressed") for c in cs] == ["true", None, None] or [c.attrs.get("aria-pressed") for c in cs][0] == "true"
+    assert cs[0].text.startswith("Studio") and cs[1].text.startswith("1PN") and "Đã thuê" in cs[1].text and cs[2].text.startswith("2PN")
+
+
+def selected_id(html):
+    m = re.search(r'data-detail-id="([^"]+)"', html)
+    return m.group(1) if m else None
 
 
 @needs_node
-def test_detail_lists_types_with_badge_price_and_opens_real_listing(tmp_path):
-    r = n2.v3(tmp_path, DPATH, replies=DETAIL_REPLY)
-    check_detail(r["html"])
-    n2.assert_v3_links(r["html"], "chi tiết nhóm")
-    assert r["buttons0"] == {}, "không nút đáy"
-    call = [u[1] for u in r["urls"] if u[0] == "GET" and u[1].startswith("/api/listings")][0]
-    assert "ids=g1a%2Cg1b%2Cg1c" in call or "ids=g1a,g1b,g1c" in call, call
-
-
-@needs_node
-def test_detail_row_click_goes_to_listing(tmp_path):
-    r = n2.v3(tmp_path, DPATH, replies=DETAIL_REPLY, steps=[{"click": "/listings/g1c"}])
-    assert "/listings/g1c" in r["afters"][0]["pushes"], r["afters"][0]["pushes"]
-
-
-@needs_node
-def test_detail_one_type_rented_still_shows_all_types(tmp_path):
-    r = n2.v3(tmp_path, DPATH, replies=DETAIL_REPLY)
-    assert len(n2.go_nodes(r["html"], r"/listings/g1[abc]")) == 3
-
-
-@needs_node
-def test_detail_all_rented_has_no_from_price(tmp_path):
-    rep = {"/api/listings": {"items": [R1, R2], "total": 2}}
-    r = n2.v3(tmp_path, "/listings/group/r1?ids=r1,r2", replies=rep)
+def test_group_page_is_the_detail_page_with_type_bar_default_cheapest_open(tmp_path):
+    r = n2.v3(tmp_path, DPATH, replies=group_replies())
+    check_bar(r["html"])
+    assert selected_id(r["html"]) == "g1a", "mặc định = loại còn trống rẻ nhất (Studio 7,5tr)"
     t = n2.text_of(r["html"])
-    assert "2 loại căn trong bài" in t and "từ " not in t and t.count("Đã thuê") == 2, t[:300]
+    assert "Mô tả Studio" in t and "Khách phù hợp với căn này" in t, t[:300]
+    assert r["buttons0"]["main"]["text"] == "Gửi khách" and r["buttons0"]["secondary"]["text"] == "Hẹn xem"
+    n2.assert_v3_links(r["html"], "trang nhóm")
 
 
 @needs_node
-def test_detail_four_states(tmp_path):
+def test_group_page_default_skips_rented_cheapest(tmp_path):
+    ms = [mem("g1a", 0, 5_000_000, "rented", label="Studio"), mem("g1b", 1, 9_500_000, "submitted"), P2]
+    ds = [det("g1a", 0, 5_000_000, "rented", "D0", "Studio"), det("g1b", 1, 9_500_000, "submitted", "D1"), det("g1c", 2, 14_000_000, "submitted", "D2")]
+    r = n2.v3(tmp_path, DPATH, replies=group_replies(ms, ds))
+    assert selected_id(r["html"]) == "g1b"
+
+
+def check_switch(r):
+    a = r["afters"][0]
+    assert selected_id(a["html"]) == "g1c" and "Mô tả 2PN" in n2.text_of(a["html"]) and "Mô tả Studio" not in n2.text_of(a["html"]), "đổi loại phải đổi cả phần chung"
+    assert n2.go_nodes(a["html"], r"/listings/g1c/edit") and not n2.go_nodes(a["html"], r"/listings/g1a/edit"), "Sửa phải đi tới căn của loại đang chọn"
+    gets = [u[1].split("?")[0] for u in r["urls"] if u[0] == "GET"]
+    assert "/api/listing/g1c" in gets
+    assert a["buttons"]["main"]["text"] == "Gửi khách"
+    last = r["afters"][-1]
+    assert any(p == "/send/clients" and q.get("ids") == "g1c" for p, q in last["queries"]), "nút Gửi khách phải dùng id của loại đang chọn: %s" % last["queries"]
+
+
+@needs_node
+def test_group_page_switching_type_swaps_data_and_bottom_button_id(tmp_path):
+    r = n2.v3(tmp_path, DPATH, replies=group_replies(), steps=[{"click": '@[data-lg-type="g1c"]'}, {"press": "main"}])
+    check_switch(r)
+
+
+@needs_node
+def test_group_page_rented_type_selected(tmp_path):
+    r = n2.v3(tmp_path, DPATH, replies=group_replies(), steps=[{"click": '@[data-lg-type="g1b"]'}])
+    a = r["afters"][0]
+    assert selected_id(a["html"]) == "g1b" and "Đã thuê" in n2.text_of(a["html"]) and "Mô tả 1PN" in n2.text_of(a["html"])
+
+
+@needs_node
+def test_group_page_four_states(tmp_path):
     r = n2.v3(tmp_path, DPATH, mode="delay")
     assert n2.is_loading(r["html"]) and r["buttons"] == {}
     r = n2.v3(tmp_path, DPATH, mode="network")
     assert "Thử lại" in r["html"] and r["buttons"] == {}
     r = n2.v3(tmp_path, DPATH, mode="401")
-    assert re.search(r"mở lại", r["html"], re.I) and not n2.has_retry(r["html"])
-    r = n2.v3(tmp_path, DPATH, replies={"/api/listings": {"items": [], "total": 0}})
-    assert "Chưa có căn nào" in n2.text_of(r["html"]) and not n2.go_nodes(r["html"], r"/listings/g1[abc]")
+    assert re.search(r"mở lại", r["html"], re.I) and not n2.has_retry(r["html"]) and r["buttons"] == {}
+    r = n2.v3(tmp_path, DPATH, replies=group_replies([], []))
+    assert "Chưa có căn nào" in n2.text_of(r["html"]) and not chips(r["html"]) and r["buttons"] == {}
+
+
+@needs_node
+def test_plain_detail_page_has_no_type_bar(tmp_path):
+    r = n2.v3(tmp_path, "/listings/L1", replies=n2.detail_reply())
+    assert not chips(r["html"]) and 'data-lg-types' not in r["html"]
+
+
+@needs_node
+def test_mutation_without_type_bar_turns_group_page_red(tmp_path):
+    sc = mutated(tmp_path, "typeBar: cfg.group ? typeBar() : ''", "typeBar: ''")
+    r = n2.run(tmp_path, sc, DPATH, replies=group_replies())
+    with pytest.raises(AssertionError):
+        check_bar(r["html"])
+
+
+@needs_node
+def test_mutation_switch_keeps_old_id_turns_switch_check_red(tmp_path):
+    sc = mutated(tmp_path, "id = nid; listing = null;", "listing = null;")
+    r = n2.run(tmp_path, sc, DPATH, replies=group_replies(), steps=[{"click": '@[data-lg-type="g1c"]'}, {"press": "main"}])
+    with pytest.raises(AssertionError):
+        check_switch(r)
 
 
 # ---------------------------------------------------------------- G7 tiếng Anh
@@ -288,9 +343,6 @@ def test_english_texts_and_plus_placement(tmp_path):
     assert "from 7.5M" in g.text or "from 7,5" in g.text or "from " in g.text, g.text
     assert "3 types · 2 available" in g.text, g.text
     assert "Studio+" in spec_text(g) and "25+ m²" in spec_text(g), spec_text(g)
-    d = n2.run(tmp_path, en_scripts(), DPATH, replies=DETAIL_REPLY, prefs={"tn3.lang": "en"})
-    t = n2.text_of(d["html"])
-    assert "3 listing types in this post" in t and "Tap a type to open that listing" in t, t[:400]
 
 
 # ---------------------------------------------------------------- G8 đột biến

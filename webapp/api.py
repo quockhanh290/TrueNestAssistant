@@ -505,7 +505,7 @@ def _group_entry(members, *, photo_token=None, viewer_id=None):
     # Hàng thông số «tối thiểu+» (Khanh 14/12): số nhỏ nhất trong các loại, thêm «+» khi các loại khác nhau.
     plus = {}
     for field, flag in (("bedrooms", "bed"), ("bathrooms", "bath"), ("area_m2", "area")):
-        low, plus[flag] = bundle_groups.spec_min([s.get(field) for s in summaries])   # luật TẠM chờ Khanh: bundle_groups.spec_min
+        low, plus[flag] = bundle_groups.spec_min([s.get(field) for s in summaries])   # luật chính (Khanh chốt 14/12): bundle_groups.spec_min
         if low is not None:
             item[field] = low
     if item.get("bedrooms") == 0:
