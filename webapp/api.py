@@ -435,13 +435,21 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     match_args = {"q": q, "min_price": min_price, "max_price": max_price,
                   "min_score": min_score, "furnishing": furnishing,
                   "pet_friendly": pet_friendly, "min_area": min_area}
-    items = [listing_summary(r, photo_token=photo_token, viewer_id=broker_id)
-             for r in rows
-             if listing_rules.listing_matches_summary_filters(r, **match_args)]
+    matched_rows = [r for r in rows
+                    if listing_rules.listing_matches_summary_filters(r, **match_args)]
+    # PERF5 13/12: only the page being returned needs its card built; the picker (client_id) titles every
+    # row together, so that path still builds all.
+    if client_id:
+        items = [listing_summary(r, photo_token=photo_token, viewer_id=broker_id) for r in matched_rows]
+    else:
+        items = None
 
-    count_total = db.count_search(broker_id, count_filters)
-    count_rows = db.search_listings(broker_id, count_filters,
-                                   limit=count_total, offset=0)
+    if count_filters == filters and not client_id:
+        count_rows = rows        # PERF5 13/12: same query as above, decode the rows once
+    else:
+        count_total = db.count_search(broker_id, count_filters)
+        count_rows = db.search_listings(broker_id, count_filters,
+                                       limit=count_total, offset=0)
     count_ids = [r["id"] for r in count_rows
                  if listing_rules.listing_matches_summary_filters(r, **match_args)]
     status_counts = db.listing_status_counts(broker_id, listing_ids=count_ids)
@@ -458,8 +466,13 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         for item in items:
             item["title"] = labels[item["id"]]
             item.update(card_titles[item["id"]])
-    total = len(items)
-    items = items[offset:offset + limit]
+    if items is None:
+        total = len(matched_rows)
+        items = [listing_summary(r, photo_token=photo_token, viewer_id=broker_id)
+                 for r in matched_rows[offset:offset + limit]]
+    else:
+        total = len(items)
+        items = items[offset:offset + limit]
     return {"items": items, "total": total,
             "limit": limit, "offset": offset,
             "status_counts": status_counts,

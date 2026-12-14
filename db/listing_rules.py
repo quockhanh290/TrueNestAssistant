@@ -1,9 +1,11 @@
 """Shared listing-creation policy used by the bot and mini app."""
+import collections
 import datetime as _dt
 import functools
 import hashlib
 import json
 import re
+import threading
 from contextlib import closing
 from core import config
 import db
@@ -1019,24 +1021,49 @@ def listing_error_text(field, reason, suggested=None, broker_id=None, *, broker=
     return _listing_error_text_base(field, reason, suggested, broker_id)
 
 
-def listing_quality(listing):
-    """Return the one quality score shown by bot and web."""
+# PERF5 13/12: the score is a pure function of (parsed, status, photo count, today in Vietnam). The list page
+# recomputed it for every row on every open (0.85 s of 1.3 s cold, 302 homes). In-process only, no table; the key is
+# the content itself, so any edit (or a new Vietnam day) is a new key. Size-bounded.
+_QUALITY_CACHE = collections.OrderedDict()
+_QUALITY_CACHE_MAX = 2048
+_QUALITY_CACHE_LOCK = threading.Lock()
+
+
+def _quality_pair(listing):
     from core import schema
     listing = listing or {}
     parsed = dict(listing.get("parsed") or {})
     # availability() is the single rule for this row too; status lives beside
     # parsed in persisted listings, so carry it into the schema input.
     parsed.setdefault("status", listing.get("status"))
-    return schema.quality_score(parsed, listing_photo_count(listing))[0]
+    photos = listing_photo_count(listing)
+    try:
+        blob = json.dumps(parsed, sort_keys=True, default=str, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return schema.quality_score(parsed, photos)
+    key = hashlib.sha1(blob.encode("utf-8")).hexdigest() + "|%s|%s" % (photos, vntime.today())
+    with _QUALITY_CACHE_LOCK:
+        hit = _QUALITY_CACHE.get(key)
+        if hit is not None:
+            _QUALITY_CACHE.move_to_end(key)
+    if hit is None:
+        score, missing = schema.quality_score(parsed, photos)
+        hit = (score, tuple(missing))
+        with _QUALITY_CACHE_LOCK:
+            _QUALITY_CACHE[key] = hit
+            while len(_QUALITY_CACHE) > _QUALITY_CACHE_MAX:
+                _QUALITY_CACHE.popitem(last=False)
+    return hit[0], list(hit[1])
+
+
+def listing_quality(listing):
+    """Return the one quality score shown by bot and web."""
+    return _quality_pair(listing)[0]
 
 
 def listing_quality_missing(listing):
     """Return the schema-ordered labels missing from the shared quality score."""
-    from core import schema
-    listing = listing or {}
-    parsed = dict(listing.get("parsed") or {})
-    parsed.setdefault("status", listing.get("status"))
-    return schema.quality_score(parsed, listing_photo_count(listing))[1]
+    return _quality_pair(listing)[1]
 
 
 def phone_is_own(broker_id, parsed):
