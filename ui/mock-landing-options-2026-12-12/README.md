@@ -471,3 +471,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Nút sang giai đoạn: viền mảnh rộng ngang, cách xa hơn, «Sang Giai đoạn 2: Đặt & Nhắc lịch →»; cuối: «↺ Xem lại từ giai đoạn 1».
   Icon `play`, `pause`, `redo` thêm vào `shared/icons.js` (ký tự ⏸ / → không có trong Be Vietnam Pro, trình duyệt lấy phông khác, lệch dòng).
   Kiểm: bấm tiếp, tự chạy → tạm dừng đứng yên 7 giây, ↺ về 1/5 và ẩn; 6 giai đoạn + 16 chuỗi tính năng chạy hết, 0 lỗi.
+- **Chú thích bước lên trên máy, nhỏ lại, bớt khoảng trắng (bạn 14/12):** `.try .cap` lên đầu (`order:-1`), chữ 13px (nhãn 11px); ngữ cảnh (giai đoạn +
+  bước) ở trên, điều khiển sát dưới máy. Khung máy chừa chỗ cho máy thẳng nên máy nghiêng để trống trên/dưới: kéo chú thích xuống 40px, hàng chấm lên 14px.
+  Kiểm: mọi bước 2 trang × 375 / 1440px chú thích không đè máy, tin nổi không đè chú thích; 6 giai đoạn + 16 chuỗi chạy hết, 0 lỗi.
