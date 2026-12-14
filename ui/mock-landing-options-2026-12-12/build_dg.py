@@ -1007,6 +1007,12 @@ H_CSS = """
 .turl{display:flex;align-items:center;justify-content:center;gap:6px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-3);padding:0 0 10px}
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
+.tkh2{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px;font-size:12.5px;font-weight:600}.tkh2 small{font-size:11px;font-weight:400;color:var(--ink-3)}
+.tcl{display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.tav{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 'Be Vietnam Pro',sans-serif;color:var(--a);background:color-mix(in srgb,var(--a) 16%,var(--surface))}
+.tcl b{display:block;font-size:13px}.tcl small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.tcl i{font:600 10.5px/1 'Be Vietnam Pro',sans-serif;font-style:normal;padding:5px 8px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.tcl i.ok{background:color-mix(in srgb,var(--open) 12%,transparent);color:var(--open)}
 .mvst.re{background:color-mix(in srgb,var(--rented) 85%,var(--surface))}
 .tkc{margin:8px 0 4px}
 .tkl{display:grid;grid-template-columns:72px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.tkc+.tkl{border-top:0}
@@ -1975,7 +1981,7 @@ def _tool_mock(k):
                           for c, f, t, sp, st_, am, pr, age, stt in [
                               ("s-open", "photo2.webp", "Sông Hàn Residence", ("3PN", "2WC", "112 m²"), "Trần Hưng Đạo, An Hải", (("pool", "Hồ bơi"), ("gym", "Gym"), ("lift", "Thang máy")), "28tr", "1 ngày", "Trống ngay"),
                               ("s-soon", "app/sh-1.webp", "Sea Breeze Tower", ("2PN", "2WC", "78 m²"), "Võ Nguyên Giáp, An Hải", (("pool", "Hồ bơi"), ("lift", "Thang máy")), "16,5tr", "2 ngày", "Trống 20/12"),
-                              ("s-rent", "photo3.webp", "Đường Hoàng Sa", ("5PN", "5WC", "400 m²"), "Thọ Quang, Sơn Trà", (("pool", "Hồ bơi"), ("tick", "Sân vườn")), "75tr", "4 ngày", "Đã thuê")]) + '</div>')
+]) + '</div>')
     if k == "nguon":  # Trang Môi giới cá nhân /m/ theo đúng bố cục thật (broker_page.py), khung cuộn được (bạn 14/12)
         ic = lambda n: '<svg class="ic"><use href="#i-%s"/></svg>' % n
         heart = '<span class="mvhe">' + ic("bmark") + '</span>'  # nút lưu là bookmark (Khanh 12/12 thay tim, share._BM_PATH)
@@ -2027,15 +2033,14 @@ def _tool_mock(k):
             '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-eye"/></svg>Theo dõi hiệu quả từng căn<small class="tmr">3PN Sông Hàn · 30 ngày</small></p>'
             '<div class="tef"><span><small>Đã gửi</small><b class="num">5</b></span><span><small>Lượt xem</small><b class="num">13</b></span>'
             '<span><small>Liên hệ</small><b class="num">4</b></span><span><small>Lịch xem</small><b class="num">2</b></span></div>'
-            '<div class="tch"><p><span>Zalo</span><i style="--w:100%"></i><b class="num">5 xem · 4 liên hệ</b></p>'
-            '<p><span>Facebook</span><i style="--w:60%"></i><b class="num">3 xem</b></p>'
-            '<p><span>Mở trực tiếp</span><i style="--w:100%"></i><b class="num">5 xem</b></p></div>'
-            '<p class="tsg"><svg class="ic"><use href="#i-spark"/></svg>Khách qua Zalo liên hệ nhiều nhất: gửi căn này qua Zalo trước.</p></div>'
+            '<p class="tkh2">Từng khách<small>2 / 5 khách đã mở link</small></p>'
+            + "".join('<div class="tcl"><span class="tav" style="--a:var(--acc-%s)">%s</span><div><b>%s</b><small>%s</small></div><i class="%s">%s</i></div>'
+                      % x for x in [("blue", "T", "Anh Tuấn", "Gửi 12/12 · xem 9 lần · qua Zalo", "ok", "Đã liên hệ"),
+                                    ("purple", "K", "Ms. Kim", "Gửi 13/12 · xem 4 lần · qua Facebook", "", "Chưa liên hệ")]) + '</div>'
             '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-trend"/></svg>Biết căn nào được khách quan tâm nhất<small class="tmr">30 ngày</small></p>'
             + "".join('<div class="tmv"><span class="num">%d</span><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>%s</small></div><p><strong class="num">%s</strong><small>lượt xem</small></p></div>'
                       % (n, f, t, sub, v) for n, f, t, sub, v in [(1, "photo1.webp", "1PN · Lotus Garden", "Chưa ai liên hệ", "84"),
-                                                                 (2, "app/sh-1.webp", "3PN · Sea Breeze Tower", "3 liên hệ · 1 lịch xem", "52"),
-                                                                 (3, "photo2.webp", "3PN · Sông Hàn Residence", "4 liên hệ · 2 lịch xem", "13")]) + '</div>'
+                                                                 (2, "app/sh-1.webp", "3PN · Sea Breeze Tower", "3 liên hệ · 1 lịch xem", "52")]) + '</div>'
             '</div>')
 
 

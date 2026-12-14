@@ -607,3 +607,8 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Khối 4 tab 2 (bạn 14/12):** bỏ thanh địa chỉ `truenest.vn/m/hai-yen` đầu khung (khung bắt đầu từ ảnh bìa); nút lưu trên ảnh
   đổi từ trái tim sang bookmark như trang thật (Khanh 12/12, `share._BM_PATH`), thêm icon `bmark`.
 - **Khối 4 tab 2 (bạn 14/12):** dòng tiêu đề đổi thành «Chuyên nghiệp hoá hình ảnh và danh mục của bạn».
+- **Khối 4 cân lại độ dài (bạn 14/12):** đo tự nhiên ở 390 trước khi sửa: tab 1 988, tab 2 536 (khung tối thiểu), tab 3 918.
+  Tab 3 «Theo dõi hiệu quả từng căn»: 3 thanh nguồn lượt xem + dòng gợi ý thay bằng «Từng khách · 2 / 5 khách đã mở link»
+  (theo màn Hiệu quả của căn thật): Anh Tuấn gửi 12/12 · xem 9 lần · qua Zalo «Đã liên hệ», Ms. Kim gửi 13/12 · xem 4 lần ·
+  qua Facebook «Chưa liên hệ». Tab 1 Quản lý danh mục còn 2 dòng (bỏ căn Đã thuê; chip vẫn có «Đã thuê»). Tab 3 «Biết căn nào
+  được khách quan tâm nhất» còn 2 dòng để bằng tab 1. Sau sửa: tab 1 888, tab 3 ~880, khối 4 cao 888px ở 390 (từ 988).
