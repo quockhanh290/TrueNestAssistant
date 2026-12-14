@@ -947,7 +947,7 @@ H_CSS = """
 .tli p{font:700 22px/1 'Space Grotesk',sans-serif;white-space:nowrap}.tli p small{font:500 11px 'Be Vietnam Pro',sans-serif}
 .tlang{display:flex;align-items:center;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.tlang small{font-size:12px;color:var(--ink-3);margin-right:auto}
 .tlang span{font:500 11.5px/1 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-2)}.tlang span.on{background:var(--primary);color:var(--on-primary)}
-.tm-nguon{width:100%}.tmh1{margin-bottom:10px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
+.tm-nguon{width:100%}.tmh1{margin-bottom:10px}.tmh2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tmh2+.tlang{border-top:0;padding-top:0;margin-top:8px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
 .mvf{position:relative;height:450px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;background:var(--surface);isolation:isolate}
 .mvs{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;font-size:12.5px;line-height:1.4;color:var(--ink)}
 .mvs::-webkit-scrollbar{width:3px}.mvs::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
@@ -1960,6 +1960,7 @@ def _tool_mock(k):
                 '<figure class="tph"><img src="../shared/img/app/namebar-kem.webp" alt="" loading="lazy" decoding="async"></figure>'
                 '<div class="tli"><div><b>Căn hộ 3PN · Sông Hàn Residence</b><small>An Hải, Sơn Trà · 112 m² · Cọc 2 tháng</small></div>'
                 '<p class="num">28<small> tr/tháng</small></p></div>'
+                '<p class="tmh tmh2"><svg class="ic"><use href="#i-globe"/></svg>Tạo bài đăng đa ngôn ngữ từ thông tin chi tiết</p>'
                 '<div class="tlang"><small>Bài đăng</small><span class="on">VI</span><span>EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
                 '<div class="tpv"><p class="tpvh"><span>Xem trước · Facebook</span><i>Sao chép bài đăng</i></p>'
                 '<p>🏡 CHO THUÊ 3PN SÔNG HÀN RESIDENCE – SƠN TRÀ</p><p>💰 Giá: 28 triệu/tháng · cọc 2 tháng</p>'

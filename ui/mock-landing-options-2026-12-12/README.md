@@ -596,3 +596,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   3 dòng ảnh 72px có chấm trạng thái, tên, icon thông số, đường + khu, tiện ích (Hồ bơi / Gym / Thang máy / Sân vườn),
   cột phải giá, số ngày, «Trống ngay» / «Trống 20/12» / «Đã thuê». Tab 2 giữ lưới (góc nhìn của khách). Thêm icon `pool`, `gym`,
   `lift`. Chú thích tab 1 đổi. Ba tab cao 943px ở 390.
+- **Khối 4 tab 1 (bạn 14/12):** thêm dòng tiêu đề «Tạo bài đăng đa ngôn ngữ từ thông tin chi tiết» (icon globe, cùng kiểu dòng
+  «Hiển thị thông tin cá nhân chuyên nghiệp trên ảnh») ngay trên hàng «Bài đăng VI EN KR CN RU»; vạch ngăn dời lên trên dòng này.
