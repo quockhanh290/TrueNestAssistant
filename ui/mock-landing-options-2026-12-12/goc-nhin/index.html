@@ -60,7 +60,7 @@ body{background:var(--bg);color:var(--ink);font-family:'Be Vietnam Pro',sans-ser
 /* ---- vỏ trình duyệt (khách) ---- */
 .urlb{flex:none;padding:4px 12px 8px;background:var(--surface)}
 .url{display:flex;align-items:center;gap:7px;height:36px;border-radius:12px;background:var(--surface-2);padding:0 12px;font:500 13.5px/1 'Be Vietnam Pro';color:var(--ink)}
-.url .ic{width:14px;height:14px;color:var(--ink-3);stroke-width:2}.url span{flex:1;text-align:center}.url small{color:var(--ink-3);font-size:13.5px}
+.url .ic{width:14px;height:14px;color:var(--ink-3);stroke-width:2;flex:none}.url span{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.url small{color:var(--ink-3);font-size:13.5px}
 .page{flex:1;overflow:hidden;position:relative;background:var(--bg)}
 .page img{position:absolute;left:0;top:0;width:100%;height:auto;opacity:0;transition:opacity .35s}.page img.on{opacity:1}
 .brt{flex:none;height:44px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);background:var(--surface);color:var(--link)}
@@ -74,12 +74,17 @@ body{background:var(--bg);color:var(--ink);font-family:'Be Vietnam Pro',sans-ser
 .dots{display:flex;gap:4px}.dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s,background .25s}.dots i.on{width:16px;background:var(--role)}
 .rs{border:0;background:none;color:var(--ink-3);cursor:pointer;padding:2px}.rs[hidden]{display:none}.rs .ic{width:16px;height:16px;stroke-width:2;display:block}
 .bar{display:flex;gap:8px;width:min(100%,340px)}
-.bar button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:99px;padding:10px 14px;font:600 13px/1 'Be Vietnam Pro';cursor:pointer}
+.bar button{flex:1 1 0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:99px;padding:10px 14px;font:600 13px/1 'Be Vietnam Pro';cursor:pointer}
 .bar .go{background:var(--role);color:var(--on-primary);transition:background .5s,opacity .2s}.bar .go:disabled{opacity:.45;cursor:default}
 .bar .au{background:transparent;border:1px solid var(--line);color:var(--ink)}.bar .au[aria-pressed="true"]{border-color:var(--role);color:var(--role)}
 .bar .ic{width:15px;height:15px;stroke-width:2}
 @media (prefers-reduced-motion:reduce){.dev{transition:box-shadow .3s}.flipnote{transition:none}}
 .note{font-size:12.5px;color:var(--ink-3);max-width:620px}
+/* điện thoại: mở ra là thấy máy + nhãn vai + nút, không phải cuộn (bạn 14/12) */
+@media (max-width:899px){.pg{padding:14px 16px 32px;gap:12px}.pg header h1{font-size:21px}.pg header p,.steps{display:none}
+  .lay{gap:0}.stage{gap:10px}.wrapdev{padding-top:14px}
+  .dev{width:min(84vw,330px,calc((100svh - 230px)*9/19.3));border-width:7px;border-radius:40px}.scr{border-radius:33px}
+  .url{font-size:12px;gap:5px;padding:0 9px}.url small{display:none}}
 </style>
 </head>
 <body>

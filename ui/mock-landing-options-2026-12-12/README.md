@@ -494,3 +494,6 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   cuối «Bạn đã xem hết 3 giai đoạn / Xem lại từ đầu ↺». Vẫn chỉ hiện khi xong bước cuối.
 - **Bản một tệp của trang thử góc nhìn:** `python3 mot_tep.py goc-nhin goc-nhin-mot-tep` (mot_tep.py nhận nguồn/đích,
   mặc định vẫn h-chot → h-mot-tep); thư mục đầu ra không commit, đăng thành artifact riêng để mở trên điện thoại.
+- **Trang thử góc nhìn trên điện thoại (bạn 14/12, «option chuyển màn đâu?»):** < 900px ẩn danh sách bước và đoạn dẫn
+  (chú thích trên máy đã nói bước), máy co theo chiều cao màn (`100svh - 230px`) để nhãn vai + máy + 2 nút nằm trọn khung
+  đầu, bấm không phải cuộn; URL một dòng, cắt «…» khi hẹp. Đo iPhone 13 / SE / Pixel 7: nút đáy trong khung, không tràn ngang.
