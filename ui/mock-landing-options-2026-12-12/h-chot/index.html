@@ -272,7 +272,9 @@
 .stp>.try{margin-top:-22px}  /* bỏ chú thích trên máy thì thu khoảng trống trên đỉnh (bạn 14/12) */
 .fnote{position:absolute;left:50%;top:0;z-index:9;transform:translate(-50%,-50%) translateY(6px);opacity:0;pointer-events:none;margin:0;padding:10px 16px;border-radius:14px;
   background:var(--role);color:var(--on-primary);font:600 13px/1.3 'Be Vietnam Pro',sans-serif;white-space:nowrap;box-shadow:var(--shadow);transition:opacity .3s,transform .3s}
-.fnote.on{opacity:1;transform:translate(-50%,-50%)}.try .trypos{margin-top:-14px}
+.fnote.on{opacity:1;transform:translate(-50%,-50%)}
+/* nhãn chuyển màn hiện ngay hàng chấm chỉ bước, che hàng đó lúc lật (bạn 14/12) */
+.try .trypos{transition:opacity .25s}.try.fl .trypos{opacity:0;pointer-events:none}.try .trypos{margin-top:-14px}
 .try .dev{--pw2:calc(var(--pw)*var(--k));--u:calc((var(--pw2) - 24px*var(--q))/100);width:var(--pw2);border-width:calc(12px*var(--q));border-radius:calc(60px*var(--q));outline-width:calc(4px*var(--q));outline-offset:calc(4px*var(--q));
 /* viền khung chat dày theo tỉ lệ máy (bạn 14/12 «răng cưa ở khung bot»): viền 1px cố định dựng gấp k rồi thu 1/k chỉ còn ~0,3px, vẽ thành bậc thang;
    u × 0,35 hiện ra ~1px, đường viền liền và mịn */
@@ -699,16 +701,16 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  var hold=0;
  // lật chậm + mượt (bạn 14/12 «hơi nhanh, bị giật»): chờ ảnh màn mới sẵn rồi mới lật; quầng sáng đổi màu tức thì lúc máy nằm nghiêng hẳn
  // (không chuyển dần: vẽ lại bóng mờ của khung máy cỡ gấp 3 mỗi khung hình = giật); dựng nội dung màn mới sau khi lật xong
- function show(i){var r=caps[i].dataset.r,kf=++ftok;if(r===role||reduce||!started){fn.classList.remove('on');dev.style.removeProperty('--fy');dev.style.transition='';setRole(r);show0(i);return}
+ function show(i){var r=caps[i].dataset.r,kf=++ftok;if(r===role||reduce||!started){fn.classList.remove('on');t.classList.remove('fl');dev.style.removeProperty('--fy');dev.style.transition='';setRole(r);show0(i);return}
    var tl=t.classList.contains('tilt'),a=tl?108:90,b=tl?-72:-90,nx=zw.querySelector(':scope>[data-i="'+i+'"]');go.disabled=true;
    Promise.resolve(nx&&nx.tagName==='IMG'?tnReady(nx).then(function(){nx._ok=1}):0).then(function(){if(kf!==ftok)return;
    fn.textContent=TO[r];fn.style.background=r==='mg'?'var(--primary)':'var(--role-kh)';
-   fn.style.top=(dev.getBoundingClientRect().top-t.getBoundingClientRect().top)+'px';fn.classList.add('on');
+   var tp=t.querySelector('.trypos').getBoundingClientRect();fn.style.top=(tp.top+tp.height/2-t.getBoundingClientRect().top)+'px';t.classList.add('fl');fn.classList.add('on');
    dev.style.transition='transform .55s cubic-bezier(.55,0,.75,.2)';dev.style.setProperty('--fy',a+'deg');
    setTimeout(function(){if(kf!==ftok)return;setRole(r);hold=700;show0(i);dev.style.transition='none';dev.style.setProperty('--fy',b+'deg');
      requestAnimationFrame(function(){requestAnimationFrame(function(){if(kf!==ftok)return;dev.style.transition='transform .7s cubic-bezier(.2,.75,.3,1)';dev.style.setProperty('--fy','0deg')})});
      setTimeout(function(){if(kf===ftok){dev.style.transition='';dev.style.removeProperty('--fy')}},800);
-     setTimeout(function(){if(kf===ftok)fn.classList.remove('on')},1100)},560)})}
+     setTimeout(function(){if(kf===ftok){fn.classList.remove('on');t.classList.remove('fl')}},1100)},560)})}
  function ripple(el){var e=el||sc,a=loc(sc),b=loc(e);
    rip.style.left=(b.x-a.x+e.offsetWidth/2)+'px';rip.style.top=(b.y-a.y+e.offsetHeight/2)+'px';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');}
  function tap(el){if(cur>=N-1)return;go.disabled=true;var s=zw.querySelector(':scope>[data-i="'+cur+'"]'),k=++tok,d=0;

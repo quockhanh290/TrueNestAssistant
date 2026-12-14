@@ -516,3 +516,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   nền (`color-mix`, không thêm mã màu), quầng sáng 40 % (sáng vẫn 70 %); nhãn nổi theo `--role-kh`. Hàng `.trybar` bỏ, hai nút
   thành icon tròn 40px nằm cuối hàng chấm `dots · 1/5 · ↺ · ▶ · →` (▶/⏸ viền, → nền màu nút có vòng nhấn; chữ giữ trong
   `.vh` cho trình đọc màn hình, `title` đổi Tự chạy ↔ Tạm dừng). Đo 390 sáng / tối: lật, tự chạy đúng, không tràn, không lỗi.
+- **Nhãn chuyển màn hiện ngay hàng chấm chỉ bước (bạn 14/12):** lúc lật, `.fnote` đặt giữa hàng `.trypos` (đo vị trí lúc lật)
+  và hàng chấm mờ đi (`.try.fl`), lật xong nhãn tắt, hàng chấm hiện lại. Đo 390: không lỗi, không tràn.
