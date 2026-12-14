@@ -969,17 +969,26 @@ def main() -> int:
 
 
 START_RETRY_DELAYS = (2, 5, 10, 20, 30)
+# OPSRETRY 14/12: PTB retries the first getMe by itself (bootstrap_retries, pauses 1 -> 1.5 -> 2.3 -> ... s, about 30 s
+# in total for 6 tries). InvalidToken is never retried by that loop, so a wrong token still ends the process at once.
+BOOTSTRAP_RETRIES = 6
 
 
 def run_with_retry(token, delays=START_RETRY_DELAYS, sleep=time.sleep, build=None) -> int:
-    """OPSNOISE 12/12: 21:52 VN the bot died on a Telegram ConnectError at start (network blip). Retry the start with
-    growing pauses (5 retries, 2-30 s) before giving up; any other error still ends the process at once."""
+    """OPSNOISE 12/12 + OPSRETRY 14/12: a Telegram ConnectError at start (network blip) must not kill the bot.
+    Layer 1: PTB's own bootstrap_retries. Layer 2: restart the whole run_polling with growing pauses (2-30 s).
+    14/12 17:10 VN the layer 2 alone failed: run_polling closes the event loop when it raises, so the second attempt
+    died with 'Event loop is closed' (RuntimeError, not retried) and deploy.sh rolled the release back. Each attempt
+    now gets a fresh event loop. Any other error (InvalidToken, ValueError...) still ends the process at once."""
+    import asyncio
     from telegram.error import NetworkError, TimedOut
     build = build or build_app
     attempt = 0
     while True:
         try:
-            build(token).run_polling(allowed_updates=["message", "callback_query"])
+            asyncio.set_event_loop(asyncio.new_event_loop())
+            build(token).run_polling(allowed_updates=["message", "callback_query"],
+                                     bootstrap_retries=BOOTSTRAP_RETRIES)
             return 0
         except (NetworkError, TimedOut) as exc:
             if attempt >= len(delays):
