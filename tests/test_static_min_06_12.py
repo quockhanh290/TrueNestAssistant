@@ -18,7 +18,9 @@ class StaticMinCase(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.makedirs(os.path.join(tmp, "v3"))
             open(os.path.join(tmp, "v3", "pages-hub.js"), "w").write("a")
-            with patch.object(server, "STATIC_MIN_DIR", tmp):
+            # T2FIX 13/12: other test modules set WEBAPP_MIN=0 at import and leak it into this worker; this test needs it unset.
+            env = {k: v for k, v in os.environ.items() if k != "WEBAPP_MIN"}
+            with patch.object(server, "STATIC_MIN_DIR", tmp), patch.dict(os.environ, env, clear=True):
                 full, inside = server.Handler._resolve("v3/pages-hub.js")
                 self.assertTrue(inside)
                 self.assertEqual(os.path.dirname(os.path.dirname(full)), tmp)
