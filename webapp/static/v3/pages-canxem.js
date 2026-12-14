@@ -22,15 +22,18 @@
   /* CANXEM2 (Khanh 18/11): the section a row sits in is decided by the server (item.group); `kind` only routes the actions. */
   var GROUP = {
     cap: { icon: 'help', name: 'Chờ trả lời' },
+    bundle: { icon: 'building', name: 'Bài nhiều loại căn' },
     hold: KIND.hold, photohold: KIND.photohold,
     straypick: { icon: 'image', name: 'Ảnh chờ chọn bài' },
     strayattach: { icon: 'image', name: 'Ảnh thêm cho căn đã lưu' },
     dup: KIND.dup, draft: KIND.draft,
     draftold: { icon: 'building', name: 'Nháp cũ' }
   };
-  var GROUP_ORDER = ['cap', 'hold', 'photohold', 'straypick', 'strayattach', 'dup', 'draft', 'draftold'];
+  var GROUP_ORDER = ['cap', 'bundle', 'hold', 'photohold', 'straypick', 'strayattach', 'dup', 'draft', 'draftold'];
   var CANCEL_GROUPS = { hold: 1, photohold: 1, straypick: 1, strayattach: 1 };
   function groupOf(item) { return item.group || item.kind; }
+  /* Luoi an toan: nhom may chu tra ve ma v3 chua biet van hien (cuoi danh sach), ten lay theo loai (kind), khong bi an im. */
+  function groupMeta(k, item) { return GROUP[k] || (item && KIND[item.kind]) || KIND.draft; }
   var ERR = {
     gone: 'Mục này đã được xử lý hoặc hết hạn rồi ạ.',
     not_found: 'Mục này không còn nữa ạ.',
@@ -119,7 +122,7 @@
 
   /* ---------------------------------------------------------------- list */
   function listRow(item) {
-    var meta = GROUP[groupOf(item)] || KIND[item.kind] || KIND.draft;
+    var meta = groupMeta(groupOf(item), item);
     var late = item.expiring_soon;
     var thumb = item.thumb
       ? '<span class="cx-thw"><img class="tn-th cx-img" src="' + esc(item.thumb) + '" alt="" loading="lazy"><i class="cx-tbadge" aria-hidden="true">' + UI.ICON[meta.icon](13) + '</i></span>'
@@ -170,11 +173,12 @@
       var groups = {};
       items.forEach(function (it) { var k = groupOf(it); (groups[k] = groups[k] || []).push(it); });
       var html = '<p class="tn-hint cx-sum">' + esc(TN('{n} mục bot đang giữ', items.length)) + '</p>';
-      GROUP_ORDER.forEach(function (k) {
+      var order = GROUP_ORDER.concat(Object.keys(groups).filter(function (k) { return GROUP_ORDER.indexOf(k) < 0; }));
+      order.forEach(function (k) {
         if (!groups[k]) return;
         var quick = CANCEL_GROUPS[k]
           ? '<button type="button" class="tn-sec__n" data-cx-cancelgroup="' + k + '">' + esc(T('Hủy cả nhóm')) + '</button>' : "";
-        html += UI.sec(T(GROUP[k].name), '<span class="tn-sec__n">' + groups[k].length + '</span>' + quick) +
+        html += UI.sec(T(groupMeta(k, groups[k][0]).name), '<span class="tn-sec__n">' + groups[k].length + '</span>' + quick) +
           '<div class="tn-grp" style="--sep:90px" data-cx-group="' + k + '">' + groups[k].map(listRow).join('') + '</div>';
       });
       return html;
@@ -278,6 +282,7 @@
   App.route('/canxem/:kind/:id', function () { return T('Chi tiết'); }, function (ctx) {
     var kind = ctx.params.kind, id = ctx.params.id;
     var data = null, picked = '', pickedOld = '', busy = false, text = '', alive = true, zoomed = null;
+    var ticks = {};   /* SPLIT70: cac loai can duoc tick tren bai co tu 3 loai tro len */
     watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page v3-page" data-canxem-detail data-kind="' + esc(kind) + '"><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
@@ -306,6 +311,8 @@
     function ask(message, action, payload, doneMessage, then) {
       PF.confirm(message, function (ok) { if (ok) run(action, payload, doneMessage, then); });
     }
+    /* SPLIT70: bao ket qua bang chinh chu may chu tra ve (text_vi, giong tin bot), roi quay lai danh sach. */
+    function bundleDone(res) { done(res && res.text_vi ? UI.addressText(SV(res.text_vi)) : T('Đã ghi ạ.')); }
     function openListing(res) {
       busy = false;
       if (res && res.open) App.replace(res.open); else App.back();
@@ -317,6 +324,31 @@
       return found;
     }
     function pickedOldId(d) { var o = pickedOldEntry(d); return o ? o.id : (d.old && d.old.id); }
+    /* SPLIT70 (mau ask-2 / ask-3-tick, Khanh 23/11): cau hoi va nhan nut do may chu gui (bundle70, giong nut b70: cua bot);
+       2 loai = ba dong tra loi ngay, tu 3 loai = dong tick + "Chon tat ca" + nut day "Dang N can". */
+    function isAllKey(k) { return k === 'both' || k === 'all'; }
+    function bundleKeys(d) { return (d.options || []).filter(function (o) { return !isAllKey(o.key); }).map(function (o) { return o.key; }); }
+    function tickedKeys(d) { return bundleKeys(d).filter(function (k) { return ticks[k]; }); }
+    function bundleRow(o, d, multi) {
+      var sub = isAllKey(o.key) ? TN('Mỗi loại một tin đúng phòng và giá, chung {n} ảnh', d.photo_count || 0)
+        : T('Đăng một tin {label}', { label: SV(o.label).replace(' · ', ', giá ') });
+      if (multi) {
+        var on = !!ticks[o.key];
+        return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" role="checkbox" aria-checked="' + on + '" data-cx-tick="' + esc(o.key) + '"><span class="tn-chk tn-chk--sq" aria-hidden="true">' + UI.ICON.check(14) + '</span>' +
+          '<span class="tn-row__lb">' + esc(SV(o.label)) + '<span class="tn-row__sub">' + esc(sub) + '</span></span></button>';
+      }
+      return UI.row({ icon: isAllKey(o.key) ? 'grid' : 'building', label: SV(o.label), sub: sub, btn: 'data-cx-bundle="' + esc(o.key) + '"' });
+    }
+    function bundleView(d) {
+      var multi = !!d.multi, keys = bundleKeys(d), n = tickedKeys(d).length;
+      var rows = (d.options || []).filter(function (o) { return multi ? keys.indexOf(o.key) >= 0 : true; });
+      var right = multi ? '<button type="button" class="tn-sec__n" data-cx-tickall>' + esc(n === keys.length ? T('Bỏ chọn hết') : T('Chọn tất cả')) + '</button>' : '';
+      return '<p class="cx-ask" data-cx-question>' + esc(UI.addressText(SV(d.title || ''))).replace(/\n/g, '<br>') + '</p>' +
+        '<p class="tn-hint cx-sum">' + esc(multi ? TN('Tick các loại muốn đăng, mỗi loại thành một tin, chung {n} ảnh.', d.photo_count || 0) : T('Bot đọc thấy hai loại căn, mỗi loại một giá.')) + '</p>' +
+        photoGrid(d, T('Ảnh của bài')) +
+        UI.sec(multi ? TN('Chọn căn để đăng · đã chọn {n}', n) : T('Chọn căn để đăng'), right) +
+        '<div class="tn-rows" data-cx-bundle-rows>' + rows.map(function (o) { return bundleRow(o, d, multi); }).join('') + '</div>';
+    }
     function view(d) {
       data = d;
       var meta = GROUP[d.group] || KIND[kind] || KIND.draft, late = d.expiring_soon;
@@ -358,6 +390,8 @@
         inner = '<p class="cx-ask">' + esc(T('Tin này giống một tin đã có')) + '</p>' + comparison(d, pickedOld) +
           (oldId && oldKind === 'listing' ? '<a class="cx-link" href="' + U3.href('/listings/' + oldId) + '" data-go="/listings/' + esc(oldId) + '">' + esc(T('Xem tin cũ ›')) + '</a>' : '') +
           (po && po.preview && (po.preview.change || []).length ? '<a class="cx-link" data-dupu-open href="' + U3.href('/dupupdate/' + encodeURIComponent(id) + '/' + encodeURIComponent(oldId)) + '" data-go="/dupupdate/' + encodeURIComponent(id) + '/' + encodeURIComponent(oldId) + '">' + esc(T('Chọn trường để cập nhật ›')) + '</a>' : '');
+      } else if (d.group === 'bundle') {
+        inner = bundleView(d);
       } else if (d.old) {
         var oldDraft = d.old.status === 'draft' || d.old.status === 'pending_info';
         inner = '<p class="cx-ask">' + esc(oldDraft ? T('Căn nháp này giống một nháp khác') : T('Căn nháp này giống một căn đã có')) + '</p>' +
@@ -393,6 +427,22 @@
       if (newPost) newPost.addEventListener('click', function () { picked = 'new_post:'; PF.haptic.select(); body.innerHTML = view(data); bind(); App.refreshChrome(); });
     }
 
+    /* SPLIT70: mot bo lang nghe tren body (khong gan lai moi lan ve lai), xu ly dong loai can / tick / chon tat ca. */
+    body.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target : null;
+      if (!t || !data || data.group !== 'bundle') return;
+      var one = t.closest('[data-cx-bundle]'), tick = t.closest('[data-cx-tick]'), all = t.closest('[data-cx-tickall]');
+      if (one) { PF.haptic.select(); run('bundle' + one.getAttribute('data-cx-bundle'), {}, '', bundleDone); return; }
+      if (tick) {
+        var key = tick.getAttribute('data-cx-tick');
+        ticks[key] = !ticks[key];
+      } else if (all) {
+        var keys = bundleKeys(data), every = tickedKeys(data).length === keys.length;
+        keys.forEach(function (k) { ticks[k] = !every; });
+      } else return;
+      PF.haptic.select(); body.innerHTML = view(data); bind(); App.refreshChrome();
+    });
+
     var loaded = false;
     /* Back from the form after the item was settled: it is gone (404/409). That is not an error, go back quietly. */
     function loadItem() {
@@ -408,6 +458,12 @@
 
     function buttons() {
       if (!data) return {};
+      if (kind === 'draft' && data.group === 'bundle') {
+        var chosen = data.multi ? tickedKeys(data) : [];
+        if (!chosen.length) return {};
+        return { main: { text: TN('Đăng {n} căn', chosen.length), loading: busy,
+          onClick: function () { run('bundlepick', { keys: chosen }, '', bundleDone); } } };
+      }
       if (kind === 'draft' && data.old) {
         var intoDraft = data.old.status === 'draft' || data.old.status === 'pending_info';
         return {
