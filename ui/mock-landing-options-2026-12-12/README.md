@@ -526,3 +526,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   nhấp nháy nhẹ (dừng khi khối ra khỏi màn hình, tắt khi giảm chuyển động).
 - **Tự chạy thì ▶| không nhấp nháy (bạn 14/12):** `A(v)` gắn `.try.auto`, luật `.try.auto … .go .ic{animation:none}`;
   tạm dừng thì nhấp nháy lại khi nút bấm được.
+- **Nút ▶ / ▶| có khung tròn, to lên chút (bạn 14/12):** vòng tròn 30px viền mảnh `--line` (▶| viền màu nút; ▶ đang tự chạy
+  viền màu nút), icon đặc 14px, dịch nhẹ sang phải cho cân thị giác.
