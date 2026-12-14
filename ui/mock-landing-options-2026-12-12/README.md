@@ -464,3 +464,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **3 bước giai đoạn 1 môi giới (bạn 14/12, câu bạn viết):** «Chuyển tiếp tin từ Zalo, WhatsApp hay Telegram — Daisy tự tách thông tin và tạo thẻ căn.» ·
   «Lưu xong, Daisy báo ngay những khách đang khớp nhu cầu và soạn sẵn tin nhắn.» · «Khách mở link giới thiệu, xem thông tin và đặt lịch xem.» (thêm dấu chấm cuối cho đều).
 - **Trang người thuê bỏ câu dưới tiêu đề bấm thử (bạn 14/12):** bỏ «Ví dụ: tìm căn 2PN ở Sơn Trà… Bấm vào ô đang nháy hoặc chọn «Tự chạy».», như trang môi giới.
+- **Nhãn «Giai đoạn n · …» không còn mono (bạn 14/12 «header trải nghiệm thử và giai đoạn 1 cùng mono hơi kì»):** nhãn trên tiêu đề giữ mono in hoa
+  (kiểu chung mọi mục); nhãn giai đoạn đổi Be Vietnam Pro 600 15px, chữ thường, màu `--primary`, cả hai trang.
