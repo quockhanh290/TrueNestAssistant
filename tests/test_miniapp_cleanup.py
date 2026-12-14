@@ -213,9 +213,15 @@ class TestClientScreens(unittest.TestCase):
     def test_no_mutation_observer_left_in_v2(self):
         sources = self._v2_js()
         # GMAP (6f525b8) uses one observer in pages-listings.js (map follows data-scheme);
-        # every other file stays observer-free (the old tpl-client row observer must not return).
+        # HEADBRAND (13/12, Khanh chose B) uses exactly one in router.js: pages draw themselves asynchronously
+        # with no completion hook, so the shell re-syncs its brand bar from one per-screen childList observer
+        # (disconnected in brandStop). Every other file stays observer-free (the old tpl-client row observer must not return).
         for name, text in sources.items():
             if name == "pages-listings.js":
+                continue
+            if name == "router.js":
+                self.assertEqual(text.count("new root.MutationObserver("), 1, name)
+                self.assertIn("st.mo.disconnect()", text)   # released with the screen, no leak
                 continue
             self.assertNotIn("MutationObserver", text, name)
         self.assertNotIn("data-tpl-client", "".join(sources.values()))
