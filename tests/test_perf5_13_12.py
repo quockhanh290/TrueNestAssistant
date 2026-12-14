@@ -66,15 +66,20 @@ def test_quality_computed_once_and_recomputed_when_data_changes(monkeypatch):
 
 
 def test_quality_recomputed_on_a_new_vietnam_day(monkeypatch):
-    """available_from is judged against today in Vietnam: tomorrow's score must not come from today's cache."""
+    """availability() reads today in Vietnam; the score today does not flip with the date, but the cache must not
+    carry an answer across midnight in case a rule ever does."""
     listing_rules._QUALITY_CACHE.clear()
     d = vntime.today()
+    calls = []
+    real = schema.quality_score
+    monkeypatch.setattr(schema, "quality_score", lambda *a, **k: calls.append(1) or real(*a, **k))
     r = _row(available_from=(d + datetime.timedelta(days=1)).isoformat())
-    before = listing_rules.listing_quality(r)
+    listing_rules.listing_quality(r); listing_rules.listing_quality(r)
+    assert len(calls) == 1
     monkeypatch.setattr(vntime, "today", lambda: d + datetime.timedelta(days=2))
     p = dict(r["parsed"]); p.setdefault("status", r["status"])
-    assert listing_rules.listing_quality(r) == schema.quality_score(p, 0)[0]
-    assert isinstance(before, (int, float))
+    assert listing_rules.listing_quality(r) == real(p, 0)[0]
+    assert len(calls) == 2
 
 
 def test_quality_cache_bounded(monkeypatch):
