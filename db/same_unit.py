@@ -4,7 +4,8 @@ Source: .coord/photohash/same-unit-measure.md sections 5-6.
 - A photo is the same photo when the dHashes (tg_listings.photo_hashes, {url: 16 hex}) are at Hamming distance <= 5.
 - A photo held by listings of >= 3 different brokers does not count (building photos: pool, gym, front).
 - Two shared photos are enough; one shared photo also needs the same district, areas within 10% and the same bedrooms.
-- Two listings of the same broker are never "the same home" here (that is the broker's own duplicate question).
+- Two listings of the same broker follow the same rule (Khanh 29/11, SAMEMG2: SURE merges one card); a same-broker MAYBE
+  is not merged and never enters the admin queue (see analyse).
 
 Every place that needs "the same home" across brokers calls same_unit() or same_unit_groups(); both read the photo
 hashes once per call and use a band index, so grouping N listings does not compare every pair against the database.
@@ -104,7 +105,7 @@ def _raw_col(conn):
 
 
 def same_broker(a, b):
-    """Owner decision 29/11: two listings of one broker are never the same home in the kho (no verdict, no merge)."""
+    """Owner decision 29/11: a same-broker pair is judged like any other, but a MAYBE is neither merged nor queued."""
     return a is None or b is None or a.broker == b.broker
 
 
@@ -160,9 +161,9 @@ class Snapshot:
         return out
 
     def same(self, a, b):
-        # Owner decision 05/11 kept on 28/11: two listings of one broker are never "the same home" here.
-        # (same_home._judge_kho_same_broker stays reachable for the kho candidate filter via judge_same_home.)
-        if same_broker(a, b):
+        # Khanh 29/11 (SAMEMG2, decisions 63/66 + 73): a same-broker pair with a SURE verdict is one home (one kho card),
+        # exactly as analyse() already treats it; only a missing listing is never the same. A same-broker MAYBE is not SURE.
+        if a is None or b is None:
             return False
         return same_home.judge_same_home(a, b, ctx=self).label == same_home.SURE
 
