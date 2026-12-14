@@ -1,8 +1,11 @@
 """Listings: CRUD, search, photos, posts, dedup."""
+import collections
 from contextlib import closing
 import json
 import logging
+import pickle
 import re
+import threading
 
 from .core import connect, _now, broker_default_city, reuse_connections
 from . import vntime
@@ -66,8 +69,41 @@ def _follow_address_edit(conn, listing_id, old, new):
 CONFIRMED_SQL = "COALESCE(l.confirmed_at, l.updated_at)"
 
 
+# PERF5 13/12: decoding a row (six json.loads + photo normalisation) is a pure function of the row's values, but
+# every page open decoded the same 300 rows again (Today: three times per request, 2.2 M json.loads over 648
+# duplicate checks). The decoded dict is remembered as a pickle under the row's own content, so an edited row is a
+# different key; each caller still gets a fresh, independent dict. In-process only, size-bounded.
+_DECODE_CACHE = collections.OrderedDict()
+_DECODE_CACHE_MAX = 2048
+_DECODE_CACHE_LOCK = threading.Lock()
+
+
 def _listing_dict(row):
-    """Decode a row and expose canonical photos plus derived legacy columns."""
+    """Decode a row and expose canonical photos plus derived legacy columns (remembered by row content)."""
+    try:
+        key = (tuple(row.keys()), tuple(row))
+        hash(key)
+    except (AttributeError, TypeError):
+        return _decode_listing_row(row)
+    with _DECODE_CACHE_LOCK:
+        blob = _DECODE_CACHE.get(key)
+        if blob is not None:
+            _DECODE_CACHE.move_to_end(key)
+    if blob is not None:
+        return pickle.loads(blob)
+    d = _decode_listing_row(row)
+    try:
+        blob = pickle.dumps(d, pickle.HIGHEST_PROTOCOL)
+    except Exception:
+        return d
+    with _DECODE_CACHE_LOCK:
+        _DECODE_CACHE[key] = blob
+        while len(_DECODE_CACHE) > _DECODE_CACHE_MAX:
+            _DECODE_CACHE.popitem(last=False)
+    return d
+
+
+def _decode_listing_row(row):
     d = dict(row)
     raw_photos = d.get("photos") or "[]"
     try:

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import time
+import functools
 import unicodedata
 from functools import cmp_to_key
 
@@ -69,7 +70,12 @@ def _parsed_number(row, key):
 
 
 def _fold(text):
-    text = unicodedata.normalize("NFD", str(text or "").lower())
+    return _fold_cached(str(text or ""))
+
+
+@functools.lru_cache(maxsize=16384)       # PERF5 13/12: pure function of the string; the ranker folds the same few thousand words per client
+def _fold_cached(text):
+    text = unicodedata.normalize("NFD", text.lower())
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
     return text.replace("đ", "d").strip()
 

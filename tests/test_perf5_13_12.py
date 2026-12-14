@@ -108,3 +108,154 @@ def test_listings_page_builds_only_the_returned_cards(monkeypatch):
     built.clear()
     body, _ = api.get_listings(B, limit=50, offset=0, bedrooms="2")
     assert body["total"] == len(body["items"]) == 10 and len(built) == 10
+
+
+# ------------------------------------------------------------------ (2) Hôm nay
+def test_area_levels_same_as_uncached_and_caller_dict_is_private():
+    from geo import locations
+    pairs = [("Hải Châu", None), ("hai chau", "Hòa Cường"), ("Quận Sơn Trà, Đà Nẵng", None), (None, "Phước Mỹ"),
+             ("Hòa Vang", "Hòa Sơn"), ("Không có", "Không có"), (None, None), ("", "")]
+    for d, w in pairs:
+        want = locations._levels_from_names(d, w)
+        assert locations.area_levels(d, w) == want
+        got = locations.area_levels(d, w)               # from cache
+        assert got == want
+        got["district"] = "MUTATED"                       # a caller changing its copy must not poison the cache
+        assert locations.area_levels(d, w) == want
+
+
+def test_area_levels_computed_once_per_pair_and_dropped_on_reload(monkeypatch):
+    from geo import locations
+    locations._AREA_LEVELS_CACHE.clear()
+    calls = []
+    real = locations._levels_from_names
+    monkeypatch.setattr(locations, "_levels_from_names", lambda *a, **k: calls.append(a) or real(*a, **k))
+    for _ in range(5):
+        locations.area_levels("Hải Châu", "Hòa Cường")
+    assert len(calls) == 1
+    locations.reload()                                    # a new catalog object -> entries of the old one are gone
+    locations.area_levels("Hải Châu", "Hòa Cường")
+    assert len(calls) == 2
+
+
+def test_area_levels_cache_bounded(monkeypatch):
+    from geo import locations
+    locations._AREA_LEVELS_CACHE.clear()
+    monkeypatch.setattr(locations, "_AREA_LEVELS_CACHE_MAX", 15)
+    for i in range(60):
+        locations.area_levels("Hải Châu", "Phường %d" % i)
+    assert len(locations._AREA_LEVELS_CACHE) <= 15
+
+
+def test_areas_match_unchanged():
+    from geo import locations
+    assert locations.areas_match({"district": "Hải Châu"}, {"district": "Hải Châu"}) is True
+    assert locations.areas_match({"district": "Sơn Trà"}, {"district": "Hải Châu"}) is False
+    assert locations.areas_match({"district": "Sơn Trà"}, {}) is True
+
+
+def _today_fixture(monkeypatch):
+    _make_db(monkeypatch)
+    for i in range(12):
+        db.create_listing(B, raw_text="Cho thuê căn %d" % i, status="submitted", lenient=True,
+                          parsed={"bedrooms": 1 + i % 3, "price_vnd": 8_000_000 + i * 300_000,
+                                  "district": ("Hải Châu", "Sơn Trà")[i % 2]})
+    cids = []
+    for i, (d, lo, hi) in enumerate([("Hải Châu", 6e6, 12e6), ("Sơn Trà", 5e6, 15e6), (None, 7e6, 9e6)]):
+        res = db.create_client(B, name="K%d" % i, requirements={"district": d, "budget_min": lo, "budget_max": hi}
+                               if d else {"budget_min": lo, "budget_max": hi})
+        cids.append(res[0] if isinstance(res, tuple) else res)
+    import sqlite3
+    with sqlite3.connect(config.DB_PATH) as conn:
+        conn.execute("UPDATE clients SET last_contact_at = ? WHERE broker_id = ?", (1.0, B))
+
+
+def test_today_counts_each_client_once_per_request(monkeypatch):
+    from webapp import api
+    from db import matching
+    _today_fixture(monkeypatch)
+    calls = []
+    real = matching.client_match_count
+    monkeypatch.setattr(matching, "client_match_count", lambda b, c, **k: calls.append(c["id"]) or real(b, c, **k))
+    body = api.get_today(B)
+    body = body[0] if isinstance(body, tuple) else body
+    ids = [c["id"] for c in (body.get("followups") or []) + (body.get("open_clients") or [])]
+    assert ids and len(calls) == len(set(calls)) == len(set(ids))      # a client in both lists is counted once
+    assert all(isinstance(c["match_count"], int) for c in (body.get("followups") or []) + (body.get("open_clients") or []))
+
+
+def test_today_reads_published_homes_once_for_both_builds(monkeypatch):
+    from webapp import api
+    import db.today as T
+    _today_fixture(monkeypatch)
+    calls = []
+    real = T._incomplete_listings_for
+    monkeypatch.setattr(T, "_incomplete_listings_for", lambda b: calls.append(b) or real(b))
+    api.get_today(B)
+    assert len(calls) == 1                                # was 2 (capped list + full hub list)
+    api.get_today(B)
+    assert len(calls) == 2                                # nothing leaks to the next request
+
+
+def test_incomplete_memo_follows_edits_between_requests(monkeypatch):
+    import db.today as T
+    _today_fixture(monkeypatch)
+    before = [row["id"] for row, _m in T.incomplete_listings_for(B)]
+    with T.request_memo():
+        a = T.incomplete_listings_for(B)
+        a.append("junk")
+        assert "junk" not in T.incomplete_listings_for(B)     # each caller owns its copy
+    row = db.list_broker_listings(B, limit=1)[0]
+    db.update_listing(row["id"], status="deleted")
+    after = [r["id"] for r, _m in T.incomplete_listings_for(B)]
+    assert row["id"] not in after and len(after) <= len(before)
+
+
+def test_get_today_result_independent_of_memo(monkeypatch):
+    """The body a request returns is the body of the same code run with no memo at all."""
+    from webapp import api
+    import db.today as T
+    _today_fixture(monkeypatch)
+    plain = api._get_today(B)
+    memo = api.get_today(B)
+    strip = lambda x: __import__("json").dumps(x, sort_keys=True, default=str)
+    assert strip(plain) == strip(memo)
+
+
+def test_decode_cache_same_rows_and_bounded(monkeypatch):
+    import sqlite3
+    from db import listings as L
+    _today_fixture(monkeypatch)
+    conn = sqlite3.connect(config.DB_PATH); conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT * FROM tg_listings WHERE broker_id = ?", (B,)).fetchall()
+    L._DECODE_CACHE.clear()
+    first = [L._listing_dict(r) for r in rows]
+    again = [L._listing_dict(r) for r in rows]
+    assert first == again == [L._decode_listing_row(r) for r in rows]
+    again[0]["parsed"]["bedrooms"] = 99                  # private copy
+    assert L._listing_dict(rows[0])["parsed"].get("bedrooms") != 99
+    monkeypatch.setattr(L, "_DECODE_CACHE_MAX", 5)
+    L._DECODE_CACHE.clear()
+    for r in rows:
+        L._listing_dict(r)
+    assert len(L._DECODE_CACHE) <= 5
+
+
+def test_decode_cache_follows_edits(monkeypatch):
+    from db import listings as L
+    _today_fixture(monkeypatch)
+    row0 = db.list_broker_listings(B, limit=1)[0]
+    assert L._listing_dict(_raw(row0["id"]))["parsed"].get("price_vnd") == row0["parsed"].get("price_vnd")
+    db.update_listing(row0["id"], parsed={**row0["parsed"], "price_vnd": 1_234_567})
+    assert db.get_listing(row0["id"])["parsed"]["price_vnd"] == 1_234_567
+
+
+def _raw(lid):
+    import sqlite3
+    conn = sqlite3.connect(config.DB_PATH); conn.row_factory = sqlite3.Row
+    return conn.execute("SELECT * FROM tg_listings WHERE id = ?", (lid,)).fetchone()
+
+
+def test_fold_unchanged():
+    from db import matching
+    assert matching._fold("Đà Nẵng ") == "da nang" and matching._fold(None) == "" and matching._fold(12) == "12"

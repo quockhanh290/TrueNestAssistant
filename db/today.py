@@ -1,7 +1,12 @@
 """Shared selection rules for the broker's Today summary."""
+import contextlib
 from contextlib import closing
 import datetime as dt
 import json
+import pickle
+import threading
+
+from core import config
 
 from .clients import CLOSED_CLIENT_STATUSES
 from .brokers import broker_pronoun
@@ -160,7 +165,38 @@ def stale_listing_count(broker_id, *, now=None, path=None):
 MISSING_LIST_TARGET = "/listings?filter=missing"
 
 
+# PERF5 13/12: one /api/today request builds the Today rows twice (the bot-capped list and the full hub list) and
+# each build re-read and re-judged every published home. Inside request_memo() the second read reuses the first
+# (stored as a pickle, so every caller still gets its own copy). Outside the scope nothing is remembered.
+_SCOPE = threading.local()
+
+
+@contextlib.contextmanager
+def request_memo():
+    outer = getattr(_SCOPE, "memo", None) is not None
+    if not outer:
+        _SCOPE.memo = {}
+    try:
+        yield
+    finally:
+        if not outer:
+            _SCOPE.memo = None
+
+
+def _memoised(key, compute):
+    memo = getattr(_SCOPE, "memo", None)
+    if memo is None:
+        return compute()
+    if key not in memo:
+        memo[key] = pickle.dumps(compute(), pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(memo[key])
+
+
 def incomplete_listings_for(broker_id):
+    return _memoised(("incomplete", config.DB_PATH, broker_id), lambda: _incomplete_listings_for(broker_id))
+
+
+def _incomplete_listings_for(broker_id):
     rows = list_broker_listings(broker_id, limit=100000,
                                 statuses=PUBLISHED_LISTING_STATUSES)
     out = []

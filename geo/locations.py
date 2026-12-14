@@ -7,10 +7,12 @@ Source: data/danang_locations.json (post-merger catalog, effective 2025-07-01).
 
 Loaded once at startup; all search is accent-insensitive.
 """
+import collections
 import functools
 import json
 import os
 import re
+import threading
 import unicodedata
 
 from geo import cities
@@ -886,9 +888,40 @@ def guess_client_area(text, city=cities.DEFAULT_CITY):
     return {"district": None, "ward": None}
 
 
+# PERF5 13/12: area_levels is a pure function of the two strings and the loaded catalog, yet each home/client
+# pair of a match count re-folded every district name again (Today with 302 homes: 22k _norm calls).
+# Remembered per (district, ward, city); the entries belong to one loaded catalog object and are dropped when
+# that object is replaced (reload(), tests swapping _DATA). Size-bounded; callers get a fresh dict each time.
+_AREA_LEVELS_CACHE = collections.OrderedDict()
+_AREA_LEVELS_CACHE_MAX = 8192
+_AREA_LEVELS_OWNER = {}
+_AREA_LEVELS_LOCK = threading.Lock()
+
+
 def area_levels(district=None, ward=None, *, city=cities.DEFAULT_CITY):
     """Return canonical ``{'district', 'ward'}`` from stored/user values."""
-    return _levels_from_names(district, ward, city=city)
+    try:
+        data = _load(city)
+        key = (district, ward, city)
+        hash(key)
+    except TypeError:
+        return _levels_from_names(district, ward, city=city)
+    with _AREA_LEVELS_LOCK:
+        if _AREA_LEVELS_OWNER.get(city) is not data:
+            for k in [k for k in _AREA_LEVELS_CACHE if k[2] == city]:
+                del _AREA_LEVELS_CACHE[k]
+            _AREA_LEVELS_OWNER[city] = data
+        hit = _AREA_LEVELS_CACHE.get(key)
+        if hit is not None:
+            _AREA_LEVELS_CACHE.move_to_end(key)
+            return dict(hit)
+    found = _levels_from_names(district, ward, city=city)
+    with _AREA_LEVELS_LOCK:
+        if _AREA_LEVELS_OWNER.get(city) is data:
+            _AREA_LEVELS_CACHE[key] = dict(found)
+            while len(_AREA_LEVELS_CACHE) > _AREA_LEVELS_CACHE_MAX:
+                _AREA_LEVELS_CACHE.popitem(last=False)
+    return found
 
 
 # HOASON2: a numbered street named like an old unit ("Hóa Sơn 2" / unit "Hòa Sơn") is not that unit

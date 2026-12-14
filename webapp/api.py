@@ -2803,6 +2803,11 @@ def _last_bill_rejected(broker_id, owed_ids):
 
 
 def get_today(broker_id, first_name=None, seen=None):
+    with today.request_memo():       # PERF5 13/12: the two Today builds of one request share one read of the published homes
+        return _get_today(broker_id, first_name, seen)
+
+
+def _get_today(broker_id, first_name=None, seen=None):
     """GET /api/today — the mini app's home screen in one call.
 
     "date" and the viewings window follow the Vietnam day (db.vntime), not
@@ -2872,6 +2877,16 @@ def get_today(broker_id, first_name=None, seen=None):
     now = vntime.to_ts(now_vn)
     all_listings = db.list_broker_listings(broker_id, limit=1_000_000)
 
+    # PERF5 13/12: one request counts a client's matching homes once (the follow-up and open lists share clients).
+    match_counts = {}
+
+    def _match_count(c):
+        key = (c.get("id"), c.get("updated_at"), c.get("status"))
+        if key not in match_counts:
+            match_counts[key] = int(matching.client_match_count(
+                broker_id, c, listings=all_listings) or 0)
+        return match_counts[key]
+
     def _today_client(c):
         contact_at = c.get("last_contact_at") or c.get("created_at") or now
         return {
@@ -2880,8 +2895,7 @@ def get_today(broker_id, first_name=None, seen=None):
             "summary": (today.NO_SHOW_TEXT if c.get("noshow_at") is not None else
                         api2._client_summary(c)["req_summary"]),
             "days_since_update": int(max(0, now - contact_at) // 86400),
-            "match_count": int(matching.client_match_count(
-                broker_id, c, listings=all_listings) or 0),
+            "match_count": _match_count(c),
         }
 
     followups = []
