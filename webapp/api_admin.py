@@ -23,6 +23,10 @@ def get_settings_api(broker_id, signed=True):
     if not _is_admin(broker_id):
         return _NOT_ADMIN
     items = settings.describe()
+    for item in items:
+        if item.get("key") == "RENTERGATE_MODE":   # RENTWAIT 13/12: the number in the «open to everyone» confirmation
+            from db import rentwait
+            item["rentwait_pending"] = rentwait.pending_count()
     groups = [{"id": gid, "label_vi": label, "items": [i for i in items if i["group"] == gid]}
               for gid, label in settings.GROUPS]
     from db.deal_source import pilot_fee_shadow   # COMMREC 29/11: admin-only trial-mode fee stats
@@ -194,7 +198,12 @@ def put_setting_api(broker_id, body, signed=True):
     except settings.SettingError as err:
         return {"error": err.code, "key": err.key or key, "error_vi": err.text_vi}, \
             (403 if err.code == "not_admin" else 400)
-    return {"key": key, "old": res["old"], "new": res["new"], "changed": res["changed"]}, 200
+    out = {"key": key, "old": res["old"], "new": res["new"], "changed": res["changed"]}
+    if key == "RENTERGATE_MODE" and res["new"] == 3 and body.get("notify_waitlist") is True:
+        # RENTWAIT 13/12: only a confirmed «open to everyone» (the confirmation shows the number) tells the waiting renters
+        from db import rentwait
+        out["rentwait_queued"] = rentwait.queue_open_notice()
+    return out, 200
 
 
 # ---- KHOREVIEW (kho "same home" review; spec .coord/khoreview/spec.md) --------------------------------------------

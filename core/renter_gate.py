@@ -43,6 +43,7 @@ POSITIVE_TTL = 600
 NEGATIVE_TTL = 60
 GRACE_SECONDS = 24 * 3600
 NOTICE_GAP = 60
+ALERT_MAX = 200          # Telegram callback alert text limit
 OPEN_REQUEST_STATUSES = ("open", "proposed", "chosen")
 
 _clock = time.time
@@ -350,14 +351,23 @@ async def bot_gate(update, context):
     text = getattr(message, "text", None) if message is not None else None
     if await allowed_async(user.id, context.bot, start_arg=start_arg_of(text)):
         return
-    line = refusal_text(lang_of(getattr(user, "language_code", None)))
+    lang = lang_of(getattr(user, "language_code", None))
+    line = refusal_text(lang)
+    try:        # RENTWAIT 13/12: keep who was turned away (never a broker / admin) to tell him once we open
+        from db import rentwait
+        rentwait.note_blocked(user.id, getattr(chat, "id", None) or user.id, lang)
+    except Exception:  # noqa: BLE001 - the refusal still goes out
+        log.warning("rentergate: waitlist note for %s failed", user.id, exc_info=True)
     due = notice_due(user.id)          # one refusal per NOTICE_GAP per renter, /start included (review 05/12)
     if query is not None:
         try:
-            if due:
-                await query.answer(line[:200], show_alert=True)
+            if due and len(line) <= ALERT_MAX:
+                await query.answer(line, show_alert=True)
             else:
                 await query.answer()      # stop the button spinner without repeating the line
+                if due:
+                    # RENTWAIT 13/12: the approved line is longer than Telegram's 200-char alert; never cut it, send it whole
+                    await context.bot.send_message(chat_id=getattr(chat, "id", None) or user.id, text=line)
         except Exception:  # noqa: BLE001
             log.debug("rentergate: callback answer failed", exc_info=True)
         raise ApplicationHandlerStop

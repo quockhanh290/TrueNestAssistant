@@ -154,10 +154,13 @@ class ModeBrokerLink(Base):
         self.assertFalse(renter_gate.allowed(R + 1))
 
     def test_exact_approved_texts(self):
-        self.assertEqual(renter_text.rentergate_text("vi"), "TrueNest đang thử nghiệm và sắp mở cho người đi thuê. "
-                         "Nếu môi giới đã gửi bạn link, bạn mở link đó nhé.")
-        self.assertEqual(renter_text.rentergate_text("en"), "TrueNest is in a trial and will open to renters soon. "
-                         "If an agent sent you a link, just open that link.")
+        # RENTWAIT 13/12: Khanh replaced the 05/12 line (popup 13/12, word for word); tests/test_rentwait_13_12.py too
+        self.assertEqual(renter_text.rentergate_text("vi"), "TrueNest chưa nhận khách thuê tự đăng ký. Khi bắt đầu nhận "
+                         "khách, mình sẽ nhắn báo bạn ngay tại đây. Nếu môi giới đã gửi bạn link căn cho thuê từ TrueNest, "
+                         "bạn xem trực tiếp trên link đó và làm việc trực tiếp với môi giới nhé.")
+        self.assertEqual(renter_text.rentergate_text("en"), "TrueNest isn't taking renter sign-ups yet. We'll message you "
+                         "here as soon as we open. If an agent sent you a TrueNest rental link, view the homes on that "
+                         "link and work with the agent directly.")
 
     def test_open_request_is_valid_for_good(self):
         self.request()
@@ -240,7 +243,6 @@ class Texts(unittest.TestCase):
         self.assertNotEqual(vi, en)
         self.assertEqual(renter_text.rentergate_text("ko"), en)      # other languages read the English line
         for line in (vi, en):
-            self.assertLessEqual(len(line), 200)                     # fits a callback alert
             self.assertNotRegex(line, r"\d{1,2}/\d{1,2}|\bngày\s+\d")   # no opening date
             self.assertNotRegex(line.lower(), r"số điện thoại|phone")
 
@@ -360,11 +362,21 @@ class BotDoor(Base):
         self.assertEqual(ops.call_args.args[0], renter_text.RENTERGATE_OPS_NO_GROUP)
 
     def test_callback_blocked_shows_alert(self):
-        update = fake_update(R, callback=True)
+        update = fake_update(R, callback=True, lang="en")       # the English line fits a callback alert (<= 200)
         with self.assertRaises(ApplicationHandlerStop):
             self.run_gate(update)
         update.callback_query.answer.assert_awaited_once()
         self.assertTrue(update.callback_query.answer.await_args.kwargs.get("show_alert"))
+        self.assertEqual(update.callback_query.answer.await_args.args[0], renter_text.rentergate_text("en"))
+
+    def test_callback_long_line_sent_whole(self):
+        # RENTWAIT 13/12: the Vietnamese line (226 chars) is over the 200-char alert; it is sent whole as a message
+        update, ctx = fake_update(R + 7, callback=True, lang="vi"), fake_context()
+        with self.assertRaises(ApplicationHandlerStop):
+            self.run_gate(update, ctx)
+        self.assertFalse(update.callback_query.answer.await_args.kwargs.get("show_alert"))
+        ctx.bot.send_message.assert_awaited_once()
+        self.assertEqual(ctx.bot.send_message.await_args.kwargs["text"], renter_text.rentergate_text("vi"))
 
     def test_admin_passes(self):
         self.assertIsNone(self.run_gate(fake_update(ADMIN, "/start")))

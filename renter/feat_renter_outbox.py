@@ -381,6 +381,11 @@ async def _renter_tick(ctx):
             if row["kind"] == "notice:askq_answer":
                 from renter import renter_askq
                 renter_askq.mark_renter_delivery(json.loads(row["payload"] or "{}").get("qid"), "sent")
+    try:        # RENTWAIT 13/12: the one «TrueNest is open» message to renters turned away before (db/rentwait.py)
+        from db import rentwait
+        await rentwait.send_due(ctx.bot, now)
+    except Exception as exc:  # noqa: BLE001 - retried by the next tick; must not stop the renter outbox
+        logging.getLogger(__name__).warning("rentwait send_due failed: %r", exc)
 
 
 def renter_tick(ctx):

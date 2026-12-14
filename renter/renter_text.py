@@ -3889,13 +3889,27 @@ _add_texts({
 
 
 # RENTERGATE (Khanh 05/12): the one line a renter reads when the renter side is not open to them yet (renter bot reply,
-# button alert, mini app 403). Khanh duyet nguyen van 05/12 (review-05-12/rentergate-cau-cho-duyet.md).
+# button alert, mini app 403). RENTWAIT 13/12: Khanh replaced the 05/12 line (popup 13/12, word for word); it now says
+# we will message the renter when we open (db/rentwait.py keeps who was turned away).
 # Vietnamese and English only (Khanh 05/12); ru / zh / ko read the English line.
 _RENTERGATE = {
-    "vi": _renter_vi("TrueNest đang thử nghiệm và sắp mở cho người đi thuê. Nếu môi giới đã gửi [[you]] link, "
-                     "[[you]] mở link đó nhé."),
-    "en": "TrueNest is in a trial and will open to renters soon. If an agent sent you a link, just open that link.",
+    "vi": ("TrueNest chưa nhận khách thuê tự đăng ký. Khi bắt đầu nhận khách, mình sẽ nhắn báo bạn ngay tại đây. "
+           "Nếu môi giới đã gửi bạn link căn cho thuê từ TrueNest, bạn xem trực tiếp trên link đó và làm việc trực tiếp "
+           "với môi giới nhé."),
+    "en": ("TrueNest isn't taking renter sign-ups yet. We'll message you here as soon as we open. If an agent sent you a "
+           "TrueNest rental link, view the homes on that link and work with the agent directly."),
 }
+
+# RENTWAIT 13/12 (Khanh duyệt nguyên văn, popup 13/12): the one message a turned-away renter gets when the admin opens
+# the renter bot to everyone (mode 3) and confirms. No button; the reply goes into the normal request intake.
+_RENTWAIT_OPEN = {
+    "vi": "TrueNest đã bắt đầu nhận khách thuê. Bạn muốn tìm chỗ như thế nào, nói mình biết mình tìm cho bạn nhé.",
+    "en": "TrueNest is now open to renters. Tell us what kind of place you're looking for and we'll find it for you.",
+}
+
+
+def rentwait_open_text(lang):
+    return _RENTWAIT_OPEN.get(lang, _RENTWAIT_OPEN["en"])
 
 
 # Ops bot, once per process: mode 2 chosen but the renter test group id is missing / not a negative number. CHO DUYET.

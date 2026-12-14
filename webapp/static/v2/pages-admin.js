@@ -126,6 +126,13 @@
         }
         return { ok: true, value: v };
       }
+      /* RENTWAIT 13/12: mo bot khach cho tat ca (che do 3) luon hoi lai, ghi so nguoi se nhan tin bao mo; bam xac nhan
+         moi gui (notify_waitlist). Cau hoi la cau moi, cho Khanh duyet. */
+      function rentwaitAsk(next) {
+        if (it.key !== 'RENTERGATE_MODE' || next !== 3) return null;
+        var n = Number(it.rentwait_pending) || 0;
+        return 'Mở bot khách cho tất cả? ' + nf.format(n) + ' người từng bị chặn sẽ nhận tin báo TrueNest đã mở, mỗi người một lần (tin rơi vào 23:00–06:00 thì gửi lúc 06:00).';
+      }
       function confirmText(next) {
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.';
         var nextText = fmtVal(it, next);
@@ -152,6 +159,11 @@
           PF.haptic.tap();
           var r = readValue(); if (!r.ok) { fail(r.text); return; }
           if (r.value === it.value) { sh.close(); return; }
+          var openAsk = rentwaitAsk(r.value);
+          if (openAsk) {
+            PF.confirm(openAsk, function (ok) { if (ok) send(function () { return API.putAdminSetting(it.key, r.value, { notify_waitlist: true }); }, r.value); });
+            return;
+          }
           run(function () { return API.putAdminSetting(it.key, r.value); }, r.value, confirmText(r.value));
           return;
         }

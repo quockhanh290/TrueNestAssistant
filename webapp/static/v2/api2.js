@@ -478,8 +478,13 @@
     adminOps: function (params) { return request('GET', '/api/admin/ops', params || null); },
     adminOpsOne: function (id) { return request('GET', '/api/admin/ops/' + encodeURIComponent(id)); },
     adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },
-    /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
-    putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },
+    /** PUT /api/admin/settings { key, value[, notify_waitlist] } -> { key, old, new, changed[, rentwait_queued] }.
+     *  RENTWAIT 13/12: extra.notify_waitlist=true only after the admin confirmed «Mở cho tất cả» (RENTERGATE_MODE 3). */
+    putAdminSetting: function (key, value, extra) {
+      var body = { key: key, value: value };
+      if (extra && extra.notify_waitlist === true) body.notify_waitlist = true;
+      return request('PUT', '/api/admin/settings', null, body);
+    },
     /** PUT /api/admin/settings { key, reset:true } -> về mặc định. */
     resetAdminSetting: function (key) { return request('PUT', '/api/admin/settings', null, { key: key, reset: true }); },
 

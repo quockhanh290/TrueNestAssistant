@@ -420,6 +420,13 @@
         }
         return { ok: true, value: v };
       }
+      /* RENTWAIT 13/12: mo bot khach cho tat ca (che do 3) luon hoi lai, ghi so nguoi se nhan tin bao mo; bam xac nhan
+         moi gui (notify_waitlist). Cau hoi la cau moi, cho Khanh duyet. */
+      function rentwaitAsk(next) {
+        if (it.key !== 'RENTERGATE_MODE' || next !== 3) return null;
+        var n = Number(it.rentwait_pending) || 0;
+        return 'Mở bot khách cho tất cả? ' + nf.format(n) + ' người từng bị chặn sẽ nhận tin báo TrueNest đã mở, mỗi người một lần (tin rơi vào 23:00–06:00 thì gửi lúc 06:00).';
+      }
       function confirmText(next) {
         if (it.key === 'TRUENEST_FEE_ENABLED') return next ? 'Bật thu phí khách TrueNest? Giao dịch ghi từ bây giờ bị tính ' + fmtVal(items.TRUENEST_FEE_RATE, items.TRUENEST_FEE_RATE.value) + ' hoa hồng, và môi giới nhận tin báo ngay.' : 'Tắt thu phí khách TrueNest? Giao dịch mới không tính phí; nợ cũ tạm không nhắc, không chặn.';
         if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Kết thúc giai đoạn thử nghiệm? Các giao dịch đã ghi vẫn được miễn phí giới thiệu.';
@@ -447,6 +454,11 @@
           PF.haptic.tap();
           var r = readValue(); if (!r.ok) { fail(r.text); return; }
           if (r.value === it.value && !(terms && terms.pending && (terms.money_keys || []).indexOf(it.key) >= 0)) { sh.close(); return; }
+          var openAsk = rentwaitAsk(r.value);
+          if (openAsk) {
+            PF.confirm(openAsk, function (ok) { if (ok) send(function () { return API.putAdminSetting(it.key, r.value, { notify_waitlist: true }); }); });
+            return;
+          }
           run(function () { return API.putAdminSetting(it.key, r.value); }, confirmText(r.value));
           return;
         }
