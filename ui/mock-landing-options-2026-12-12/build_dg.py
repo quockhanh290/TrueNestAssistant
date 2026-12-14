@@ -924,7 +924,18 @@ H_CSS = """
 .try .cap{margin-bottom:-40px;position:relative;z-index:2}
 /* đổi góc nhìn (bạn 14/12): bỏ chú thích trên đỉnh máy, thay bằng nhãn vai; khách mở /s/ thì máy là trình duyệt có thanh địa chỉ */
 .try .cap{display:none!important}
-.try{--role:var(--primary)}.try.r-kh{--role:var(--acc-teal)}
+.try{--role:var(--primary);--role-kh:var(--acc-teal)}.try.r-kh{--role:var(--role-kh)}
+/* nền tối (bạn 14/12 «hơi sáng quá trên nền đen»): xanh ngọc pha 35 % nền, quầng sáng nhạt hơn */
+@media (prefers-color-scheme:dark){.try{--role-kh:color-mix(in srgb,var(--acc-teal) 65%,var(--bg))}.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 40%,transparent)}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.trypos .tbi{display:flex;gap:8px;margin-left:6px}
+.trypos .tbi button{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.trypos .tbi .ic{width:17px;height:17px;stroke-width:2.2}.trypos .tbi .au .ic{width:15px;height:15px}
+.trypos .tbi .au[aria-pressed="true"]{border-color:var(--primary);color:var(--primary)}
+.trypos .tbi .go{border:0;background:var(--primary);color:var(--on-primary);transition:opacity .25s,background .25s}
+.trypos .tbi .go:disabled{background:var(--surface-2);color:var(--ink-3);cursor:default}
+.trypos .tbi .go:not(:disabled)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 3px var(--signal);animation:hotr 1.6s ease-out infinite;pointer-events:none}
+.off .trypos .go::after{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
 .try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .urlb{position:absolute;z-index:3;left:0;right:0;top:calc(var(--u)*10.5);height:calc(var(--u)*10);padding:0 calc(var(--u)*3.5) calc(var(--u)*1.6);background:var(--surface);display:none;align-items:flex-end}
 .try.web .urlb{display:flex}.try.web .zw{top:calc(var(--u)*20.5)}.try.web .sbar{background:var(--surface)}
@@ -1166,9 +1177,10 @@ def h_try(steps=None, blocks=None, head=("D", "Daisy · Trợ lý ảo TrueNest"
             '<div class="dev scope-light"><div class="sc">' % ("kh" if r0 != "mg" else "mg", " web" if r0 == "web" else "", tid, E(hint), attrs) + SBAR + URLB +
             '<div class="zw">%s%s</div><i class="dimv"></i><i class="rip"></i></div></div>%s'
             '<div class="trypos"><span class="dots">%s</span><span data-n>1/%d</span>'
-            '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button></div>'
-            '<div class="trybar"><button type="button" class="go" data-go disabled>Bước tiếp theo<svg class="ic"><use href="#i-arrow"/></svg></button>'
-            '<button type="button" class="au" data-auto aria-pressed="false"><svg class="ic"><use href="#i-play"/></svg><span>Tự chạy</span></button></div></div>') % (
+            '<button type="button" class="rs" data-reset hidden aria-label="Làm lại từ đầu" title="Làm lại từ đầu"><svg class="ic"><use href="#i-redo"/></svg></button>'
+            # nút thành icon nằm cạnh chấm chỉ bước (bạn 14/12)
+            '<span class="tbi"><button type="button" class="au" data-auto aria-pressed="false" title="Tự chạy"><svg class="ic"><use href="#i-play"/></svg><span class="vh">Tự chạy</span></button>'
+            '<button type="button" class="go" data-go disabled title="Bước tiếp theo"><svg class="ic"><use href="#i-arrow"/></svg><span class="vh">Bước tiếp theo</span></button></span></div></div>') % (
         "".join(shots), "".join(hots), caps, dots, len(steps))
 
 
@@ -1603,7 +1615,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  // nút gợi ý nằm DƯỚI máy, cùng hàng «Tự chạy | Từ đầu» (đặc tả 14/12 C.4): không còn viên chữ đè lên ô Message và tin cuối
  go.addEventListener('click',function(){A(false);tap()});
  // nút phụ: ▶ Tự chạy ↔ ⏸ Tạm dừng (bạn 14/12)
- function A(v){auto=v;ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');ab.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy';ab.setAttribute('aria-pressed',v?'true':'false')}
+ function A(v){auto=v;ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');ab.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy';ab.title=v?'Tạm dừng':'Tự chạy';ab.setAttribute('aria-pressed',v?'true':'false')}
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
  function unlift(keep){pop._wh=0;if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)
@@ -1730,7 +1742,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  function show(i){var r=caps[i].dataset.r,kf=++ftok;if(r===role||reduce||!started){fn.classList.remove('on');dev.style.removeProperty('--fy');dev.style.transition='';setRole(r);show0(i);return}
    var tl=t.classList.contains('tilt'),a=tl?108:90,b=tl?-72:-90,nx=zw.querySelector(':scope>[data-i="'+i+'"]');go.disabled=true;
    Promise.resolve(nx&&nx.tagName==='IMG'?tnReady(nx).then(function(){nx._ok=1}):0).then(function(){if(kf!==ftok)return;
-   fn.textContent=TO[r];fn.style.background=r==='mg'?'var(--primary)':'var(--acc-teal)';
+   fn.textContent=TO[r];fn.style.background=r==='mg'?'var(--primary)':'var(--role-kh)';
    fn.style.top=(dev.getBoundingClientRect().top-t.getBoundingClientRect().top)+'px';fn.classList.add('on');
    dev.style.transition='transform .55s cubic-bezier(.55,0,.75,.2)';dev.style.setProperty('--fy',a+'deg');
    setTimeout(function(){if(kf!==ftok)return;setRole(r);hold=700;show0(i);dev.style.transition='none';dev.style.setProperty('--fy',b+'deg');

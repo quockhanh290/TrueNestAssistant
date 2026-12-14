@@ -512,3 +512,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   mờ của khung cỡ gấp 3 mỗi khung hình là chỗ giật); màn mới dựng nội dung sau khi lật xong (`hold` 700ms). Nhãn nổi nằm vắt
   ngang mép trên máy (đo vị trí đỉnh máy lúc lật), bỏ 40px chừa trên đầu, `.stp>.try` kéo lên 22px. Nút «Bước tiếp theo» /
   «Tự chạy» co theo chữ (`flex:0 0 auto`), không kéo giãn. Đo 360 / Pixel 7 / 1440: không tràn ngang, không lỗi.
+- **Xanh dịu hơn trên nền tối; nút thành icon cạnh chấm chỉ bước (bạn 14/12):** chế độ tối `--role-kh` = xanh ngọc pha 35 %
+  nền (`color-mix`, không thêm mã màu), quầng sáng 40 % (sáng vẫn 70 %); nhãn nổi theo `--role-kh`. Hàng `.trybar` bỏ, hai nút
+  thành icon tròn 40px nằm cuối hàng chấm `dots · 1/5 · ↺ · ▶ · →` (▶/⏸ viền, → nền màu nút có vòng nhấn; chữ giữ trong
+  `.vh` cho trình đọc màn hình, `title` đổi Tự chạy ↔ Tạm dừng). Đo 390 sáng / tối: lật, tự chạy đúng, không tràn, không lỗi.
