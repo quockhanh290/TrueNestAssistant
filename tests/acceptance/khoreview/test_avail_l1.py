@@ -291,19 +291,18 @@ def test_08_no_bridging(world, on):
     assert set(_group_fresh(world)) == {"kb"}
 
 
-def test_09_old_forwarded_post_does_not_spread(world, on):
+def test_09_old_forwarded_post_still_spreads(world, on):
+    # Khanh 14/12 (AVAILFWD): bỏ luật «ngày gốc ≤ 7 ngày»; «Người ta còn chuyển tiếp thì là còn trống.»
     ka, kb, _ = trio(world)
-    assert av().on_confirmed(ka, "new_post", origin_ts=time.time() - 10 * DAY) == 0
-    assert av().on_confirmed(ka, "new_post", origin_ts=time.time() - 3 * DAY) == 2
+    assert av().on_confirmed(ka, "new_post", origin_ts=time.time() - 10 * DAY) == 2
     assert world.listing(ka)["status"] == "submitted"
 
 
-def test_10_verbatim_copy_does_not_refresh_that_copy(world, on):
+def test_10_verbatim_copy_still_refreshes_that_copy(world, on):
+    # Khanh 14/12 (AVAILFWD): bỏ luật «bản chép» (Jaccard >= 0,9); chuyển tiếp nguyên văn vẫn làm tươi tin cùng căn.
     ka, kb, kc = trio(world)
     _text(world, ka, world.listing(kb)["raw_text"])
-    assert av().on_confirmed(ka, "new_post") == 1
-    assert set(_group_fresh(world)) == {kc}
-    assert av().on_confirmed(ka, "confirm") >= 1                     # 2.1 is for new posts only: E3 still spreads
+    assert av().on_confirmed(ka, "new_post") == 2
     assert set(_group_fresh(world)) == {kb, kc}
 
 
