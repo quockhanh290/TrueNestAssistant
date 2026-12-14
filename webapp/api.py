@@ -303,6 +303,31 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
     return d
 
 
+LISTING_SOURCE_CHANNELS = ("telegram", "zalo", "whatsapp", "app")
+
+
+def listing_source(row):
+    """SRCINFO 13/12 (Khanh): where a home came from, for its own broker only (callers check ownership).
+    {channel, group, at}: channel 'telegram' | 'zalo' | 'whatsapp' | 'app'; group = Telegram group title
+    (group_listing_origin) for a Telegram home, else None; at = created_at (epoch s).
+    Never a sender name. A home with no recorded channel (NULL, before 27/11) -> None: the block is hidden."""
+    channel = str(row.get("source_channel") or "").strip().lower()
+    if channel not in LISTING_SOURCE_CHANNELS:
+        return None
+    group = None
+    if channel == "telegram" and row.get("id") is not None:
+        from contextlib import closing
+        from db.core import connect
+        try:
+            with closing(connect()) as conn:
+                hit = conn.execute("SELECT title FROM group_listing_origin WHERE listing_id = ?",
+                                   (str(row["id"]),)).fetchone()
+        except Exception:
+            hit = None
+        group = (str(hit[0]).strip() or None) if hit and hit[0] else None
+    return {"channel": channel, "group": group, "at": row.get("created_at")}
+
+
 def _photos_deep_link(listing_id):
     """Telegram entry point for adding photos to a pending web listing."""
     username = (getattr(config, "BOT_USERNAME", "") or "").strip().lstrip("@")
@@ -610,6 +635,8 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
         return {"error": "not_found"}, 404
     result = listing_detail(row, photo_token=photo_token,
                             viewer_id=broker_id)
+    # SRCINFO 13/12: «Nguồn tin» only here, after the owner check; never in listing_detail/summary (/s/, renter, xbroker).
+    result["source"] = listing_source(row)
     result["activity"] = listing_rules.listing_activity(broker_id, listing_id)
     from db import rawdesc
     result["can_rewrite_description"] = rawdesc.can_rewrite(broker_id, listing_id)

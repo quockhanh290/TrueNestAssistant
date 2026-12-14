@@ -1522,3 +1522,8 @@ section.view:has(.v3-hub--band)>.tn-page-header .tn-page-header__title{visibilit
 .v3-fx:has(.v3-lr--fresh){padding-bottom:110px}
 .v3-fx .v3-lr--fresh .v3-st3,.v3-fx .v3-lr--fresh .v3-sep{display:none}
 .v3-fx .v3-lr--fresh .v3-lr__l3{grid-column:3}
+
+/* SRCINFO 13/12: khối «Nguồn tin» cuối chi tiết căn (mẫu source-info-13-12 01a/02/04a); màu chỉ qua token. */
+.v3-src .tn-row__icon{color:var(--b-ink-2)}
+.v3-src-note{margin:8px 10px 0;color:var(--b-ink-3);font:400 12px/16px var(--f-body);display:flex;gap:6px;align-items:flex-start}
+.v3-src-note svg{flex:none;margin-top:1px}

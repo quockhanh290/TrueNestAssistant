@@ -232,8 +232,9 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
                    parsed=None, missing_fields=None, status="draft",
                    content_hash=None, path=None, lenient=False, changed_by="broker",
                    source_channel="telegram"):
-    """Create a listing.  ``source_channel`` ('zalo' | 'whatsapp' | 'telegram') is the
-    channel the post came in on (BRIDGEFIX3); None stores NULL = unknown.
+    """Create a listing.  ``source_channel`` ('zalo' | 'whatsapp' | 'telegram' | 'app') is the
+    channel the post came in on (BRIDGEFIX3); 'app' = typed in the mini app (SRCINFO 13/12);
+    None stores NULL = unknown.
 
     ``lenient`` is an explicit bot-only escape hatch for parser output: bad
     parsed fields are omitted, appended to ``missing_fields``, and returned
