@@ -457,3 +457,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   dưới 390px khoảng cột 12px, nhãn 11,5px. Đo: cả 3 nhãn một dòng ở 375 / 390 / 1440px.
   Icon và số chung một dòng (bạn 14/12 «sao không gom icon và số vào 1 dòng»): ô số là lưới 2 cột (icon | số), nhãn trải hết bên dưới, không xuống dòng;
   đo 375 / 390 / 1440px cả hai trang: nhãn một dòng, không tràn ngang.
+  Trải đều 3 cột hết bề ngang (bạn 14/12): `justify-content:space-between`, rộng tối đa 620px như đoạn mở đầu; cột cuối thẳng lề phải đoạn chữ
+  (đo: 1440px 192–812 khớp đoạn chữ 192–812; 375px 20–355 khớp; 390px lệch 1px do 3 nhãn gần đầy khung).

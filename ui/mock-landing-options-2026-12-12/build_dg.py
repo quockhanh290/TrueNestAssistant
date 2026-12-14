@@ -747,7 +747,7 @@ H_CSS = """
 .cnt .num{font-size:34px;color:var(--night-ink)}
 .cnt span{font-size:12px;color:var(--night-ink-2)}
 .cnt div{grid-template-columns:auto 1fr;align-items:center;column-gap:8px}
-.cnt div{flex:none}.cnt span{grid-column:1/-1;white-space:nowrap}
+.cnt div{flex:none}.hh .cnt{justify-content:space-between;max-width:620px}.cnt span{grid-column:1/-1;white-space:nowrap}
 .cnt .ic{width:22px;height:22px;color:var(--night-signal)}
 @media (max-width:389px){.hh .cnt{gap:12px}.hh .cnt span{font-size:11.5px}}
 /* vòng cung hero chạy như slideshow (Khanh 12/12): 5 vị trí cung giữ nguyên, các màn trượt qua; máy giữa to nhất, trên cùng */
