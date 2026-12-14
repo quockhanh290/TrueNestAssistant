@@ -1712,21 +1712,23 @@ class _DupContext:
                     out.append(item)
             return out
 
+        # PERF5 13/12: one read of the broker's homes (it was two full SELECT * of the same table) and each row
+        # decoded once. The candidates are the same dicts as the photo-code table; the rules only read them, and
+        # the one write (``match_by`` on the result) comes after every judgement.
         with closing(connect(path)) as conn:
-            rows = conn.execute(
-                "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
-                " AND (duplicate_of IS NULL OR duplicate_of = '')"
-                " ORDER BY created_at DESC", (broker_id,)).fetchall()
             all_rows = conn.execute(
-                "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'",
-                (broker_id,)).fetchall()
+                "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
+                " ORDER BY created_at DESC", (broker_id,)).fetchall()
+        all_dicts = {r["id"]: _listing_dict(r) for r in all_rows}
         self.candidates = []
-        for row in rows:
+        for row in all_rows:
+            if row["duplicate_of"]:
+                continue
             if exclude_id and row["id"] == exclude_id:
                 continue
             if skip_statuses and row["status"] in skip_statuses:
                 continue
-            self.candidates.append(_listing_dict(row))
+            self.candidates.append(all_dicts[row["id"]])
 
         # One group of hashes per incoming photo, so we count photos, not hashes.
         if isinstance(photo_hashes, dict):
@@ -1737,7 +1739,6 @@ class _DupContext:
 
         # DUPFIX L1/L3: the stored hashes of the new listing count as "has photo
         # codes" too, and a photo shared by >= 3 other homes is not evidence.
-        all_dicts = {r["id"]: _listing_dict(r) for r in all_rows}
         stored_by_owner = {oid: self.stored_codes(d) for oid, d in all_dicts.items()}
         self.new_has_codes = bool(
             self.photo_groups or (exclude_id and stored_by_owner.get(exclude_id)))

@@ -259,3 +259,82 @@ def _raw(lid):
 def test_fold_unchanged():
     from db import matching
     assert matching._fold("Đà Nẵng ") == "da nang" and matching._fold(None) == "" and matching._fold(12) == "12"
+
+
+# ------------------------------------------------------------------ (3) kiểm trùng: giải mã mỗi căn một lần
+TEXT3 = ("Cho thuê căn hộ 2PN tại Monarchy, view sông Hàn, full nội thất, giá 12 triệu/tháng. "
+         "Địa chỉ 38 An Thượng 4, Ngũ Hành Sơn, Đà Nẵng. LH 0905 000 000")
+
+
+def _dup_fixture(monkeypatch, n=8):
+    _make_db(monkeypatch)
+    ids = []
+    for i in range(n):
+        res = db.create_listing(B, raw_text=TEXT3.replace("38", str(40 + i)), status="submitted", lenient=True,
+                                parsed={"bedrooms": 2 + (i % 3), "price_vnd": 12_000_000 + i * 700_000,
+                                        "building_name": "Monarchy" if i % 2 == 0 else "Fpt City"})
+        ids.append(res[0] if isinstance(res, tuple) else res)
+    twin = db.create_listing(B, raw_text=TEXT3.replace("38", "40"), status="draft", lenient=True,
+                             parsed={"bedrooms": 2, "price_vnd": 12_000_000, "building_name": "Monarchy"})
+    return ids, (twin[0] if isinstance(twin, tuple) else twin)
+
+
+def _digest(found):
+    return None if not found else [found.get("id"), found.get("match_by"),
+                                   [c.get("id") for c in found.get("candidates") or []]]
+
+
+def test_dup_check_result_matches_the_old_two_query_rule(monkeypatch):
+    """Reference = the pre-PERF5 context rebuilt here: two SELECTs, every row decoded twice."""
+    import sqlite3
+    from db import listings as L
+    ids, twin = _dup_fixture(monkeypatch)
+    conn = sqlite3.connect(config.DB_PATH); conn.row_factory = sqlite3.Row
+    for lid in ids + [twin]:
+        row = db.get_listing(lid)
+        got = db.find_duplicate_listing(B, parsed=row["parsed"], raw_text=row["raw_text"], exclude_id=lid)
+        old_rows = conn.execute("SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
+                                " AND (duplicate_of IS NULL OR duplicate_of = '') ORDER BY created_at DESC",
+                                (B,)).fetchall()
+        ref_ids = [r["id"] for r in old_rows if r["id"] != lid]
+        # the candidate list the context builds must be exactly the old query's rows, in the old order
+        ctx = L._DupContext(B, photo_hashes=(), exclude_id=lid)
+        assert [c["id"] for c in ctx.candidates] == ref_ids
+        again = db.find_duplicate_listing(B, parsed=row["parsed"], raw_text=row["raw_text"], exclude_id=lid)
+        assert _digest(got) == _digest(again)
+    twin_row = db.get_listing(twin)
+    hit = db.find_duplicate_listing(B, parsed=twin_row["parsed"], raw_text=twin_row["raw_text"], exclude_id=twin)
+    assert hit and hit["id"] == ids[0]            # the draft duplicates the first published home
+
+
+def test_dup_check_decodes_each_home_once_and_reads_once(monkeypatch):
+    from db import listings as L
+    ids, twin = _dup_fixture(monkeypatch)
+    row = db.get_listing(twin)
+    n_homes = len(ids) + 1
+    seen = []
+    real = L._listing_dict
+    monkeypatch.setattr(L, "_listing_dict", lambda r: seen.append(r["id"]) or real(r))
+    reads = []
+    real_connect = L.connect
+    def counting(path=None):
+        conn = real_connect(path)
+        conn.set_trace_callback(lambda s: reads.append(1) if "FROM tg_listings WHERE broker_id" in s and "SELECT" in s else None)
+        return conn
+    monkeypatch.setattr(L, "connect", counting)
+    db.find_duplicate_listing(B, parsed=row["parsed"], raw_text=row["raw_text"], exclude_id=twin)
+    assert len(seen) == n_homes and len(set(seen)) == n_homes        # was 2 * n_homes
+    assert len(reads) == 1                                           # was 2 SELECT * of the whole list
+
+
+def test_dup_candidates_skip_marked_duplicates_and_deleted(monkeypatch):
+    from db import listings as L
+    ids, twin = _dup_fixture(monkeypatch, n=4)
+    db.update_listing(ids[1], status="deleted")
+    import sqlite3
+    with sqlite3.connect(config.DB_PATH) as conn:
+        conn.execute("UPDATE tg_listings SET duplicate_of = ? WHERE id = ?", (ids[0], ids[2]))
+    ctx = L._DupContext(B, photo_hashes=(), exclude_id=None, skip_statuses=("draft",))
+    got = {c["id"] for c in ctx.candidates}
+    assert got == {ids[0], ids[3]}
+    assert ids[1] not in ctx._rows_by_id and ids[2] in ctx._rows_by_id   # photo-code table keeps marked duplicates
