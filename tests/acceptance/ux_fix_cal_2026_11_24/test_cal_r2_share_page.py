@@ -10,7 +10,7 @@ import pytest
 from cal_harness import (HEX, SHEET, appear, day_cells, gone, h, listing, set_vn_clock, share_page, site)  # noqa: F401
 from ux_harness import Web
 
-FORM = '[data-form="book"]'
+FORM = '[data-form="bookall"]'   # BOOKALL 08/12: the confirm step's form (multi) is data-form="bookall"
 QUICK = FORM + " [data-day]:not([data-band])"
 MORE = FORM + " [data-day-more]"
 PHONE = "0901234567"
@@ -23,6 +23,10 @@ def open_share(h, site, lang=None, clock=None):
     token = share_page([lid])
     site.taps = 0
     site.page.goto(f"{site.base}/s/{token}" + (f"?lang={lang}" if lang else ""))
+    # BOOKALL 08/12 (6ee822cb) + M-MAUD 11/12: the form lives in the confirm step (#v-bk, hidden). A one-home link
+    # opens on the home's detail whose pinned bar has «Đặt lịch xem» ([data-bar-book]): one tap adds the home and
+    # opens the confirm step. That tap is the page's own entry to the form, not a tap of the day picker.
+    site.page.locator("[data-bar-book]:visible").first.click()
     site.page.wait_for_selector(FORM)
     site.token = token
     return token
@@ -85,7 +89,7 @@ def test_server_sends_today_last_day_and_usable_days(h):
     with Web() as w:
         st, html = w.page(token)
     assert st == 200
-    form = re.search(r"<form[^>]*data-form=\"book\"[^>]*>", html).group(0)
+    form = re.search(r"<form[^>]*data-form=\"bookall\"[^>]*>", html).group(0)       # BOOKALL 08/12: the confirm step's form
     assert 'data-today="2026-11-10"' in form, form
     assert 'data-last="2026-11-16"' in form, form
     m = re.search(r'data-usable-days="([^"]*)"', form)
