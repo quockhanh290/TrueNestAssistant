@@ -2410,6 +2410,51 @@ class Server(ThreadingHTTPServer):
                       client_address[0])
 
 
+# OPENFAST 14/12: the first app open after a (re)start paid for loading the address catalogs (building list with
+# ~1,070 compiled name patterns, streets/wards JSON) and the lazily imported modules of the hub routes. Measured on a
+# copy of the staging DB (Windows): first GET /api/today 386-529 ms vs 35-78 ms once warm; on staging 1,017 ms (first
+# /api requests since the 13:42 restart). These are process-wide read-only caches filled by the same loaders a
+# request calls, so loading them at start changes no answer, only when the cost is paid.
+WARM_MODULES = ("db.consent", "db.fresh_ui", "db.funnel", "db.ops_act", "db.pending_asks", "db.terms_sync",
+                "db.today_all", "intake.pending_ask")
+
+
+def _warm_loaders():
+    from geo import buildings, locations
+    return (locations._load, buildings.load_catalog)
+
+
+def warm_caches():
+    """Fill the start-up caches of the broker home screen. Never raises; returns the time taken in ms."""
+    import importlib
+    t0 = time.perf_counter()
+    for name in WARM_MODULES:
+        try:
+            importlib.import_module(name)
+        except Exception:
+            log.warning("warm-up: import %s failed", name, exc_info=True)
+    try:
+        loaders = _warm_loaders()
+    except Exception:
+        log.warning("warm-up: catalogs not importable", exc_info=True)
+        loaders = ()
+    for load in loaders:
+        try:
+            load()
+        except Exception:
+            log.warning("warm-up: %s failed", getattr(load, "__qualname__", load), exc_info=True)
+    ms = int((time.perf_counter() - t0) * 1000)
+    log.info("warm-up done in %d ms", ms)
+    return ms
+
+
+def start_warm_up():
+    """Background thread: the port is already bound, so a request never waits on the warm-up to be accepted."""
+    t = _threading.Thread(target=warm_caches, name="warm-up", daemon=True)
+    t.start()
+    return t
+
+
 def main():
     if not BOT_TOKEN and not DEV_MODE:
         raise SystemExit("Set TELEGRAM_BOT_TOKEN (or WEBAPP_DEV=1 for local "
@@ -2417,6 +2462,7 @@ def main():
     srv = Server((HOST, PORT), Handler)
     log.info("TrueNest webapp on http://localhost:%s%s", PORT,
              "  (dev: demo mode on)" if DEV_MODE else "")
+    start_warm_up()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
