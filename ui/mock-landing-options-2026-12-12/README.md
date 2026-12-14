@@ -434,3 +434,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Viền khung chat dày theo tỉ lệ máy (bạn 14/12 «răng cưa ở khung bot»):** viền 1px cố định của bong bóng tin, thẻ mô tả bot, nút bàn phím, đường kẻ
   thanh tên bot và ô nhập; máy dựng gấp 3 rồi thu lại nên viền chỉ còn ~0,3px, vẽ thành bậc thang. Đổi sang `u × 0,35` (hiện ra ~1px): đường viền
   liền và mịn ở DPR 1 và 2. Thử thêm `u × 0,5` (dày quá) và bỏ viền bong bóng bot (mất mép trên nền kem). Kiểm: 6 giai đoạn chạy hết, tự chạy ok.
+- **Chữ trong thẻ «Bot này có thể làm gì?» to và rõ hơn (bạn 14/12 «chữ ở trong khung bot»):** chữ thẻ 3,15u (~9,5px trên trang) nhỏ hơn chữ tin nhắn nên vẫn rỗ.
+  Thẻ rộng 84% → 92%, chữ 3,45u, dòng 1,3: xuống dòng y như cũ, dòng tiêu đề vẫn thấy. Thử chữ to mà giữ bề rộng (thẻ dài ra, mất tiêu đề) và đậm 600 (nét bết).

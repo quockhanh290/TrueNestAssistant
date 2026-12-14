@@ -859,7 +859,8 @@ H_CSS = """
 .tgh{flex:none;height:calc(var(--u)*14.4);background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:calc(var(--u)*3);padding:0 calc(var(--u)*3.6);
   font:600 calc(var(--u)*4)/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink)}
 .tgh i{width:calc(var(--u)*9.7);height:calc(var(--u)*9.7);border-radius:50%;background:var(--primary);color:var(--on-primary);flex:none;display:grid;place-items:center;font:700 calc(var(--u)*4.1)/1 'Be Vietnam Pro',sans-serif;font-style:normal}
-.tgd{flex:none;align-self:center;width:84%;margin-bottom:calc(var(--u)*1.5);overflow:hidden;border-radius:calc(var(--u)*3.9);background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:calc(var(--u)*3.15);line-height:1.38}
+/* thẻ «Bot này có thể làm gì?» rộng 92%, chữ 3,45u (bạn 14/12 «chữ trong khung bot»): chữ 3,15u ~9,5px trên trang bị rỗ; rộng ra để chữ to mà xuống dòng như cũ */
+.tgd{flex:none;align-self:center;width:92%;margin-bottom:calc(var(--u)*1.5);overflow:hidden;border-radius:calc(var(--u)*3.9);background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:calc(var(--u)*3.45);line-height:1.3}
 .tgdt{padding:calc(var(--u)*3) calc(var(--u)*3.4)}.tgv{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--surface-2)}.dev .sc .tgh i img{position:static;width:100%;height:100%;border-radius:50%;display:block;object-fit:cover;opacity:1}
 .tgd b{display:block;text-align:center;font-weight:600;margin-bottom:calc(var(--u)*1.6)}
 .tgh small{display:block;font-weight:400;color:var(--ink-2);font-size:calc(var(--u)*3.2)}
