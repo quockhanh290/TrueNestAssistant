@@ -975,12 +975,12 @@ H_CSS = """
 /* nền tối (bạn 14/12 «hơi sáng quá trên nền đen»): xanh ngọc pha 35 % nền, quầng sáng nhạt hơn */
 @media (prefers-color-scheme:dark){.try{--role-kh:color-mix(in srgb,var(--acc-teal) 65%,var(--bg))}.try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 40%,transparent)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.trypos .tbi{display:flex;gap:6px;margin-right:4px}
-.trypos .tbi button{position:relative;width:30px;height:30px;border:1px solid var(--line);background:transparent;color:var(--ink-2);padding:0;border-radius:50%;cursor:pointer;display:grid;place-items:center}
-.trypos .tbi .ic{width:14px;height:14px;stroke-width:2.4;display:block;fill:currentColor;stroke-linejoin:round}  /* icon đặc, nhỏ (bạn 14/12) */.trypos .tbi button:hover{color:var(--primary)}
-.trypos .tbi .au[aria-pressed="true"]{color:var(--primary);border-color:var(--primary)}
-.trypos .tbi .au .ic{margin-left:2px}.trypos .tbi .go .ic{margin-left:1px;width:15px;height:15px}
-.trypos .tbi .go{color:var(--primary);border-color:var(--primary);transition:opacity .25s}.trypos .tbi .go:disabled{color:var(--ink-3);border-color:var(--line);opacity:.45;cursor:default}
+.trypos .tbi{display:flex;align-items:stretch;margin-right:4px;border:1px solid var(--line);border-radius:99px;overflow:hidden;height:26px}  /* một viên chung (bạn 14/12) */
+.trypos .tbi button{position:relative;width:30px;height:100%;border:0;background:transparent;color:var(--ink-2);padding:0;border-radius:0;cursor:pointer;display:grid;place-items:center}
+.trypos .tbi .ic{width:11px;height:11px;stroke-width:2.4;display:block;fill:currentColor;stroke-linejoin:round}  /* icon đặc, nhỏ (bạn 14/12) */.trypos .tbi button:hover{color:var(--primary)}
+.trypos .tbi .au[aria-pressed="true"]{color:var(--primary)}.trypos .tbi .go{border-left:1px solid var(--line)}
+.trypos .tbi .au .ic{margin-left:2px}.trypos .tbi .go .ic{margin-left:1px;width:13px;height:13px}
+.trypos .tbi .go{color:var(--primary);transition:opacity .25s}.trypos .tbi .go:disabled{color:var(--ink-3);cursor:default}.trypos .tbi .go:disabled .ic{opacity:.45}
 .trypos .tbi .go:not(:disabled) .ic{animation:tbp 1.4s ease-in-out infinite}@keyframes tbp{50%{opacity:.35}}.try.auto .trypos .tbi .go .ic{animation:none}  /* đang tự chạy thì không giục bấm (bạn 14/12) */@media (prefers-reduced-motion:reduce){.trypos .tbi .go .ic{animation:none}}
 .off .trypos .go::after,.off .trypos .go .ic{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.trypos .go::after{animation:none}}
 .try .dev{box-shadow:0 0 0 calc(3px*var(--q)) var(--role),0 calc(24px*var(--q)) calc(80px*var(--q)) calc(-14px*var(--q)) color-mix(in srgb,var(--role) 70%,transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1)}

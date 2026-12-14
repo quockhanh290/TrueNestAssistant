@@ -543,3 +543,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   tách tin nhiều căn (`intake/feat_bridge`), dải tên ảnh (`webapp/photo_namebar`), @bot (`feat_inline`). Chưa thấy hỏi phòng
   trống «sau mỗi lần gửi khách» → thẻ ghi «cho từng tin cũ». Đo 375 / 390 / 430 / 1440: tab cao 48–49px, không tràn, không lỗi.
   Trang một tệp nhẹ đi ~6,3 → 4 MB (bỏ ảnh/video các chuỗi của khối cũ).
+- **Nút ▶ / ⏭ gộp thành một viên chung (bạn 14/12, chọn trong 3 dạng):** `.tbi` viền mảnh bo tròn hai đầu, cao 26px, hai ô
+  30px ngăn bằng vạch `--line`; icon 11 / 13px; ⏭ màu nút, mờ ở bước cuối; ▶ màu nút khi đang tự chạy.
