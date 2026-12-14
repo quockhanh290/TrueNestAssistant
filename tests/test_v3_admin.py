@@ -638,7 +638,8 @@ def test_get_calls_subset_of_v2(tmp_path):
         a, b = v3(tmp_path, path, replies=rep), v2(tmp_path, path, replies=rep)
         # OPSLOG 06/12: the v3-only «Nhật ký vận hành» row on the hub reads /api/admin/ops (no v2 page exists);
         # it is the one intended exception, any other extra call still fails.
-        assert get_paths(a) - {"/api/admin/ops"} <= get_paths(b), (path, get_paths(a) - get_paths(b))
+        # RENEWCARD 13/12: the v3-only «Lệch gia hạn» card reads /api/admin/renewal-mismatches.
+        assert get_paths(a) - {"/api/admin/ops", "/api/admin/renewal-mismatches"} <= get_paths(b), (path, get_paths(a) - get_paths(b))
 
 
 def test_group_screen_writes_only_through_existing_api_functions():

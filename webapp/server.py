@@ -1016,6 +1016,8 @@ ROUTES = [
           r.broker, r.p["lid"], bool(r.auth_user))),
     Route("GET", "/api/admin/timeline/pairs", lambda r: api_admin.get_timeline_pairs_api(
           r.broker, r.q, bool(r.auth_user))),
+    Route("GET", "/api/admin/renewal-mismatches", lambda r: api_admin.get_renewal_mismatches_api(
+          r.broker, bool(r.auth_user))),
     Route("POST", "/api/admin/timeline/nudge", lambda r: api_admin.post_timeline_nudge_api(
           r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/zalo/qr", lambda r: api_admin.get_zalo_qr_api(

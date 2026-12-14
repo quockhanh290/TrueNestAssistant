@@ -446,6 +446,7 @@
     adminKhoAge: function () { return request('GET', '/api/admin/khoage'); },
     adminKhoHold: function (body) { return request('POST', '/api/admin/khoage/hold', null, body); },
     adminTimelinePairs: function (q, brokerId) { var o = {}; if (q) o.q = q; if (brokerId) o.broker_id = brokerId; return request('GET', '/api/admin/timeline/pairs', q || brokerId ? o : null); },
+    adminRenewalMismatches: function () { return request('GET', '/api/admin/renewal-mismatches'); },
     adminTimeline: function (requestId, brokerId) { return request('GET', '/api/admin/timeline', { request_id: requestId, broker_id: brokerId }); },
     adminTimelineNudge: function (requestId, brokerId) { return request('POST', '/api/admin/timeline/nudge', null, { request_id: requestId, broker_id: Number(brokerId) }); },
     adminBrokers: function (params) { return request('GET', '/api/admin/brokers', params || null); },

@@ -2832,6 +2832,19 @@ EN.update({
 })
 
 
+# RENEWCARD 13/12: thẻ «Lệch gia hạn» trên trang Quản trị + hai loại sự kiện mới của dòng thời gian (Khanh «Làm đi» 13/12, duyệt trước).
+# Quy ước: «Ở tiếp» = staying on; bản English CHỜ Khanh duyệt.
+RENEWCARD_EN = {
+    "Lệch gia hạn": "Renewal mismatch",
+    "Khách báo ở tiếp, môi giới báo không gia hạn": "Client says they are staying on, broker says no renewal",
+    "Chưa tải được cảnh báo gia hạn. Mở lại trang để thử lại.": "Could not load the renewal alerts. Reopen the page to retry.",
+    "Còn {n} cặp lệch nữa.": "{n} more mismatched pairs.",
+    "Khách trả lời hỏi gia hạn": "Client answered the renewal question",
+    "Lệch gia hạn: khách báo ở tiếp, môi giới báo không gia hạn": "Renewal mismatch: client says staying on, broker says no renewal",
+}
+EN.update({k: v for k, v in RENEWCARD_EN.items() if k not in EN})
+
+
 def js_source():
     """Noi dung tep webapp/static/v3/i18n-en.js sinh tu bang EN."""
     import json

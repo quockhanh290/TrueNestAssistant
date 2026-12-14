@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
+  var T = UI.T || function (x) { return x; };
   var esc = UI.esc, nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }), nf1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 
   /* ADMINMENU (Khanh 04/12): 13 nhom trong 8 muc. Khoa nao nam nhom nao do db/settings.py MENU_OF (truong "menu"); o day chi la nhan, icon va thu tu. */
@@ -189,12 +190,28 @@
     var sub = !d ? 'Lỗi và cảnh báo của hệ thống' : n ? nf.format(n) + ' sự kiện đang mở' + (t ? ' · mới nhất ' + p2(t.getUTCHours()) + ':' + p2(t.getUTCMinutes()) : '') : 'Không có sự kiện đang mở';
     return UI.sec('Việc cần làm') + U3.rows([U3.row({ to: '/admin/ops', icon: 'clock', label: 'Nhật ký vận hành', sub: sub, val: n ? nf.format(n) : '' })]);
   }
+  /* RENEWCARD 13/12: the card shows only when the renter said «Ở tiếp» and the broker said «Khách không gia hạn»; tap = the pair's timeline. */
+  function renewalCard(res) {
+    if (!res) return '';
+    if (!res.ok) {
+      if (res.e && (res.e.status === 401 || res.e.status === 403)) return '';
+      return UI.sec(T('Cần xem')) + hint(T('Chưa tải được cảnh báo gia hạn. Mở lại trang để thử lại.'), 'alert');
+    }
+    var items = (res.v && res.v.items) || [];
+    if (!items.length) return '';
+    var dm = function (ts) { var d = new Date((Number(ts) + 7 * 3600) * 1000), p = function (x) { return (x < 10 ? '0' : '') + x; }; return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1); };
+    return UI.sec(T('Cần xem')) + U3.rows(items.slice(0, 5).map(function (m) {
+      return U3.row({ to: '/admin/timeline/' + encodeURIComponent(m.request_id) + '/' + encodeURIComponent(m.broker_id), icon: 'alert',
+        label: T('Lệch gia hạn') + ': ' + (m.renter_name || T('Khách')) + ' · ' + (m.broker_name || ''),
+        sub: T('Khách báo ở tiếp, môi giới báo không gia hạn') + (m.home_label ? ' · ' + m.home_label : ''), val: m.mismatch_at ? dm(m.mismatch_at) : '' });
+    })) + (items.length > 5 ? hint(T('Còn {n} cặp lệch nữa.').replace('{n}', items.length - 5)) : '');
+  }
   App.route('/admin', 'Quản trị', function (ctx) {
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-adm v3-adm-hub"><h1 class="v3-h1">Quản trị</h1><p class="v3-adm-sub">Chỉ Khanh thấy trang này</p><div data-adm-hub></div></div>';
     UI.load(ctx.el.querySelector('[data-adm-hub]'), function () {
       return Promise.all([API.adminSettings(), soft(API.adminKhoReview()), soft(API.adminKhoStock()), soft(API.adminKhoAge()), soft(API.adminKhoMetrics(30)),
-        soft(API.adminOps({ tab: 'open', limit: 1 }))]).then(function (a) {
-        return { settings: a[0], review: a[1], stock: a[2], age: a[3], metrics: a[4], ops: a[5] };
+        soft(API.adminOps({ tab: 'open', limit: 1 })), soft(API.adminRenewalMismatches())]).then(function (a) {
+        return { settings: a[0], review: a[1], stock: a[2], age: a[3], metrics: a[4], ops: a[5], renew: a[6] };
       });
     }, function (r) {
       var data = r.settings, items = flat(data);
@@ -202,7 +219,7 @@
       var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' }),   /* ADMINBROKERS 05/12 */
         U3.row({ to: '/admin/pilot', icon: 'check', label: 'Nhóm thử nghiệm', sub: 'Ai đã làm việc nào trong các việc cần thử' }),
         U3.row({ to: '/admin/support', icon: 'alert', label: 'Yêu cầu hỗ trợ môi giới', val: newBugs ? newBugs + ' mới' : '' })]);   /* PILOTBUG 06/12 -> HOTRO 07/12 */
-      var cfg = opsRow(r.ops) + brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
+      var cfg = renewalCard(r.renew) + opsRow(r.ops) + brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
           var g = GROUP[id], n = Object.keys(items).filter(function (k) { return menuOf(items[k]) === id && isChanged(items[k]); }).length;
           var waiting = id === 'kho' && r.review.ok ? (r.review.v.groups || []).length : 0;   /* so nhom cap tin cho cham: kho chi nam o nhom nay */

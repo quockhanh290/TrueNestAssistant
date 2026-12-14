@@ -360,3 +360,42 @@ def mismatches(path=None):
                 "SELECT * FROM deal_renewals WHERE mismatch_at IS NOT NULL ORDER BY mismatch_at DESC")]
     except Exception:  # noqa: BLE001
         return []
+
+
+def open_mismatches(limit=50, path=None):
+    """RENEWCARD 13/12, admin card: pairs where the renter said "stay" and the broker said "not renewing" and no renewal
+    deal was recorded after it (newest first). Each item: deal_id, request_id, broker_id, renter_name, broker_name,
+    home_label, renter_answer, broker_answer, renter_answered_at, broker_answered_at, mismatch_at."""
+    limit = max(1, min(int(limit), 200))
+    try:
+        with closing(connect(path)) as conn:
+            _migrate(conn)
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM deal_renewals WHERE mismatch_at IS NOT NULL AND renewal_deal_id IS NULL"
+                " AND request_id IS NOT NULL ORDER BY mismatch_at DESC LIMIT ?", (limit,))]
+
+            def one(sql, arg):               # a table another module creates lazily may not exist yet
+                try:
+                    r = conn.execute(sql, (arg,)).fetchone()
+                    return r[0] if r else None
+                except Exception:  # noqa: BLE001
+                    return None
+            for r in rows:
+                r["renter_name"] = " ".join(str(one("SELECT name FROM renter_requests WHERE id=?", r["request_id"]) or "").split())
+                r["broker_name"] = str(one("SELECT COALESCE(NULLIF(display_name,''), name, '') FROM brokers WHERE user_id=?",
+                                           r["broker_id"]) or "") or str(r["broker_id"])
+                r["listing_id"] = one("SELECT listing_id FROM deals WHERE id=?", r["deal_id"])
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for r in rows:
+        try:
+            home = home_label(r["listing_id"])
+        except Exception:  # noqa: BLE001
+            home = ""
+        out.append({"deal_id": r["deal_id"], "request_id": r["request_id"], "broker_id": int(r["broker_id"] or 0),
+                    "renter_name": r["renter_name"], "broker_name": r["broker_name"], "home_label": home or "",
+                    "renter_answer": r["renter_answer"], "broker_answer": r["broker_answer"],
+                    "renter_answered_at": r["renter_answered_at"], "broker_answered_at": r["broker_answered_at"],
+                    "mismatch_at": r["mismatch_at"]})
+    return out

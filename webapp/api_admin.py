@@ -112,6 +112,17 @@ def get_listing_history_api(broker_id, listing_id, signed=True):
             "sources": list(listing_history.SOURCES)}, 200
 
 
+def get_renewal_mismatches_api(broker_id, signed=True):
+    """GET /api/admin/renewal-mismatches -> {"items": [...]} (RENEWCARD 13/12; admin only): renewals where the renter
+    said «Ở tiếp» and the broker said «Khách không gia hạn», newest first."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from db import deal_renewal
+    return {"items": deal_renewal.open_mismatches()}, 200
+
+
 def get_timeline_pairs_api(broker_id, q, signed=True):
     """GET /api/admin/timeline/pairs?q=&limit= -> {"pairs": [...]}: the picker of the Dong thoi gian screen."""
     if not signed:

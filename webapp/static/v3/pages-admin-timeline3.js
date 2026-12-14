@@ -42,7 +42,8 @@
     viewing_cancelled: ['close', ''], viewing_closed: ['check', ''], home_rated: ['pencil', ''], broker_rated: ['pencil', ''],
     followup_answered: ['messageCircle', ''], deal_check_answered: ['circleDollar', ''], deal_created: ['receipt', 'ok'],
     question_asked: ['messageCircle', ''], question_answered: ['messageCircle', ''],
-    deal_cancelled: ['close', ''], listing_status_changed: ['home', 'sys']
+    deal_cancelled: ['close', ''], listing_status_changed: ['home', 'sys'],
+    renewal_answered: ['refresh', ''], renewal_mismatch: ['alert', 'sig']   /* RENEWCARD 13/12 */
   };
   function tone(e) {
     var k = KIND[e.kind] || ['clock', ''];
@@ -53,7 +54,7 @@
 
   function eventHtml(e) {
     var k = KIND[e.kind] || ['clock', ''], t = tone(e), old = e.source === 'backfill';
-    return '<div class="tl-ev' + (t ? ' tl-ev--' + t : '') + '"><div class="tl-ev__ic">' + ic(k[0], 18) + '</div><div class="tl-ev__b"><div class="tl-ev__t">' + esc(e.label_vi) + '</div>' +
+    return '<div class="tl-ev' + (t ? ' tl-ev--' + t : '') + '"><div class="tl-ev__ic">' + ic(k[0], 18) + '</div><div class="tl-ev__b"><div class="tl-ev__t">' + esc(T(e.label_vi)) + '</div>' +
       '<div class="tl-ev__m"><span class="tl-who tl-who--' + whoCls(e.actor) + '">' + esc(e.actor_vi) + '</span>' +
       (e.listing_label ? '<span class="tl-lst">' + ic('home', 13) + esc(e.listing_label) + '</span>' : '') +
       (old ? '<span class="tl-old">dữ liệu cũ, mốc giờ chưa đủ</span>' : '') + '</div></div>' +
