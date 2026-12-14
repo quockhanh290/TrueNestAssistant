@@ -1874,7 +1874,7 @@ def build_h():
           '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + '<span>Chat với Daisy<sup class="fn">*</sup></span></a>'
           '<a class="btn btn-g" href="#mg-thu">Xem demo tương tác</a></div>'
           '<p class="pend fine">* Đang thử nghiệm, chỉ dành cho môi giới được mời.</p>'
-          '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Xem Ember →</a>'
+          '<a class="sw" href="#nguoi-thue">Bạn đang tìm thuê nhà? Khám phá ' + bi + 'Ember →</a>'
           '<div class="cnt"><div><b class="num">5</b><span>ngôn ngữ gửi khách</span></div>'
           '<div><b class="num">≤ 2</b><span>chạm cho mọi thao tác</span></div>'
           '<div><b class="num">0 đ</b><span>gói Miễn phí</span></div></div>'
@@ -1902,7 +1902,7 @@ def build_h():
                  "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng.")])
     m += h_end("mg-tham-gia", "Ít việc tay chân hơn. Nhiều thời gian cho khách hơn.",
                "Rổ hàng, danh sách khách và lịch xem nhà nằm hết trong một cuộc chat Telegram với Daisy.",
-               "Bắt đầu với Daisy trên Telegram", D_BOT, "Bạn đang tìm thuê nhà? Xem Ember →", "#nguoi-thue")
+               "Bắt đầu với Daisy trên Telegram", D_BOT, "Bạn đang tìm thuê nhà? Khám phá " + bi + "Ember →", "#nguoi-thue")
     m += '</main>' + h_foot("mg")
 
     # ---------- nhánh người đi thuê (đặc tả 14/12, mục D.2; Ember chạy trên Telegram) ----------
