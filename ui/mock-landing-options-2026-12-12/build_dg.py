@@ -1929,7 +1929,7 @@ def build_h():
           '</div></section>\n')
     k += "<!-- gen:why-kh --><!-- /gen:why-kh -->\n"
     k += h_stages("kh-thu", "Trải nghiệm thử Ember · màn hình từ ứng dụng thật", "Từ lúc có căn mới đến khi dọn vào ở.",
-                  "Ví dụ: tìm căn 2PN ở Sơn Trà, ngân sách tối đa 15 triệu. Bấm vào ô đang nháy hoặc chọn «Tự chạy».",
+                  "",
                   E_STAGES, "kh", R_BLOCKS)
     k += h_demo("kh-tinh-nang", "Tính năng · Ember", "Mọi bước tìm nhà đều nằm trong tay bạn.", [("", [f["id"] for f in KH])])
     k += "<!-- gen:all-kh --><!-- /gen:all-kh -->\n"
