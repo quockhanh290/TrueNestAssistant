@@ -7,6 +7,15 @@ import pytest
 from cb3_harness import (HOUR, LANGS, OTHER_TG, RENTER_TG, ROOT, T0, app, need, prod, rw)
 
 
+@pytest.fixture(autouse=True)
+def stock_has_a_home(rw):
+    """KHOINVITE 09/12 (0d47262c): notice:no_offer (now the stock suggestion, at RENTER_NO_OFFER_INVITE_MINUTES = 30)
+    is planned only when the stock has a home for the request. These scenes test the sender, so the stock is taken as
+    non-empty; the real stock and the milestones have their own scenes in tests/acceptance/kho/test_kho_invite.py."""
+    from renter import renter_stock
+    rw.mp.setattr(renter_stock, "has_stock", lambda row: True)
+
+
 def due(rw, *tgs):
     """Requests with no offer, two hours old: the plain 'no offer yet' message is due for each."""
     rids = [rw.request(tg=tg) for tg in tgs]
@@ -102,16 +111,16 @@ def test_plan_has_the_agreed_shape_and_never_imports_telegram():
 
 def test_plan_decides_from_the_time_it_is_given_not_from_a_clock(rw):
     rid = rw.request()
-    rw.plan(T0 + 2 * HOUR - 1)                     # the world clock says T0 here
+    rw.plan(T0 + 30 * 60 - 1)                      # the world clock says T0 here (milestone 1 = 30 min, KHOINVITE)
     assert rw.notices(rid) == []
-    rw.plan(T0 + 2 * HOUR)
+    rw.plan(T0 + 30 * 60)
     assert len(rw.notices(rid)) == 1, "the clock of the world was read instead of now"
 
 
 def test_plan_ignores_a_late_world_clock(rw):
     rid = rw.request()
     rw.clock.advance(hours=5)
-    rw.plan(T0 + HOUR)
+    rw.plan(T0 + 20 * 60)                          # before milestone 1 (30 min since KHOINVITE; was 2 h)
     assert rw.notices(rid) == []
 
 
