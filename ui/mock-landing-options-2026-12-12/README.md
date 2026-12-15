@@ -614,3 +614,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   được khách quan tâm nhất» còn 2 dòng để bằng tab 1. Sau sửa: tab 1 888, tab 3 ~880, khối 4 cao 888px ở 390 (từ 988).
 - **Khối 4 (bạn 15/12):** tab 3 đổi tên «Thống kê & Tin thị trường»; bỏ dòng chú thích `.tcap` dưới cả 3 tab (`TOOL_CAP` vẫn giữ
   trong `build_dg.py` để khôi phục). Ba tab cao 825px ở 390 (từ 888), tab vẫn một hàng 2 dòng chữ.
+- **Khối 4 mỗi tab cao đúng nội dung (bạn 15/12, ảnh iPhone):** ba tab chồng một ô lưới nên cao bằng tab dài nhất; tab 3 dàn
+  `space-between` làm khoảng cách giữa khối không đều và đáy hở lớn. Giờ tab đang mở nằm trong luồng, tab ẩn `position:absolute`
+  đè lên (vẫn mờ chéo); bỏ `1fr` / `space-between`. Khung cuộn tab 2 cao 740px. Ở 390: tab 1 811, tab 2 769, tab 3 803px;
+  nội dung dưới khối dịch tối đa ~40px khi đổi tab. Đo 375 / 390 / 402 tối / 430 / 1440: hở dưới nội dung 0, không tràn.

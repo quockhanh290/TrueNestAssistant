@@ -380,7 +380,7 @@
 .tch i{height:6px;border-radius:9px;background:linear-gradient(to right,var(--acc-blue) var(--w),var(--line) var(--w))}.tch b{font:600 11px/1 'Space Grotesk',sans-serif;color:var(--ink);white-space:nowrap;min-width:92px;text-align:right}
 .tsg{display:flex;gap:6px;align-items:flex-start;margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}.tsg .ic{flex:none;width:14px;height:14px;margin-top:2px;color:var(--primary)}
 /* tab 2 kéo theo chiều cao khung chung: khung cuộn giãn hết chỗ, không chừa khoảng trống (bạn 14/12) */
-#tp-nguon{grid-template-rows:1fr auto}#tp-kho,#tp-song{grid-template-rows:1fr auto}.tm-song{align-content:space-between}.tm-nguon{display:grid}.mvf{height:auto!important;min-height:450px}.mvs{position:absolute;inset:0;height:auto}
+.tm-nguon{display:grid}.mvf{height:auto!important;min-height:740px}.mvs{position:absolute;inset:0;height:auto}
 
 .tbot{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45}
 .tbh{display:flex;align-items:center;gap:7px;margin-bottom:6px}.tbh .av{width:22px;height:22px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:700 11px/1 'Be Vietnam Pro',sans-serif}
@@ -395,7 +395,10 @@
 .trg span{position:absolute;top:18px;transform:translateX(-50%);font:500 10.5px/1 'JetBrains Mono',monospace;color:var(--ink-3)}
 .tft{font-size:12px;color:var(--ink-2);margin-top:4px}.tft span{white-space:nowrap}.tft b{color:var(--ink)}
 .tcap{text-align:center;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:420px;margin:2px auto 0;text-wrap:balance}
-.tstage{justify-items:center}.tpane{width:min(100%,440px)}
+.tpane{width:min(100%,440px)}
+/* mỗi tab cao đúng nội dung (bạn 15/12, ảnh iPhone: khoảng trống dưới tab 3 và khoảng cách giãn không đều): tab đang mở nằm trong
+   luồng, tab ẩn đè tuyệt đối lên nó nên vẫn mờ dần chéo; nội dung dưới khối dịch theo khi đổi tab */
+.tstage{display:block;position:relative}.tpane{margin:0 auto}.tpane:not(.on){position:absolute;top:0;left:0;right:0}
 @media (min-width:900px){.tseg{max-width:640px;margin-left:auto;margin-right:auto}.tools .eyebrow,.tools .h2,.tools .lead{text-align:center;margin-left:auto;margin-right:auto}}
 .why-h .wdots{display:flex;justify-content:center;gap:6px;margin-top:14px}
 .why-h .wdots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s,background .25s;cursor:pointer}
