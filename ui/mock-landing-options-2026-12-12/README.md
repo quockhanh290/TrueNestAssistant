@@ -621,3 +621,10 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - **Khối 4 tab 3 (bạn 15/12):** đổi tên «Thống kê & Thị trường»; bỏ vạch giữa từng dòng trong «Từng khách» và «Biết căn nào được
   khách quan tâm nhất» (chỉ còn vạch ngăn giữa các khối). Tab 3 cao 783px ở 390.
 - **Khối 4 tab 1 (bạn 15/12):** bỏ vạch giữa các dòng căn trong «Quản lý danh mục», dòng tách bằng khoảng trắng. Tab 1 cao 802px ở 390.
+- **Khối 4 thanh tab dính + vùng minh hoạ có nền chìm (bạn 15/12):** thanh tab `sticky` ngay dưới `header.top` (JS đo chiều cao
+  header vào `--toph`, 57px; trước dùng giá trị đoán 58px), nền `--bg` 80 % + `backdrop-filter: blur(12px)`, vạch dưới mực 8 %
+  (`color-mix`, tự hợp sáng/tối thay rgba cứng). Bấm tab mà đầu vùng nội dung đã trôi dưới thanh tab thì cuộn mượt về ngay dưới
+  thanh (12px); chưa tới thì không cuộn. Toàn bộ phần minh hoạ bọc trong `.tshow`: nền mực 4 % trộn nền trang, bo 20, đệm 16
+  (≤420px tràn thêm 8px mỗi bên để nội dung không hẹp), viền mực 6 %, nhãn «Giao diện trong app» 11px màu `--ink-3` góc trên phải.
+  Nội dung, dữ liệu mẫu, bố cục 3 tab giữ nguyên. Đo 375 / 390 / 402 tối / 430 / 1440 tối: thanh tab dính top 57 = đáy header,
+  sau khi bấm tab vùng minh hoạ bắt đầu 12px dưới thanh, không tràn, không lỗi; bản một tệp 64/64 ảnh.

@@ -918,7 +918,7 @@ H_CSS = """
 @media (max-width:1023px){.why-h .whys{align-items:stretch;scroll-padding-inline:20px;overscroll-behavior-x:contain}.why-h .wy{width:calc(80vw - 16px);max-width:340px;scroll-snap-stop:always}}
 /* ---- Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12) ---- */
 .tools .h2{margin-top:8px;max-width:760px}.tools .lead{margin-top:10px;max-width:640px}
-.tseg{position:sticky;top:var(--toph,58px);z-index:6;margin:18px 0 18px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-bottom:1px solid var(--line);--ti:0}
+.tseg{position:sticky;top:var(--toph,57px);z-index:6;margin:18px 0 14px;display:grid;grid-template-columns:repeat(3,1fr);background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent);--ti:0}
 /* tab gạch chân (bạn 14/12): không khung nền, vạch mảnh dưới cả hàng, gạch 2px màu nút dưới tab đang chọn */
 .tseg .tind{position:absolute;left:0;bottom:-1px;height:2px;width:calc(100%/3);border-radius:2px;background:var(--primary);
   transform:translateX(calc(var(--ti)*100%));transition:transform .32s cubic-bezier(.3,.7,.2,1)}
@@ -927,7 +927,7 @@ H_CSS = """
 .tseg button[aria-selected="true"]{color:var(--ink)}
 .tseg button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 /* mọi tab chồng cùng một ô lưới: khung cao bằng tab cao nhất, đổi tab không xô trang */
-.tstage{display:grid;scroll-margin-top:calc(var(--toph,58px) + 76px)}
+.tstage{display:grid}
 .tpane{grid-area:1/1;display:grid;gap:14px;align-content:start;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease,visibility 0s .28s}
 .tpane.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s ease,transform .28s ease,visibility 0s}
 @media (prefers-reduced-motion:reduce){.tpane,.tpane.on,.tseg .tind{transition:none}}
@@ -1070,6 +1070,11 @@ H_CSS = """
 .tpane{width:min(100%,440px)}
 /* mỗi tab cao đúng nội dung (bạn 15/12, ảnh iPhone: khoảng trống dưới tab 3 và khoảng cách giãn không đều): tab đang mở nằm trong
    luồng, tab ẩn đè tuyệt đối lên nó nên vẫn mờ dần chéo; nội dung dưới khối dịch theo khi đổi tab */
+/* vùng minh hoạ (bạn 15/12): nền chìm nhẹ ~4 % mực trên nền trang, bo 20, đệm 16, viền siêu mảnh + nhãn «Giao diện trong app» */
+.tshow{position:relative;width:min(100%,480px);margin:0 auto;padding:12px 16px 16px;border-radius:20px;
+  background:color-mix(in srgb,var(--ink) 4%,var(--bg));border:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
+.tshl{text-align:right;margin:0 0 10px;font:500 11px/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink-3);letter-spacing:.01em}
+@media (max-width:420px){.tshow{margin:0 -8px;width:auto;padding:12px 14px 16px}}
 .tstage{display:block;position:relative}.tpane{margin:0 auto}.tpane:not(.on){position:absolute;top:0;left:0;right:0}
 @media (min-width:900px){.tseg{max-width:640px;margin-left:auto;margin-right:auto}.tools .eyebrow,.tools .h2,.tools .lead{text-align:center;margin-left:auto;margin-right:auto}}
 .why-h .wdots{display:flex;justify-content:center;gap:6px;margin-top:14px}
@@ -2058,15 +2063,16 @@ def h_tools(sid):
     js = ("<script>(function(s){var b=[].slice.call(s.querySelectorAll('.tseg [role=tab]')),p=[].slice.call(s.querySelectorAll('.tpane')),g=s.querySelector('.tseg');"
           "function go(i,f){b.forEach(function(x,k){var o=k===i;x.setAttribute('aria-selected',o);x.tabIndex=o?0:-1;p[k].classList.toggle('on',o);"
           "if(o){p[k].removeAttribute('aria-hidden');p[k].removeAttribute('inert')}else{p[k].setAttribute('aria-hidden','true');p[k].setAttribute('inert','')}});"
-          "g.style.setProperty('--ti',i);if(f)b[i].focus();var r=s.querySelector('.tstage').getBoundingClientRect();"
-          "if(r.top<0)s.querySelector('.tstage').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}"
+          "g.style.setProperty('--ti',i);if(f)b[i].focus();var w=s.querySelector('.tshow'),r=w.getBoundingClientRect(),gb=g.getBoundingClientRect().bottom;"
+          "if(r.top<gb+12)scrollTo({top:scrollY+r.top-gb-12,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}"
+          "function th(){var h=document.querySelector('header.top');if(h)s.style.setProperty('--toph',h.offsetHeight+'px')}th();addEventListener('resize',th);"
           "b.forEach(function(x,k){x.onclick=function(){go(k)};x.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();go((k+d+b.length)%b.length,1)}}})"
           "})(document.currentScript.parentElement)</script>")
     return ('<section class="sec tools" id="%s"><div class="wrap"><p class="eyebrow">Bộ công cụ chuyên sâu</p>'
             '<h2 class="h2">Những việc lặt vặt ngốn hàng giờ mỗi ngày — nay gói gọn trong vài chạm.</h2>'
             '<p class="lead">Từ lọc tin trùng, đóng dấu ảnh đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường.</p>'
             '<div class="tseg" role="tablist" aria-label="Nhóm công cụ"><i class="tind" aria-hidden="true"></i>%s</div>'
-            '<div class="tstage">%s</div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
+            '<div class="tshow"><p class="tshl">Giao diện trong app</p><div class="tstage">%s</div></div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
 
 
 def h_demo(sid, eyebrow, h2, groups):
