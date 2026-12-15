@@ -214,7 +214,7 @@ def test_detect_language_uses_scripts_only():
     table = [("안녕하세요 2룸 찾아요", "ko"), ("我想租房", "zh"), ("我想租 apartment", "zh"),
              ("Привет, ищу квартиру", "ru"), ("Cần thuê căn hộ ở Sơn Trà", "vi"),
              ("Looking for a two bedroom apartment near the beach", "en"),
-             ("can thue 2pn son tra 10tr", None), ("I can pay 10 million", None),
+             ("can thue 2pn son tra 10tr", None), ("I can pay 10 million", "en"),  # REDFIX 15/12: LANGFIX 14/12 reads plain English words as en (was None before it)
              ("ok", None), ("15", None), ("👍", None), ("", None)]
     for text, want in table:
         assert rr.detect_language(text) == want, text

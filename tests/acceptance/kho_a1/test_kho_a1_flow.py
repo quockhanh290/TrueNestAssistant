@@ -36,6 +36,14 @@ def test_a_normal_draft_has_no_times_or_contact_step_and_sends_nothing(rw):
     prod("db.renter").save_draft(UID, "abcd1234", "budget", fields, "", "en", rw.clock.t)
     chat = Chat(rw)
     out = chat.tap("rb:bud:abcd1234:12")
+    # REDFIX 15/12 (EMBERSTEPS 15/12): the home-type question now follows the budget; "any type" reaches the confirm card
+    assert chat.draft()["step"] == "ptype"
+    out = chat.tap("rb:pt:abcd1234:any")
+    # the typed road also asks the move-in date (RENTERCOPY 07/12) and "anything else?" (RBOTFREE 14/12); answer both neutrally
+    assert chat.draft()["step"] == "move_in"
+    out = chat.tap("rb:mi:abcd1234:unsure")
+    assert chat.draft()["step"] == "free"
+    out = chat.tap("rb:fr:abcd1234:skip")
     assert chat.draft()["step"] == "confirm"
     found = datas(out)
     assert "rb:ok:abcd1234" in found
