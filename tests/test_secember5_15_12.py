@@ -100,3 +100,24 @@ def test_command_sets_and_resets_the_greeting(feat):
     (said,) = run_command("chao", "x" * 301)
     assert "300" in said and secretary_auto.get_settings(A)["greet_text"] == ""
 
+
+
+# ---------------------------------------------------------------- AUTOSTATUS 15/12: looking is not writing
+def test_status_look_writes_nothing_on_an_empty_db(feat):
+    sql("DELETE FROM business_auto_settings WHERE broker_id=?", (A,))      # the fixture seeds a row; start empty
+    for args in ((), ("xyz",), ("bao",), ("chao",), ("0x",)):
+        assert run_command(*args)
+    assert sql("SELECT * FROM business_auto_settings WHERE broker_id=?", (A,)) == []
+
+
+def test_status_look_leaves_an_existing_row_untouched(feat):
+    from db import secretary_auto
+    sql("DELETE FROM business_auto_settings WHERE broker_id=?", (A,))
+    secretary_auto.set_settings(A, {"enabled": True})
+    before = sql("SELECT * FROM business_auto_settings WHERE broker_id=?", (A,))
+    assert len(before) == 1
+    for args in ((), ("xyz",), ("bao",), ("chao",)):
+        run_command(*args)
+    assert sql("SELECT * FROM business_auto_settings WHERE broker_id=?", (A,)) == before
+    run_command("off")                                                   # a real change still writes
+    assert secretary_auto.get_settings(A)["enabled"] is False

@@ -168,6 +168,14 @@ async def flush_after(ctx):
     await feat_secretary.flush_notices(ctx.bot)
 
 
+def _apply(uid, changes):
+    """Write only when there is something to change: a bare status look must not freeze today's defaults as the
+    broker's own choice (AUTOSTATUS 15/12)."""
+    if not changes:
+        return secretary_auto.get_settings(uid)
+    return secretary_auto.set_settings(uid, changes)
+
+
 async def cmd_auto(update, ctx):
     """/thukyauto [on|off|<minutes>]: the test accounts switch auto-ask on staging (the mini app screen waits for an
     approved mock)."""
@@ -187,7 +195,7 @@ async def cmd_auto(update, ctx):
         from db import secretary_notice
         if len(args) > 1 and args[1] in secretary_notice.MODES:
             changes["notify_silent"] = args[1]
-        settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
+        settings = await asyncio.to_thread(_apply, uid, changes)
         await update.message.reply_text(bt(uid, T_NOTIFY, mode=bt(uid, T_NOTIFY_MODE[settings["notify_silent"]])))
         return
     if arg in ("chao", "chào"):
@@ -202,7 +210,7 @@ async def cmd_auto(update, ctx):
                 return
             await update.message.reply_text(bt(uid, T_GREET_SET, text=settings["greet_text"]))
             return
-        settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
+        settings = await asyncio.to_thread(_apply, uid, changes)
         await update.message.reply_text(bt(uid, T_GREET_SET, text=settings["greet_text"]) if settings["greet_text"]
                                         else bt(uid, T_GREET_DEFAULT, text=secretary_auto.greet_text(uid, "vi")))
         return
@@ -212,7 +220,7 @@ async def cmd_auto(update, ctx):
         changes["enabled"] = False
     elif arg.isdigit():
         changes["wait_minutes"] = max(secretary_auto.WAIT_MIN, min(secretary_auto.WAIT_MAX, int(arg)))
-    settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
+    settings = await asyncio.to_thread(_apply, uid, changes)
     hours = settings["hours"]
     await update.message.reply_text(bt(
         uid, T_STATUS, state=bt(uid, T_ON if settings["enabled"] else T_OFF), wait=settings["wait_minutes"],
