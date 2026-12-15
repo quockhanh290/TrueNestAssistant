@@ -1011,6 +1011,32 @@ H_CSS = """
 .turl{display:flex;align-items:center;justify-content:center;gap:6px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-3);padding:0 0 10px}
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
+/* Bộ công cụ Ember (bạn 15/12) */
+.tm-r .tlang.rl{margin-top:0;padding-top:0;border-top:0}
+.rbub{margin:10px 0 0 auto;max-width:86%;padding:9px 12px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--primary) 14%,var(--surface));font-size:13px;line-height:1.45}
+.tpv.rgot{margin-top:8px}.rkv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}.rkv dt{color:var(--ink-3)}.rkv dd{margin:0;color:var(--ink)}
+.rmap{position:relative;height:118px;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(115deg,transparent 62%,color-mix(in srgb,var(--acc-blue) 22%,var(--surface)) 62%),repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--ink) 7%,transparent) 27px 28px),repeating-linear-gradient(90deg,transparent 0 33px,color-mix(in srgb,var(--ink) 7%,transparent) 33px 34px),var(--surface)}
+.rmap .rr{position:absolute;left:52%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:color-mix(in srgb,var(--primary) 12%,transparent);border:1.5px dashed var(--primary)}
+.rmap .rp{position:absolute;left:52%;top:50%;transform:translate(-50%,-90%);color:var(--primary)}.rmap .rp .ic{width:26px;height:26px;display:block}
+.rmap span{position:absolute;right:10px;bottom:8px;font:500 10.5px/1 'JetBrains Mono',monospace;color:var(--ink-2)}
+.tm-r .tkl+.tkl{margin-top:0}.tm-r .tmh+.tkl{margin-top:4px}
+.rcmp{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;table-layout:fixed}
+.rcmp th{font-weight:600;text-align:left;padding:0 4px 6px;vertical-align:bottom}.rcmp th:first-child{width:64px}
+.rcmp th img{display:block;width:100%;height:42px;object-fit:cover;border-radius:8px;margin-bottom:4px;background:var(--photo-bg)}.rcmp th b{font-size:11.5px}
+.rcmp td{padding:6px 4px;border-top:1px solid var(--line);color:var(--ink-2)}.rcmp td:first-child{color:var(--ink-3)}
+.rcmp td.best{color:var(--open);font-weight:600}
+.rtm{margin:8px 0 2px}
+.tm-r .tav{font-size:10px;letter-spacing:-.02em}
+.rq{margin:0;padding:8px 12px 0 30px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}.rq li+li{margin-top:4px}
+.rqm{padding:4px 12px 10px 30px;font-size:11.5px;color:var(--ink-3)}
+.rvd{padding:8px 0}.rvd+.rvd{border-top:1px solid var(--line)}.rvh{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.rvh img{width:36px;height:36px;border-radius:9px;object-fit:cover;background:var(--photo-bg)}.rvh b{font-size:13px}
+.rvd .mvt{margin:0;padding:0;flex-wrap:wrap;overflow:visible}.rtg{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.rtg span{font-size:11px;padding:4px 8px;border-radius:99px;background:color-mix(in srgb,var(--open) 12%,transparent);color:var(--open)}
+.rtg span.m{background:color-mix(in srgb,var(--urgent) 12%,transparent);color:var(--urgent)}
+.tcl i.rst{background:none;color:var(--soon);font-size:12px;letter-spacing:1px;padding:0}
+.tm-r .s-rent .tkp .tks{color:var(--rented)}
+.tm-r{display:block}
 .tkh2{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px;font-size:12.5px;font-weight:600}.tkh2 small{font-size:11px;font-weight:400;color:var(--ink-3)}
 .tcl{display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center;padding:6px 0}
 .tav{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 'Be Vietnam Pro',sans-serif;color:var(--a);background:color-mix(in srgb,var(--a) 16%,var(--surface))}
@@ -2064,14 +2090,17 @@ def _tool_mock(k):
             '</div>')
 
 
-def h_tools(sid):
+def h_tools(sid, tools=None, mock=None, eyebrow="Bộ công cụ chuyên sâu",
+            h2="Những việc lặt vặt ngốn hàng giờ mỗi ngày — nay gói gọn trong vài chạm.",
+            lead="Từ đóng dấu ảnh, bài đăng 5 thứ tiếng đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường."):
+    tools, mock = tools or TOOLS, mock or _tool_mock
     tabs, panes = [], []
-    for i, (name, k, cards) in enumerate(TOOLS):
+    for i, (name, k, cards) in enumerate(tools):
         on = i == 0
         tabs.append('<button type="button" role="tab" id="tt-%s" aria-controls="tp-%s" aria-selected="%s" tabindex="%d">%s</button>'
                     % (k, k, "true" if on else "false", 0 if on else -1, E(name)))
         panes.append('<div class="tpane%s" role="tabpanel" id="tp-%s" aria-labelledby="tt-%s"%s>%s</div>'
-                     % (" on" if on else "", k, k, "" if on else ' aria-hidden="true" inert', _tool_mock(k)))  # bỏ dòng chú thích dưới mỗi tab (bạn 14/12); TOOL_CAP giữ để khôi phục
+                     % (" on" if on else "", k, k, "" if on else ' aria-hidden="true" inert', mock(k)))  # bỏ dòng chú thích dưới mỗi tab (bạn 14/12); TOOL_CAP giữ để khôi phục
     js = ("<script>(function(s){var b=[].slice.call(s.querySelectorAll('.tseg [role=tab]')),p=[].slice.call(s.querySelectorAll('.tpane')),g=s.querySelector('.tseg');"
           "function go(i,f){b.forEach(function(x,k){var o=k===i;x.setAttribute('aria-selected',o);x.tabIndex=o?0:-1;p[k].classList.toggle('on',o);"
           "if(o){p[k].removeAttribute('aria-hidden');p[k].removeAttribute('inert')}else{p[k].setAttribute('aria-hidden','true');p[k].setAttribute('inert','')}});"
@@ -2080,11 +2109,81 @@ def h_tools(sid):
           "function th(){var h=document.querySelector('header.top');if(h)s.style.setProperty('--toph',h.offsetHeight+'px')}th();addEventListener('resize',th);"
           "b.forEach(function(x,k){x.onclick=function(){go(k)};x.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();go((k+d+b.length)%b.length,1)}}})"
           "})(document.currentScript.parentElement)</script>")
-    return ('<section class="sec tools" id="%s"><div class="wrap"><p class="eyebrow">Bộ công cụ chuyên sâu</p>'
-            '<h2 class="h2">Những việc lặt vặt ngốn hàng giờ mỗi ngày — nay gói gọn trong vài chạm.</h2>'
-            '<p class="lead">Từ đóng dấu ảnh, bài đăng 5 thứ tiếng đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường.</p>'
+    return ('<section class="sec tools" id="%s"><div class="wrap"><p class="eyebrow">' + eyebrow + '</p>'
+            '<h2 class="h2">' + h2 + '</h2>'
+            '<p class="lead">' + lead + '</p>'
             '<div class="tseg" role="tablist" aria-label="Nhóm công cụ"><i class="tind" aria-hidden="true"></i>%s</div>'
             '<div class="tshow"><div class="tstage">%s</div></div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
+
+
+R_TOOLS = [("Nhu cầu & Đề xuất", "rnhu", []), ("So sánh & Đi xem", "rxem", []), ("Sau buổi xem", "rsau", [])]
+
+
+def _ic(n):
+    return '<svg class="ic"><use href="#i-%s"/></svg>' % n
+
+
+def _rrow(img, title, specs, sub, price, right, cls="s-open", extra=""):
+    sp = "".join('<span class="mvsx">%s%s</span>' % (_ic(i), x) for i, x in specs)
+    return ('<div class="tkl %s"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"%s><i></i></figure>'
+            '<div><b>%s</b><p class="mvsl">%s</p><small>%s</small></div>'
+            '<p class="tkp"><strong class="num">%s</strong>%s</p></div>') % (cls, img, extra, title, sp, sub, price, right)
+
+
+def _rtool_mock(k):
+    if k == "rnhu":
+        return ('<div class="tmk tm-r" aria-hidden="true">'
+                '<p class="tmh tmh1">' + _ic("chat") + 'Nói nhu cầu một lần, bằng ngôn ngữ của bạn</p>'
+                '<div class="tlang rl"><small>Ngôn ngữ</small><span>VI</span><span class="on">EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
+                '<p class="rbub">2 bedrooms near My Khe beach, under 15 million, pets OK, moving in January.</p>'
+                '<div class="tpv rgot"><p class="tpvh"><span>Ember ghi nhận</span></p>'
+                '<dl class="rkv"><dt>Khu</dt><dd>Gần biển Mỹ Khê</dd><dt>Phòng</dt><dd>2 phòng ngủ</dd><dt>Giá</dt><dd class="num">≤ 15 tr/tháng</dd>'
+                '<dt>Thú cưng</dt><dd>Được nuôi</dd><dt>Dọn vào</dt><dd>Tháng 1</dd></dl></div>'
+                '<p class="tmh tmh2">' + _ic("pin") + 'Ghim nơi muốn ở, chọn bán kính<small class="tmr">Mỹ Khê · 2 km</small></p>'
+                '<div class="rmap"><i class="rr"></i><i class="rp">' + _ic("pin") + '</i><span>Biển Mỹ Khê</span></div>'
+                '<p class="tmh tmh2">' + _ic("star") + 'Đề xuất từ nhiều môi giới, xếp theo mức khớp<small class="tmr">5 căn · 4 môi giới</small></p>'
+                + _rrow("photo1.webp", "2PN · An Thượng", [("bed", "2PN"), ("area", "78 m²")], "Môi giới Hải Yến · cách 600 m",
+                        "14tr", '<small class="tks">Khớp 5/5</small>')
+                + _rrow("app/sh-1.webp", "2PN · Sea Breeze", [("bed", "2PN"), ("area", "86 m²")], "Môi giới Minh Quân · cách 1,4 km",
+                        "15tr", '<small class="tks">Khớp 4/5</small>')
+                + '</div>')
+    if k == "rxem":
+        th = ''.join('<th><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><b>%s</b></th>' % (i, n)
+                     for i, n in (("photo1.webp", "An Thượng"), ("app/sh-1.webp", "Sea Breeze"), ("photo3.webp", "Mân Thái")))
+        rows = (("Giá", "14 tr", "15 tr", "13,5 tr", 2), ("Diện tích", "78 m²", "86 m²", "70 m²", 1), ("Cọc", "1 tháng", "2 tháng", "2 tháng", 0),
+                ("Nội thất", "Đầy đủ", "Đầy đủ", "Cơ bản", -1), ("Thú cưng", "Được", "Không", "Được", -1))
+        tb = "".join('<tr><td>%s</td>%s</tr>' % (r[0], "".join('<td%s>%s</td>' % (' class="best"' if j == r[4] else "", v) for j, v in enumerate(r[1:4])))
+                     for r in rows)
+        return ('<div class="tmk tm-r" aria-hidden="true">'
+                '<p class="tmh tmh1">' + _ic("cols") + 'So sánh các căn đã lưu cạnh nhau</p>'
+                '<table class="rcmp"><thead><tr><th></th>' + th + '</tr></thead><tbody>' + tb + '</tbody></table>'
+                '<p class="tmh tmh2">' + _ic("cal") + 'Một buổi xem cho cả danh sách<small class="tmr">Thứ Bảy 20/12</small></p>'
+                '<div class="mvt rtm"><span>8:00–10:00</span><span class="on">9:00–11:00</span><span>14:00–16:00</span></div>'
+                '<div class="tcl"><span class="tav" style="--a:var(--acc-blue)">9:00</span><div><b>2PN · An Thượng</b><small>Môi giới Hải Yến</small></div><i class="ok">Đã xác nhận</i></div>'
+                '<div class="tcl"><span class="tav" style="--a:var(--acc-purple)">9:45</span><div><b>2PN · Mân Thái</b><small>Môi giới Thu Hà</small></div><i class="ok">Đã xác nhận</i></div>'
+                '<div class="tcl"><span class="tav" style="--a:var(--acc-orange)">10:30</span><div><b>2PN · Sea Breeze</b><small>Môi giới Minh Quân</small></div><i>Chờ xác nhận</i></div>'
+                '<p class="tmh tmh2">' + _ic("bell") + 'Nhắc tối hôm trước, kèm câu nên hỏi chủ nhà<small class="tmr">20:00</small></p>'
+                '<div class="tdo"><p class="tdoh"><b>Mai 9:00 bạn có 3 căn cần xem.</b><small>Vài câu nên hỏi chủ nhà/môi giới ngay tại chỗ</small></p>'
+                '<ol class="rq"><li>Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?</li>'
+                '<li>Điện nước tính giá nhà nước (EVN) hay giá dịch vụ?</li>'
+                '<li>Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?</li></ol>'
+                '<p class="rqm">+ 4 câu nữa</p></div>'
+                '</div>')
+    vd = lambda on: "".join('<span%s>%s</span>' % (' class="on"' if x == on else "", x) for x in ("Có thể chốt", "Ưng", "Không ưng", "Không xem được"))
+    return ('<div class="tmk tm-r" aria-hidden="true">'
+            '<p class="tmh tmh1">' + _ic("note") + 'Chấm từng căn sau buổi xem, mỗi căn một chạm</p>'
+            '<div class="rvd"><div class="rvh"><img src="../shared/img/photo1.webp" alt="" loading="lazy" decoding="async"><b>2PN · An Thượng</b></div>'
+            '<div class="mvt">' + vd("Có thể chốt") + '</div><p class="rtg"><span>Đúng như ảnh</span><span>Yên tĩnh</span><span>Môi giới nhiệt tình</span></p></div>'
+            '<div class="rvd"><div class="rvh"><img src="../shared/img/app/sh-1.webp" alt="" loading="lazy" decoding="async"><b>2PN · Sea Breeze</b></div>'
+            '<div class="mvt">' + vd("Không ưng") + '</div><p class="rtg"><span class="m">Ồn</span><span class="m">Giá chưa xứng</span></p></div>'
+            '<p class="tmh tmh2">' + _ic("star") + 'Đánh giá môi giới dẫn xem<small class="tmr">gộp ẩn danh</small></p>'
+            '<div class="tcl"><span class="tav" style="--a:var(--acc-teal)">H</span><div><b>Hải Yến</b><small>Đúng giờ · căn đúng mô tả</small></div><i class="rst">★★★★★</i></div>'
+            '<p class="tmh tmh2">' + _ic("bmark") + 'Giữ căn đã ưng, báo ngay khi có thay đổi<small class="tmr">2 căn</small></p>'
+            + _rrow("photo1.webp", "2PN · An Thượng", [("bed", "2PN"), ("area", "78 m²")], "Ưng · xem 20/12", "13,5tr",
+                    '<small class="tks">Vừa giảm 0,5 tr</small>')
+            + _rrow("photo3.webp", "2PN · Mân Thái", [("bed", "2PN"), ("area", "70 m²")], "Ưng · xem 20/12", "13,5tr",
+                    '<small class="tks">Đã cho thuê</small>', cls="s-rent")
+            + '</div>')
 
 
 def h_demo(sid, eyebrow, h2, groups):
@@ -2317,19 +2416,24 @@ def build_h():
           '<h1>Nói nhu cầu một lần.<br><span class="c">Chỉ nhận những căn thật sự hợp ý.</span></h1>'
           '<p class="lead">Không cần nhắn đi nhắn lại một yêu cầu cho hàng chục môi giới. Ember hoạt động trên Telegram, tự chuyển mong muốn của bạn '
           'đến đúng những người đang có căn khớp, đặt các lựa chọn cạnh nhau để bạn so sánh và tự chọn giờ đi xem.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="#kh-thu">' + bi + 'Xem cách Ember hoạt động</a>'
-          '<a class="btn btn-g" href="#moi-gioi">Dành cho môi giới</a></div>'
-          '<p class="pend">Ember đang trong giai đoạn hoàn thiện; bản thử nghiệm hiện chỉ mở cho môi giới được mời.</p>'
+          '<div class="ctas"><a class="btn btn-p" href="' + E_BOT + '">' + bi + '<span>Nhận tin khi Ember mở<sup class="fn">*</sup></span></a>'
+          '<a class="btn btn-g" href="#kh-thu">Xem demo tương tác</a></div>'
+          '<p class="pend fine">* Ember đang hoàn thiện; bản thử nghiệm hiện chỉ mở cho môi giới được mời.</p>'
+          '<a class="sw" href="#moi-gioi"><u>Bạn là môi giới?</u> <span class="go">Khám phá ' + bi + 'Daisy →</span></a>'
           '<div class="cnt"><div><svg class="ic"><use href="#i-chat"/></svg><b class="num">1 lần</b><span>nhắn nhu cầu</span></div>'
           '<div><svg class="ic"><use href="#i-globe"/></svg><b class="num">5</b><span>ngôn ngữ</span></div>'
           '<div><svg class="ic"><use href="#i-gift"/></svg><b class="num">0 đ</b><span>cho người đi thuê</span></div></div>'
           '<div class="wall" aria-hidden="true" data-wall>' + rph + '</div>'
           '</div></section>\n')
-    k += "<!-- gen:why-kh --><!-- /gen:why-kh -->\n"
     k += h_stages("kh-thu", "Trải nghiệm thử Ember · màn hình từ ứng dụng thật", "Từ lúc có căn mới đến khi dọn vào ở.",
                   "",
                   E_STAGES, "kh", R_BLOCKS, {0: "Xem Ember giúp bạn đặt lịch và nhắc giờ xem nhà", 1: "Xem Ember giúp bạn đánh giá căn và kết thúc tìm nhà"})
-    k += h_demo("kh-tinh-nang", "Tính năng · Ember", "Mọi bước tìm nhà đều nằm trong tay bạn.", [("", [f["id"] for f in KH])])
+    k += "<!-- gen:why-kh --><!-- /gen:why-kh -->\n"
+    # bạn 15/12: luồng khách giống luồng môi giới — bộ công cụ 3 tab thay khối «Tính năng · Ember» (h_demo giữ lại, bật lại bằng dòng dưới)
+    # k += h_demo("kh-tinh-nang", "Tính năng · Ember", "Mọi bước tìm nhà đều nằm trong tay bạn.", [("", [f["id"] for f in KH])])
+    k += h_tools("kh-tinh-nang", R_TOOLS, _rtool_mock, "Ember giúp bạn từng bước",
+                 "Từ lúc nói nhu cầu đến khi chọn được nhà — gọn trong một khung chat.",
+                 "Nhu cầu bằng ngôn ngữ của bạn, đề xuất xếp theo mức khớp, so sánh, một buổi xem cho cả danh sách và ghi lại cảm nhận sau khi xem.")
     k += "<!-- gen:all-kh --><!-- /gen:all-kh -->\n"
     k += ('<section class="sec" id="kh-rieng-tu" style="padding-top:0"><div class="wrap"><p class="eyebrow">Quyền riêng tư</p>'
           '<h2 class="h2" style="margin-top:8px;max-width:760px">Khi nào môi giới thấy được số điện thoại của bạn?</h2>'
@@ -2337,13 +2441,13 @@ def build_h():
           '<p>Môi giới chỉ nhận được số điện thoại sau khi họ bấm xác nhận lịch xem bạn đã đặt.</p></div>'
           '<div><h3>Khi đặt lịch từ link môi giới gửi riêng</h3>'
           '<p>Với môi giới mới, họ chỉ thấy số của bạn sau khi xác nhận lịch hẹn; riêng những môi giới bạn đã từng làm việc trước đó sẽ thấy số ngay.</p></div></div>'
-          '<p style="margin-top:14px"><a href="#">Xem chính sách bảo mật dữ liệu →</a></p></div></section>\n')
+          '</div></section>\n')
     k += h_faq(["Câu hỏi thường gặp",
-                ("Tôi có mất phí gì khi dùng Ember không?", "Không. Người đi thuê dùng TrueNest hoàn toàn miễn phí."),
-                ("TrueNest có phải là bên cho thuê không?",
-                 "Không. TrueNest là nền tảng kết nối giữa người đi thuê và môi giới, không đứng ra ký hợp đồng hay thu phí trung gian từ người thuê."),
-                ("Môi giới thấy số điện thoại của tôi từ lúc nào?",
-                 "Chỉ sau khi họ bấm xác nhận lịch xem nhà bạn đã đặt (trừ trường hợp bạn đã từng làm việc với môi giới đó trước đây).")])
+                ("Dùng Ember có mất phí không?", "Không. Người đi thuê dùng hoàn toàn miễn phí."),
+                ("TrueNest có phải bên cho thuê không?", "Không. TrueNest chỉ kết nối bạn với môi giới, không ký hợp đồng hay thu phí trung gian."),
+                ("Có cần cài thêm app không?", "Không. Ember chạy ngay trong Telegram."),
+                ("Tìm được nhà rồi thì sao?", "Báo đã thuê được nhà là Ember ngừng gửi căn mới; căn đã ưng và lịch sử xem vẫn được giữ."),
+                ("Khi nào Ember mở cho người thuê?", "Ember đang thử nghiệm cùng môi giới tại Đà Nẵng; để lại thông tin để được báo khi mở.")])
     k += h_end("kh-tham-gia", "Ember sẽ sớm mở cho người đi thuê.",
                "TrueNest đang chạy thử nghiệm cùng nhóm môi giới tại Đà Nẵng. Để lại thông tin để nhận thông báo ngay khi Ember chính thức ra mắt.",
                "Nhận thông báo khi Ember mở cửa", E_BOT, "Xem Daisy dành cho môi giới", "#moi-gioi")

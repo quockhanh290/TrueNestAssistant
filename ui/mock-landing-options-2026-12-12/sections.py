@@ -279,16 +279,29 @@ H_EXTRA = [
   ("sun", "Đổi 4 màu giao diện, tự chỉnh Sáng/Tối theo máy.", "")]),
 ]
 
-def all_h(groups):
+H_EXTRA_KH = [  # bạn 15/12: tiện ích Ember chưa có ở Trải nghiệm thử, Vì sao và Bộ công cụ (đọc từ KH ở trên)
+ ("Tìm & Hỏi căn", [
+  ("chat", "Hỏi thêm về căn bằng câu gợi ý; tin đã có thì trả lời ngay.", ""),
+  ("list", "Xem danh mục cho thuê công khai và xin xem căn.", ""),
+  ("home", "Lưu căn từ trang của môi giới, đặt lịch ngay trên trang.", "")]),
+ ("Nhu cầu & Lịch xem", [
+  ("note", "Sửa nhu cầu trong app, thấy rõ lượt sửa còn lại và hạn của yêu cầu.", ""),
+  ("repeat", "Đổi lịch, chọn lại khung giờ khi kế hoạch thay đổi.", "")]),
+ ("Hồ sơ & Riêng tư", [
+  ("users", "Mục Riêng tư liệt kê môi giới đã nhận số của bạn.", ""),
+  ("trash", "Xoá hồ sơ: họ tên, số điện thoại, tin nhắn, nhu cầu.", ""),
+  ("bmark", "Giữ căn đã ưng và lịch sử xem, kể cả khi đã thôi tìm.", "")]),
+]
+
+def all_h(groups, eyebrow="Tiện ích khác", h2="Thêm nhiều tính năng nhỏ mà tiện.", sub="Gom theo từng đầu việc hằng ngày của môi giới."):
     out = []
     for g, items in groups:
         lis = "".join(f'<li><svg class="ic"><use href="#i-{ic}"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for ic, t, l in items)
         out.append(f'<details class="fg"><summary>{ESC(g)} <b class="num">{len(items)}</b></summary><ul>{lis}</ul></details>')
-    return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">Tiện ích khác</p>\n'
-            '  <h2 class="h2" style="margin-top:8px;max-width:760px">Thêm nhiều tính năng nhỏ mà tiện.</h2>\n'
-            '  <p class="lead" style="margin-top:10px">Gom theo từng đầu việc hằng ngày của môi giới.</p>\n'
-            f'  <div class="fgs">{"".join(out)}</div>\n'
-            '</div></section>')
+    return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">%s</p>\n'
+            '  <h2 class="h2" style="margin-top:8px;max-width:760px">%s</h2>\n'
+            '  <p class="lead" style="margin-top:10px">%s</p>\n'
+            '  <div class="fgs">%s</div>\n</div></section>') % (eyebrow, h2, sub, "".join(out))
 
 T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
@@ -309,7 +322,7 @@ BLOCKS = {
    "why-mg": WHY_MG_H,
    "all-mg": all_h(H_EXTRA),
    "why-kh": WHY_KH_H,
-   "all-kh": all_list(KH, SHOWN["dg-kh"], *T_KH, opened=False, note=False)},
+   "all-kh": all_h(H_EXTRA_KH, h2="Ember còn lo giúp bạn những việc nhỏ này.", sub="Gom theo từng bước tìm nhà.")},
  "c-trung-bay/index.html": {
    "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
    "all": all_list(MG, SHOWN["c"], "Chưa hết: những tính năng môi giới chưa có thẻ ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")
