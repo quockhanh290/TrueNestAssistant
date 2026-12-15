@@ -21,7 +21,7 @@ NL_TEXT = {
     "unopened": "{n} khách chưa mở trang căn bạn gửi {days} ngày trước. Nhắn lại hôm nay, kèm 1 căn mới.",
     "photos": "Căn mới có {photos} ảnh, mà cứ {k} khách thì 1 xin xem thêm ảnh trước khi hỏi giá.",
     "lease_edge": "Cứ 10 khách thì {ask} hỏi thời hạn, cứ 10 tin chỉ {has} tin ghi. Cả {n} căn của bạn đều có: đưa lên dòng đầu bài.",
-    "pets": "{n} khách tuần qua cần nuôi thú cưng, chỉ {per100}/100 tin cho nuôi. Bạn có {mine} căn cho nuôi: ghi rõ lên đầu bài.",
+    "pets": "{n} khách tuần qua cần nuôi thú cưng, chỉ {per100}/100 tin ghi rõ cho nuôi. Bạn có {mine} căn cho nuôi: ghi rõ lên đầu bài.",
     "lease_end": "Hợp đồng hết sau {days} ngày. Hỏi chủ nhà gia hạn hay nhận khách mới, trước khi căn trống.",
     "result": "Bạn hạ {listing} từ {old} xuống {new} tr: trang căn được mở {after} lần, tuần trước đó {before}.",
 }
@@ -32,7 +32,7 @@ NL_TEXT_EN = {
     "unopened": "{n} clients haven't opened the homes you sent {days} days ago. Follow up today with one new home.",
     "photos": "This home has only {photos} photos, and 1 in {k} renters asks for more photos before asking the price.",
     "lease_edge": "{ask} in 10 renters ask about the lease term, but only {has} in 10 listings states it. All {n} of your homes do: put it in the first line.",
-    "pets": "{n} renters needed a pet-friendly home last week; only {per100} in 100 listings allow pets. You have {mine} that do: say so in the first line.",
+    "pets": "{n} renters needed a pet-friendly home last week; only {per100} in 100 listings say pets are allowed. You have {mine} that do: say so in the first line.",
     "lease_end": "The lease ends in {days} days. Ask the owner about renewing or a new tenant before the home goes empty.",
     "result": "You cut the {listing} from {old}M to {new}M: its page was opened {after} times, up from {before}.",
 }
@@ -41,7 +41,7 @@ NL_TEXT_EN = {
 NL_TEXT_EN_ONE = {
     "unopened": "1 client hasn't opened the homes you sent {days} days ago. Follow up today with one new home.",
     "lease_edge": "{ask} in 10 renters ask about the lease term, but only {has} in 10 listings states it. Your only home does: put it in the first line.",
-    "pets": "{n} renters needed a pet-friendly home last week; only {per100} in 100 listings allow pets. You have 1 that does: say so in the first line.",
+    "pets": "{n} renters needed a pet-friendly home last week; only {per100} in 100 listings say pets are allowed. You have 1 that does: say so in the first line.",
     "photos": "This home has only 1 photo, and 1 in {k} renters asks for more photos before asking the price.",
     "result": "You cut the {listing} from {old}M to {new}M: its page was opened 1 time, up from {before}.",
 }
