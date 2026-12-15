@@ -9,13 +9,14 @@
     return '<button type="button" class="v3-opt" role="radio" aria-checked="' + on + '"><span class="v3-opt__t"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></span><span class="v3-radio" aria-hidden="true"></span></button>';
   }
   function title(extra) { return '<h1 class="v3-h1">Thư ký' + (extra || '') + '</h1>'; }
-  var free = S === 'free', inactive = S === 'inactive';
+  var autosend = S === 'autosend', free = S === 'free', inactive = S === 'inactive';
 
   function status() {
     var pill = free ? UI.pill('Cần gói Premium', 'soon', 'lock') : inactive ? UI.pill('Chưa kích hoạt', 'soon') : UI.pill('Đã kích hoạt', 'open');
     var sub = free ? 'Gói Miễn phí chưa dùng được chế độ thư ký.' :
       inactive ? 'Thư ký chưa nhận được tin nhắn của khách.' : 'Thư ký đang nhận tin nhắn riêng của khách giúp bạn.';
     var h = UI.sec('Kết nối') + UI.rows([UI.row({ icon: 'user', label: 'Chế độ thư ký', sub: sub, pill: pill })]);
+    if (!inactive && !free) h += '<p class="v3-note">' + I.building(16) + '<span>Thư ký dựa vào danh mục cho thuê để gửi căn, giữ thông tin các căn chính xác và đầy đủ.</span></p>';
     if (inactive) {
       h += '<div class="tn-card v3-card mk-steps" style="margin-top:12px">' +
         '<div>' + UI.numTile(1, 'blue') + '<span>Mở Hồ sơ › Sửa › Automation › Chatbot.</span></div>' +
@@ -44,8 +45,9 @@
       UI.row({ icon: 'search', label: 'Hỏi nhu cầu', sub: 'Ngân sách, số phòng, khu vực, ngày vào ở.', pill: sw(true, 'Hỏi nhu cầu', d) }),
       UI.row({ icon: 'doc', label: 'Câu chào tự soạn', sub: 'Thư ký chào khách trước khi hỏi.', pill: sw(true, 'Câu chào tự soạn', d) }),
       UI.row({ icon: 'pencil', label: 'Câu chào', val: 'Mặc định', btn: 'data-greet' }),
-      UI.row({ icon: 'send', label: 'Tự gửi căn hợp', sub: 'Khách xác nhận nhu cầu xong, thư ký gửi tối đa 5 căn hợp nhất của bạn.', pill: sw(false, 'Tự gửi căn hợp', d) })
-    ]);
+      UI.row({ icon: 'send', label: 'Tự gửi căn hợp', sub: 'Khách xác nhận nhu cầu xong, thư ký gửi tối đa 5 căn hợp nhất của bạn. Chỉ gửi căn đã xác nhận còn trống trong 7 ngày.', pill: sw(autosend, 'Tự gửi căn hợp', d) })
+    ].concat(autosend ? [UI.row({ icon: 'building', label: 'Xác nhận căn còn trống', val: '3 căn cần xác nhận', btn: 'data-fresh' })] : []))
+ + '<p class="v3-note">' + I.help(16) + '<span>Thư ký chỉ trả lời khách hỏi thuê nhà, tin khác bạn tự trả lời. Tin khách nhắn được AI đọc để nhận biết có phải hỏi thuê nhà không.</span></p>';
     h += UI.sec('Khi thư ký không trả lời được') + '<div class="tn-rows v3-grp" role="radiogroup">' +
       opt(true, 'Báo ngay từng lần', 'Mỗi lần có khách thư ký chưa trả lời được, bạn nhận một tin.') +
       opt(false, 'Tóm tắt cuối ngày', 'Một tin gom các khách chưa được trả lời trong ngày.') +
