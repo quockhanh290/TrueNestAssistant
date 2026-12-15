@@ -21,16 +21,16 @@ NOT_RENEWING_VI = "Khách không gia hạn"
 NOT_RENEWING_EN = "Client is not renewing"
 DONE_VI = "Đã ghi gia hạn {n} tháng cho khách {name}."
 DONE_EN = "Renewal of {n} months recorded for {name}."
-# RENEWMG 14/12: reminder to the broker 30 / 7 days before the lease ends. # CHO KHANH DUYET 14/12
+# RENEWMG 14/12: reminder to the broker 30 / 7 days before the lease ends. # KHANH DUYET 14/12
 REMIND_VI = ("⏰ Hợp đồng thuê{home} của khách {name} sẽ hết hạn khoảng {date} (còn {days} ngày). "
              "Khách có ở tiếp không ạ? {Ban} chọn bên dưới nhé.")
 REMIND_EN = ("⏰ The lease{home} for {name} ends around {date} ({days} days left). "
              "Is the client staying on? Tap below.")
 REMIND_STAY_VI = "Khách ở tiếp — gia hạn"
 REMIND_STAY_EN = "Client is staying on — renew"
-REMIND_UNSURE_VI = "Chưa chắc"                       # CHO KHANH DUYET 14/12
+REMIND_UNSURE_VI = "Chưa chắc"                       # KHANH DUYET 14/12
 REMIND_UNSURE_EN = "Not sure"
-UNSURE_VI = "Dạ, em sẽ nhắc lại {ban} gần ngày hết hạn ạ."     # CHO KHANH DUYET 14/12
+UNSURE_VI = "Dạ, em sẽ nhắc lại {ban} gần ngày hết hạn ạ."     # KHANH DUYET 14/12
 UNSURE_EN = "Okay, I will remind you again closer to the end date."
 REMIND_OUT_VI = "Khách dọn đi"
 REMIND_OUT_EN = "Client is moving out"
