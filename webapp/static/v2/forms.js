@@ -761,7 +761,12 @@
         var g = chip.parentNode, name = g.getAttribute('data-field') || g.getAttribute('data-chips'), v = chip.getAttribute('data-v');
         if (fields[name].multi) {
           var selected = Array.isArray(values[name]) ? values[name].slice() : [], pos = selected.map(String).indexOf(String(v));
-          if (pos >= 0) selected.splice(pos, 1); else selected.push(v);
+          var xv = fields[name].exclusive;       /* PTYPE2: mot gia tri loai tru ("Loai nao cung duoc"): chon no bo cac chip khac, chon chip khac bo no, bo het thi quay ve no */
+          if (xv != null && String(v) === String(xv)) selected = [v];
+          else {
+            if (pos >= 0) selected.splice(pos, 1); else selected.push(v);
+            if (xv != null) { selected = selected.filter(function (x) { return String(x) !== String(xv); }); if (!selected.length) selected = [xv]; }
+          }
           values[name] = selected;
         } else values[name] = (values[name] === v && !fields[name].noClear) ? '' : v;
         g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', fields[name].multi ? String((values[name] || []).map(String).indexOf(b.getAttribute('data-v')) >= 0) : String(b.getAttribute('data-v') === values[name])); });

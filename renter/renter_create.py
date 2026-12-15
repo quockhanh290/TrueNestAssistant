@@ -30,7 +30,7 @@ def _options():
             "bedrooms_more": list(rules.client_rules.BEDROOM_MORE_OPTIONS),
             "areas": list(rules.AREA_KEYS.values()),
             "excluded_areas": list(rules.AREA_KEYS.values()),
-            "property_types": sorted(rules.schema.PROPERTY_TYPES),
+            "property_types": list(rules.PTYPES),
             "lease_months": [3, 6, 12], "furnishing": ["full", "basic", "empty"],
             "softreq_keys": list(rules.softreq.KEYS), "budget_quick": list(rules.BUDGET_OPTIONS)}
 
@@ -42,9 +42,9 @@ def draft_page(tg_id, now):
     lang = _lang(tg_id, draft)
     status = rules.start_gate(tg_id, now)
     page = {"lang": lang, "status": status, "prefilled": False, "options": _options(), "texts": _texts(lang),
-            "fields": rules.edit_view({"parsed_fields": {}})}
+            "fields": rules.with_types(rules.edit_view({"parsed_fields": {}}))}
     if draft and draft.get("parsed_fields"):
-        fields = rules.edit_view({"parsed_fields": draft["parsed_fields"], "original_text": draft.get("original_text")})
+        fields = rules.with_types(rules.edit_view({"parsed_fields": draft["parsed_fields"], "original_text": draft.get("original_text")}))
         page["fields"] = fields
         page["prefilled"] = any(fields.get(k) not in (None, "", [], {}) for k in
                                 ("max_price", "accepted_bedrooms", "areas", "near", "move_in", "min_price"))
@@ -109,8 +109,7 @@ def create_from_app(tg_id, changes, now):
     if "max_price" in patch:
         fields.pop("budget_approx", None)
     fields.update(patch)
-    if "property_type" in patch:
-        fields.pop("property_types", None)       # EMBERSTEPS 15/12: a single type sent from the app replaces the list
+    rules.apply_type_patch(fields, patch)
     if verdict is not None:
         rules.free_text.apply(fields, patch["free_text"], verdict, chips_set=set(patch))
     if "accepted_bedrooms" in patch:

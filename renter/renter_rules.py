@@ -363,6 +363,29 @@ def apply_answer(parsed, step, value):
     raise ValueError("bad_answer")
 
 
+def request_types(view):
+    """The home types of an edit view / draft fields as a list: several, one, or [] = any type."""
+    listed = [kind for kind in (view or {}).get("property_types") or () if kind in PTYPES]
+    if len(listed) > 1:
+        return listed
+    single = (view or {}).get("property_type")
+    return [single] if single else listed
+
+
+def with_types(view):
+    """PTYPE2 15/12: the page view always carries ``property_types`` (a list; [] = any), next to the single field."""
+    return dict(view, property_types=request_types(view))
+
+
+def apply_type_patch(fields, patch):
+    """After ``fields.update(patch)``: a list sent from the app wins and is stored the bot's way (set_property_types);
+    a single ``property_type`` alone replaces any list."""
+    if "property_types" in patch:
+        set_property_types(fields, patch["property_types"])
+    elif "property_type" in patch:
+        fields.pop("property_types", None)       # EMBERSTEPS 15/12: a single type sent from the app replaces the list
+
+
 def set_property_types(fields, chosen):
     """Store the picked home types: one type = the old single ``property_type``; several = ``property_types`` and no
     single value (db.matching reads the list from requirements_raw); none = no filter."""
@@ -563,7 +586,7 @@ def draft_fields_from_home(entry):
 
 
 EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",
-                         "property_type", "move_in", "lease_months", "furnishing", "softreq_keys", "pets",
+                         "property_type", "property_types", "move_in", "lease_months", "furnishing", "softreq_keys", "pets",
                          "excluded_areas", "near", "free_text"))        # RFREE 09/12: free_text = "Anything else?" (max 500); RENTMAP 08/12: near = pin + radius (rounded point)
 REQUIREMENT_FIELDS = EDIT_FIELDS
 
@@ -672,7 +695,7 @@ def display_view(row):
     _names, hidden = building_exclusions(row)
     if hidden:
         view = dict(view, excluded_areas=[x for x in view["excluded_areas"] if x not in hidden])
-    return view
+    return with_types(view)
 
 
 def edit_fingerprint(row):
@@ -756,6 +779,13 @@ def validate_edit(changes, current_fields, now):
                 errors.append(_edit_error(key, "bad_value", lang))
             else:
                 patch[key] = value
+        elif key == "property_types":
+            # PTYPE2 15/12: the mini app sends the picked home types as a list; [] = any type. Compared as a set
+            # with the types the request holds today (one single type counts as a list of one).
+            if (not isinstance(value, list) or any(not isinstance(v, str) or v not in schema.PROPERTY_TYPES for v in value)):
+                errors.append(_edit_error(key, "bad_value", lang))
+            elif set(value) != set(request_types(current)):
+                patch[key] = [kind for kind in PTYPES if kind in value]
         elif key == "move_in":
             if value is None:
                 patch[key] = None
@@ -921,7 +951,7 @@ def edit_page(row, now):
         "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS), "bedrooms_more": list(client_rules.BEDROOM_MORE_OPTIONS),
                      "areas": list(AREA_KEYS.values()),
                      "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
-                     "property_types": sorted(schema.PROPERTY_TYPES),
+                     "property_types": list(PTYPES),
                      "lease_months": [3, 6, 12],
                      "furnishing": ["full", "basic", "empty"],
                      "softreq_keys": list(softreq.KEYS)},
@@ -1099,8 +1129,7 @@ def edit_request(tg_id, request_id, changes, now):
     for alias in aliases:
         fields.pop(alias, None)
     fields.update(checked["fields"])
-    if "property_type" in checked["fields"]:
-        fields.pop("property_types", None)       # EMBERSTEPS 15/12: a single type sent from the app replaces the list
+    apply_type_patch(fields, checked["fields"])
     free_notice = (verdict or {}).get("notice")
     if verdict is not None:
         free_text.apply(fields, checked["fields"]["free_text"], verdict, chips_set=set(checked["fields"]))

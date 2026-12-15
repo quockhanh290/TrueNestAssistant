@@ -362,10 +362,9 @@ def test_a_single_type_sent_from_the_app_replaces_the_list(env):
     assert parsed.get("property_type") == "room" and "property_types" not in parsed, result
 
 
-def test_the_app_hint_names_the_chosen_types():
+def test_the_app_form_has_multi_type_chips_not_a_hint():
     source = (HERE.parent / "webapp" / "static" / "v3" / "pages-r3-request.js").read_text(encoding="utf-8")
-    assert source.count("typesHint(") >= 3 and "hint: typesHint(f.property_types, t)" in source
-    assert "hint: typesHint(request.fields.property_types, t)" in source
+    assert source.count("name: 'property_types'") == 2 and "typesHint(" not in source    # PTYPE2 15/12 replaced the hint
 
 
 def test_the_broker_post_label_names_several_types():

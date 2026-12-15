@@ -22,9 +22,17 @@
     area.insertAdjacentElement('afterend', count);
     if (hint && err) err.insertAdjacentElement('afterend', hint);
   }
-  /* EMBERSTEPS 15/12: a request with several home types (picked in the bot) shows them under the single-type chips. */
-  function typesHint(list, t) {
-    return (list || []).length > 1 ? list.map(function (v) { return t['edit_property_' + v] || v; }).join(', ') : '';
+  /* PTYPE2 15/12: Loai nha chon nhieu; "any" la gia tri loai tru (bo het = Loai nao cung duoc), may chu nhan danh sach rong = khong loc. */
+  var ANY = 'any';
+  function typesStart(f) {
+    var list = (f.property_types || []).length ? f.property_types : (f.property_type ? [f.property_type] : []);
+    return list.length ? list.slice() : [ANY];
+  }
+  function typesOut(values) {
+    return (values.property_types || []).filter(function (v) { return v !== ANY; });
+  }
+  function typeOptions(options, t) {
+    return [[ANY, t.edit_property_any]].concat(pairs(options.property_types, function (v) { return t['edit_property_' + v] || v; }));
   }
   function pairs(values, label) {
     return (values || []).map(function (value) { return [value, label(value)]; });
@@ -371,7 +379,7 @@
       if (values.furnishing) out.furnishing = values.furnishing;
       if (values.pets) out.pets = values.pets;
       if ((values.softreq_keys || []).length) out.softreq_keys = values.softreq_keys;
-      if (values.property_type) out.property_type = values.property_type;
+      if (typesOut(values).length) out.property_types = typesOut(values);
       if (String(values.free_text || '').trim()) out.free_text = String(values.free_text).trim().slice(0, 500);   /* RFREE: may chu tu do; may chu cat 500 + xet lac de */
       return out;
     }
@@ -399,7 +407,7 @@
         max_price: f.max_price == null ? '' : Forms.moneyFormat(f.max_price), min_price: f.min_price == null ? '' : Forms.moneyFormat(f.min_price),
         accepted_bedrooms: f.accepted_bedrooms || [], areas: f.areas || [], near: f.near ? JSON.stringify(f.near) : '',
         move_in: f.move_in || '', lease_months: f.lease_months == null ? null : (Number(f.lease_months) < 6 ? 3 : Number(f.lease_months) < 12 ? 6 : 12),
-        furnishing: f.furnishing || '', pets: f.pets == null ? null : f.pets, softreq_keys: f.softreq_keys || [], property_type: f.property_type || '', free_text: f.free_text || ''
+        furnishing: f.furnishing || '', pets: f.pets == null ? null : f.pets, softreq_keys: f.softreq_keys || [], property_types: typesStart(f), free_text: f.free_text || ''
       };
       nearCur = f.near ? Object.assign({}, f.near, data.near_frame || {}) : null;
       formPage = Forms.create(ctx, {
@@ -425,7 +433,7 @@
             { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },
             { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
             { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true, options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }), hint: t.edit_wants_sub },
-            { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), function (v) { return t[v ? 'edit_property_' + v : 'edit_property_any']; }), noClear: true, hint: typesHint(f.property_types, t) },
+            { name: 'property_types', label: t.edit_field_property_type, type: 'chips', multi: true, exclusive: ANY, options: typeOptions(options, t) },
             freeTextField(t)
           ] }
         ],
@@ -672,7 +680,7 @@
       return {
         min_price: money(values.min_price), max_price: money(values.max_price),
         accepted_bedrooms: (values.accepted_bedrooms || []).map(function (value) { return /^\d+$/.test(String(value)) ? Number(value) : value; }),
-        areas: values.areas || [], property_type: values.property_type || null, move_in: values.move_in || null,
+        areas: values.areas || [], property_types: typesOut(values), move_in: values.move_in || null,
         lease_months: Number(values.lease_months) === leaseInitial ? leaseOriginal :
           (values.lease_months == null ? null : Number(values.lease_months)),
         furnishing: values.furnishing || null, softreq_keys: values.softreq_keys || [],
@@ -697,7 +705,7 @@
         wantsRow.firstElementChild.insertAdjacentElement('afterend', wantsSub);
         wantsSub.style.margin = '0 0 8px';
       }
-      dressNear(); dressBudget(); dressMoveIn(); dressMulti(); dressFree(ctx.el); ['property_type', 'excluded_areas'].forEach(dressCollapse);
+      dressNear(); dressBudget(); dressMoveIn(); dressMulti(); dressFree(ctx.el); ['excluded_areas'].forEach(dressCollapse);
     }
     /* Mau 05a: mot dong nhan "Ngan sach (d/thang)" + "Da doi" cho ca hai o; chu phu Tu/Den nam trong o truoc so. */
     function dressBudget() {
@@ -733,7 +741,7 @@
     }
     /* Nhan goc phai cho o chon nhieu (Khu vuc, Mong muon them, Khu vuc khong muon). */
     function dressMulti() {
-      [['areas', 'edit_multi_hint'], ['softreq_keys', 'edit_wants_hint'], ['excluded_areas', 'edit_multi_hint']].forEach(function (pair) {
+      [['areas', 'edit_multi_hint'], ['property_types', 'edit_multi_hint'], ['softreq_keys', 'edit_wants_hint'], ['excluded_areas', 'edit_multi_hint']].forEach(function (pair) {
         var lb = ctx.el.querySelector('[data-row="' + pair[0] + '"] .tn-fr__lb');
         if (!lb || lb.querySelector('.r3-multi') || !text(pair[1])) return;
         lb.insertAdjacentHTML('beforeend', '<span class="r3-multi">' + esc(text(pair[1])) + '</span>');
@@ -766,7 +774,7 @@
       var initial = Object.assign({}, request.fields, {
         min_price: request.fields.min_price == null ? '' : Forms.moneyFormat(request.fields.min_price),
         max_price: request.fields.max_price == null ? '' : Forms.moneyFormat(request.fields.max_price),
-        property_type: request.fields.property_type || '',
+        property_types: typesStart(request.fields),
         lease_months: leaseInitial,
         near: request.fields.near ? JSON.stringify(request.fields.near) : ''
       });
@@ -793,7 +801,7 @@
           { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true,
             options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }),
             hint: t.edit_wants_sub },
-          { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), propertyLabel), noClear: true, hint: typesHint(request.fields.property_types, t) },
+          { name: 'property_types', label: t.edit_field_property_type, type: 'chips', multi: true, exclusive: ANY, options: typeOptions(options, t) },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
             options: pairs(options.excluded_areas || options.areas, function (v) { return v; }),
             hint: t.edit_excluded_buildings || '' },  /* CLIENTREAD3: tòa không nhận chỉ đọc, sửa qua bot */
