@@ -167,8 +167,9 @@ async def _on_connection(update, ctx):
         await asyncio.to_thread(secretary_auto.claim_tier_notice, info["user_id"], None, True)
         await feat_secretary_auto.send_tier_notice(ctx.bot, info["user_id"])
     elif kind == "enabled":
-        text, markup = await explain_message(info["user_id"], pn, res.get("can_reply"))
+        text, markup = explain_message(pn, res.get("can_reply"))
         await ctx.bot.send_message(res["chat_id"], text, reply_markup=markup)
+        await send_activation_follow_ups(ctx.bot, info["user_id"], res["chat_id"])
     elif kind == "disabled":
         await ctx.bot.send_message(res["chat_id"], T_DISABLED)
     elif kind == "opted_out":
@@ -176,20 +177,32 @@ async def _on_connection(update, ctx):
             [[InlineKeyboardButton(B_ON, callback_data="sec:on")]]))
 
 
-async def explain_message(broker_id, pn, can_reply):
-    """Khanh 15/12: the ONE activation message = the explanation + the catalogue line (with the number of listings
-    missing information) + two buttons: the Listings screen and «Tắt chế độ thư ký»."""
-    text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not can_reply else "")
-    rows = [[InlineKeyboardButton(B_OFF, callback_data="sec:off")]]
+async def send_activation_follow_ups(bot, broker_id, broker_chat_id):
+    """Khanh 15/12 (lượt 6): after «Đã bật chế độ thư ký ✅» (+ Off button) up to three SEPARATE messages, one idea each:
+    scope, catalogue (+ «Mở Quản lý căn»), availability (+ «Xác nhận căn còn trống», only in ask mode with auto-send on)."""
     try:
-        view = await asyncio.to_thread(secretary_auto.activation_text, broker_id)
-        from telegram import WebAppInfo
-        from core.utils import webapp_url
-        text += "\n\n" + view["text"]
-        rows.insert(0, [InlineKeyboardButton(view["button"], web_app=WebAppInfo(url=webapp_url("/listings")))])
+        messages = await asyncio.to_thread(secretary_auto.activation_messages, broker_id)
     except Exception:
-        log.exception("secretary: activation line failed")
-    return text, InlineKeyboardMarkup(rows)
+        log.exception("secretary: activation messages failed")
+        return
+    from telegram import WebAppInfo
+    from core.utils import webapp_url
+    for item in messages:
+        markup = None
+        if item["button"]:
+            markup = InlineKeyboardMarkup([[InlineKeyboardButton(item["button"],
+                                                                 web_app=WebAppInfo(url=webapp_url(item["path"])))]])
+        try:
+            await bot.send_message(broker_chat_id, item["text"], reply_markup=markup)
+        except TelegramError:
+            log.warning("secretary: activation message refused (broker %s)", broker_id)
+            return
+
+
+def explain_message(pn, can_reply):
+    """«Đã bật chế độ thư ký ✅» + the Off button (the first activation message)."""
+    text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not can_reply else "")
+    return text, InlineKeyboardMarkup([[InlineKeyboardButton(B_OFF, callback_data="sec:off")]])
 
 
 async def on_business_update(update, ctx):
@@ -406,17 +419,17 @@ async def sec_cb(update, ctx):
                 await q.answer(T_NOT_ALLOWED.format(pn=pn), show_alert=True)
             elif res["result"] == "enabled":
                 await q.answer(T_ON_DONE)
-                if await asyncio.to_thread(secretary_auto.is_premium, q.from_user.id):
-                    text, markup = await explain_message(q.from_user.id, pn, res["can_reply"])
-                else:        # a Free broker hears the Premium line instead (SECEMBER 14/12)
-                    from broker_clients import feat_secretary_auto
-                    text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res["can_reply"] else "")
-                    markup = InlineKeyboardMarkup([[InlineKeyboardButton(B_OFF, callback_data="sec:off")]])
-                    await feat_secretary_auto.send_tier_notice(ctx.bot, q.from_user.id)
+                premium = await asyncio.to_thread(secretary_auto.is_premium, q.from_user.id)
+                text, markup = explain_message(pn, res["can_reply"])
                 try:
                     await q.edit_message_text(text, reply_markup=markup)
                 except BadRequest:
                     pass
+                if premium:
+                    await send_activation_follow_ups(ctx.bot, q.from_user.id, res["chat_id"])
+                else:        # a Free broker hears the Premium line instead (SECEMBER 14/12)
+                    from broker_clients import feat_secretary_auto
+                    await feat_secretary_auto.send_tier_notice(ctx.bot, q.from_user.id)
             elif res["result"] == "no_connection":
                 await q.answer(T_ON_NO_CONN.format(pn=pn), show_alert=True)
             else:

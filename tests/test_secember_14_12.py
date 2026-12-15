@@ -17,7 +17,7 @@ from telegram.ext import ApplicationHandlerStop
 import db
 from core import config
 from test_secretary_29_11 import (  # noqa: F401  (fixtures + helpers of the first secretary test file)
-    A, B, CONN, CONN_B, CUST1, CUST2, FakeBot, clock, connect_broker, ctx_for, dispatch, feat, fresh_db, msg_update,
+    A, ACT, B, CONN, CONN_B, CUST1, CUST2, FakeBot, clock, connect_broker, ctx_for, dispatch, feat, fresh_db, msg_update,
     sql, sweep, tap)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -142,7 +142,7 @@ def start_full(feat, bot, clock, text=FULL):
     says(feat, bot, clock, text)
     clock.advance(61)
     sweep(feat, bot)
-    assert to_customer(bot) == [] and len(bot.to(A)) == 1        # no card yet (the flow builds it), no question yet
+    assert to_customer(bot) == [] and len(bot.to(A)) == ACT        # no card yet (the flow builds it), no question yet
     clock.advance(WAIT)
     sweep(feat, bot)
     return to_customer(bot)[-1]
@@ -217,7 +217,7 @@ def test_vague_first_message_gets_yes_no_and_no_keeps_nothing(feat, fa, bot, clo
     assert flow_row() is None and sql("SELECT * FROM business_inbox") == [] and sql("SELECT * FROM business_cards") == []
     clock.advance(WAIT)
     sweep(feat, bot)
-    assert len(to_customer(bot)) == 1 and len(bot.to(A)) == 1      # silence afterwards; the broker got no card
+    assert len(to_customer(bot)) == 1 and len(bot.to(A)) == ACT      # silence afterwards; the broker got no card
 
 
 def test_yes_asks_every_question(feat, fa, bot, clock, auto_on):

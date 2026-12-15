@@ -47,6 +47,11 @@ AI_MODULE = "sec_free_text"
 AI_PER_BROKER_DAILY = 50
 AI_DAILY_USD = 1.0
 AI_MONTHLY_USD = 15.0
+# AIGATE 15/12: the AI that reads a customer's FIRST message ("is this a rental ask?") books as sec_intent.  Its own
+# count per broker per day (it does NOT use up the 50 above), but the same pool of USD (both modules together).
+INTENT_MODULE = "sec_intent"
+INTENT_PER_BROKER_DAILY = 200
+POOL_MODULES = (AI_MODULE, INTENT_MODULE)
 
 FIELDS = ("budget", "bedrooms", "area", "move_in", "free")
 ACTIVE = ("intent", "asking", "review", "menu", "editing")
@@ -196,8 +201,9 @@ def ensure(conn):
         conn.execute("ALTER TABLE business_auto_settings ADD COLUMN notify_silent TEXT")   # SECNOTIFY 15/12; NULL = default
     if "greet_text" not in {r[1] for r in conn.execute("PRAGMA table_info(business_auto_settings)").fetchall()}:
         conn.execute("ALTER TABLE business_auto_settings ADD COLUMN greet_text TEXT")    # SECEMBER 15/12; NULL = default
-    from . import secretary_notice
+    from . import secretary_aigate, secretary_notice
     secretary_notice.ensure(conn)
+    secretary_aigate.ensure(conn)
     conn.execute("CREATE TABLE IF NOT EXISTS business_auto_flows ("
                  " flow_id TEXT PRIMARY KEY, connection_id TEXT NOT NULL, chat_id INTEGER NOT NULL,"
                  " broker_id INTEGER NOT NULL, customer_name TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'vi',"
@@ -303,32 +309,54 @@ def settings_view(broker_id, path=None):
     return out
 
 
-# Khanh 15/12: what the broker is told when he activates the secretary (Premium / trial).  It is added to the one
-# activation message ("Đã bật chế độ thư ký ✅" + the explanation), which already says it is on.  CHO KHANH DUYET 15/12;
-# the «chỉ trả lời khách hỏi thuê nhà» sentence (+ en) is CHỜ DUYỆT (coordinator 15/12)
-ACTIVATED = {"vi": "Thư ký sẽ dựa vào danh mục cho thuê của {Ban} để gửi căn cho khách, "
-                   "nên {ban} giữ thông tin các căn chính xác và đầy đủ giúp em nhé (giá, số phòng, khu vực, ảnh, "
-                   "còn trống hay đã thuê). Thư ký chỉ trả lời khách hỏi thuê nhà; tin không liên quan (chuyện riêng, "
-                   "mua bán, dịch vụ khác...) {ban} tự trả lời nhé.",
-             "en": "The secretary sends customers listings from your rental catalogue, so please keep "
-                   "every listing accurate and complete (price, bedrooms, area, photos, available or rented). "
-                   "The secretary only answers customers asking to rent a home; please reply to anything else "
-                   "yourself (personal chat, sales, other services...)."}
-ACTIVATED_MISSING = {"vi": "Hiện có {n} căn đang thiếu thông tin.", "en": "{n} listings are missing information right now."}
-ACTIVATED_BUTTON = {"vi": "Mở Quản lý căn", "en": "Open Listings"}
+# Khanh 15/12 (lượt 6): after «Đã bật chế độ thư ký ✅» (+ the Off button) the broker gets up to three more SEPARATE messages,
+# one idea each: scope, catalogue, availability.  CHO KHANH DUYET 15/12
+ACTIVATION_SCOPE = {
+    "vi": "Thư ký chỉ trả lời khách hỏi thuê nhà. Tin không liên quan (chuyện riêng, mua bán, dịch vụ khác...) {ban} tự trả lời nhé.",
+    "en": "The secretary only answers customers asking to rent a home. Please reply to anything unrelated (personal chat, "
+          "sales, other services...) yourself."}
+ACTIVATION_CATALOGUE = {
+    "vi": "Thư ký dựa vào danh mục cho thuê của {Ban} để gửi căn cho khách, nên {ban} giữ thông tin các căn chính xác và "
+          "đầy đủ giúp em nhé (giá, số phòng, khu vực, ảnh, còn trống hay đã thuê).",
+    "en": "The secretary uses your rental catalogue to send customers listings, so please keep every listing accurate and "
+          "complete (price, bedrooms, area, photos, available or rented)."}
+ACTIVATION_MISSING = {"vi": "Hiện có {n} căn đang thiếu thông tin.", "en": "{n} listings are missing information right now."}
+ACTIVATION_FRESH = {
+    "vi": "Thư ký chỉ tự gửi những căn {ban} đã xác nhận còn trống trong 7 ngày gần nhất; căn lâu chưa xác nhận sẽ không được "
+          "gửi tự động. {Ban} xác nhận nhiều căn cùng lúc ở mục «Căn sắp hết ưu tiên» nhé.",
+    "en": "The secretary only auto-sends listings you confirmed as available in the last 7 days; listings not confirmed for "
+          "longer are not sent automatically. You can confirm many listings at once under «Listings about to expire»."}
+ACTIVATION_BUTTONS = {"catalogue": {"vi": "Mở Quản lý căn", "en": "Open Listings"},
+                      "fresh": {"vi": "Xác nhận căn còn trống", "en": "Confirm available listings"}}
 
 
-def activation_text(broker_id, path=None):
-    """The activation line with the number of listings missing information (db.today: the hub's own count)."""
+def availability_message_wanted(broker_id, path=None):
+    """The availability message goes out ONLY when share_mode=ask AND scope match is on AND the fresh UI is on."""
+    from . import availability, fresh_ui
+    return bool(get_settings(broker_id, path)["scope"]["match"] and availability.share_mode(broker_id, path) == "ask"
+                and fresh_ui.enabled(path))
+
+
+def activation_messages(broker_id, path=None):
+    """The messages that follow «Đã bật chế độ thư ký ✅»: [{"text", "button", "path"}] in order (scope, catalogue, and
+    availability only when share_mode=ask AND scope match is on AND the fresh UI is on)."""
     from core.broker_lang import broker_lang
     from . import brokers, today
     lang = "en" if broker_lang(broker_id) == "en" else "vi"
     pn = brokers.broker_pronoun(broker_id, path=path)
-    text = ACTIVATED[lang].replace("{Ban}", pn).replace("{ban}", pn)
+
+    def fill(text):
+        return text.replace("{Ban}", pn.capitalize()).replace("{ban}", pn)
+    out = [{"text": fill(ACTIVATION_SCOPE[lang]), "button": None, "path": None}]
+    catalogue = fill(ACTIVATION_CATALOGUE[lang])
     n = len(today.incomplete_listings_for(broker_id))
     if n > 0:
-        text += " " + ACTIVATED_MISSING[lang].format(n=n)
-    return {"text": text, "button": ACTIVATED_BUTTON[lang], "n": n}
+        catalogue += " " + ACTIVATION_MISSING[lang].format(n=n)
+    out.append({"text": catalogue, "button": ACTIVATION_BUTTONS["catalogue"][lang], "path": "/listings", "n": n})
+    if availability_message_wanted(broker_id, path):
+        out.append({"text": fill(ACTIVATION_FRESH[lang]), "button": ACTIVATION_BUTTONS["fresh"][lang],
+                    "path": "/listings/fresh"})
+    return out
 
 
 def is_premium(broker_id, path=None):
@@ -480,9 +508,10 @@ def reads_rental(text, parsed):
     return bool(secretary_intent.is_rental(text) or renter_rules.read_anything(parsed))
 
 
-def start_pending(row, info, text, now, path=None):
+def start_pending(row, info, text, now, path=None, rental_confirmed=False):
     """The customer's first message (new, or silent >= 30 days) to a broker with auto-ask on: the flow waits
-    ``wait_minutes`` for the broker.  Only the READ fields are kept, never the text."""
+    ``wait_minutes`` for the broker.  Only the READ fields are kept, never the text.
+    AIGATE 15/12: ``rental_confirmed`` (the AI said "a rental ask") skips the "looking to rent?" question."""
     parsed = read_text(text, now)
     settings = get_settings(row["broker_id"], path)
     flow_id = uuid.uuid4().hex[:10]
@@ -491,7 +520,7 @@ def start_pending(row, info, text, now, path=None):
          " VALUES (?,?,?,?,?,?,'pending',?,?,?,?,?,?)",
          (flow_id, row["connection_id"], info["chat_id"], row["broker_id"], (info.get("name") or "")[:80],
           detect_lang(text, info.get("language_code")), json.dumps(parsed, ensure_ascii=False),
-          int(asks_directly(text, parsed)), ask_at(settings, now), now, now, now), path)
+          int(rental_confirmed or asks_directly(text, parsed)), ask_at(settings, now), now, now, now), path)
     return flow_id
 
 
@@ -652,30 +681,49 @@ def _advance(flow, path=None):
 
 # ------------------------------------------------------------------ AI ceiling (the "anything else?" reading)
 def _ai_counts(broker_id):
+    """(this broker's sec_free_text calls today, the pool's USD today, the pool's USD this month); the pool is
+    sec_free_text + sec_intent together."""
     from ai import ai_budget
     conn = ai_budget._db()
     try:
         ai_budget._migrate(conn)
         day = ai_budget._day()
+        marks = ",".join("?" * len(POOL_MODULES))
         n = conn.execute("SELECT COUNT(*) FROM ai_calls WHERE actor_id=? AND module=? AND vn_day=?",
                          (broker_id, AI_MODULE, day)).fetchone()[0]
-        day_usd = conn.execute("SELECT COALESCE(SUM(cost_usd),0) FROM ai_calls WHERE module=? AND vn_day=?",
-                               (AI_MODULE, day)).fetchone()[0]
-        month_usd = conn.execute("SELECT COALESCE(SUM(cost_usd),0) FROM ai_calls WHERE module=? AND vn_day LIKE ?",
-                                 (AI_MODULE, day[:7] + "-%")).fetchone()[0]
+        day_usd = conn.execute("SELECT COALESCE(SUM(cost_usd),0) FROM ai_calls WHERE module IN (%s) AND vn_day=?" % marks,
+                               POOL_MODULES + (day,)).fetchone()[0]
+        month_usd = conn.execute("SELECT COALESCE(SUM(cost_usd),0) FROM ai_calls WHERE module IN (%s) AND vn_day LIKE ?"
+                                 % marks, POOL_MODULES + (day[:7] + "-%",)).fetchone()[0]
         return int(n), float(day_usd or 0), float(month_usd or 0)
     finally:
         conn.close()
 
 
-def ai_allowed(broker_id):
-    """False once a ceiling is reached (or the ledger cannot be read): the reading falls back to the rules."""
+def _intent_count(broker_id):
+    from ai import ai_budget
+    conn = ai_budget._db()
+    try:
+        ai_budget._migrate(conn)
+        return int(conn.execute("SELECT COUNT(*) FROM ai_calls WHERE actor_id=? AND module=? AND vn_day=?",
+                                (broker_id, INTENT_MODULE, ai_budget._day())).fetchone()[0])
+    finally:
+        conn.close()
+
+
+def ai_allowed(broker_id, module=AI_MODULE):
+    """False once a ceiling is reached (or the ledger cannot be read): the reading falls back to the rules.
+    module sec_intent has its own count per broker (200), sec_free_text its own (50); both share the USD pool."""
     try:
         n, day_usd, month_usd = _ai_counts(broker_id)
+        if module == INTENT_MODULE:
+            n, limit = _intent_count(broker_id), INTENT_PER_BROKER_DAILY
+        else:
+            limit = AI_PER_BROKER_DAILY
     except Exception:
         log.warning("secretary auto: AI ledger unreadable, rules only")
         return False
-    return n < AI_PER_BROKER_DAILY and day_usd < AI_DAILY_USD and month_usd < AI_MONTHLY_USD
+    return n < limit and day_usd < AI_DAILY_USD and month_usd < AI_MONTHLY_USD
 
 
 def _ai_reader(broker_id, lang):
@@ -861,9 +909,20 @@ def auto_match(card, now, path=None):
     if secretary.reply_status(card, path, now) != "ok":
         return None                            # the 24 h window / rights: the broker's card does the rest
     from . import availability
+    only = None
     if availability.share_mode(broker_id, path) == "ask":
-        return None                            # the broker wants to confirm availability by hand: his button asks him
-    made = secretary.compose(card, "match", path)
+        # Khanh 15/12: a broker who wants to confirm availability by hand -> only the listings he confirmed as available
+        # in the last FRESH_DAYS days go out by themselves (the same mark as listings.stale_listings); none -> nothing
+        # goes, the card keeps its «Gửi căn» button and says why.
+        items = secretary.broker_matches(broker_id, card["req"], path)
+        stale = fresh_stale_ids(broker_id, now, path)
+        only = [item["listing"]["id"] for item in items if item["listing"]["id"] not in stale]
+        if not only:
+            secretary.record_auto_match(card["card_id"], 0, ("có %d căn khớp nhưng chưa xác nhận còn trống trong %d ngày"
+                                                           % (len(items), FRESH_DAYS)) if items
+                                        else no_match_reason(card, path), path)
+            return None
+    made = secretary.compose(card, "match", path, only)
     if not made["ok"]:
         secretary.record_auto_match(card["card_id"], 0, no_match_reason(card, path), path)
         return None
@@ -873,6 +932,16 @@ def auto_match(card, now, path=None):
     secretary.record_auto_match(card["card_id"], n, "", path)
     return {"card_id": card["card_id"], "connection_id": card["connection_id"], "chat_id": card["chat_id"],
             "text": made["text"], "n": n}
+
+
+FRESH_DAYS = 7          # Khanh 15/12: «đã xác nhận còn trống trong 7 ngày gần nhất» (listings.stale_listings' own mark)
+
+
+def fresh_stale_ids(broker_id, now, path=None):
+    """Ids of the broker's listings NOT confirmed available in the last FRESH_DAYS days."""
+    from . import listings
+    return {row["id"] for row in listings.stale_listings(FRESH_DAYS, statuses=("submitted", "uncertain"), path=path,
+                                                         now=now) if row.get("broker_id") == broker_id}
 
 
 def no_match_reason(card, path=None):

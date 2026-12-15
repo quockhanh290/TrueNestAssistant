@@ -20,7 +20,7 @@ from telegram.ext import ApplicationHandlerStop
 import db
 from core import config
 from test_secretary_29_11 import (  # noqa: F401  (fixtures + helpers of the first secretary test file)
-    A, B, CONN, CONN_B, CUST1, CUST2, NEED_FULL, NEED_NO_BUDGET, ROOT, FakeBot, bot, buttons, cb_of, clock,
+    A, B, ACT, CONN, CONN_B, CUST1, CUST2, NEED_FULL, NEED_NO_BUDGET, ROOT, FakeBot, bot, buttons, cb_of, clock,
     conn_update, connect_broker, ctx_for, customer_says, deleted_update, dispatch, feat, fresh_db, listing, make_card,
     msg_update, sql, sweep, tap)
 
@@ -79,11 +79,11 @@ def ask_sent(card_id):
 def test_rights_change_on_a_live_connection_is_silent_and_takes_effect(feat, bot, clock):
     connect_broker(feat, bot, clock)
     dispatch(feat, bot, conn_update(CONN, A, True, "no_reply", clock.t))          # broker withdrew "reply" in Telegram
-    assert len(bot.to(A)) == 1                                                      # no second explanation
+    assert len(bot.to(A)) == ACT                                                      # no second explanation
     assert sql("SELECT can_reply FROM business_connections")[0]["can_reply"] == 0
     card = make_card(feat, bot, clock, NEED_NO_BUDGET)
-    assert "⚠️" in bot.to(A)[1]["text"] and "chưa được cấp quyền" in bot.to(A)[1]["text"]
-    tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
+    assert "⚠️" in bot.to(A)[ACT]["text"] and "chưa được cấp quyền" in bot.to(A)[ACT]["text"]
+    tap(feat, bot, cb_of(bot.to(A)[ACT], "Gửi câu hỏi"))
     assert bot.business() == [] and ask_sent(card["card_id"]) is None
     dispatch(feat, bot, conn_update(CONN, A, True, "9.0", clock.t))              # right given back
     tap(feat, bot, f"sec:{card['card_id']}:ask")
@@ -100,7 +100,7 @@ def test_telegram_off_then_on_again_explains_again(feat, bot, clock):
     dispatch(feat, bot, conn_update(CONN, A, False, "9.0", clock.t))
     connect_broker(feat, bot, clock)
     texts = [c["text"] for c in bot.to(A)]
-    assert len(texts) == 3 and "đã xóa dữ liệu kết nối" in texts[1] and "Em chỉ gửi tin nhắn cho khách" in texts[2]
+    assert len(texts) == 2 * ACT + 1 and "đã xóa dữ liệu kết nối" in texts[ACT] and "Em chỉ gửi tin nhắn cho khách" in texts[ACT + 1]
     assert len(sql("SELECT * FROM business_connections")) == 1
 
 
@@ -190,7 +190,7 @@ def test_two_customers_in_the_same_window_get_two_separate_cards(feat, bot, cloc
     assert set(rows) == {CUST1, CUST2}
     assert "Hải Châu" not in rows[CUST1]["request_text"] and "Sơn Trà" not in rows[CUST2]["request_text"]
     assert rows[CUST1]["customer_name"] == "Anna" and rows[CUST2]["customer_name"] == "Bao"
-    assert len(bot.to(A)) == 3 and bot.business() == []
+    assert len(bot.to(A)) == ACT + 2 and bot.business() == []
 
 
 # ---------------------------------------------------------------- 3. what is dropped
@@ -207,7 +207,7 @@ def test_media_without_text_is_dropped(feat, bot, clock, extra):
     clock.advance(120)
     sweep(feat, bot)
     assert sql("SELECT * FROM business_inbox") == [] and sql("SELECT * FROM business_cards") == []
-    assert len(bot.calls) == 1
+    assert len(bot.calls) == ACT
 
 
 def test_photo_with_a_need_as_caption_is_read_like_text(feat, bot, clock):
@@ -396,7 +396,7 @@ def test_waiting_text_older_than_the_keep_time_is_purged(feat, bot, clock):
 def test_card_expires_exactly_after_keep_time_and_its_message_is_deleted(feat, bot, clock):
     connect_broker(feat, bot, clock)
     make_card(feat, bot, clock)
-    shown = bot.to(A)[1]["message_id"]
+    shown = bot.to(A)[ACT]["message_id"]
     clock.advance(db.secretary.CARD_KEEP_SECONDS - 100)
     sweep(feat, bot)
     assert len(sql("SELECT * FROM business_cards")) == 1 and bot.deleted == []
@@ -426,7 +426,7 @@ def test_quiet_hours_do_not_exist_in_this_flow_the_card_goes_to_the_broker_at_3a
     clock.t = dt.datetime(2026, 11, 29, 3, 0, tzinfo=vntime.VN_TZ).timestamp()
     connect_broker(feat, bot, clock)
     make_card(feat, bot, clock)
-    assert len(bot.to(A)) == 2 and bot.business() == []
+    assert len(bot.to(A)) == ACT + 1 and bot.business() == []
     assert "quiet_hours" not in (ROOT / "db" / "secretary.py").read_text(encoding="utf-8").lower()
 
 
@@ -434,11 +434,11 @@ def test_card_follows_the_brokers_pronoun(feat, bot, clock):
     sql("UPDATE brokers SET pronoun='anh' WHERE user_id=?", (A,))
     connect_broker(feat, bot, clock)
     make_card(feat, bot, clock)
-    text = bot.to(A)[1]["text"]
+    text = bot.to(A)[ACT]["text"]
     assert "Chưa có căn nào của anh" in text and "khi anh bấm nút gửi" in text
     sql("UPDATE brokers SET pronoun='' WHERE user_id=?", (A,))
     connect_broker(feat, bot, clock, conn_id="BC-A-2")
-    assert "bạn" in bot.to(A)[2]["text"]
+    assert "bạn" in bot.to(A)[ACT + 1]["text"]
 
 
 def test_english_broker_gets_an_english_card_but_the_customer_text_is_never_rewritten(feat, bot, clock):
@@ -454,14 +454,14 @@ def test_english_broker_gets_an_english_card_but_the_customer_text_is_never_rewr
     broker_lang.forget(A)
     connect_broker(feat, bot, clock)
     make_card(feat, bot, clock, NEED_NO_BUDGET)
-    card_text = bot.to(A)[1]["text"]
+    card_text = bot.to(A)[ACT]["text"]
     own = lang_request.rewrite("sendMessage", RequestData([R.from_input("chat_id", A), R.from_input("text", card_text)]))
     assert own is not None and "Still to ask" in {p.name: p.value for p in own._parameters}["text"]
     # the same table-text sent to a CUSTOMER through the business connection is never translated
     theirs = lang_request.rewrite("sendMessage", RequestData([R.from_input("chat_id", A), R.from_input("text", card_text),
                                                               R.from_input("business_connection_id", CONN)]))
     assert theirs is None
-    tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
+    tap(feat, bot, cb_of(bot.to(A)[ACT], "Gửi câu hỏi"))
     assert "Ngân sách" in bot.business()[0]["text"]                  # customer text stays Vietnamese for a Vietnamese customer
 
 
@@ -493,7 +493,7 @@ def test_secretary_handler_writes_only_to_the_broker_and_reaches_a_customer_only
              "copy_message", "forward_message", "send_contact", "send_poll", "send_voice", "send_video",
              "edit_message_text_via_business"}
     allowed_targets = {"res['chat_id']", "card['broker_id']", "uid", "q.from_user.id",
-                       "item['broker_id']"}      # SECNOTIFY 15/12: the silent "did not answer" lines, broker's chat
+                       "item['broker_id']", "broker_chat_id"}      # SECEMBER 15/12: the activation follow-ups (res['chat_id'] passed in); SECNOTIFY 15/12: the silent "did not answer" lines, broker's chat
     send_text_in = set()
     for fn, call in calls:
         func = call.func
@@ -530,7 +530,7 @@ def test_sweep_and_business_handler_never_call_send_text(feat, bot, clock, monke
     dispatch(feat, bot, deleted_update([99]))
     clock.advance(61)
     sweep(feat, bot)
-    assert len(bot.to(A)) == 2                      # the path really ran: the explanation and one card
+    assert len(bot.to(A)) == ACT + 1                      # the path really ran: the explanation and one card
     clock.advance(4 * 86400)
     sweep(feat, bot)
     dispatch(feat, bot, conn_update(CONN, A, False, "9.0", clock.t))

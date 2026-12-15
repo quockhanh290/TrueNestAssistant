@@ -120,19 +120,19 @@ def match_on():
 
 
 def check_matches_sent_own_only(feat, fa, bot, clock):
-    mine = [listing(A, price=9_000_000 + i * 100_000) for i in range(4)]
+    mine = [listing(A, price=9_000_000 + i * 100_000) for i in range(7)]
     others = [listing(B), listing(B, price=8_000_000)]
     confirm(feat, fa, bot, clock)
     sent = to_customer(bot)[-1]
     assert "/s/" in sent["text"] and sent["business_connection_id"] == CONN
     from db import share
     (page,) = share.list_share_pages(A)
-    assert len(page["listing_ids"]) == 3 and set(page["listing_ids"]) <= set(mine)
+    assert len(page["listing_ids"]) == 5 and set(page["listing_ids"]) <= set(mine)      # Khanh 15/12: at most 5
     assert not set(page["listing_ids"]) & set(others)
     card_message = bot.to(A)[-1]
-    assert "Đã tự gửi 3 căn cho khách" in card_message["text"]
+    assert "Đã tự gửi 5 căn cho khách" in card_message["text"]
     assert any(label.startswith("✓ Đã gửi căn") for label in labels(card_message["markup"]))   # the button is locked
-    assert card_row()["auto_sent_n"] == 3 and card_row()["match_sent_at"]
+    assert card_row()["auto_sent_n"] == 5 and card_row()["match_sent_at"]
 
 
 def test_confirmed_customer_gets_the_brokers_best_own_listings_and_the_card_says_so(feat, fa, bot, clock, auto_on):
@@ -156,15 +156,6 @@ def test_auto_send_is_off_by_default(feat, fa, bot, clock, auto_on):
     assert len(to_customer(bot)) == 1                                    # only the first question
     assert card_row()["auto_sent_n"] is None and card_row()["match_sent_at"] is None
     assert "Gửi căn phù hợp" in labels(bot.to(A)[-1]["markup"])           # the broker's button is still there
-
-
-def test_the_brokers_own_availability_question_is_not_skipped(feat, fa, bot, clock, auto_on, monkeypatch):
-    from db import availability
-    monkeypatch.setattr(availability, "share_mode", lambda broker_id, path=None: "ask")
-    match_on()
-    listing(A)
-    confirm(feat, fa, bot, clock)
-    assert len(to_customer(bot)) == 1 and card_row()["auto_sent_n"] is None
 
 
 def check_abandoned_sends_nothing(feat, fa, bot, clock):

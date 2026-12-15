@@ -33,7 +33,7 @@ WINDOW_SECONDS = 24 * 3600     # Telegram: a business bot may answer only within
 CARD_KEEP_SECONDS = 3 * 86400
 READ_TRIES = 3                 # a customer's messages that cannot be read are kept for this many sweeps, then dropped
 CARD_SEND_TRIES = 5            # a card the broker's chat refused is offered again this many sweeps, then dropped
-MAX_SENT_LISTINGS = 3
+MAX_SENT_LISTINGS = 5               # Khanh 15/12: the «Gửi căn» button and the auto-send both send at most 5
 KINDS = ("ask", "match", "save")
 _LOCK_COLUMN = {"ask": "ask_sent_at", "match": "match_sent_at", "save": "saved_at"}
 
@@ -312,15 +312,23 @@ def receive_message(info, *, edited=False, path=None):
         notice.note(row["broker_id"], info["chat_id"], info.get("name"), "not_text", now_ts, path)
         return {"action": "silent"}
     asking = flow is not None           # the auto-ask flow will speak to this customer: not a silence
-    if flow is not None:
-        auto.pending_message(flow, text, now_ts, path)
-    elif auto.eligible(row, previous, now_ts, path):
-        auto.start_pending(row, info, text, now_ts, path)
-        asking = True
     followup = open_followup_card(row["connection_id"], info["chat_id"], path) is not None
-    _parsed, _area, is_need, signals = read_request(text)
     waiting = _rows("SELECT 1 FROM business_inbox WHERE connection_id=? AND chat_id=? LIMIT 1",
                     (row["connection_id"], info["chat_id"]), path)
+    # AIGATE 15/12: only the FIRST message of a conversation (no flow, nothing waiting, no follow-up) is read by the AI;
+    # anything in the middle of a conversation goes on by its state, no AI call.  None = no verdict: the text reader.
+    verdict = None
+    if flow is None and not waiting and not followup:
+        from . import secretary_aigate
+        verdict = secretary_aigate.decide(row, info, text, now_ts, path)
+    if flow is not None:
+        auto.pending_message(flow, text, now_ts, path)
+    elif verdict is not False and auto.eligible(row, previous, now_ts, path):
+        auto.start_pending(row, info, text, now_ts, path, rental_confirmed=verdict is True)
+        asking = True
+    _parsed, _area, is_need, signals = read_request(text)
+    if verdict is not None:
+        is_need = verdict
     if not is_need and not (waiting and signals >= 1) and not followup:
         if not asking:
             notice.note(row["broker_id"], info["chat_id"], info.get("name"), "not_rental", now_ts, path)
@@ -670,14 +678,13 @@ def matches_text(card, path=None, only=None):
     """The 'short' client message with up to MAX_SENT_LISTINGS of the broker's own listings and one /s/ link.
     -> {"ok": True, "text", "listing_ids"} or {"ok": False, "reason_vi"}."""
     from . import availability, send_rules
-    items = broker_matches(card["broker_id"], card["req"], path)[:MAX_SENT_LISTINGS]
+    items = broker_matches(card["broker_id"], card["req"], path)
+    if only is not None:                       # AVAIL L3 / SECEMBER: only these listings (the confirmed or the fresh ones)
+        items = [item for item in items if item["listing"]["id"] in set(only)]
+    items = items[:MAX_SENT_LISTINGS]
     if not items:
         return {"ok": False, "reason_vi": "Hiện không còn căn nào của %s phù hợp với khách này." % _broker_pn(card["broker_id"])}
     ids = [item["listing"]["id"] for item in items]
-    if only is not None:                       # AVAIL L3: the listings the broker just confirmed (ask mode)
-        ids = [lid for lid in ids if lid in set(only)]
-        if not ids:
-            return {"ok": False, "reason_vi": "Hiện không còn căn nào của %s phù hợp với khách này." % _broker_pn(card["broker_id"])}
     mode = availability.share_mode(card["broker_id"], path)
     if mode == "auto":
         try:

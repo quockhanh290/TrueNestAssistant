@@ -13,6 +13,7 @@ from telegram.error import BadRequest, TelegramError
 from telegram.ext import ApplicationHandlerStop
 
 from broker_clients import feat_tg_business as tg_business
+from core.broker_lang import bt
 from core.utils import get_pronoun
 from db import secretary, secretary_auto, vntime
 
@@ -187,7 +188,7 @@ async def cmd_auto(update, ctx):
         if len(args) > 1 and args[1] in secretary_notice.MODES:
             changes["notify_silent"] = args[1]
         settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
-        await update.message.reply_text(T_NOTIFY.format(mode=T_NOTIFY_MODE[settings["notify_silent"]]))
+        await update.message.reply_text(bt(uid, T_NOTIFY, mode=bt(uid, T_NOTIFY_MODE[settings["notify_silent"]])))
         return
     if arg in ("chao", "chào"):
         rest = " ".join(list(getattr(ctx, "args", None) or [])[1:]).strip()
@@ -197,13 +198,13 @@ async def cmd_auto(update, ctx):
             try:
                 settings = await asyncio.to_thread(secretary_auto.set_settings, uid, {"greet_text": rest})
             except ValueError:
-                await update.message.reply_text(T_GREET_TOO_LONG.format(max=secretary_auto.GREET_MAX))
+                await update.message.reply_text(bt(uid, T_GREET_TOO_LONG, max=secretary_auto.GREET_MAX))
                 return
-            await update.message.reply_text(T_GREET_SET.format(text=settings["greet_text"]))
+            await update.message.reply_text(bt(uid, T_GREET_SET, text=settings["greet_text"]))
             return
         settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
-        await update.message.reply_text(T_GREET_SET.format(text=settings["greet_text"]) if settings["greet_text"]
-                                        else T_GREET_DEFAULT.format(text=secretary_auto.greet_text(uid, "vi")))
+        await update.message.reply_text(bt(uid, T_GREET_SET, text=settings["greet_text"]) if settings["greet_text"]
+                                        else bt(uid, T_GREET_DEFAULT, text=secretary_auto.greet_text(uid, "vi")))
         return
     if arg in ("on", "bat", "bật"):
         changes["enabled"] = True
@@ -213,6 +214,6 @@ async def cmd_auto(update, ctx):
         changes["wait_minutes"] = max(secretary_auto.WAIT_MIN, min(secretary_auto.WAIT_MAX, int(arg)))
     settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
     hours = settings["hours"]
-    await update.message.reply_text(T_STATUS.format(
-        state=T_ON if settings["enabled"] else T_OFF, wait=settings["wait_minutes"],
-        hours=f"{hours['start']}–{hours['end']}" if hours else T_ALL_DAY))
+    await update.message.reply_text(bt(
+        uid, T_STATUS, state=bt(uid, T_ON if settings["enabled"] else T_OFF), wait=settings["wait_minutes"],
+        hours=f"{hours['start']}–{hours['end']}" if hours else bt(uid, T_ALL_DAY)))

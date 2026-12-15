@@ -5,7 +5,7 @@ import json
 import pytest
 
 from test_secember_14_12 import (  # noqa: F401  (fixtures + helpers)
-    A, CUST1, CUST2, FULL, NO_BUDGET, WAIT, auto_on, bot, clock, connect_broker, data_of, fa, feat, flow_row, fresh_db, labels,
+    A, ACT, CUST1, CUST2, FULL, NO_BUDGET, WAIT, auto_on, bot, clock, connect_broker, data_of, fa, feat, flow_row, fresh_db, labels,
     no_ai, no_renter_writes, press, says, sql, start_full, sweep, tap, to_customer, make_free)
 
 
@@ -118,7 +118,7 @@ def test_setting_off_keeps_the_bot_silent(feat, fa, bot, clock):
     clock.advance(WAIT)
     sweep(feat, bot)
     assert to_customer(bot) == [] and flow_row() is None
-    assert len(bot.to(A)) == 2           # the explanation + the usual card, as before
+    assert len(bot.to(A)) == ACT + 1           # the explanation + the usual card, as before
 
 
 def test_known_customer_within_30_days_is_not_asked(feat, fa, bot, clock, auto_on):
