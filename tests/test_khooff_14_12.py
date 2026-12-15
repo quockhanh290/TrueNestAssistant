@@ -1,14 +1,49 @@
 """KHOOFF 14/12 (Khanh «Tắt»): the public stock /kho is OFF by default (staging and prod have no DB row) until Ember is
 open to renters on their own. Off: /kho, /kho/<id>, /api/kho* show no home; /gioi-thieu has no button or link to /kho.
 An admin turning RENTER_STOCK_ENABLED on in Quản trị brings it all back."""
+import http.client
+import importlib.util
+import json
 import os
-import sys
+import threading
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "acceptance", "kho_public"))
-from kho_public_harness import A, B, add, db  # noqa: E402,F401
-from test_api import Web  # noqa: E402
+# KHOOFF: load the harness by file path (no sys.path edit, and no `import test_api`: that put kho_public/test_api.py in
+# sys.modules and broke collecting acceptance/khoreview/test_api.py together with this file).
+_spec = importlib.util.spec_from_file_location(
+    "khooff_kho_public_harness",
+    os.path.join(os.path.dirname(__file__), "acceptance", "kho_public", "kho_public_harness.py"))
+_h = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_h)
+A, B, add, db = _h.A, _h.B, _h.add, _h.db
+
+
+class Web:
+    def __init__(self):
+        self.srv = server.Server(("127.0.0.1", 0), server.Handler)
+        self.srv.daemon_threads = True
+        self.port = self.srv.server_address[1]
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def get(self, path):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        try:
+            conn.request("GET", path)
+            res = conn.getresponse()
+            raw = res.read().decode("utf-8", "replace")
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                data = raw
+            return res.status, data, {k.lower(): v for k, v in res.getheaders()}
+        finally:
+            conn.close()
+
+    def close(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
 
 import webapp.server as server  # noqa: E402
 import kho_public  # noqa: E402
