@@ -186,8 +186,9 @@ REGISTRY: dict[str, Spec] = {
                                       "Bao lâu sau đề xuất đầu tiên thì bot báo khách.", "phút", 0, 1440),
     "RENTER_NOTICE_GAP_MINUTES": _s("int", 30, "renter", "Khoảng cách giữa hai tin",
                                     "Khoảng cách tối thiểu giữa hai tin báo căn cho một khách.", "phút", 10, 1440),
+    # KHOOFF 14/12 (Khanh): default OFF (was True) until Ember is open to renters on their own; admin turns it on in Quản trị.
     # KHOINVITE (Khanh 09/12 «1 nút ẩn hiện trang kho», phạm vi «ẩn hết phía khách»). Chữ đã duyệt 09/12.
-    "RENTER_STOCK_ENABLED": _s("bool", True, "renter", "Hiện kho cho khách thuê",
+    "RENTER_STOCK_ENABLED": _s("bool", False, "renter", "Hiện kho cho khách thuê",
                                "Tắt thì ẩn mọi thứ phía khách: kho trong mini app khách, tin bot gợi ý kho, trang /kho công khai"
                                " và lối vào từ nút Telegram. Phía môi giới giữ nguyên. Bật lại thì luật 30 phút / 1 ngày chạy tiếp."),
     # KHOINVITE (Khanh 09/12): the bot suggests the TrueNest stock once per request, and the mini app shows the stock

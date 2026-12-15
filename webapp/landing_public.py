@@ -57,6 +57,12 @@ def page(q_lang=None, accept_language=None):
             body = body.replace("{{%s}}" % key, url)
         else:
             body = re.sub(_LINK_RE % key, "", body, flags=re.S)
+    # KHOOFF 14/12 (Khanh): the «Xem kho tin» button follows the same switch as /kho; off = no button, no link.
+    from db import settings
+    if settings.get("RENTER_STOCK_ENABLED"):
+        body = body.replace("{{KHO}}", "/kho")
+    else:
+        body = re.sub(_LINK_RE % "KHO", "", body, flags=re.S)
     title, desc = _META[lang]
     base = (getattr(config, "WEBAPP_URL", "") or "").rstrip("/")
     img = base + ("/static/landing/og-en.jpg" if lang == "en" else "/static/landing/og.jpg")  # BRAND 06/12: anh og tieng Anh rieng

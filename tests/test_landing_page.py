@@ -43,7 +43,7 @@ class TestLandingPage(HTTPCase):
         cta = page[page.index('id="cta"'):]
         cta = cta[:cta.index("</section>")]
         links = re.findall(r'<a [^>]*class="btn[^"]*"[^>]*href="([^"]+)"', cta) or re.findall(r'href="([^"]+)"', cta)
-        self.assertEqual(links, ["https://t.me/ember_test_bot", "/kho"])
+        self.assertEqual(links, ["https://t.me/ember_test_bot"])   # Khanh 14/12 tắt kho (KHOOFF): no /kho button by default
 
     def test_no_external_resources(self):
         _, page = self.get()
@@ -64,7 +64,7 @@ class TestLandingPage(HTTPCase):
             status, page = self.req("GET", "/gioi-thieu", auth=False)
         self.assertEqual(status, 200)
         self.assertNotIn("{{", page)
-        self.assertIn('href="/kho"', page)
+        self.assertNotIn('/kho', page)   # Khanh 14/12 tắt kho (KHOOFF)
 
     def test_static_assets_served(self):
         for path in ("/static/landing/landing.css", "/static/landing/landing.js", "/static/landing/img/chat-b1.jpg", "/static/landing/og.jpg",

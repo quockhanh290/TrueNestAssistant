@@ -273,7 +273,7 @@ def test_defaults_of_the_new_numbers():
     assert settings.REGISTRY["RENTER_STOCK_INVITE_LATE_HOURS"].default == 24
     assert settings.REGISTRY["RENTER_FIRST_NOTICE_MINUTES"].default == 1
     assert settings.REGISTRY["RENTER_NOTICE_GAP_MINUTES"].default == 30
-    assert settings.REGISTRY["RENTER_STOCK_ENABLED"].default is True
+    assert settings.REGISTRY["RENTER_STOCK_ENABLED"].default is False   # Khanh 14/12 tắt (KHOOFF)
     for key, value in (("RENTER_QUIET_START", "23:00"), ("RENTER_QUIET_END", "06:00"),
                        ("BROKER_QUIET_START", "23:00"), ("BROKER_QUIET_END", "06:00")):
         assert settings.REGISTRY[key].default == value, key
