@@ -171,10 +171,10 @@ def test_a_chatty_customer_gets_a_card_after_five_minutes_at_most(feat, bot, clo
 
 def test_a_partial_message_alone_is_silent_but_a_new_need_after_a_card_makes_a_second_card(feat, bot, clock):
     connect_broker(feat, bot, clock)
-    customer_says(feat, bot, clock, "dưới 15tr ạ")
+    customer_says(feat, bot, clock, "cảm ơn anh ạ")                 # SECFIX (4): a bare price now reads as an ask
     assert sql("SELECT * FROM business_inbox") == []
     make_card(feat, bot, clock, NEED_NO_BUDGET)
-    customer_says(feat, bot, clock, "dưới 12tr ạ")                  # follow-up AFTER the card: no waiting text, silent
+    customer_says(feat, bot, clock, "cảm ơn anh nhé")               # chit-chat AFTER the card: no waiting text, silent
     assert sql("SELECT * FROM business_inbox") == []
     make_card(feat, bot, clock, NEED_FULL)
     assert len(sql("SELECT * FROM business_cards")) == 2
@@ -568,14 +568,14 @@ def test_greeting_after_a_card_without_follow_up_question_is_still_not_kept(feat
     connect_broker(feat, bot, clock)
     make_card(feat, bot, clock, NEED_NO_BUDGET)           # card shown, "Hỏi thêm" NOT tapped
     clock.advance(30)
-    customer_says(feat, bot, clock, "tầm 10 triệu nhé", message_id=22)
+    customer_says(feat, bot, clock, "cảm ơn anh nhé", message_id=22)
     assert sql("SELECT * FROM business_inbox") == []
 
 
 def test_answer_after_the_24h_window_is_not_a_follow_up(feat, bot, clock):
     _asked_card(feat, bot, clock)
     clock.advance(25 * 3600)
-    customer_says(feat, bot, clock, "tầm 10 triệu nhé", message_id=23)
+    customer_says(feat, bot, clock, "cảm ơn anh nhé", message_id=23)
     assert sql("SELECT * FROM business_inbox") == []
 
 
