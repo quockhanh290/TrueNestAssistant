@@ -244,12 +244,12 @@ def why_h(eyebrow, h2, items, icons=None):
         eyebrow, h2, "".join('    <div class="wy"><span class="chipic %s"><svg class="ic"><use href="#i-%s"/></svg></span><b class="k num">%02d</b><h3>%s</h3><p>%s</p></div>\n'
                              % (c, ic, i + 1, t, d) for i, ((c, ic), (t, d)) in enumerate(zip(icons or ics, items))), dots, js)
 
-MG_ICONS = [("t-blue", "chat"), ("t-orange", "clock"), ("t-red", "list"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
+MG_ICONS = [("t-blue", "chat"), ("t-orange", "spark"), ("t-red", "list"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
 WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chốt khách chuyên nghiệp hơn — ngay trên nền tảng quen thuộc.", [
  ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Gặp tin hay từ Zalo, WhatsApp hay nhóm chat, bạn chỉ việc chuyển tiếp sang là xong."),
- ("Tự động hóa việc lặp lại", "Daisy lo từ lên danh mục cho thuê, lưu hồ sơ khách, tự động khớp nhu cầu đến nhắc lịch hẹn. Mọi thao tác chính chỉ tốn tối đa 2 chạm."),
- ("Hệ thống quản lý chuyên nghiệp", "Danh mục căn, hồ sơ khách, lịch xem và giao dịch nằm chung một chỗ, lọc theo trạng thái và theo dõi hiệu quả từng căn."),
- ("Xây dựng thương hiệu cá nhân", "Gửi trang giới thiệu căn cá nhân hoá theo ngôn ngữ của khách, gắn sẵn danh thiếp của bạn — tạm biệt cảnh Google Dịch từng tin."),
+ ("Danh mục luôn sạch, tin luôn mới", "Daisy phát hiện căn trùng, chấm điểm tin 0–100 và chỉ ra mục còn thiếu; tin quá hạn chưa xác nhận tự tạm ẩn khỏi gợi ý cho khách."),
+ ("Hệ thống quản lý chuyên nghiệp", "Mỗi sáng trang Hôm nay gom tối đa 3 việc gấp nhất: lịch xem, khách cần theo dõi, tin cần xác nhận. Chạm là vào việc, mọi thao tác chính tối đa 2 chạm."),
+ ("Xây dựng thương hiệu cá nhân", "Ảnh, bài đăng, trang giới thiệu căn và trang cá nhân đều mang tên bạn, hiện theo ngôn ngữ của khách."),
  ("Mở rộng nguồn khách & kèo hợp tác", "Nhận thêm khách thuê từ TrueNest và kết hợp cùng đồng nghiệp mà vẫn bảo mật thông tin khách. Khách riêng của bạn miễn phí 100%."),
  ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian, không giới hạn số lượng căn và hồ sơ khách lưu trữ. Nâng cấp bất cứ lúc nào khi cần mở rộng.")], MG_ICONS)
 KH_ICONS = [("t-blue", "chat"), ("t-green", "check"), ("t-teal", "shield"), ("t-purple", "globe"), ("t-orange", "heart")]
@@ -268,10 +268,10 @@ H_EXTRA = [
   ("sliders", "Gom riêng các tin thiếu giá, thiếu ảnh để điền một lần.", ""),
   ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
  ("Giữ khách & Tìm căn", [
-  ("lock", "Đăng tìm căn từ môi giới khác, bảo mật thông tin khách.", ""),
+  ("users", "Nhắc theo dõi khách gấp, khách lâu chưa liên lạc.", ""),
   ("swap", "Đổi trạng thái căn một chạm: còn trống, đã cọc, đã thuê.", ""),
   ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — bấm là gửi.", ""),
-  ("repeat", "Nhắc làm mới tin quá 14 ngày, hỏi xác nhận phòng trống 1 chạm.", "")]),
+  ("eye", "Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận.", "")]),
  ("Nhắc việc & Cá nhân hoá", [
   ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
   ("coin", "Nhắc ghi giao dịch khi khách đã cọc mà chưa ghi.", ""),

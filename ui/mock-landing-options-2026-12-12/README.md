@@ -648,3 +648,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - 15/12: H «Vì sao…»: bỏ «thay cho sổ tay, album ảnh rời rạc»; thẻ 05 «…mà vẫn bảo mật thông tin khách».
 - 15/12: H thẻ 04 «…cá nhân hoá theo ngôn ngữ của khách».
 - 15/12: H thẻ 04 đổi tiêu đề «Xây dựng thương hiệu cá nhân».
+- 15/12: H bỏ trùng giữa «Vì sao…» và khối dưới — thẻ 02 «Danh mục luôn sạch, tin luôn mới» (căn trùng, điểm 0–100, tạm ẩn tin quá hạn; icon spark), thẻ 03 mô tả trang Hôm nay + ≤ 2 chạm, thẻ 04 mô tả gộp ảnh/bài/trang mang tên bạn; FAQ câu 1 thành «Daisy đọc tin sai thì sao?»; Tiện ích khác thay dòng liên môi giới bằng nhắc theo dõi khách, dòng làm mới 14 ngày bằng hộp «Cần xem».

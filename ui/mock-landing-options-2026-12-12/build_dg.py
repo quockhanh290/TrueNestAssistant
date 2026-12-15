@@ -2301,7 +2301,7 @@ def build_h():
     # thẻ «Ember · Sắp ra mắt» trước Bảng giá đã bỏ (bạn 15/12): đã có nút «Người thuê» ở đầu trang và link «Khám phá Ember →» ở CTA cuối
     m += H_PLANS
     m += h_faq(["Câu hỏi thường gặp",
-                ("Có phải cài thêm app không?", "Không. Daisy chạy ngay trong Telegram; tin từ Zalo, WhatsApp cứ chuyển tiếp sang."),
+                ("Daisy đọc tin sai thì sao?", "Daisy tóm tắt lại để bạn kiểm, chỉ hỏi tối đa 2 câu phần còn thiếu; sai chỗ nào gõ lại là xong."),
                 ("Khách tự tìm có bị thu phí không?", "Không. Phí chỉ tính với khách do TrueNest giới thiệu."),
                 ("Gửi căn cho khách thế nào?", "Chọn tối đa 5 căn, Daisy tạo một link đúng ngôn ngữ của khách, có sẵn liên hệ của bạn. Link dùng 30 ngày."),
                 ("Ai đang dùng được Daisy?", "Môi giới cho thuê tại Đà Nẵng, đang mở thử nghiệm."),
