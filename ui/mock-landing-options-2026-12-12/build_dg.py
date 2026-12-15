@@ -177,8 +177,10 @@ PLANS = """<section class="sec" id="gia" style="padding-top:0"><div class="wrap"
 
 H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="wrap">
   <p class="eyebrow">Gói dành cho môi giới</p><h2 class="h2" style="margin:8px 0 20px">Bản Miễn phí đã đủ dùng mỗi ngày. Nâng cấp khi bạn cần chạy nhanh hơn.</h2>
+  <div class="pbox" data-plans>
+  <div class="pseg" role="tablist" aria-label="Chọn gói"><button type="button" role="tab" id="pt-free" aria-controls="pp-free" aria-selected="true" tabindex="0">Miễn phí</button><button type="button" role="tab" id="pt-prem" aria-controls="pp-prem" aria-selected="false" tabindex="-1">Premium</button></div>
   <div class="plans">
-    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để lưu tin, giữ khách và chốt kèo hằng ngày.</p>
+    <div class="plan on" role="tabpanel" id="pp-free" aria-labelledby="pt-free"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để lưu tin, giữ khách và chốt kèo hằng ngày.</p>
       <ul>
         <li><svg class="ic"><use href="#i-tick"/></svg>Lưu tin không giới hạn (tối đa 500 ảnh/ngày, gửi 5 căn/lần)</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Chuyển tiếp tin từ Telegram, Zalo, WhatsApp là tạo thẻ căn</li>
@@ -187,7 +189,7 @@ H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="
         <li><svg class="ic"><use href="#i-tick"/></svg>Quản lý lịch xem, nhắc hẹn và ghi hoa hồng từng deal</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Nhận thêm khách thuê từ TrueNest*</li>
       </ul></div>
-    <div class="plan hl"><h3>Premium <span class="tag prem">Dùng thử 14 ngày</span></h3><p class="pr num">149.000 đ<small> / tháng</small></p><p class="muted">Toàn bộ gói Miễn phí, cộng thêm:</p>
+    <div class="plan hl" role="tabpanel" id="pp-prem" aria-labelledby="pt-prem" aria-hidden="true" inert><h3>Premium <span class="tag prem">Dùng thử 14 ngày</span></h3><p class="pr num">149.000 đ<small> / tháng</small></p><p class="muted">Toàn bộ gói Miễn phí, cộng thêm:</p>
       <ul>
         <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách thuê từ TrueNest</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Trang cá nhân mang tên bạn, xem được ai đã mở link</li>
@@ -196,6 +198,8 @@ H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="
         <li><svg class="ic"><use href="#i-tick"/></svg>Thống kê hiệu quả từng căn và bảng giá thị trường Đà Nẵng</li>
       </ul></div>
   </div>
+  </div>
+<script>(function(s){var b=[].slice.call(s.querySelectorAll('[role=tab]')),p=[].slice.call(s.querySelectorAll('[role=tabpanel]'));function go(i,f){b.forEach(function(x,k){var o=k===i;x.setAttribute('aria-selected',o);x.tabIndex=o?0:-1;p[k].classList.toggle('on',o);if(o){p[k].removeAttribute('aria-hidden');p[k].removeAttribute('inert')}else{p[k].setAttribute('aria-hidden','true');p[k].setAttribute('inert','')}});s.style.setProperty('--pi',i);if(f)b[i].focus()}b.forEach(function(x,k){x.onclick=function(){go(k)};x.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();go((k+d+b.length)%b.length,1)}}})})(document.currentScript.previousElementSibling)</script>
   <p class="note" style="margin-top:14px">* Phí 25% hoa hồng thực nhận, chỉ với khách TrueNest giới thiệu và chốt trong 90 ngày. Premium trả trước 30 ngày, không tự gia hạn.</p>
 </div></section>
 """
@@ -2138,6 +2142,17 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 .duo .h2{margin-top:6px}
 .duo p{color:var(--ink-2);margin-top:8px;max-width:640px}
 .duo .btn{justify-self:start;max-width:100%;white-space:normal;text-align:left}
+/* Bảng giá gộp 1 bảng 2 tab (bạn 15/12): hai gói xếp chồng cùng ô lưới để bảng không đổi cao khi đổi tab */
+.pbox{max-width:560px}
+.pseg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin-bottom:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.pseg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--surface);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 14%,transparent);transform:translateX(calc(var(--pi,0)*100%));transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.pseg button{position:relative;border:0;background:none;padding:10px 8px;border-radius:999px;font:600 15px/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink-3);cursor:pointer;user-select:none}
+.pseg button[aria-selected="true"]{color:var(--ink)}
+.pseg button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.pbox .plans{display:grid;grid-template-columns:1fr}
+.pbox .plan{grid-area:1/1;visibility:hidden;opacity:0;transition:opacity .2s}
+.pbox .plan.on{visibility:visible;opacity:1}
+@media (prefers-reduced-motion:reduce){.pseg::before,.pbox .plan{transition:none}}
 .plan .pr small{font-size:.45em;font-weight:500;color:var(--ink-3)}
 .priv{display:grid;gap:12px;margin-top:18px}
 .priv div{padding:18px;border-radius:20px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
