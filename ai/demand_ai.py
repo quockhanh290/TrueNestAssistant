@@ -212,6 +212,41 @@ def _ground_bedrooms(parsed, text):
     return parsed
 
 
+# PTYPEINFER 15/12 (Khanh): a home type counts only when the renter typed one. "2 phòng ngủ" / "căn" alone say nothing.
+_TYPE_WORDS = {
+    "apartment": r"căn\s*hộ|can\s*ho|chung\s*cư|chung\s*cu|(?<![a-z])(?:apartment|flat|condo)s?(?![a-z])|아파트|公寓|квартир",
+    "house": r"(?<!\w)nhà(?!\s+(?:hàng|thuốc|sách|ga)(?!\w))(?!\w)|nha\s+(?:pho|nguyen\s+can)|(?<![a-z])(?:house|townhouse)s?(?![a-z])"
+             r"|주택|整栋|(?<![药书厨])房子|(?<!\w)дом(?:а|у|е|ом|ы)?(?!\w)",
+    "room": r"phòng\s+trọ|phong\s+tro|thuê\s+phòng(?!\s+ngủ)|(?<![a-z])rooms?\s+(?:for|to)\s+rent|(?<![a-z])(?:a|one|single)\s+room(?![a-z])|(?<![가-힣])방(?!\w)|房间|комнату",
+    "studio": r"studio|원룸|单间|студи",
+    "villa": r"villa|biệt\s+thự|biet\s+thu|빌라|别墅|вилл",
+    "commercial": r"mặt\s+bằng|mat\s+bang|commercial|shophouse|상가|商业|коммерч",
+}
+_TYPE_WORD_RES = {kind: re.compile(rx, re.I) for kind, rx in _TYPE_WORDS.items()}
+
+
+def _ground_property_type(parsed, text, now):
+    """Keep a model-read home type only when the text names that type; the rule reader's type (single or several) wins.
+    No type typed -> no type, so the bot asks "Loại nhà" (Ember) and the secretary leaves it open."""
+    result = dict(parsed or {})
+    model_kinds = list(result.get("property_types") or ([result["property_type"]] if result.get("property_type") else []))
+    result.pop("property_type", None)
+    result.pop("property_types", None)
+    value = unicodedata.normalize("NFC", str(text or ""))
+    kept = [kind for kind in model_kinds if kind in _TYPE_WORD_RES and _TYPE_WORD_RES[kind].search(value)]
+    ruled = _fallback(text, now)
+    if ruled.get("property_types") or ruled.get("property_type"):
+        for name in ("property_type", "property_types"):
+            if ruled.get(name):
+                result[name] = ruled[name]
+        return result
+    if len(kept) == 1:
+        result["property_type"] = kept[0]
+    elif len(kept) > 1:
+        result["property_types"] = [kind for kind in _TYPE_ORDER if kind in kept]
+    return result
+
+
 def _answer_object(answer, start, end):
     """The JSON object of the answer. RENTERINTAKEA 03/12: with thinking disabled the model sometimes writes an
     object, a prose self-correction, then a corrected object; the span from the first { to the last } is then
@@ -341,6 +376,8 @@ def _read_demand(text, now, flag, ok_box=None):
                    "not no_mold; quiet and no_construction need those words in the text. "
                    "A text that says apartment, căn hộ, квартира, "
                    "公寓, or 아파트 means property_type apartment. "
+                   "Write property_type only when the text itself names a type of home; a bedroom "
+                   "count, 'căn', or 'phòng ngủ' alone is not a type, so leave it out. "
                    "Return one line of compact JSON only, with no markdown or explanation, using "
                    "only these keys: max_price_vnd, min_price_vnd, bedrooms, districts, move_in, "
                    "lease_months, furnishing, pets, property_type, softreq_keys, off_topic. "
@@ -383,7 +420,7 @@ def _read_demand(text, now, flag, ok_box=None):
             ok_box.append(True)
         if isinstance(model_result, dict):
             flag.append(model_result.get("off_topic"))
-        parsed = _with_softreq(_ground_bedrooms(_validated(model_result), raw_text), raw_text)
+        parsed = _with_softreq(_ground_property_type(_ground_bedrooms(_validated(model_result), raw_text), raw_text, now), raw_text)
         if parsed.get("move_in"):
             # PRODFIX 19/11: the model guesses a year it was never told; a past date without a written year
             # moves to the nearest day/month on or after today (staging stored 2024-12-01 for "đầu tháng 12").
