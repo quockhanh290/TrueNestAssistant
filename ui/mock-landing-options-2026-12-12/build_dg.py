@@ -1015,7 +1015,7 @@ H_CSS = """
 .tcl i.ok{background:color-mix(in srgb,var(--open) 12%,transparent);color:var(--open)}
 .mvst.re{background:color-mix(in srgb,var(--rented) 85%,var(--surface))}
 .tkc{margin:8px 0 4px}
-.tkl{display:grid;grid-template-columns:72px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.tkc+.tkl{border-top:0}
+.tkl{display:grid;grid-template-columns:72px 1fr auto;gap:10px;padding:8px 0}
 .tkl figure{position:relative;margin:0;width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--photo-bg)}.tkl figure img{width:100%;height:100%;object-fit:cover;display:block}
 .tkl figure i{position:absolute;left:5px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--open);box-shadow:0 0 0 2px var(--white)}
 .tkl.s-soon figure i{background:var(--soon)}.tkl.s-rent figure i{background:var(--rented)}.tkl.s-rent img{opacity:.6}

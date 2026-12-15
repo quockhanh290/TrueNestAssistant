@@ -620,3 +620,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   nội dung dưới khối dịch tối đa ~40px khi đổi tab. Đo 375 / 390 / 402 tối / 430 / 1440: hở dưới nội dung 0, không tràn.
 - **Khối 4 tab 3 (bạn 15/12):** đổi tên «Thống kê & Thị trường»; bỏ vạch giữa từng dòng trong «Từng khách» và «Biết căn nào được
   khách quan tâm nhất» (chỉ còn vạch ngăn giữa các khối). Tab 3 cao 783px ở 390.
+- **Khối 4 tab 1 (bạn 15/12):** bỏ vạch giữa các dòng căn trong «Quản lý danh mục», dòng tách bằng khoảng trắng. Tab 1 cao 802px ở 390.
