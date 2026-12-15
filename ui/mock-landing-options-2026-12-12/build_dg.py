@@ -2082,7 +2082,7 @@ def h_tools(sid):
           "})(document.currentScript.parentElement)</script>")
     return ('<section class="sec tools" id="%s"><div class="wrap"><p class="eyebrow">Bộ công cụ chuyên sâu</p>'
             '<h2 class="h2">Những việc lặt vặt ngốn hàng giờ mỗi ngày — nay gói gọn trong vài chạm.</h2>'
-            '<p class="lead">Từ lọc tin trùng, đóng dấu ảnh đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường.</p>'
+            '<p class="lead">Từ đóng dấu ảnh, bài đăng 5 thứ tiếng đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường.</p>'
             '<div class="tseg" role="tablist" aria-label="Nhóm công cụ"><i class="tind" aria-hidden="true"></i>%s</div>'
             '<div class="tshow"><div class="tstage">%s</div></div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
 

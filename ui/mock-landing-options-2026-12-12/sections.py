@@ -247,7 +247,7 @@ def why_h(eyebrow, h2, items, icons=None):
 MG_ICONS = [("t-blue", "chat"), ("t-orange", "spark"), ("t-red", "list"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
 WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chốt khách chuyên nghiệp hơn — ngay trên nền tảng quen thuộc.", [
  ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Gặp tin hay từ Zalo, WhatsApp hay nhóm chat, bạn chỉ việc chuyển tiếp sang là xong."),
- ("Danh mục luôn sạch, tin luôn mới", "Daisy phát hiện căn trùng, chấm điểm tin 0–100 và chỉ ra mục còn thiếu; tin quá hạn chưa xác nhận tự tạm ẩn khỏi gợi ý cho khách."),
+ ("Danh mục luôn sạch, tin luôn mới", "Daisy phát hiện căn trùng, chấm điểm tin 0–100; tin quá hạn chưa xác nhận tự tạm ẩn khỏi gợi ý cho khách."),
  ("Hệ thống quản lý chuyên nghiệp", "Mỗi sáng trang Hôm nay gom tối đa 3 việc gấp nhất: lịch xem, khách cần theo dõi, tin cần xác nhận. Chạm là vào việc, mọi thao tác chính tối đa 2 chạm."),
  ("Xây dựng thương hiệu cá nhân", "Ảnh, bài đăng, trang giới thiệu căn và trang cá nhân đều mang tên bạn, hiện theo ngôn ngữ của khách."),
  ("Mở rộng nguồn khách & kèo hợp tác", "Nhận thêm khách thuê từ TrueNest và kết hợp cùng đồng nghiệp mà vẫn bảo mật thông tin khách. Khách riêng của bạn miễn phí 100%."),
@@ -269,8 +269,8 @@ H_EXTRA = [
   ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
  ("Giữ khách & Tìm căn", [
   ("users", "Nhắc theo dõi khách gấp, khách lâu chưa liên lạc.", ""),
-  ("swap", "Đổi trạng thái căn một chạm: còn trống, đã cọc, đã thuê.", ""),
-  ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — bấm là gửi.", ""),
+  ("search", "Tìm căn tương tự cho khách chưa rõ nhu cầu.", ""),
+  ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — chọn là dùng.", ""),
   ("eye", "Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận.", "")]),
  ("Nhắc việc & Cá nhân hoá", [
   ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
