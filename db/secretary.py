@@ -244,7 +244,9 @@ def read_request(text):
     area = client_request.read_client_area(text)
     has_area = bool(area.get("district") or area.get("ward") or area.get("accepted_areas"))
     signals = sum(1 for key in ("bedrooms", "max_price", "min_price") if parsed.get(key) is not None) + int(has_area)
-    is_need = bool(client_request.is_renter_request(text)) or signals >= 2
+    from . import secretary_intent
+    is_need = (bool(client_request.is_renter_request(text)) or signals >= 2
+               or secretary_intent.looks_like_rental_ask(text))   # SECFIX 14/12 (4): chat-line signals, secretary only
     return parsed, area, is_need, signals
 
 
