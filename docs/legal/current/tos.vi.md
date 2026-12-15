@@ -111,7 +111,7 @@ Môi giới tự chịu trách nhiệm có sự đồng ý của khách trước
 ## 11. Kết quả do AI tạo
 Daisy và Ember dùng AI để đọc tin, dịch và đề xuất căn. AI có thể đọc sai giá, địa chỉ hoặc thông số. Môi giới kiểm lại thông tin căn trước khi gửi khách; người thuê hỏi lại môi giới những điểm quan trọng (giá, cọc, hợp đồng) trước khi quyết định. Đề xuất căn không phải là cam kết về tình trạng hay giá của căn. Nhãn «Xác nhận N ngày trước» và «Xác nhận hôm nay» cho biết lần gần nhất có môi giới xác nhận căn còn trống. Nhãn không bảo đảm căn còn trống tại thời điểm khách xem; khách nên hỏi lại môi giới.
 ### Chế độ thư ký
-Chế độ thư ký (Telegram Business) chỉ dành cho môi giới gói Premium và do bạn tự bật trong Telegram; bạn tắt được bất cứ lúc nào. Thư ký chỉ hỗ trợ khách hỏi thuê nhà. Tin không liên quan tới thuê nhà (chuyện riêng, mua bán, dịch vụ khác...) thư ký không trả lời, bạn tự trả lời. Tin khách nhắn được AI đọc để nhận biết có phải hỏi thuê nhà không. Khi bạn nhắn chen vào cuộc trò chuyện, thư ký dừng lại. Nếu bạn bật tự gửi căn, thư ký chỉ gửi căn của chính bạn. Bạn nên báo khách rằng bạn dùng trợ lý soạn tin.
+Chế độ thư ký chỉ dành cho môi giới gói Premium và do bạn tự kích hoạt; bạn tắt được bất cứ lúc nào. Thư ký chỉ hỗ trợ khách hỏi thuê nhà. Tin không liên quan tới thuê nhà (chuyện riêng, mua bán, dịch vụ khác...) thư ký không trả lời, bạn tự trả lời. Tin khách nhắn được AI đọc để nhận biết có phải hỏi thuê nhà không. Khi bạn nhắn chen vào cuộc trò chuyện, thư ký dừng lại. Nếu bạn bật tự gửi căn, thư ký chỉ gửi căn của chính bạn. Bạn nên báo khách rằng bạn dùng trợ lý soạn tin.
 
 
 ## 12. Trách nhiệm

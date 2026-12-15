@@ -31,9 +31,10 @@ giới thiệu căn, danh mục cho thuê công khai và trang truenest.vn.
 **Người đặt lịch qua trang giới thiệu căn**
 - Họ tên, số điện thoại, ngày muốn xem, ghi chú.
 
-**Chế độ thư ký (môi giới Premium tự bật trong Telegram Business)**
-- Tin khách nhắn bạn trong các chat bạn cho phép. Tin hỏi thuê nhà được giữ tạm (họ tên và mã Telegram của khách, nội dung nhu cầu) để soạn thẻ trả lời, tối đa 3 ngày rồi xóa; thẻ bạn bấm «Bỏ qua» bị xóa ngay. Khách trả lời «Không» (không hỏi thuê nhà) hoặc không trả lời: không lưu gì.
-- Để nhận biết tin đầu của một cuộc trò chuyện mới có phải hỏi thuê nhà không, AI Claude (Anthropic, Hoa Kỳ) đọc tối đa 1.000 ký tự đầu của tin. TrueNest chỉ lưu mã băm của tin, kết quả AI trả lời và thời điểm, trong 2 ngày; không lưu chữ của tin này.
+**Chế độ thư ký (môi giới Premium tự kích hoạt)**
+- Tin hỏi thuê nhà của khách nhắn bạn: giữ tạm họ tên và mã Telegram của khách cùng nội dung nhu cầu để soạn thẻ trả lời, tối đa 3 ngày rồi xóa; thẻ bạn bấm «Bỏ qua» bị xóa ngay.
+- Tin không phải hỏi thuê nhà, hoặc khách không trả lời câu hỏi của thư ký: TrueNest không lưu nội dung tin. Khi thư ký không trả lời một khách, TrueNest giữ tạm tên khách (tối đa 80 ký tự), mã Telegram của khách, lý do và giờ để báo cho bạn một dòng. Dòng này bị xóa ngay sau khi gửi cho bạn; nếu bạn chọn bản tóm tắt cuối ngày thì giữ đến 20:00 giờ Việt Nam rồi xóa. TrueNest còn giữ mã Telegram của khách và thời điểm báo gần nhất để không báo lặp trong 10 phút, và thời điểm tin gần nhất của khách để biết khách mới hay cũ.
+- Để nhận biết tin đầu của một cuộc trò chuyện mới có phải hỏi thuê nhà không, AI Claude (Anthropic, Hoa Kỳ) đọc tối đa 1.000 ký tự đầu của tin. TrueNest lưu mã Telegram của khách, mã băm của tin, kết quả AI trả lời và thời điểm; các dữ liệu này được dọn sau 2 ngày. Chúng dùng để không hỏi AI lại cùng một tin và để giới hạn tối đa 5 lượt AI mỗi khách mỗi ngày. TrueNest không lưu chữ của tin này.
 
 **Dữ liệu kỹ thuật**
 - Nhật ký hệ thống (thời điểm, loại thao tác, lỗi) để vận hành và chống lạm dụng.
