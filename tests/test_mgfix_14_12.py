@@ -112,3 +112,71 @@ def test_polling_trouble_is_a_warning_not_an_error(caplog):
     asyncio.run(bot.on_error(None, ctx))
     assert not [r for r in caplog.records if r.levelname == "ERROR"]
     assert [r for r in caplog.records if r.levelname == "WARNING" and "Bad Gateway" in r.getMessage()]
+
+
+# ---- 3: the bot's own inline share card is not a new post ---------------------------------------
+def _via_update(app, chat_type, via_id, text="Cho thue 3PN Tran Hung Dao 28tr"):
+    import time
+    from telegram import Update
+    chat_id = 111 if chat_type == "private" else -100123
+    msg = {"message_id": 7, "date": int(time.time()), "text": text,
+           "chat": {"id": chat_id, "type": chat_type},
+           "from": {"id": 111, "is_bot": False, "first_name": "T"},
+           "via_bot": {"id": via_id, "is_bot": True, "first_name": "B", "username": "b_bot"}}
+    return Update.de_json({"update_id": 1, "message": msg}, app.bot)
+
+
+def _guard_app():
+    from telegram.ext import Application, MessageHandler, filters
+    from core import group_guard
+    app = Application.builder().token("123456:TEST-not-a-real-token").build()
+    calls = []
+    seen = []
+
+    async def group_message(update, ctx):
+        from core import group_intake
+        seen.append(group_intake.is_own_inline_message(update.message, ctx))
+        return False
+
+    group_guard.register(app, allow_group_replies=True, group_message=group_message)
+
+    async def text(update, ctx):
+        calls.append("text")
+    app.add_handler(MessageHandler(filters.TEXT, text))
+    return app, calls, seen
+
+
+def _process(app, upd):
+    async def go():
+        app._initialized = True
+        await app.process_update(upd)
+    asyncio.run(go())
+
+
+def test_private_message_via_own_inline_never_reaches_the_intake():
+    app, calls, _ = _guard_app()
+    _process(app, _via_update(app, "private", 123456))
+    assert calls == []
+
+
+def test_private_message_via_another_bot_still_reaches_the_intake():
+    app, calls, _ = _guard_app()
+    _process(app, _via_update(app, "private", 999999))
+    assert calls == ["text"]
+
+
+def test_group_relay_skips_a_post_sent_via_own_inline(monkeypatch):
+    import time
+    from core import group_intake
+    app, _, _ = _guard_app()
+    upd = _via_update(app, "supergroup", 123456)
+    ctx = types.SimpleNamespace(bot=types.SimpleNamespace(id=123456))
+    fed = []
+
+    async def on_text(u, c):
+        fed.append(1)
+
+    monkeypatch.setattr(group_intake, "_registered", lambda uid: True)
+    monkeypatch.setattr(group_intake, "_is_gate_group", lambda cid: False)
+    assert asyncio.run(group_intake.relay(upd, ctx, on_text=on_text, on_photo=on_text)) is False
+    assert fed == []

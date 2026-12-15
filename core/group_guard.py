@@ -37,6 +37,21 @@ def _make_ignore(group_message=None):
 _ignore = _make_ignore()
 
 
+async def _ignore_own_inline(update, context):
+    """MGFIX 14/12: in a private chat a message sent through this bot's own inline mode is the bot's own share
+    card (a listing text) coming back as the user's message; reading it as a new post made the bot answer
+    "em da giu bai" about its own card. Other bots' via_bot messages are untouched (the filter names our id)."""
+    log.info("private message via own inline ignored")
+    raise ApplicationHandlerStop
+
+
+def _own_bot_id(app):
+    try:
+        return int(str(app.bot.token).split(":", 1)[0])
+    except (AttributeError, ValueError):
+        return None
+
+
 def register(app, allow_group_replies=False, group_message=None):
     """Silence every non-private message (text, photo, album, caption, edit, command).
 
@@ -46,3 +61,7 @@ def register(app, allow_group_replies=False, group_message=None):
     if allow_group_replies:
         flt = flt & ~(filters.ChatType.GROUPS & filters.REPLY & ~filters.COMMAND)
     app.add_handler(MessageHandler(flt, _make_ignore(group_message)), group=GATE_GROUP)
+    own_id = _own_bot_id(app)
+    if own_id:
+        app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.ViaBot(bot_id=own_id),
+                                       _ignore_own_inline), group=GATE_GROUP)

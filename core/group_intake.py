@@ -467,6 +467,16 @@ def _is_gate_group(chat_id):
     return gid is not None and chat_id == gid
 
 
+def is_own_inline_message(msg, ctx):
+    """MGFIX 14/12: a message sent through THIS bot's inline mode (via_bot) is a card the bot itself made (a share
+    of a listing), never a listing post to read. Unknown own id: any via_bot message counts."""
+    via = getattr(msg, "via_bot", None)
+    if via is None:
+        return False
+    own = getattr(getattr(ctx, "bot", None), "id", None)
+    return own is None or getattr(via, "id", None) == own
+
+
 async def relay(update, ctx, *, on_text, on_photo, flood=None):
     """Group message -> the sender's private intake.  True when the message went into the intake."""
     msg = getattr(update, "message", None)
@@ -484,6 +494,9 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
         return False                      # service message: the group became a supergroup
     if getattr(msg, "reply_to_message", None) is not None:
         return False                      # a reply belongs to feat_match.on_group_reply
+    if is_own_inline_message(msg, ctx):
+        log.info("group intake skip reason=own_inline_share chat_id=%s", chat.id)
+        return False                      # MGFIX 14/12: the share card made by @this_bot is not a new listing
     user = msg.from_user
     if (getattr(msg, "sender_chat", None) is not None or user is None
             or getattr(user, "is_bot", False) or user.id == ANON_ADMIN_ID):
