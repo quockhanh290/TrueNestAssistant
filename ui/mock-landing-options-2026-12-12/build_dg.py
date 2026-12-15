@@ -1011,32 +1011,61 @@ H_CSS = """
 .turl{display:flex;align-items:center;justify-content:center;gap:6px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:var(--ink-3);padding:0 0 10px}
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
-/* Bộ công cụ Ember (bạn 15/12) */
-.tm-r .tlang.rl{margin-top:0;padding-top:0;border-top:0}
-.rbub{margin:10px 0 0 auto;max-width:86%;padding:9px 12px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--primary) 14%,var(--surface));font-size:13px;line-height:1.45}
-.tpv.rgot{margin-top:8px}.rkv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}.rkv dt{color:var(--ink-3)}.rkv dd{margin:0;color:var(--ink)}
-.rmap{position:relative;height:118px;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(115deg,transparent 62%,color-mix(in srgb,var(--acc-blue) 22%,var(--surface)) 62%),repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--ink) 7%,transparent) 27px 28px),repeating-linear-gradient(90deg,transparent 0 33px,color-mix(in srgb,var(--ink) 7%,transparent) 33px 34px),var(--surface)}
-.rmap .rr{position:absolute;left:52%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:color-mix(in srgb,var(--primary) 12%,transparent);border:1.5px dashed var(--primary)}
-.rmap .rp{position:absolute;left:52%;top:50%;transform:translate(-50%,-90%);color:var(--primary)}.rmap .rp .ic{width:26px;height:26px;display:block}
-.rmap span{position:absolute;right:10px;bottom:8px;font:500 10.5px/1 'JetBrains Mono',monospace;color:var(--ink-2)}
-.tm-r .tkl+.tkl{margin-top:0}.tm-r .tmh+.tkl{margin-top:4px}
+/* Bộ công cụ Ember (bạn 15/12), theo màn thật pages-r3-*.js */
+.tm-r{display:block}.tm-r .tmh .tmr{margin-left:auto}
+.rbub{margin:0 0 10px auto;max-width:86%;padding:9px 12px;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--primary) 14%,var(--surface));font-size:13px;line-height:1.45}
+.rreq,.rof,.rsum>div,.rdbc,.rkp,.tm-r .tdo{border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.rreq{padding:12px 14px}.rreqh{display:flex;justify-content:space-between;align-items:center}.rreqh p{font-size:13px;color:var(--ink-2)}
+.rreqh strong{font:700 26px/1 'Space Grotesk',sans-serif;color:var(--ink);margin-right:4px}
+.rreqh i{font:600 11px/1 'Be Vietnam Pro',sans-serif;font-style:normal;padding:5px 8px;border-radius:99px;background:color-mix(in srgb,var(--open) 14%,transparent);color:var(--open)}
+.rreq>small{display:block;margin-top:3px;font-size:11.5px;color:var(--ink-3)}
+.rch{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.rch span{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:99px;border:1px solid var(--line);font-size:11.5px;font-weight:600}
+.rch .ic{width:13px;height:13px}.rreqf{margin-top:9px;font-size:11.5px;color:var(--ink-3)}.rreqf b{color:var(--ink-2)}
+.rmap{position:relative;height:110px;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(100deg,transparent 18%,color-mix(in srgb,var(--acc-blue) 26%,var(--surface)) 18% 26%,transparent 26%),repeating-linear-gradient(0deg,transparent 0 25px,color-mix(in srgb,var(--white) 70%,transparent) 25px 29px),repeating-linear-gradient(90deg,transparent 0 31px,color-mix(in srgb,var(--white) 70%,transparent) 31px 35px),color-mix(in srgb,var(--photo-bg) 80%,var(--surface))}
+.rmap .rr{position:absolute;left:56%;top:58%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:1.5px solid var(--primary);background:color-mix(in srgb,var(--primary) 8%,transparent)}
+.rmap .rp{position:absolute;left:56%;top:58%;transform:translate(-50%,-90%);color:var(--primary)}.rmap .rp .ic{width:24px;height:24px;display:block}
+.rmap span{position:absolute;left:8px;top:8px;font:500 10px/1 'JetBrains Mono',monospace;color:var(--ink-2)}
+.rof{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:9px;margin-top:8px}
+.rof figure{position:relative;margin:0;width:76px;height:76px;border-radius:11px;overflow:hidden;background:var(--photo-bg)}.rof figure img{width:100%;height:100%;object-fit:cover;display:block}
+.rof figure span{position:absolute;left:5px;top:5px;padding:2px 5px;border-radius:6px;background:color-mix(in srgb,var(--phone-frame) 60%,transparent);color:var(--white);font:600 10px/1.2 'JetBrains Mono',monospace}
+.rofh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.rofh b{font-size:13px;line-height:1.25}.rofh strong{font:700 14px/1 'Space Grotesk',sans-serif;white-space:nowrap}
+.rofs{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11.5px;color:var(--ink-2)}.rofs .ic{width:13px;height:13px}
+.rofm{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-top:1px}.rofm em{font:600 11px 'JetBrains Mono',monospace;font-style:normal;color:var(--open)}
+.rofa{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.rofa span{display:flex;justify-content:center;align-items:center;gap:4px;padding:6px;border-radius:99px;border:1px solid var(--line);font-size:11.5px;font-weight:600}
+.rofa .ic{width:13px;height:13px}
+.rsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}.rsum>div{display:flex;gap:8px;padding:10px}
+.rsum>div>.ic{flex:none;width:28px;height:28px;padding:6px;border-radius:50%;background:color-mix(in srgb,var(--open) 14%,transparent);color:var(--open)}
+.rsum small{display:block;font-size:10.5px;color:var(--ink-3)}.rsum b{display:block;font:700 15px/1.2 'Space Grotesk',sans-serif}
 .rcmp{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;table-layout:fixed}
-.rcmp th{font-weight:600;text-align:left;padding:0 4px 6px;vertical-align:bottom}.rcmp th:first-child{width:64px}
-.rcmp th img{display:block;width:100%;height:42px;object-fit:cover;border-radius:8px;margin-bottom:4px;background:var(--photo-bg)}.rcmp th b{font-size:11.5px}
-.rcmp td{padding:6px 4px;border-top:1px solid var(--line);color:var(--ink-2)}.rcmp td:first-child{color:var(--ink-3)}
-.rcmp td.best{color:var(--open);font-weight:600}
-.rtm{margin:8px 0 2px}
-.tm-r .tav{font-size:10px;letter-spacing:-.02em}
-.rq{margin:0;padding:8px 12px 0 30px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}.rq li+li{margin-top:4px}
-.rqm{padding:4px 12px 10px 30px;font-size:11.5px;color:var(--ink-3)}
-.rvd{padding:8px 0}.rvd+.rvd{border-top:1px solid var(--line)}.rvh{display:flex;align-items:center;gap:9px;margin-bottom:7px}
-.rvh img{width:36px;height:36px;border-radius:9px;object-fit:cover;background:var(--photo-bg)}.rvh b{font-size:13px}
-.rvd .mvt{margin:0;padding:0;flex-wrap:wrap;overflow:visible}.rtg{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.rtg span{font-size:11px;padding:4px 8px;border-radius:99px;background:color-mix(in srgb,var(--open) 12%,transparent);color:var(--open)}
-.rtg span.m{background:color-mix(in srgb,var(--urgent) 12%,transparent);color:var(--urgent)}
-.tcl i.rst{background:none;color:var(--soon);font-size:12px;letter-spacing:1px;padding:0}
-.tm-r .s-rent .tkp .tks{color:var(--rented)}
-.tm-r{display:block}
+.rcmp th{text-align:left;padding:0 4px 6px;vertical-align:top;font-weight:400}.rcmp th:first-child{width:84px}
+.rcmp th img{display:block;width:100%;height:52px;object-fit:cover;border-radius:9px;background:var(--photo-bg)}
+.rcmp th{position:relative}.rcmp th span{position:absolute;left:9px;top:5px;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--phone-frame) 60%,transparent);color:var(--white);font:600 9.5px/1.2 'JetBrains Mono',monospace}
+.rcmp th b{display:block;margin-top:4px;font-size:11.5px;line-height:1.25}.rcmp th small{display:block;font-size:10.5px;color:var(--ink-3)}
+.rcmp td{padding:6px;border-top:1px solid var(--line);color:var(--ink)}.rcmp td:first-child{padding-left:0;color:var(--ink-3);white-space:nowrap}
+.rcmp td:first-child .ic{width:13px;height:13px;margin-right:4px;vertical-align:-2px}
+.rcmp td.best{background:color-mix(in srgb,var(--open) 12%,transparent);color:var(--open);font-weight:600}.rcmp td.best .ic{width:12px;height:12px;float:right;margin-top:2px}
+.rsl{margin-top:8px}.rsl p{display:flex;align-items:baseline;gap:5px;font-size:12.5px}.rsl small{font-size:11px;color:var(--ink-3)}
+.rsl p i{margin-left:auto;font:600 10.5px/1 'Be Vietnam Pro',sans-serif;font-style:normal;padding:5px 8px;border-radius:99px;border:1px solid var(--primary);color:var(--primary)}
+.rsl p i.on{background:var(--primary);color:var(--on-primary)}
+.rsl div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.rsl div span{padding:8px 0;text-align:center;border-radius:10px;border:1px solid var(--line);font:600 12px/1 'Space Grotesk',sans-serif}
+.rsl div span.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.tm-r .tdo{margin-top:8px}.rqh{display:flex;justify-content:space-between;gap:8px;padding:9px 12px 0;font-size:12px;font-weight:600}.rqh i{font-style:normal;color:var(--link);white-space:nowrap}
+.rq{margin:0;padding:6px 12px 11px 30px;font-size:12px;line-height:1.45;color:var(--ink-2)}.rq li+li{margin-top:3px}
+.rdbm{font:500 10.5px/1.4 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--ink-3);letter-spacing:.02em}
+.rdbc,.rkp{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:8px;margin-top:7px}
+.rdbc img,.rkp img{width:58px;height:44px;border-radius:9px;object-fit:cover;background:var(--photo-bg)}
+.rdbc b,.rkp b{display:block;font-size:13px}.rdbc small,.rkp small{display:block;font-size:11px;color:var(--ink-3)}.rdbc strong{font:700 13px/1.3 'Space Grotesk',sans-serif}
+.rkp strong{font:700 13px 'Space Grotesk',sans-serif;white-space:nowrap}
+.rdbc>i{font:600 10.5px/1 'Be Vietnam Pro',sans-serif;font-style:normal;padding:5px 8px;border-radius:99px;background:color-mix(in srgb,var(--open) 14%,transparent);color:var(--open)}
+.rdbq{margin-top:10px;font-size:15px;font-weight:700}
+.rdb{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.rdb span{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;font-weight:600}
+.rdb span i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;--c:var(--open);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.rdb span.r i{--c:var(--urgent)}.rdb span.o i{--c:var(--soon)}.rdb .ic{width:14px;height:14px}
+.rdb span.on{border-color:var(--open);box-shadow:inset 0 0 0 1px var(--open)}
+.rtgh{margin-top:9px;font-size:11.5px;font-weight:600;color:var(--ink-2)}.rbq{margin-top:6px;font-size:12.5px;color:var(--ink-2)}
+.rtg{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.rtg span{font-size:11px;font-weight:600;padding:5px 9px;border-radius:99px;border:1px solid var(--line);color:var(--ink-2)}
+.rtg span.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.rsc span{font-family:'Space Grotesk',sans-serif}
 .tkh2{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px;font-size:12.5px;font-weight:600}.tkh2 small{font-size:11px;font-weight:400;color:var(--ink-3)}
 .tcl{display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center;padding:6px 0}
 .tav{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 'Be Vietnam Pro',sans-serif;color:var(--a);background:color-mix(in srgb,var(--a) 16%,var(--surface))}
@@ -2131,59 +2160,72 @@ def _rrow(img, title, specs, sub, price, right, cls="s-open", extra=""):
 
 
 def _rtool_mock(k):
+    # màn theo app người thuê thật (webapp/static/v3/pages-r3-*.js, pages-schedule3.js; chữ ở renter/renter_text.py; ảnh shared/img/r-*.webp)
     if k == "rnhu":
+        def offer(rank, img, name, specs, sub, price, fit):
+            return ('<div class="rof"><figure><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><span>#%d</span></figure>'
+                    '<div class="rofb"><div class="rofh"><b>%s</b><strong class="num">%s</strong></div>'
+                    '<p class="rofs">%s%s</p><p class="rofm"><span>%s</span><em>Khớp %s</em></p>'
+                    '<p class="rofa"><span>%sBỏ qua</span><span>%sLưu</span></p></div></div>') % (
+                img, rank, name, price, _ic("bed"), specs, sub, fit, _ic("x"), _ic("bmark"))
         return ('<div class="tmk tm-r" aria-hidden="true">'
                 '<p class="tmh tmh1">' + _ic("chat") + 'Nói nhu cầu một lần, bằng ngôn ngữ của bạn</p>'
-                '<div class="tlang rl"><small>Ngôn ngữ</small><span>VI</span><span class="on">EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
-                '<p class="rbub">2 bedrooms near My Khe beach, under 15 million, pets OK, moving in January.</p>'
-                '<div class="tpv rgot"><p class="tpvh"><span>Ember ghi nhận</span></p>'
-                '<dl class="rkv"><dt>Khu</dt><dd>Gần biển Mỹ Khê</dd><dt>Phòng</dt><dd>2 phòng ngủ</dd><dt>Giá</dt><dd class="num">≤ 15 tr/tháng</dd>'
-                '<dt>Thú cưng</dt><dd>Được nuôi</dd><dt>Dọn vào</dt><dd>Tháng 1</dd></dl></div>'
-                '<p class="tmh tmh2">' + _ic("pin") + 'Ghim nơi muốn ở, chọn bán kính<small class="tmr">Mỹ Khê · 2 km</small></p>'
-                '<div class="rmap"><i class="rr"></i><i class="rp">' + _ic("pin") + '</i><span>Biển Mỹ Khê</span></div>'
-                '<p class="tmh tmh2">' + _ic("star") + 'Đề xuất từ nhiều môi giới, xếp theo mức khớp<small class="tmr">5 căn · 4 môi giới</small></p>'
-                + _rrow("photo1.webp", "2PN · An Thượng", [("bed", "2PN"), ("area", "78 m²")], "Môi giới Hải Yến · cách 600 m",
-                        "14tr", '<small class="tks">Khớp 5/5</small>')
-                + _rrow("app/sh-1.webp", "2PN · Sea Breeze", [("bed", "2PN"), ("area", "86 m²")], "Môi giới Minh Quân · cách 1,4 km",
-                        "15tr", '<small class="tks">Khớp 4/5</small>')
+                '<p class="rbub">2 bedrooms in Son Tra, under 15 million, I have a cat, moving in mid-January.</p>'
+                '<div class="rreq"><div class="rreqh"><p><strong class="num">≤ 15</strong> triệu / tháng</p><i>Đang mở</i></div>'
+                '<small>Môi giới đang tìm theo nhu cầu này</small>'
+                '<p class="rch"><span>' + _ic("bed") + '2 PN</span><span>' + _ic("pin") + 'Sơn Trà</span><span>' + _ic("cal") + '15/01</span>'
+                '<span>' + _ic("heart") + 'Tôi có thú cưng</span></p>'
+                '<p class="rreqf"><b>Còn 3 lượt sửa</b> · Còn 7 ngày</p></div>'
+                '<p class="tmh tmh2">' + _ic("pin") + 'Ghim nơi muốn ở, chọn bán kính<small class="tmr">Sơn Trà · 2 km</small></p>'
+                '<div class="rmap"><i class="rr"></i><i class="rp">' + _ic("pin") + '</i><span>Sông Hàn</span></div>'
+                '<p class="tmh tmh2">' + _ic("star") + 'Căn dành cho bạn, xếp theo mức khớp<small class="tmr">4 môi giới · 5 căn</small></p>'
+                + offer(1, "photo1.webp", "Căn hộ 2PN An Thượng", "2 PN · 2 WC · 78 m²", "Sơn Trà · Hải Yến", "14 triệu", "5/5")
+                + offer(2, "app/sh-1.webp", "Sea Breeze Tower", "2 PN · 2 WC · 86 m²", "Sơn Trà · Minh Quân", "15 triệu", "4/5")
                 + '</div>')
     if k == "rxem":
-        th = ''.join('<th><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><b>%s</b></th>' % (i, n)
-                     for i, n in (("photo1.webp", "An Thượng"), ("app/sh-1.webp", "Sea Breeze"), ("photo3.webp", "Mân Thái")))
-        rows = (("Giá", "14 tr", "15 tr", "13,5 tr", 2), ("Diện tích", "78 m²", "86 m²", "70 m²", 1), ("Cọc", "1 tháng", "2 tháng", "2 tháng", 0),
-                ("Nội thất", "Đầy đủ", "Đầy đủ", "Cơ bản", -1), ("Thú cưng", "Được", "Không", "Được", -1))
-        tb = "".join('<tr><td>%s</td>%s</tr>' % (r[0], "".join('<td%s>%s</td>' % (' class="best"' if j == r[4] else "", v) for j, v in enumerate(r[1:4])))
-                     for r in rows)
+        th = ''.join('<th><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><span>#%d</span><b>%s</b><small>%s</small></th>'
+                     % (i, n + 1, a, b) for n, (i, a, b) in enumerate((("photo1.webp", "Căn hộ 2PN An Thượng", "Hải Yến"),
+                                                                        ("app/sh-1.webp", "Sea Breeze Tower", "Minh Quân"))))
+        ok = '<svg class="ic"><use href="#i-check"/></svg>'
+        rows = (("coin", "Giá/tháng", ("14 triệu", 0), ("15 triệu", 0)), ("check", "Khớp", ("Khớp 5/5", 1), ("Khớp 4/5", 0)),
+                ("area", "Diện tích", ("78 m²", 0), ("86 m²", 1)), ("lock", "Cọc", ("1 tháng", 1), ("2 tháng", 0)),
+                ("heart", "Thú cưng", ("Cho nuôi", 1), ("Cho nuôi", 1)))
+        tb = "".join('<tr><td>%s%s</td>%s</tr>' % (_ic(ic), lab, "".join('<td%s>%s%s</td>' % (' class="best"' if b else "", v, ok if b else "")
+                                                                         for v, b in cells)) for ic, lab, *cells in rows)
+        band = lambda name, rng, hs, on, tot: ('<div class="rsl"><p><b>%s</b><small>%s</small><i%s>Cả buổi %d/%d</i></p><div>%s</div></div>' % (
+            name, rng, ' class="on"' if len(on) == len(hs) else "", len(on), tot, "".join('<span%s>%s</span>' % (' class="on"' if h in on else "", h) for h in hs)))
         return ('<div class="tmk tm-r" aria-hidden="true">'
-                '<p class="tmh tmh1">' + _ic("cols") + 'So sánh các căn đã lưu cạnh nhau</p>'
+                '<p class="tmh tmh1">' + _ic("cols") + 'So sánh đề xuất cạnh nhau</p>'
+                '<div class="rsum"><div>' + _ic("coin") + '<p><small>Rẻ nhất</small><b class="num">14 triệu</b><small>An Thượng · Hải Yến</small></p></div>'
+                '<div>' + _ic("check") + '<p><small>Hợp nhất</small><b>Khớp 5/5</b><small>An Thượng</small></p></div></div>'
                 '<table class="rcmp"><thead><tr><th></th>' + th + '</tr></thead><tbody>' + tb + '</tbody></table>'
-                '<p class="tmh tmh2">' + _ic("cal") + 'Một buổi xem cho cả danh sách<small class="tmr">Thứ Bảy 20/12</small></p>'
-                '<div class="mvt rtm"><span>8:00–10:00</span><span class="on">9:00–11:00</span><span>14:00–16:00</span></div>'
-                '<div class="tcl"><span class="tav" style="--a:var(--acc-blue)">9:00</span><div><b>2PN · An Thượng</b><small>Môi giới Hải Yến</small></div><i class="ok">Đã xác nhận</i></div>'
-                '<div class="tcl"><span class="tav" style="--a:var(--acc-purple)">9:45</span><div><b>2PN · Mân Thái</b><small>Môi giới Thu Hà</small></div><i class="ok">Đã xác nhận</i></div>'
-                '<div class="tcl"><span class="tav" style="--a:var(--acc-orange)">10:30</span><div><b>2PN · Sea Breeze</b><small>Môi giới Minh Quân</small></div><i>Chờ xác nhận</i></div>'
-                '<p class="tmh tmh2">' + _ic("bell") + 'Nhắc tối hôm trước, kèm câu nên hỏi chủ nhà<small class="tmr">20:00</small></p>'
-                '<div class="tdo"><p class="tdoh"><b>Mai 9:00 bạn có 3 căn cần xem.</b><small>Vài câu nên hỏi chủ nhà/môi giới ngay tại chỗ</small></p>'
+                '<p class="tmh tmh2">' + _ic("cal") + 'Chọn mọi giờ bạn rảnh, môi giới chốt một giờ<small class="tmr">Thứ Bảy, 20/12</small></p>'
+                + band("Sáng", "9–11h", ("09:00", "10:00", "11:00"), ("09:00", "10:00", "11:00"), 3)
+                + band("Chiều", "13–16h", ("13:00", "14:00", "15:00", "16:00"), ("14:00",), 4)
+                + '<p class="tmh tmh2">' + _ic("bell") + 'Nhắc tối hôm trước, kèm câu nên hỏi<small class="tmr">20:00</small></p>'
+                '<div class="tdo"><p class="tdoh"><b>Ngày mai (20/12) bạn có 2 buổi xem:</b>'
+                '<small>• 09:00 — Căn hộ 2PN An Thượng · môi giới Hải Yến<br>• 14:00 — Sea Breeze Tower · môi giới Minh Quân</small></p>'
+                '<p class="rqh">Vài câu nên hỏi chủ nhà/môi giới ngay tại chỗ<i>Xem cả 7</i></p>'
                 '<ol class="rq"><li>Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?</li>'
-                '<li>Điện nước tính giá nhà nước (EVN) hay giá dịch vụ?</li>'
-                '<li>Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?</li></ol>'
-                '<p class="rqm">+ 4 câu nữa</p></div>'
+                '<li>Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?</li></ol></div>'
                 '</div>')
-    vd = lambda on: "".join('<span%s>%s</span>' % (' class="on"' if x == on else "", x) for x in ("Có thể chốt", "Ưng", "Không ưng", "Không xem được"))
+    tiles = (("heart", "Ưng", "g", True), ("x", "Không ưng", "r", False), ("check", "Có thể chốt", "g", False), ("clock", "Không xem được", "o", False))
     return ('<div class="tmk tm-r" aria-hidden="true">'
-            '<p class="tmh tmh1">' + _ic("note") + 'Chấm từng căn sau buổi xem, mỗi căn một chạm</p>'
-            '<div class="rvd"><div class="rvh"><img src="../shared/img/photo1.webp" alt="" loading="lazy" decoding="async"><b>2PN · An Thượng</b></div>'
-            '<div class="mvt">' + vd("Có thể chốt") + '</div><p class="rtg"><span>Đúng như ảnh</span><span>Yên tĩnh</span><span>Môi giới nhiệt tình</span></p></div>'
-            '<div class="rvd"><div class="rvh"><img src="../shared/img/app/sh-1.webp" alt="" loading="lazy" decoding="async"><b>2PN · Sea Breeze</b></div>'
-            '<div class="mvt">' + vd("Không ưng") + '</div><p class="rtg"><span class="m">Ồn</span><span class="m">Giá chưa xứng</span></p></div>'
-            '<p class="tmh tmh2">' + _ic("star") + 'Đánh giá môi giới dẫn xem<small class="tmr">gộp ẩn danh</small></p>'
-            '<div class="tcl"><span class="tav" style="--a:var(--acc-teal)">H</span><div><b>Hải Yến</b><small>Đúng giờ · căn đúng mô tả</small></div><i class="rst">★★★★★</i></div>'
-            '<p class="tmh tmh2">' + _ic("bmark") + 'Giữ căn đã ưng, báo ngay khi có thay đổi<small class="tmr">2 căn</small></p>'
-            + _rrow("photo1.webp", "2PN · An Thượng", [("bed", "2PN"), ("area", "78 m²")], "Ưng · xem 20/12", "13,5tr",
-                    '<small class="tks">Vừa giảm 0,5 tr</small>')
-            + _rrow("photo3.webp", "2PN · Mân Thái", [("bed", "2PN"), ("area", "70 m²")], "Ưng · xem 20/12", "13,5tr",
-                    '<small class="tks">Đã cho thuê</small>', cls="s-rent")
-            + '</div>')
+            '<p class="tmh tmh1">' + _ic("note") + 'Phản hồi từng căn sau buổi xem, một chạm là đủ</p>'
+            '<p class="rdbm">Căn 1 trên 2 · Đã xem 20/12, 09:00 · Hải Yến</p>'
+            '<div class="rdbc"><img src="../shared/img/photo1.webp" alt="" loading="lazy" decoding="async"><div><b>Căn hộ 2PN An Thượng</b>'
+            '<small>2PN · 78 m²</small><strong class="num">14 triệu</strong></div><i>Còn trống</i></div>'
+            '<p class="rdbq">Bạn thấy căn này thế nào?</p>'
+            '<div class="rdb">' + "".join('<span class="%s%s"><i>%s</i>%s</span>' % (c, " on" if on else "", _ic(ic), n) for ic, n, c, on in tiles) + '</div>'
+            '<p class="rtgh">Điểm cộng</p><p class="rtg"><span class="on">Đúng như ảnh</span><span class="on">Yên tĩnh</span><span>Sáng</span><span>Môi giới nhiệt tình</span></p>'
+            '<p class="tmh tmh2">' + _ic("star") + 'Chấm môi giới dẫn xem<small class="tmr">gộp ẩn danh</small></p>'
+            '<p class="rbq">Hải Yến hỗ trợ buổi xem lúc 09:00 thế nào?</p>'
+            '<p class="rtg rsc">' + "".join('<span%s>%d★</span>' % (' class="on"' if n == 5 else "", n) for n in range(1, 6)) + '</p>'
+            '<p class="rtg"><span class="on">Đúng giờ</span><span class="on">Căn đúng như mô tả</span><span>Không ép</span></p>'
+            '<p class="tmh tmh2">' + _ic("bmark") + 'Giữ lại căn đã ưng để xem sau<small class="tmr">Lưu tới 20/12/2027</small></p>'
+            '<div class="rkp"><img src="../shared/img/photo1.webp" alt="" loading="lazy" decoding="async"><div><b>Căn hộ 2PN An Thượng</b><small>Sơn Trà</small></div>'
+            '<strong class="num">14 triệu</strong></div>'
+            '</div>')
 
 
 def h_demo(sid, eyebrow, h2, groups):
