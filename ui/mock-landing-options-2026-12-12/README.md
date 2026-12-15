@@ -647,3 +647,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - 15/12: H «Vì sao môi giới chọn Daisy» thêm mục 03 «Hệ thống quản lý chuyên nghiệp» (icon list, nền đỏ nhấn); 6 thẻ, chấm chỉ báo 6; máy tính xếp 3 cột × 2 hàng khi có 6 thẻ (nhánh người thuê 5 thẻ giữ 5 cột).
 - 15/12: H «Vì sao…»: bỏ «thay cho sổ tay, album ảnh rời rạc»; thẻ 05 «…mà vẫn bảo mật thông tin khách».
 - 15/12: H thẻ 04 «…cá nhân hoá theo ngôn ngữ của khách».
+- 15/12: H thẻ 04 đổi tiêu đề «Xây dựng thương hiệu cá nhân».
