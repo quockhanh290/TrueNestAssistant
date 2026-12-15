@@ -542,6 +542,9 @@
 .stabs button[aria-selected="true"] i{background:var(--on-primary);color:var(--primary);box-shadow:none}
 .stabs button[aria-selected="true"] span{max-width:240px;opacity:1;margin-left:10px}
 @media (prefers-reduced-motion:reduce){.stabs *,.stabs button{transition:none}}
+/* tên giai đoạn dài (nội dung duyệt 15/12): nút đang chọn co lại và cho tên xuống 2 dòng thay vì tràn ngang (bạn chọn 15/12) */
+.stabs button[aria-selected="true"]{flex:0 1 auto;min-width:0;height:auto;min-height:44px;border-radius:22px}
+.stabs button[aria-selected="true"] span{white-space:normal;text-wrap:balance;text-align:left;line-height:1.2;padding:4px 0}
 .stp{display:grid;justify-items:center;gap:12px}.stp[hidden]{display:none}
 .stnext{position:absolute;z-index:8;left:calc(var(--u)*4);right:calc(var(--u)*4);bottom:calc(var(--u)*5);display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.8);border:0;border-radius:calc(var(--u)*3.6);background:var(--primary);color:var(--on-primary);padding:calc(var(--u)*3) calc(var(--u)*4);text-align:left;cursor:pointer;box-shadow:var(--shadow-lg);font:600 calc(var(--u)*3.9)/1.3 'Be Vietnam Pro',sans-serif;visibility:hidden;opacity:0;transform:translateY(calc(var(--u)*3));transition:opacity .4s,transform .4s,visibility 0s .4s}.stnext small{font:500 calc(var(--u)*2.9)/1.3 'Be Vietnam Pro',sans-serif;opacity:.85}.stnext span{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);width:100%}.stnext .ic{flex:none;width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);stroke-width:2}.stnext:hover{filter:brightness(1.08)}.stp.end .stnext{visibility:visible;opacity:1;transform:none;transition:opacity .4s,transform .4s,visibility 0s}@media (prefers-reduced-motion:reduce){.stnext{transition:none}}
 .tr .steps[hidden]{display:none}
@@ -594,6 +597,7 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
   .info{order:4}.box{gap:12px}.chips .gl{display:none}.chips .grp+.grp{padding-left:8px;margin-left:0}
   .top .wrap{gap:8px}.top .lg{display:none}.pgsw a{padding:8px 10px}.top .btn-sm{padding-left:12px;padding-right:12px}}
 .top .sm{display:none}
+@media (max-width:340px){.top .wrap{gap:6px}.pgsw a{padding:8px 7px;font-size:12px}.top .btn-sm{padding-left:10px;padding-right:10px}}  /* 320px: nút đầu trang dài hơn (15/12) */
 @media (max-width:767px){.top .lnk{display:none}.top .btn-sm .lg{display:none}.top .sm{display:inline}}
 @media (max-width:439px){.top .brand{font-size:0;gap:0}}
 .hh h1{text-wrap:balance}
