@@ -846,7 +846,8 @@ def test_g7_luoc_do_dung_dac_ta(tmp_path):
     p = str(tmp_path / "x" / "y" / "market_ai.db")
     ai_reader.init_db(p).close()
     cols = {t: [r[1] for r in rows(p, f'PRAGMA table_info("{t}")')] for t in SPEC_TABLES}
-    assert cols["ai_fields"] == ["text_hash", "has_term", "wifi", "kitchen", "ac", "pets", "model", "read_at"]
+    assert cols["ai_fields"] == ["text_hash", "has_term", "wifi", "kitchen", "ac", "pets", "model", "read_at",
+                               "prompt_version"]
     assert cols["ai_posts"] == ["post_hash", "text_hash", "first_seen_date"]
     assert cols["ai_spend"] == ["id", "vn_day", "vn_month", "input_tokens", "output_tokens", "cost_usd", "n_posts",
                                 "at"]
@@ -973,3 +974,77 @@ def test_g6_bat_dung_gia_tri_ai(monkeypatch, tmp_path, build_snaps, baseline):
     assert wg[4] == wb[4]
     assert wg[3] == pytest.approx(round(100.0 * (round(wb[3] * wb[4] / 100) + 1) / wb[4], 1))
     assert wg[3] > wb[3]
+
+
+# ================================================================== MKPROMPT 15/12 — siết prompt + đọc lại theo phiên bản
+
+def test_mkprompt_prompt_chua_luat_moi():
+    text = ai_reader._prompt()
+    for need in ("CHỈ khi tin ghi kỳ hạn", "ở lâu dài", "thanh toán linh hoạt", "trả trước",
+                 "CHỈ khi tin nêu đích danh bếp", "CHỈ khi tin nêu đích danh máy lạnh", "Full nội thất",
+                 "Tin bán nhà", "pets null", "Ví dụ:"):
+        assert need in text, need
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", ai_reader.PROMPT_VERSION)
+
+
+def _stale_all(out):
+    con = sqlite3.connect(out)
+    try:
+        con.execute("UPDATE ai_fields SET prompt_version='', has_term=0, wifi=0, kitchen=0, ac=0, pets=NULL")
+        con.commit()
+    finally:
+        con.close()
+
+
+def test_mkprompt_hang_cu_duoc_doc_lai_hang_moi_thi_khong(monkeypatch, snap, out, enabled, alerts):
+    _fake(monkeypatch, FakeAPI())
+    assert ai_reader.run(snap.dir, out, now=NOW) == 0
+    assert {r[0] for r in rows(out, "SELECT prompt_version FROM ai_fields")} == {ai_reader.PROMPT_VERSION}
+    fresh = _fake(monkeypatch, FakeAPI())
+    assert ai_reader.run(snap.dir, out, now=NOW) == 0
+    assert fresh.calls == [], "hàng đã đọc bằng prompt hiện tại không được đọc lại"
+    _stale_all(out)
+    again = _fake(monkeypatch, FakeAPI())
+    assert ai_reader.run(snap.dir, out, now=NOW) == 0
+    assert len(again.sent_texts()) == N_TEXTS, "hàng khác phiên bản phải được đọc lại"
+    assert {r[0] for r in rows(out, "SELECT prompt_version FROM ai_fields")} == {ai_reader.PROMPT_VERSION}
+    assert rows(out, "SELECT count(*) FROM ai_fields")[0][0] == N_TEXTS
+
+
+def test_mkprompt_doc_lai_dung_tran_chi_tieu(monkeypatch, snap, out, enabled, alerts):
+    _fake(monkeypatch, FakeAPI())
+    assert ai_reader.run(snap.dir, out, now=NOW) == 0
+    _stale_all(out)
+    monkeypatch.setenv("MARKET_AI_DAILY_USD", "0.025")     # trần ngày vẫn áp khi đọc lại
+    api = _fake(monkeypatch, FakeAPI(usage=(100000, 100)))
+    assert ai_reader.run(snap.dir, out, now=NOW) == 0
+    assert len(api.calls) == 1
+    left = rows(out, "SELECT count(*) FROM ai_fields WHERE prompt_version=''")[0][0]
+    assert left > 0, "hết trần thì phần chưa đọc lại phải còn nguyên (hàng cũ)"
+
+
+def test_mkprompt_build_van_dung_hang_cu_khi_chua_co_hang_moi(monkeypatch, tmp_path, build_snaps, baseline):
+    monkeypatch.setenv("MARKET_AI_FIELDS", "1")
+    out = tmp_path / "m" / "market.db"
+    ai_db = os.path.join(os.path.dirname(out), "market_ai.db")
+    _write_ai_db(ai_db)                      # lược đồ cũ 8 cột, không prompt_version
+    ai_reader.init_db(ai_db).close()          # migration chạy trên DB có sẵn
+    assert rows(ai_db, "SELECT prompt_version FROM ai_fields WHERE text_hash='h_on'") == [("",)]
+    got = _build(build_snaps, out)
+    on = _offer(got, BF.FLAG_ROW_ON)
+    assert (on[6], on[8], on[10], on[11], on[12]) == (0, 0, 1, 0, 0), "hàng cũ vẫn phải được build dùng"
+    assert dict(got["meta"]).get("ai_fields_n") == "2"
+
+
+def test_mkprompt_migration_giu_du_lieu_va_chay_lai_an_toan(tmp_path):
+    p = str(tmp_path / "old" / "market_ai.db")
+    _write_ai_db(p)
+    before = rows(p, "SELECT * FROM ai_fields ORDER BY text_hash")
+    ai_reader.init_db(p).close()
+    ai_reader.init_db(p).close()              # lần hai không ngã
+    cols = [r[1] for r in rows(p, 'PRAGMA table_info("ai_fields")')]
+    assert cols[-1] == "prompt_version" and cols.count("prompt_version") == 1
+    after = rows(p, "SELECT text_hash,has_term,wifi,kitchen,ac,pets,model,read_at FROM ai_fields ORDER BY text_hash")
+    assert after == before and len(after) == 3
+    assert {r[0] for r in rows(p, "SELECT prompt_version FROM ai_fields")} == {""}
+    assert rows(p, "SELECT count(*) FROM ai_posts")[0][0] == 3

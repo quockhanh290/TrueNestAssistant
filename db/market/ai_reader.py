@@ -21,6 +21,8 @@ log = logging.getLogger(__name__)
 _URL = "https://api.anthropic.com/v1/messages"
 _VERSION = "2023-06-01"
 _MODEL = "claude-haiku-5-5"
+# MKPROMPT 15/12: bump when data/market_ai_prompt.txt changes meaning; rows read with another version are re-read.
+PROMPT_VERSION = "2026-12-15"
 _ON = {"1", "true", "yes", "on"}
 def _post(payload: dict) -> dict:
     """Make the module's only network request and return parsed Messages JSON."""
@@ -76,7 +78,7 @@ def init_db(path) -> sqlite3.Connection:
     con.executescript("""
 CREATE TABLE IF NOT EXISTS ai_fields(
   text_hash TEXT PRIMARY KEY, has_term INT, wifi INT, kitchen INT, ac INT,
-  pets TEXT, model TEXT, read_at TEXT);
+  pets TEXT, model TEXT, read_at TEXT, prompt_version TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS ai_posts(
   post_hash TEXT PRIMARY KEY, text_hash TEXT, first_seen_date TEXT);
 CREATE TABLE IF NOT EXISTS ai_spend(
@@ -86,6 +88,9 @@ CREATE TABLE IF NOT EXISTS ai_runs(
   id INTEGER PRIMARY KEY, started_at TEXT, finished_at TEXT, status TEXT,
   read_n INT, skipped_cached INT, stopped_reason TEXT);
 """)
+    # Existing DBs made before MKPROMPT lack the column: add it (old rows get '' = read with an older prompt).
+    if "prompt_version" not in {r[1] for r in con.execute("PRAGMA table_info(ai_fields)")}:
+        con.execute("ALTER TABLE ai_fields ADD COLUMN prompt_version TEXT NOT NULL DEFAULT ''")
     con.commit()
     return con
 
@@ -242,7 +247,10 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
             _finish(con, run_id, now, "error", 0, 0, None)
             return 3
         rows = _source_posts(supply_path, sweep_path, data_day - timedelta(days=34), data_day)
-        cached = {row[0] for row in con.execute("SELECT text_hash FROM ai_fields")}
+        # Only rows read with the current prompt count as read; older rows stay in ai_fields (build keeps using
+        # them) until INSERT OR REPLACE overwrites them with a fresh read.
+        cached = {row[0] for row in con.execute(
+            "SELECT text_hash FROM ai_fields WHERE prompt_version=?", (PROMPT_VERSION,))}
         candidates = {}
         order = []
         max_new = None if limit is None else max(0, int(limit))
@@ -305,8 +313,9 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
                     for index, fields in valid.items():
                         item = batch[index]
                         con.execute(
-                            "INSERT OR REPLACE INTO ai_fields VALUES (?,?,?,?,?,?,?,?)",
-                            (item["hash"], *fields, _MODEL, now.isoformat(timespec="seconds")),
+                            "INSERT OR REPLACE INTO ai_fields(text_hash,has_term,wifi,kitchen,ac,pets,model,read_at,prompt_version) "
+                            "VALUES (?,?,?,?,?,?,?,?,?)",
+                            (item["hash"], *fields, _MODEL, now.isoformat(timespec="seconds"), PROMPT_VERSION),
                         )
                         for post_hash, first_seen_date in item["posts"]:
                             con.execute("INSERT OR REPLACE INTO ai_posts VALUES (?,?,?)",

@@ -1,10 +1,16 @@
 Bạn đọc tin cho thuê nhà và trả một mảng JSON, mỗi phần tử giữ đúng id của tin.
 
-has_term: true khi tin nêu thời hạn thuê hoặc hợp đồng chấp nhận được, như tối thiểu X tháng, hợp đồng 6 tháng/1 năm, nhận thuê ngắn hạn/theo ngày/theo tháng, “long term only”, “min 3 months”. Chỉ có giá “/tháng” hoặc câu chung “phù hợp ở lâu dài” thì false.
+has_term: true CHỈ khi tin ghi kỳ hạn hoặc hợp đồng cụ thể: số tháng/năm tối thiểu hoặc cố định, như “hợp đồng 6 tháng”, “thuê tối thiểu 1 năm”, “min 3 months”, “nhận thuê ngắn hạn 1 tháng”. Các câu KHÔNG tính (false): “ở lâu dài”, “phù hợp ở lâu dài”, “long-term”, “ngắn hạn/dài hạn đều được”, “thanh toán linh hoạt”, “trả trước x tháng”, “cọc x tháng”, và giá “/tháng”.
 wifi: true khi có wifi, internet hoặc mạng, kể cả miễn phí hay giá gồm internet.
-kitchen: true khi có bếp hoặc khu nấu ăn.
-ac: true khi có máy lạnh hoặc điều hoà.
+kitchen: true CHỈ khi tin nêu đích danh bếp, kitchen hoặc khu nấu ăn. “Full nội thất”, “đầy đủ tiện nghi”, “trang thiết bị đầy đủ” KHÔNG tính (false).
+ac: true CHỈ khi tin nêu đích danh máy lạnh, điều hoà, máy điều hòa, A/C hoặc air conditioner. “Full nội thất”, “đầy đủ tiện nghi”, “trang thiết bị đầy đủ” KHÔNG tính (false).
 pets: "allowed" nếu cho nuôi thú, "not_allowed" nếu nói không nuôi, null nếu không nói.
 
-Đọc theo nghĩa ở mọi ngôn ngữ. Bài nhiều căn: true nếu ít nhất một căn có đặc điểm. Tin không phải cho thuê nhà: các cờ false và pets null.
+Ví dụ:
+- “Studio full nội thất, ở lâu dài, thanh toán linh hoạt” -> has_term false, kitchen false, ac false.
+- “Căn 1PN, hợp đồng tối thiểu 6 tháng, có máy lạnh, bếp riêng” -> has_term true, kitchen true, ac true.
+- “Trang thiết bị đầy đủ, ngắn hạn dài hạn đều được” -> has_term false, kitchen false, ac false.
+
+Đọc theo nghĩa ở mọi ngôn ngữ. Bài nhiều căn: true nếu ít nhất một căn có đặc điểm.
+Tin bán nhà, sang nhượng, hoặc không phải cho thuê nhà: has_term, wifi, kitchen, ac đều false và pets null, dù tin có nhắc tiện nghi.
 Chỉ trả mảng JSON.
