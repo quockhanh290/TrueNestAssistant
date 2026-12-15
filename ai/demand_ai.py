@@ -35,7 +35,28 @@ def _fold(value):
 
 
 def _fallback(text, now):
-    return _with_softreq(parse_client_request(text, reference_time=now), text)
+    return normalize_type_options(_with_softreq(parse_client_request(text, reference_time=now), text))
+
+
+_TYPE_ORDER = ("apartment", "house", "room", "studio", "villa", "commercial")    # = renter_rules.PTYPES (pinned by a test)
+
+
+def normalize_type_options(parsed):
+    """PTYPE2 15/12 (Khanh): a first text that names several home types ("villa or house") becomes ``property_types``
+    (a list, schema order) with no single ``property_type``; one type keeps the single field. Both the renter bot
+    and the secretary read through here, and a first text with any type skips the type question."""
+    result = dict(parsed or {})
+    options = result.pop("property_type_options", None)
+    if isinstance(options, (list, tuple)):
+        kinds = [kind for kind in _TYPE_ORDER if kind in options and kind in schema.PROPERTY_TYPES]
+        if len(kinds) > 1:
+            result["property_types"] = kinds
+            result.pop("property_type", None)
+        elif kinds and not result.get("property_type"):
+            result["property_type"] = kinds[0]
+    if result.get("property_types"):       # the rules filled a list next to the model's single type: the list wins
+        result.pop("property_type", None)
+    return result
 
 
 def _with_softreq(parsed, text):
@@ -247,7 +268,7 @@ def read_demand_ex(text, now):
             del _REUSE[rkey]
     flag, ok_box = [], []
     parsed = _read_demand(text, now, flag, ok_box)
-    parsed = _clamp_month_move_in(parsed, now)
+    parsed = normalize_type_options(_clamp_month_move_in(parsed, now))
     result = {"parsed": parsed, "off_topic": bool(flag and flag[0] is True)}
     if rkey is not None and ok_box:
         _REUSE.pop(rkey, None)
