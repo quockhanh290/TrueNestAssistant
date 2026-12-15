@@ -262,19 +262,18 @@ WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn h�
 # 3 nhóm accordion kẻ mảnh, mặc định đóng, không khung thẻ.
 H_EXTRA = [
  ("Nhận tin & Xử lý ảnh", [
-  ("photo", "Gửi ảnh rời từ Zalo sang, bot tự ghép đúng căn.", ""),
-  ("group", "Thêm bot vào nhóm Telegram để tự gom tin mới về chat riêng.", ""),
+  ("group", "Thêm bot vào nhóm Telegram của bạn, bot tự nhận tin và xử lý — không cần nhắn riêng cho bot.", ""),
   ("sliders", "Gom riêng các tin thiếu giá, thiếu ảnh để điền một lần.", ""),
   ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
  ("Giữ khách & Tìm căn", [
-  ("lock", "Đăng tìm căn từ môi giới khác mà không lộ SĐT khách.", ""),
+  ("lock", "Đăng tìm căn từ môi giới khác, bảo mật thông tin khách.", ""),
   ("swap", "Đổi trạng thái căn một chạm: còn trống, đã cọc, đã thuê.", ""),
   ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — bấm là gửi.", ""),
   ("repeat", "Nhắc làm mới tin quá 14 ngày, hỏi xác nhận phòng trống 1 chạm.", "")]),
- ("Nhắc việc & Máy tính", [
+ ("Nhắc việc & Cá nhân hoá", [
   ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
   ("coin", "Nhắc ghi giao dịch khi khách đã cọc mà chưa ghi.", ""),
-  ("cols", "Mở trên máy tính, iPad tự chia 2 cột dễ nhìn.", ""),
+  ("cols", "Giao diện đa nền tảng: điện thoại, iPad, máy tính.", ""),
   ("sun", "Đổi 4 màu giao diện, tự chỉnh Sáng/Tối theo máy.", "")]),
 ]
 
