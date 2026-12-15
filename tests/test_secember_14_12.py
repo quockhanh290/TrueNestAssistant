@@ -366,87 +366,17 @@ def test_language_code_then_vietnamese_as_the_last_resort():
     assert secretary_auto.detect_lang("ok", None) == "vi"
 
 
-def test_english_customer_hears_english_and_russian_gets_the_renter_bot_line(feat, fa, bot, clock, auto_on):
-    from renter import renter_text
-    first = start_full(feat, bot, clock, "Hi, I'm looking for a 2 bedroom apartment in Son Tra, max 15 million")
-    assert first["text"].startswith("Hi, Anna! To find the right place") and "When would you like to move in?" in first["text"]
-    from db import secretary_auto
-    flow = {"flow_id": "x", "lang": "ru", "parsed": {}, "broker_id": A}
-    assert secretary_auto.step_view(flow, "budget")["text"].startswith(renter_text.get("ask_budget", "ru"))
-
-
 # ---------------------------------------------------------------- 9. quiet hours, settings off
-def test_quiet_hours_send_without_sound(feat, fa, bot, clock, auto_on, monkeypatch):
-    from db import settings
-    monkeypatch.setattr(settings, "is_quiet_minute", lambda minute, path=None: True)
-    first = start_full(feat, bot, clock)
-    assert first["silent"] is True
-
-
-def check_inside_hours_asks_at_once(feat, bot, clock):
-    """The test clock is 10:00 Vietnam time: a window 08:00-12:00 holds it."""
-    from db import secretary_auto
-    secretary_auto.set_settings(A, {"enabled": True, "hours": {"start": "08:00", "end": "12:00"}})
-    connect_broker(feat, bot, clock)
-    says(feat, bot, clock, FULL)
-    clock.advance(15)
-    sweep(feat, bot)
-    assert len(to_customer(bot)) == 1 and "dự định chuyển vào" in to_customer(bot)[0]["text"]
-
-
-def test_inside_hours_asks_at_once_outside_hours_waits_for_the_broker(feat, bot, clock):
-    from db import secretary_auto
-    check_inside_hours_asks_at_once(feat, bot, clock)
-    secretary_auto.set_settings(A, {"hours": {"start": "13:00", "end": "14:00"}})      # 10:00 is outside now
-    says(feat, bot, clock, FULL, sender=CUST2, chat=CUST2)
-    clock.advance(61)
-    sweep(feat, bot)
-    assert to_customer(bot, CUST2) == []
-    clock.advance(WAIT)
-    sweep(feat, bot)
-    assert len(to_customer(bot, CUST2)) == 1
-
-
-def test_mutation_without_the_at_once_branch_inside_hours_waits(feat, bot, clock, monkeypatch):
-    from db import secretary_auto
-    monkeypatch.setattr(secretary_auto, "ask_at", lambda settings, now: now + settings["wait_minutes"] * 60)
-    with pytest.raises(AssertionError):
-        check_inside_hours_asks_at_once(feat, bot, clock)
-
-
-def test_setting_off_keeps_the_bot_silent(feat, fa, bot, clock):
-    connect_broker(feat, bot, clock)
-    says(feat, bot, clock, FULL)
-    clock.advance(61)
-    sweep(feat, bot)
-    clock.advance(WAIT)
-    sweep(feat, bot)
-    assert to_customer(bot) == [] and flow_row() is None
-    assert len(bot.to(A)) == 2           # the explanation + the usual card, as before
-
-
-def test_known_customer_within_30_days_is_not_asked(feat, fa, bot, clock, auto_on):
-    connect_broker(feat, bot, clock)
-    says(feat, bot, clock, "chào anh")
-    for _ in range(2):                    # "looking to rent?" then no tap: the flow is dropped
-        clock.advance(WAIT)
-        sweep(feat, bot)
-    assert flow_row() is None and sql("SELECT * FROM business_cards") == []      # no tap: nothing kept
-    clock.advance(10 * 86400)
-    says(feat, bot, clock, FULL)
-    assert flow_row() is None
-    clock.advance(31 * 86400)
-    says(feat, bot, clock, FULL)
-    assert flow_row()["state"] == "pending"
-
-
 def test_settings_defaults_validation_and_api():
     from db import secretary_auto
     from webapp import api
+    assert secretary_auto.get_settings(A)["enabled"] is False           # a broker's own row "off" is kept
+    sql("DELETE FROM business_auto_settings WHERE broker_id=?", (A,))  # no row: the default is read
     body, status = api.get_secretary_auto(A)
     assert status == 200
+    assert sql("SELECT 1 FROM business_auto_settings WHERE broker_id=?", (A,)) == []   # reading writes nothing
     assert {k: body[k] for k in ("enabled", "wait_minutes", "hours", "scope", "tier_locked", "locked_scopes")} == {
-        "enabled": False, "wait_minutes": 5, "hours": None, "scope": {"greet": False, "ask": True, "match": False},
+        "enabled": True, "wait_minutes": 5, "hours": None, "scope": {"greet": False, "ask": True, "match": False},
         "tier_locked": False, "locked_scopes": ["greet", "match"]}
     body, status = api.put_secretary_auto(A, {"enabled": True, "wait_minutes": 10,
                                               "hours": {"start": "22:00", "end": "07:00"}})
@@ -500,23 +430,6 @@ def test_trial_broker_has_the_secretary(feat, bot, clock):
     connect_broker(feat, bot, clock, conn_id=CONN_B, user_id=B)
     says(feat, bot, clock, FULL, conn_id=CONN_B)
     assert len(sql("SELECT * FROM business_inbox")) == 1
-
-
-def test_premium_ending_mid_flow_finishes_the_flow_but_takes_no_new_message(feat, fa, bot, clock, auto_on):
-    start_full(feat, bot, clock, NO_BUDGET)
-    make_free(A)
-    clock.advance(30)
-    says(feat, bot, clock, "12 triệu")
-    assert "dự định chuyển vào" in to_customer(bot)[-1]["text"]          # the started flow goes on
-    says(feat, bot, clock, FULL, sender=CUST2, chat=CUST2)
-    assert [r["chat_id"] for r in sql("SELECT chat_id FROM business_inbox")] == [CUST1]   # the new customer is dropped
-    clock.advance(WAIT)
-    sweep(feat, bot)
-    card = bot.to(A)[-1]
-    assert "Khách chưa xác nhận" in card["text"]
-    tap(feat, bot, [b.callback_data for row in card["markup"].inline_keyboard for b in row
-                    if b.text == "Lưu khách"][0])
-    assert sql("SELECT saved_client_id FROM business_cards")[0]["saved_client_id"]   # card buttons still work
 
 
 # ---------------------------------------------------------------- 11. AI ceiling

@@ -635,6 +635,8 @@ def sec(world, monkeypatch):
     import db
     db.get_or_create_broker(s.A, str(s.A), f"Broker {s.A}")
     db.set_tier(s.A, "premium", days=0)   # SECEMBER 14/12 (Khanh): the secretary is Premium only
+    from db import secretary_auto        # SECEMBER lượt 3: auto-ask on by default; this test is tap-only
+    secretary_auto.set_settings(s.A, {"enabled": False})
     ids = [s.listing(s.A, price=9_000_000), s.listing(s.A, price=9_500_000)]
     from broker_clients import feat_secretary
     bot = Bot()

@@ -34,7 +34,9 @@ TIER_NOTICE_SECONDS = 7 * 86400       # a Free broker still connected hears "Pre
 CB = "sxa"                            # callback prefix (not used anywhere else, see tests)
 SCOPES = ("greet", "ask", "match")
 LOCKED_SCOPES = ("greet", "match")    # Khanh 14/12: only "ask" runs in this step; the other two are locked
-DEFAULTS = {"enabled": False, "wait_minutes": 5, "hours": None,
+# Khanh 14/12 «Chọn cả hai»: auto-ask is ON by default for a Premium / trial broker.  The default is applied when the
+# settings are READ (no row = default); a broker's own row (on or off) is never overwritten.
+DEFAULTS = {"enabled": True, "wait_minutes": 5, "hours": None,
             "scope": {"greet": False, "ask": True, "match": False}}
 WAIT_MIN, WAIT_MAX = 1, 120
 
@@ -364,6 +366,37 @@ def merge(parsed, new):
     return out
 
 
+DIRECT_FIELDS = 2      # Khanh 14/12: ask straight away only when the first message gives >= 2 of the four fields
+
+
+def known_fields(parsed):
+    """Which of budget / bedrooms / area / move-in a reading gave."""
+    p = parsed or {}
+    out = []
+    if p.get("max_price") is not None or p.get("min_price") is not None:
+        out.append("budget")
+    if p.get("bedrooms") is not None or p.get("accepted_bedrooms"):
+        out.append("bedrooms")
+    if p.get("district") or p.get("areas") or p.get("near"):
+        out.append("area")
+    if p.get("move_in"):
+        out.append("move_in")
+    return out
+
+
+def asks_directly(text, parsed):
+    """Skip "looking to rent?" only for >= 2 fields («2pn Sơn Trà», «10tr 2pn»); a rental-looking line with one field
+    or none («tháng này em chuyển 5tr rồi nha») gets Có / Không first."""
+    return len(known_fields(parsed)) >= DIRECT_FIELDS
+
+
+def drop_flow_and_texts(connection_id, chat_id, path=None):
+    """«Không», no tap, or the flow abandoned before any answer: the flow AND the customer's waiting texts of this chat
+    go (the text the first message left in business_inbox when it read as a need)."""
+    drop_flow(connection_id, chat_id, path)
+    _run("DELETE FROM business_inbox WHERE connection_id=? AND chat_id=?", (connection_id, chat_id), path)
+
+
 def reads_rental(text, parsed):
     from renter import renter_rules
     from . import secretary_intent
@@ -381,7 +414,7 @@ def start_pending(row, info, text, now, path=None):
          " VALUES (?,?,?,?,?,?,'pending',?,?,?,?,?,?)",
          (flow_id, row["connection_id"], info["chat_id"], row["broker_id"], (info.get("name") or "")[:80],
           detect_lang(text, info.get("language_code")), json.dumps(parsed, ensure_ascii=False),
-          int(reads_rental(text, parsed)), ask_at(settings, now), now, now, now), path)
+          int(asks_directly(text, parsed)), ask_at(settings, now), now, now, now), path)
     return flow_id
 
 
@@ -399,7 +432,7 @@ def pending_message(flow, text, now, path=None):
     """Another customer message while the flow waits for the broker: its fields join the draft."""
     new = read_text(text, now)
     parsed = merge(flow["parsed"], new)
-    _save(flow, path, parsed=parsed, clear=flow["clear"] or reads_rental(text, new), last_customer_at=now)
+    _save(flow, path, parsed=parsed, clear=flow["clear"] or asks_directly(text, parsed), last_customer_at=now)
 
 
 # ------------------------------------------------------------------ steps
@@ -604,7 +637,7 @@ def on_tap(flow_id, from_id, action, value, now, path=None):
     parsed = dict(flow["parsed"])
     if flow["state"] == "intent":
         if action == "n":
-            drop_flow(flow["connection_id"], flow["chat_id"], path)
+            drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)
             return {"edit": None, "clear_buttons": True}
         if action == "y":
             _save(flow, path, clear=1)
@@ -684,7 +717,7 @@ def on_text(flow, text, now, path=None):
         folded = _fold(text).strip()
         new = read_text(text, now)
         if _NO.match(folded) and not renter_rules.read_anything(new):
-            drop_flow(flow["connection_id"], flow["chat_id"], path)
+            drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)
             return {"send": None}
         if _YES.match(folded) or reads_rental(text, new):
             _save(flow, path, parsed=merge(flow["parsed"], new), clear=1)
@@ -770,7 +803,7 @@ def _due_one(flow, now, path=None):
         return [{"flow": flow, "view": intent_view(flow)}]
     if now - flow["last_customer_at"] >= secretary.WINDOW_SECONDS or now - flow["touched_at"] >= wait:
         if flow["state"] == "intent":
-            drop_flow(flow["connection_id"], flow["chat_id"], path)    # no tap: silence, nothing kept
+            drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)    # no tap: silence, nothing kept
         else:
             finish(flow, confirmed=False, now=now, path=path)
     return []

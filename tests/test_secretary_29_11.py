@@ -98,6 +98,8 @@ def fresh_db(monkeypatch):
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
         db.set_tier(broker, "premium", days=0)   # SECEMBER 14/12 (Khanh): the secretary is Premium only
+        from db import secretary_auto        # SECEMBER lượt 3: auto-ask is on by default; these tests are tap-only
+        secretary_auto.set_settings(broker, {"enabled": False})
     monkeypatch.setattr(config, "WEBAPP_URL", "https://mini.example")
     # SECRETARY2 04/12: the secretary is limited to configured test accounts.
     monkeypatch.setattr(config, "SECRETARY_TEST_IDS", frozenset({A, B, STRANGER}), raising=False)
