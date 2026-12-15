@@ -1,0 +1,24 @@
+/* Chỉ phần khung giả của mẫu (thanh đầu Telegram vẽ, ô nhập). Màu chỉ qua token. */
+html,body{margin:0;background:var(--b-bg)}
+.mk-tg{height:52px;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--b-bar);color:var(--b-ink);font:600 17px/22px var(--f-body);border-bottom:1px solid var(--b-line)}
+.mk-tg svg{flex:none}
+.mk-tg span{flex:1;text-align:center;margin-right:30px}
+.mk-time{display:flex;gap:10px;align-items:center;margin-bottom:var(--s-4)}
+.mk-time label{flex:1;display:flex;flex-direction:column;gap:6px;font:500 13px/18px var(--f-body);color:var(--b-ink-2)}
+.mk-time .mk-in{height:48px;border-radius:14px;background:var(--b-surface-2);display:flex;align-items:center;justify-content:center;font:500 20px/24px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.mk-time .mk-in.is-on{outline:2px solid var(--b-primary)}
+.mk-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s-3)}
+.mk-chips button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 15px/20px var(--f-num);font-variant-numeric:tabular-nums}
+.mk-chips button[aria-pressed="true"]{background:var(--b-primary);color:var(--b-on-primary);border-color:var(--b-primary)}
+.mk-step{display:flex;align-items:center;gap:12px;margin-bottom:var(--s-3)}
+.mk-step b{flex:1;text-align:center;font:600 28px/34px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.mk-step b small{font:400 15px/20px var(--f-body);color:var(--b-ink-2);margin-left:6px}
+.mk-step button{width:48px;height:48px;border-radius:50%;border:0;background:var(--b-surface-2);color:var(--b-ink);font:500 24px/24px var(--f-body)}
+.mk-hint{margin:0 0 var(--s-4);font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.mk-dim{opacity:.55;pointer-events:none}
+.mk-sec-prem{display:inline-flex;align-items:center;gap:6px}
+.mk-steps{display:flex;flex-direction:column;gap:12px;padding:14px 16px}
+.mk-steps div{display:flex;gap:12px;align-items:flex-start;font:400 14px/20px var(--f-body);color:var(--b-ink)}
+.mk-steps div>span:last-child{padding-top:5px}
+.mk-actions{display:flex;gap:10px;margin-top:12px}
+.mk-actions .tn-btn{flex:1;justify-content:center}
