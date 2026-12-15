@@ -153,7 +153,7 @@ def language_from_code(code):
 
 # LANGFIX (Khanh 17/11): English is recognised by common English words in text with no Vietnamese marks.
 # Words that Vietnamese without marks also spells (can, my, to, in, room...) are not in these lists on purpose.
-_LATIN_ONLY = re.compile(r"[A-Za-z0-9\s.,;:!?'\"()/&@#%+*\-_$]+")
+_LATIN_ONLY = re.compile(r"[ -~\s]+")  # printable ASCII: letters, digits and every ASCII punctuation mark
 _EN_STRONG = frozenset((
     "i", "im", "we", "hello", "hi", "hey", "need", "needs", "want", "wanted", "looking", "searching", "apartment",
     "apartments", "bedroom", "bedrooms", "bathroom", "rent", "renting", "rental", "near", "nearby", "under", "below",
@@ -169,16 +169,24 @@ _VI_NOACCENT = frozenset((
     "chung", "cc", "dt", "pn", "wc", "tr", "m2", "lien", "he", "zalo"))
 
 
+def _strip_symbols(value):
+    """LANGFIX 14/12: curly quotes, dashes, bullets, emoji and other symbols become spaces; a non-ASCII LETTER stays
+    (so it still fails the Latin-only test)."""
+    return "".join(c if (ord(c) < 128 or c.isalpha()) else " " for c in value)
+
+
 def looks_english(value):
     """Latin letters without marks that read as English rather than Vietnamese typed without marks."""
-    value = str(value or "")
+    value = _strip_symbols(str(value or ""))
     if not _LATIN_ONLY.fullmatch(value):
         return False
     words = re.findall(r"[a-z0-9]+", value.lower().replace("'", ""))
-    if any(w in _VI_NOACCENT for w in words):
-        return False
     strong = sum(1 for w in words if w in _EN_STRONG)
     weak = sum(1 for w in words if w in _EN_WEAK)
+    # LANGFIX 14/12: 'can', 'may', 'ho', 'hai', 'ngu' also spell English words and place names (Ngu Hanh Son, Hai Chau):
+    # Vietnamese without marks wins only when it has at least as many of its words as the English words around it.
+    if sum(1 for w in words if w in _VI_NOACCENT) >= max(1, strong + weak):
+        return False
     return strong >= 2 or (strong >= 1 and weak >= 1) or (strong == 1 and len(words) <= 3)
 
 
