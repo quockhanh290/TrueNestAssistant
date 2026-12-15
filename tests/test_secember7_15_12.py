@@ -5,7 +5,7 @@ import pytest
 from test_secember_14_12 import (  # noqa: F401  (fixtures + helpers)
     A, B, CUST1, auto_on, bot, clock, connect_broker, fa, feat, fresh_db, labels, no_ai, no_renter_writes, sql,
     start_full, sweep, tap, to_customer, press, data_of)
-from test_secember5_15_12 import card_row, confirm, match_on
+from test_secember5_15_12b import card_row, confirm, match_on
 from test_secretary_29_11 import listing
 
 
