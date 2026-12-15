@@ -917,6 +917,8 @@ H_CSS = """
 .mid>.try[hidden]{display:none}.mid .try .dev{--pw:inherit}.mid>.try .cap{max-width:var(--pw)}
 /* chú thích bước lên trên máy, chữ nhỏ (bạn 14/12 «hơi nhiều khoảng trắng, phần giải thích nhỏ lại, đưa lên trên»): ngữ cảnh ở trên, điều khiển sát dưới máy */
 /* khối «Vì sao …» trên điện thoại (bạn 14/12): thẻ bằng cao, hít từng thẻ, thẻ sau ló ~15–20 %, 5 chấm theo vị trí cuộn */
+/* 6 lý do (bạn 15/12): máy tính xếp 3 cột × 2 hàng thay vì 5 cột */
+@media (min-width:1024px){.why-h .whys:has(> .wy:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1023px){.why-h .whys{align-items:stretch;scroll-padding-inline:20px;overscroll-behavior-x:contain}.why-h .wy{width:calc(80vw - 16px);max-width:340px;scroll-snap-stop:always}}
 /* ---- Khối 4 «Bộ công cụ chuyên sâu» (bạn 14/12) ---- */
 .tools .h2{margin-top:8px;max-width:760px}.tools .lead{margin-top:10px;max-width:640px}

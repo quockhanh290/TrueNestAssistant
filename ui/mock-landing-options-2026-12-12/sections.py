@@ -244,12 +244,14 @@ def why_h(eyebrow, h2, items, icons=None):
         eyebrow, h2, "".join('    <div class="wy"><span class="chipic %s"><svg class="ic"><use href="#i-%s"/></svg></span><b class="k num">%02d</b><h3>%s</h3><p>%s</p></div>\n'
                              % (c, ic, i + 1, t, d) for i, ((c, ic), (t, d)) in enumerate(zip(icons or ics, items))), dots, js)
 
+MG_ICONS = [("t-blue", "chat"), ("t-orange", "clock"), ("t-red", "list"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
 WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chốt khách chuyên nghiệp hơn — ngay trên nền tảng quen thuộc.", [
  ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Gặp tin hay từ Zalo, WhatsApp hay nhóm chat, bạn chỉ việc chuyển tiếp sang là xong."),
  ("Tự động hóa việc lặp lại", "Daisy lo từ lên danh mục cho thuê, lưu hồ sơ khách, tự động khớp nhu cầu đến nhắc lịch hẹn. Mọi thao tác chính chỉ tốn tối đa 2 chạm."),
+ ("Hệ thống quản lý chuyên nghiệp", "Danh mục căn, hồ sơ khách, lịch xem và giao dịch nằm chung một chỗ, lọc theo trạng thái và theo dõi hiệu quả từng căn — thay cho sổ tay, album ảnh rời rạc."),
  ("Ghi điểm với khách ngoại", "Gửi trang giới thiệu căn cá nhân hóa theo tiếng mẹ đẻ của khách, gắn sẵn danh thiếp của bạn — tạm biệt cảnh Google Dịch từng tin."),
  ("Mở rộng nguồn khách & kèo hợp tác", "Nhận thêm khách thuê từ TrueNest và kết hợp cùng đồng nghiệp mà không lo lộ SĐT khách. Khách riêng của bạn miễn phí 100%."),
- ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian, không giới hạn số lượng căn và hồ sơ khách lưu trữ. Nâng cấp bất cứ lúc nào khi cần mở rộng.")])
+ ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian, không giới hạn số lượng căn và hồ sơ khách lưu trữ. Nâng cấp bất cứ lúc nào khi cần mở rộng.")], MG_ICONS)
 KH_ICONS = [("t-blue", "chat"), ("t-green", "check"), ("t-teal", "shield"), ("t-purple", "globe"), ("t-orange", "heart")]
 WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn hẳn, từ lúc mở lời đến khi đi xem thực tế.", [
  ("Nhắn nhu cầu một lần duy nhất", "Ember gửi yêu cầu đến những môi giới đang có căn khớp, bạn không phải lặp lại cùng một câu chuyện với từng người."),
