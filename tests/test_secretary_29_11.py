@@ -85,7 +85,15 @@ def fresh_db(monkeypatch):
         tmp_root = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
         if not os.path.normcase(os.path.realpath(config.DB_PATH)).startswith(tmp_root + os.sep):
             raise RuntimeError(f"refusing to reset a DB outside the temp dir: {config.DB_PATH}")
-        os.remove(config.DB_PATH)
+        for _try in range(40):   # T2RED8 15/12: on Windows a connection of the previous test can still hold the file for a moment (tier 2: WinError 32)
+            try:
+                os.remove(config.DB_PATH)
+                break
+            except PermissionError:
+                gc.collect()
+                __import__("time").sleep(0.25)
+        else:
+            os.remove(config.DB_PATH)
     db.init_db()
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
