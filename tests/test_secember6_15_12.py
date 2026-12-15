@@ -120,3 +120,16 @@ def test_free_broker_hears_premium_instead_of_the_activation(feat, bot, clock, i
     make_free(A)
     connect_broker(feat, bot, clock)
     assert len(bot.to(A)) == 1 and "Premium" in bot.to(A)[0]["text"]
+
+
+def test_english_broker_gets_the_english_activation_messages(feat, bot, clock, incomplete, monkeypatch):
+    from core import broker_lang as bl
+    monkeypatch.setattr(bl, "broker_lang", lambda broker_id, path=None: "en")
+    ask_mode_with_auto_send(monkeypatch)
+    from db import secretary_auto
+    msgs = secretary_auto.activation_messages(A)
+    assert [m["path"] for m in msgs] == [None, "/listings", "/listings/fresh"]
+    assert msgs[0]["text"].startswith("The secretary only answers customers asking to rent a home.")
+    assert msgs[1]["text"].endswith("3 listings are missing information right now.") and msgs[1]["button"] == "Open Listings"
+    assert "under «Listings losing priority»" in msgs[2]["text"] and msgs[2]["button"] == "Confirm available listings"
+    assert not any("Thư ký" in m["text"] for m in msgs)

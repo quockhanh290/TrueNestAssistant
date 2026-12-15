@@ -325,7 +325,7 @@ ACTIVATION_FRESH = {
     "vi": "Thư ký chỉ tự gửi những căn {ban} đã xác nhận còn trống trong 7 ngày gần nhất; căn lâu chưa xác nhận sẽ không được "
           "gửi tự động. {Ban} xác nhận nhiều căn cùng lúc ở mục «Căn sắp hết ưu tiên» nhé.",
     "en": "The secretary only auto-sends listings you confirmed as available in the last 7 days; listings not confirmed for "
-          "longer are not sent automatically. You can confirm many listings at once under «Listings about to expire»."}
+          "longer are not sent automatically. You can confirm many listings at once under «Listings losing priority»."}
 ACTIVATION_BUTTONS = {"catalogue": {"vi": "Mở Quản lý căn", "en": "Open Listings"},
                       "fresh": {"vi": "Xác nhận căn còn trống", "en": "Confirm available listings"}}
 
