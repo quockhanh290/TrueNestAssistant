@@ -127,6 +127,36 @@
     return { url: path + (s ? (path.indexOf('?') < 0 ? '?' : '&') + s : ''), headers: headers };
   }
 
+  /* OPENPERF 14/12: do thoi gian mo app tren may that. Moc: api1s (lenh API dau tien roi di), api1 (tra loi dau tien ve),
+   * hub (trang chinh ve xong, goi tu pages-hub.js), splash (man cho tat, goi tu index.html). Gui MOT lan (fetch keepalive,
+   * cung header initData), sau khi trang chinh hien (+0,4 s cho moc splash) hoac sau 15 s (co to=1). Chi mo o trang chinh
+   * '/', khong start_param; loi gui bo qua im lang. Chi so + chuoi ngan, khong du lieu ca nhan. */
+  var perfMarks = {}, perfSent = false, perfOn = false;
+  function perfNow() { var pf = root.performance; return pf && pf.now ? Math.round(pf.now()) : null; }
+  function perfNote(name) { if (perfOn && !perfSent && perfMarks[name] === undefined) perfMarks[name] = perfNow(); }
+  function perfSend(timedOut) {
+    if (perfSent) return;
+    perfSent = true;
+    try {
+      var body = P().openPerf ? P().openPerf() : {};
+      ['api1s', 'api1', 'hub', 'splash'].forEach(function (k) { if (perfMarks[k] !== undefined) body[k] = perfMarks[k]; });
+      body.to = timedOut ? 1 : 0;
+      Object.keys(body).forEach(function (k) { if (body[k] === null || body[k] === undefined) delete body[k]; });
+      var r = buildRequest('/api/perf/open');
+      r.headers['Content-Type'] = 'application/json';
+      var p = root.fetch(r.url, { method: 'POST', headers: r.headers, body: JSON.stringify(body), keepalive: true });
+      if (p && p.then) p.then(null, function () {});
+    } catch (e) { /* do khong duoc chan viec gi */ }
+  }
+  function perfStart() {
+    try {
+      var p = P();
+      if (!root.fetch || p.path() !== '/' || (p.startParam && p.startParam()) || !(p.authParams() || p.initData())) return;
+      perfOn = true;
+      root.setTimeout(function () { perfSend(true); }, 15000);
+    } catch (e) { perfOn = false; }
+  }
+
   var writeVersion = 0;
   /* WIDE-REFRESH 08/12: sau mỗi lệnh ghi thành công báo lớp trên (router) qua API.onWrite, để danh sách đang hiện
    * cạnh chi tiết ở màn rộng được nạp lại. Chỉ gọi hàm, không đụng DOM. */
@@ -296,6 +326,7 @@
     if (gate) return gate.then(function () { return doRequest(method, path, params, body, extraHeaders); });
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
+    perfNote('api1s');
     if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
     /* body null = không có thân (BROKERKHO-GROUPS 04/12): JSON.stringify(null) = "null", máy chủ trả 400 body_must_be_object. */
     if (body !== undefined && body !== null) {
@@ -304,6 +335,7 @@
     }
     return fetchThroughRestart(r.url, init).then(function (got) {
       var res = got.res;
+      perfNote('api1');
       return Promise.resolve(got.txt).then(function (txt) {
         var data = null;
         if (txt) { try { data = JSON.parse(txt); } catch (e) { data = null; } }
@@ -824,6 +856,13 @@
     canxemAct: function (kind, id, action, body) { return request('POST', '/api/canxem/' + seg(kind) + '/' + seg(id) + '/' + seg(action), null, body || {}); }
   };
 
+  /** OPENPERF 14/12: pages-hub.js bao «trang chinh ve xong»; index.html bao «man cho tat». Moc dau tien thang. */
+  API.perfMark = function (name) {
+    if (name !== 'hub' && name !== 'splash') return;
+    perfNote(name);
+    if (name === 'hub' && perfOn && !perfSent) root.setTimeout(function () { perfSend(false); }, 400);
+  };
+  perfStart();
   API.prefetchRenter = prefetchRenter;
   API.prefetchBroker = prefetchBroker;
   API.flushGates = function () {

@@ -7,6 +7,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
+  var T_JS = (root.performance && root.performance.now) ? root.performance.now() : 0;   /* OPENPERF 14/12: luc platform.js chay (ms tu luc dieu huong) */
   /* V3 (23/11/2026): tien to duong dan doc tu <meta name="tn-base">; chi nhan /v2 hoac /v3, thieu hoac sai thi /v2 nhu cu. */
   var BASE = (function () {
     try {
@@ -501,6 +502,40 @@
     return since('8.0') && !!MOBILE_PLATFORMS[String(t.platform || '').toLowerCase()];
   }
 
+
+  /* OPENPERF 14/12: cac moc do thoi gian mo app de api2.js gui ve may chu (mot dong log). Chi so va chuoi ngan, khong du lieu ca nhan.
+   * tgsrc: cache (transferSize 0 nhung co noi dung), net (transferSize > 0), opaque (khac goc va khong co Timing-Allow-Origin:
+   * trinh duyet giau transferSize nen khong biet; tgd = thoi gian tai de doan). */
+  function openPerf() {
+    var out = {}, pf = root.performance;
+    if (!pf || !pf.getEntriesByType) return out;
+    function ms(v) { v = Number(v); return isFinite(v) && v >= 0 ? Math.round(v) : null; }
+    safe(function () {
+      var nav = pf.getEntriesByType('navigation')[0];
+      if (nav) out.html = ms(nav.responseEnd);
+    });
+    safe(function () {
+      var list = pf.getEntriesByType('resource'), cached = 0;
+      out.res = list.length;
+      list.forEach(function (e) { if (e.transferSize === 0 && e.decodedBodySize > 0) cached += 1; });
+      out.cached = cached;
+      for (var i = 0; i < list.length; i += 1) {
+        if (String(list[i].name).indexOf('telegram-web-app.js') < 0) continue;
+        var e = list[i];
+        out.tg = ms(e.responseEnd); out.tgd = ms(e.duration);
+        out.tgsrc = e.transferSize > 0 ? 'net' : (e.decodedBodySize > 0 ? 'cache' : 'opaque');
+        break;
+      }
+    });
+    out.js = ms(T_JS);
+    var t = tg();
+    if (inTelegram()) {
+      out.plat = String(t.platform || 'unknown').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) || 'unknown';
+      out.ver = String(t.version || '').replace(/[^0-9.]/g, '').slice(0, 8);
+    } else { out.plat = 'web'; out.ver = ''; }
+    return out;
+  }
+
   var started = false;
   function init() {
     if (started) return; started = true;
@@ -530,7 +565,7 @@
   }
 
   root.TrueNestPlatform = {
-    init: init, inTelegram: inTelegram, isWindowed: isWindowed, since: since,
+    init: init, openPerf: openPerf, inTelegram: inTelegram, isWindowed: isWindowed, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, autoLanguage: autoLanguage, settleLanguage: settleLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
     prefGet: prefGet, prefSet: prefSet, prefLoad: prefLoad, reloadPage: reloadPage,

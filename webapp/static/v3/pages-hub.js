@@ -277,6 +277,7 @@
       trial.innerHTML = '';
       nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0]);
       /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */
+      if (API.perfMark) API.perfMark('hub');   /* OPENPERF 14/12 */
       if (r[0] && r[0].is_admin) API.adminKhoReview().then(function (k) { nav.innerHTML = UI.sec(T('Quản lý')) + navRows(d, r[0], k && k.open_pairs); }, function () {});
     }
     UI.watch(today, paint).reload(false);

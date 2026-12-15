@@ -260,6 +260,7 @@ html,body{margin:0;background:var(--b-bg)}
   function removeSplash(fade) {
     if (!splash) return;
     var node = splash; splash = null;
+    try { TrueNestAPI.perfMark('splash'); } catch (e) { /* OPENPERF 14/12: chi do, khong chan */ }
     if (!fade || performance.now() - splashT0 < 300) { node.remove(); return; }
     node.classList.add('tn-splash-out');
     window.setTimeout(function () { node.remove(); }, 170);

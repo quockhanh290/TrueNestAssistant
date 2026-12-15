@@ -70,6 +70,7 @@ import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
 import api_pilot  # noqa: E402
 import api_support  # noqa: E402
+import api_perfopen  # noqa: E402
 import api_templates  # noqa: E402
 import api_bridges  # noqa: E402
 import api_contacts  # noqa: E402
@@ -923,6 +924,7 @@ ROUTES = [
     Route("GET", "/api/today", lambda r: api.get_today(
         r.broker, first_name=r.auth_user.get("first_name"), seen=r.q.get("seen"))),      # H7: ?seen=dashboard|brief
     Route("GET", "/api/pilot/me", lambda r: api_pilot.get_pilot_me_api(r.broker)),
+    Route("POST", "/api/perf/open", lambda r: api_perfopen.post_open_api(r.broker, r.body)),   # OPENPERF 14/12
     Route("GET", "/api/support/meta", lambda r: api_support.get_meta_api(r.broker)),          # HOTRO 07/12
     Route("GET", "/api/support", lambda r: api_support.list_mine_api(r.broker)),
     Route("POST", "/api/support", lambda r: api_support.post_ticket_api(r.broker, r.body), idempotent=True),
