@@ -2,7 +2,7 @@
 
 When a customer writes to a broker whose secretary is on (Premium, test list) and whose "tự hỏi khách" setting is on,
 and the broker has not answered after ``wait_minutes``, the secretary asks the customer -- only a NEW customer or one
-silent for >= 30 days:
+silent for >= 30 days (Khanh 14/12 (2): inside the broker's hours the bot asks at once, without the wait):
 - first message already a rental ask (secretary_intent.is_rental, or the renter reader finds >= 1 field): ask only
   what is missing (budget, bedrooms, area -> renter_rules.missing_steps; move-in; "anything else?");
 - otherwise one question "looking to rent?" with Có / Không; Không or no tap = silence, nothing kept.
@@ -52,7 +52,7 @@ ACTIVE = ("intent", "asking", "review", "menu", "editing")
 # Questions reused verbatim from db.secretary.CLIENT_TEXT (approved): ask_intro, ask_budget, ask_bedrooms, ask_area,
 # ask_move_in.  Buttons reused from renter.renter_text: btn_done, btn_studio, btn_mi_*, btn_free_skip; en "anything
 # else?" = renter_text ask_free + edit_free_hint.  ru/zh/ko: the renter bot's own line when it has one, else English.
-# CHO KHANH DUYET 14/12 -- every line of AUTO_TEXT is new.
+# KHANH DUYET 14/12 -- every line of AUTO_TEXT is new.
 AUTO_TEXT = {
     "intent_q": {"vi": "Chào {pronoun}, {pronoun} đang tìm thuê nhà phải không ạ?",
                  "en": "Hi{name}! Are you looking for a place to rent?"},
@@ -78,7 +78,7 @@ AUTO_TEXT = {
     "label_free": {"vi": "Yêu cầu khác", "en": "Other requests"},
     "value_none": {"vi": "Không có", "en": "None"},
 }
-# The BROKER's toast when he taps a button meant for the customer.  CHO KHANH DUYET 14/12
+# The BROKER's toast when he taps a button meant for the customer.  KHANH DUYET 14/12
 T_NOT_FOR_BROKER = {"vi": "Nút này để khách trả lời, {pn} không cần bấm ạ.",
                     "en": "This button is for your customer to answer; nothing was changed."}
 _EMBER_QUESTION = {"budget": "ask_budget", "bedrooms": "ask_bedrooms", "move_in": "ask_move_in", "free": "ask_free"}
@@ -257,9 +257,16 @@ def is_premium(broker_id, path=None):
     return gate.requires_tier(broker_id, FEATURE)
 
 
+def ask_at(settings, now):
+    """Khanh 14/12 (2): INSIDE the broker's hours the customer is asked at once (next sweep); outside them, or with no
+    hours set, the bot waits ``wait_minutes`` for the broker first."""
+    return now if _in_hours(settings["hours"], now) else now + settings["wait_minutes"] * 60
+
+
 def _in_hours(hours, now):
+    """True only inside a set window (no window = never "inside")."""
     if not hours:
-        return True
+        return False
     local = vntime.from_ts(now)
     minute = local.hour * 60 + local.minute
     start, end = _minute(hours["start"]), _minute(hours["end"])
@@ -374,14 +381,14 @@ def start_pending(row, info, text, now, path=None):
          " VALUES (?,?,?,?,?,?,'pending',?,?,?,?,?,?)",
          (flow_id, row["connection_id"], info["chat_id"], row["broker_id"], (info.get("name") or "")[:80],
           detect_lang(text, info.get("language_code")), json.dumps(parsed, ensure_ascii=False),
-          int(reads_rental(text, parsed)), now + settings["wait_minutes"] * 60, now, now, now), path)
+          int(reads_rental(text, parsed)), ask_at(settings, now), now, now, now), path)
     return flow_id
 
 
 def eligible(row, previous_seen, now, path=None):
     """Premium + auto-ask on (scope ask) + inside the broker's hours + a new customer or one silent 30 days."""
     settings = get_settings(row["broker_id"], path)
-    if not (settings["enabled"] and settings["scope"]["ask"] and _in_hours(settings["hours"], now)):
+    if not (settings["enabled"] and settings["scope"]["ask"]):
         return False
     if previous_seen is not None and now - previous_seen < NEW_CUSTOMER_DAYS * 86400:
         return False

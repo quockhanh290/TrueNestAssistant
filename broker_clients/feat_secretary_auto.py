@@ -18,7 +18,7 @@ from db import secretary, secretary_auto, vntime
 
 log = logging.getLogger(__name__)
 
-# Text for the BROKER (/thukyauto, test accounts on staging).  CHO KHANH DUYET 14/12
+# Text for the BROKER (/thukyauto, test accounts on staging).  KHANH DUYET 14/12
 T_STATUS = ("Tự hỏi khách: {state} · chờ {wait} phút · {hours}.\n"
             "Gõ /thukyauto on, /thukyauto off hoặc /thukyauto <số phút> để đổi.")
 T_ON, T_OFF, T_ALL_DAY = "BẬT", "TẮT", "mọi lúc"

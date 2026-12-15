@@ -66,7 +66,7 @@ B_ASK, B_MATCH, B_SAVE, B_SKIP, B_OFF = ("Gửi câu hỏi", "Gửi căn phù h�
                                          "Tắt chế độ thư ký")
 B_ON = "Bật chế độ thư ký"
 B_FAILED = "Chưa gửi được"
-# SECEMBER 14/12: lines of a card that the auto-ask flow built.  CHO KHANH DUYET 14/12
+# SECEMBER 14/12: lines of a card that the auto-ask flow built.  KHANH DUYET 14/12
 T_AUTO_CONFIRMED = "✅ Khách đã xác nhận nhu cầu (em đã tự hỏi khách theo cài đặt Tự hỏi khách)"
 T_AUTO_UNCONFIRMED = "⚠️ Khách chưa xác nhận (em đã tự hỏi, khách chưa trả lời hết)"
 T_AUTO_FREE = "Yêu cầu khác của khách: {text}"

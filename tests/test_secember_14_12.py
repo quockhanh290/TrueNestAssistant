@@ -383,6 +383,37 @@ def test_quiet_hours_send_without_sound(feat, fa, bot, clock, auto_on, monkeypat
     assert first["silent"] is True
 
 
+def check_inside_hours_asks_at_once(feat, bot, clock):
+    """The test clock is 10:00 Vietnam time: a window 08:00-12:00 holds it."""
+    from db import secretary_auto
+    secretary_auto.set_settings(A, {"enabled": True, "hours": {"start": "08:00", "end": "12:00"}})
+    connect_broker(feat, bot, clock)
+    says(feat, bot, clock, FULL)
+    clock.advance(15)
+    sweep(feat, bot)
+    assert len(to_customer(bot)) == 1 and "dự định chuyển vào" in to_customer(bot)[0]["text"]
+
+
+def test_inside_hours_asks_at_once_outside_hours_waits_for_the_broker(feat, bot, clock):
+    from db import secretary_auto
+    check_inside_hours_asks_at_once(feat, bot, clock)
+    secretary_auto.set_settings(A, {"hours": {"start": "13:00", "end": "14:00"}})      # 10:00 is outside now
+    says(feat, bot, clock, FULL, sender=CUST2, chat=CUST2)
+    clock.advance(61)
+    sweep(feat, bot)
+    assert to_customer(bot, CUST2) == []
+    clock.advance(WAIT)
+    sweep(feat, bot)
+    assert len(to_customer(bot, CUST2)) == 1
+
+
+def test_mutation_without_the_at_once_branch_inside_hours_waits(feat, bot, clock, monkeypatch):
+    from db import secretary_auto
+    monkeypatch.setattr(secretary_auto, "ask_at", lambda settings, now: now + settings["wait_minutes"] * 60)
+    with pytest.raises(AssertionError):
+        check_inside_hours_asks_at_once(feat, bot, clock)
+
+
 def test_setting_off_keeps_the_bot_silent(feat, fa, bot, clock):
     connect_broker(feat, bot, clock)
     says(feat, bot, clock, FULL)

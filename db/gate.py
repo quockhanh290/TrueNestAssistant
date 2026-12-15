@@ -108,7 +108,7 @@ FEATURE_NAME_VI = {
     "dashboard": "Thống kê Dashboard",
     "market": "Bản tin thị trường",
     "namebar_nobrand": "Tắt logo TrueNest trên ảnh",
-    "secretary": "Chế độ thư ký",   # CHO KHANH DUYET 14/12 (tên trong câu Premium có sẵn)
+    "secretary": "Chế độ thư ký",   # KHANH DUYET 14/12 (tên trong câu Premium có sẵn)
     "listing_report": "Báo cáo hiệu quả căn và trang",   # name awaits approval (spec 5, 8.3)
 }
 
