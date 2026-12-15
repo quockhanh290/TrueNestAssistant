@@ -271,7 +271,8 @@ H_EXTRA = [
   ("users", "Nhắc theo dõi khách gấp, khách lâu chưa liên lạc.", ""),
   ("search", "Tìm căn tương tự cho khách chưa rõ nhu cầu.", ""),
   ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — chọn là dùng.", ""),
-  ("eye", "Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận.", "")]),
+  ("eye", "Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận.", ""),
+  ("send", "Quảng cáo căn tới khách đang chờ, 5.000 đ/căn, chỉ trừ khi khách mở xem.", S)]),
  ("Nhắc việc & Cá nhân hoá", [
   ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
   ("coin", "Nhắc ghi giao dịch khi khách đã cọc mà chưa ghi.", ""),

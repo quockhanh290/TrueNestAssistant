@@ -200,7 +200,7 @@ H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="
   </div>
   </div>
 <script>(function(s){var b=[].slice.call(s.querySelectorAll('[role=tab]')),p=[].slice.call(s.querySelectorAll('[role=tabpanel]'));function go(i,f){b.forEach(function(x,k){var o=k===i;x.setAttribute('aria-selected',o);x.tabIndex=o?0:-1;p[k].classList.toggle('on',o);if(o){p[k].removeAttribute('aria-hidden');p[k].removeAttribute('inert')}else{p[k].setAttribute('aria-hidden','true');p[k].setAttribute('inert','')}});s.style.setProperty('--pi',i);if(f)b[i].focus()}b.forEach(function(x,k){x.onclick=function(){go(k)};x.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();go((k+d+b.length)%b.length,1)}}})})(document.currentScript.previousElementSibling)</script>
-  <p class="note" style="margin-top:14px">* Phí 25% hoa hồng thực nhận, chỉ với khách TrueNest giới thiệu và chốt trong 90 ngày. Premium trả trước 30 ngày, không tự gia hạn.</p>
+  <p class="note" style="margin-top:14px">* Phí 25% hoa hồng thực nhận, chỉ với khách TrueNest giới thiệu và chốt trong 90 ngày. Premium trả trước 30 ngày, không tự gia hạn. Quảng cáo căn (sắp có) trả bằng credit riêng, không thuộc gói.</p>
 </div></section>
 """
 
