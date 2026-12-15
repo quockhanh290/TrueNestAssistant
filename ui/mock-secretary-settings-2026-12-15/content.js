@@ -18,11 +18,11 @@
     var h = UI.sec('Kết nối') + UI.rows([UI.row({ icon: 'user', label: 'Chế độ thư ký', sub: sub, pill: pill })]);
     if (inactive) {
       h += '<div class="tn-card v3-card mk-steps" style="margin-top:12px">' +
-        '<div>' + UI.numTile(1, 'blue') + '<span>Mở Cài đặt của Telegram, chọn mục Chatbot.</span></div>' +
-        '<div>' + UI.numTile(2, 'blue') + '<span>Chọn bot TrueNest và cho phép bot trả lời tin nhắn thay bạn.</span></div>' +
-        '<div>' + UI.numTile(3, 'blue') + '<span>Quay lại đây. Trạng thái tự chuyển sang Đã kích hoạt.</span></div></div>' +
+        '<div>' + UI.numTile(1, 'blue') + '<span>Mở Hồ sơ › Sửa › Automation › Chatbot.</span></div>' +
+        '<div>' + UI.numTile(2, 'blue') + '<span>Dán tên bot TrueNest và cho phép bot trả lời tin nhắn.</span></div>' +
+        '<div>' + UI.numTile(3, 'blue') + '<span>Quay lại đây, trạng thái tự chuyển sang Đã kích hoạt.</span></div></div>' +
         '<p class="v3-note">' + I.help(16) + '<span>Bạn có thể chỉnh các mục bên dưới trước. Chúng có tác dụng sau khi kích hoạt chế độ thư ký.</span></p>' +
-        '<div class="mk-actions"><button type="button" class="tn-btn tn-btn--soft">Kiểm tra lại</button></div>';
+        '<div class="mk-actions"><button type="button" class="tn-btn">Mở cài đặt Telegram</button><button type="button" class="tn-btn tn-btn--soft">Chép tên bot</button></div>';
     }
     return h;
   }
@@ -42,8 +42,9 @@
       'Trong khung giờ này thư ký hỏi khách ngay. Ngoài khung giờ, thư ký chờ ' + wait + ' rồi mới hỏi.') + '</span></p>';
     h += UI.sec('Thư ký làm gì') + UI.rows([
       UI.row({ icon: 'search', label: 'Hỏi nhu cầu', sub: 'Ngân sách, số phòng, khu vực, ngày vào ở.', pill: sw(true, 'Hỏi nhu cầu', d) }),
-      UI.row({ icon: 'doc', label: 'Câu chào tự soạn', sub: 'Thư ký chào khách bằng câu của bạn.', pill: UI.pill('Sắp có', 'rented') + sw(false, 'Câu chào tự soạn', true) }),
-      UI.row({ icon: 'send', label: 'Tự gửi căn hợp', sub: 'Thư ký gửi căn phù hợp với nhu cầu khách.', pill: UI.pill('Sắp có', 'rented') + sw(false, 'Tự gửi căn hợp', true) })
+      UI.row({ icon: 'doc', label: 'Câu chào tự soạn', sub: 'Thư ký chào khách trước khi hỏi.', pill: sw(true, 'Câu chào tự soạn', d) }),
+      UI.row({ icon: 'pencil', label: 'Câu chào', val: 'Mặc định', btn: 'data-greet' }),
+      UI.row({ icon: 'send', label: 'Tự gửi căn hợp', sub: 'Khách xác nhận nhu cầu xong, thư ký gửi tối đa 5 căn hợp nhất của bạn.', pill: sw(false, 'Tự gửi căn hợp', d) })
     ]);
     h += UI.sec('Khi thư ký không trả lời được') + '<div class="tn-rows v3-grp" role="radiogroup">' +
       opt(true, 'Báo ngay từng lần', 'Mỗi lần có khách thư ký chưa trả lời được, bạn nhận một tin.') +
@@ -67,6 +68,9 @@
     out = page() + sheet('Chờ bao nhiêu phút', '<div class="mk-chips">' + [1, 3, 5, 10, 15, 30, 60, 120].map(function (n) { return '<button type="button" aria-pressed="' + (n === 5) + '">' + n + '</button>'; }).join('') + '</div>' +
       '<div class="mk-step"><button type="button" aria-label="Giảm">−</button><b>5<small>phút</small></b><button type="button" aria-label="Tăng">+</button></div>' +
       '<p class="mk-hint">Chọn từ 1 đến 120 phút. Khách nhắn xong, thư ký chờ chừng này mà bạn chưa trả lời thì mới hỏi.</p>', 'Lưu');
+  } else if (S === 'sheet-greet') {
+    out = page() + sheet('Câu chào', '<div class="field"><label>Câu thư ký chào khách</label><textarea rows="4" maxlength="300">Chào anh/chị, em là {tên MG}, cảm ơn anh/chị đã nhắn em ạ.</textarea><span class="mk-hint" style="text-align:right;margin:0">62/300</span></div>' +
+      '<p class="mk-hint">{tên MG} tự thay bằng tên của bạn. Tối đa 300 ký tự.</p><div class="mk-actions" style="margin:0 0 12px"><button type="button" class="tn-btn tn-btn--soft">Dùng câu mặc định</button></div>', 'Lưu');
   } else if (S === 'sheet-hours') {
     out = page() + sheet('Khung giờ hỏi ngay', '<div class="mk-time"><label>Từ<span class="mk-in is-on">08:00</span></label><label>Đến<span class="mk-in">21:00</span></label></div>' +
       '<p class="mk-hint">Trong khung giờ này thư ký hỏi khách ngay, không chờ. Ngoài khung giờ, thư ký chờ theo số phút đã chọn.</p>' +

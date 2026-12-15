@@ -9,7 +9,7 @@ STATIC = HERE.parents[1] / "webapp" / "static"
 SHOTS = [("01-da-kich-hoat-sang", "active", "light"), ("02-da-kich-hoat-toi", "active", "dark"),
          ("03-chua-kich-hoat", "inactive", "light"), ("04-goi-mien-phi-khoa", "free", "light"),
          ("05-chon-phut-cho", "sheet-wait", "light"), ("05b-chon-khung-gio", "sheet-hours", "light"),
-         ("06-dang-tai", "loading", "light"), ("07-loi-mang", "error", "light")]
+         ("06-dang-tai", "loading", "light"), ("07-loi-mang", "error", "light"), ("08-soan-cau-chao", "sheet-greet", "light")]
 
 
 def handle(route):
