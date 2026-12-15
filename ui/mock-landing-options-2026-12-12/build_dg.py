@@ -178,7 +178,7 @@ PLANS = """<section class="sec" id="gia" style="padding-top:0"><div class="wrap"
 H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="wrap">
   <p class="eyebrow">Gói dành cho môi giới</p><h2 class="h2" style="margin:8px 0 20px">Bản Miễn phí đã đủ dùng mỗi ngày. Nâng cấp khi bạn cần chạy nhanh hơn.</h2>
   <div class="plans">
-    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để quản lý rổ hàng và chăm khách hằng ngày.</p>
+    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để quản lý danh mục căn và chăm khách hằng ngày.</p>
       <ul>
         <li><svg class="ic"><use href="#i-tick"/></svg>Không giới hạn số tin lưu; tối đa 500 ảnh/ngày, gửi tối đa 5 căn/lần</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Thêm căn nhanh bằng cách chuyển tiếp hoặc dán tin từ Telegram, Zalo, WhatsApp</li>
@@ -191,11 +191,10 @@ H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="
       <ul>
         <li><svg class="ic"><use href="#i-tick"/></svg>Đầy đủ tính năng gói Miễn phí, cộng thêm:</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách thuê từ hệ thống TrueNest</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Trang môi giới cá nhân mang tên bạn, kèm thống kê lượt xem căn và trang</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Soạn tin nhắn chat gửi khách bằng tiếng Trung, Hàn, Nga; lưu sẵn mẫu tin nhắn hay dùng</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Tìm căn bằng câu tiếng Việt tự nhiên (như nhắn tin bình thường)</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Bảng thống kê hiệu quả và bản tin thị trường Đà Nẵng</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Lưu tới 30 tin mới mỗi giờ; đăng tin tìm căn liên môi giới không giới hạn</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang môi giới cá nhân mang tên bạn, kèm báo cáo lượt xem căn và trang</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Soạn sẵn bài đăng Facebook 5 ngôn ngữ (Việt, Anh, Trung, Hàn, Nga) &amp; lưu mẫu tin nhắn riêng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Đăng tìm căn liên môi giới không giới hạn &amp; tắt logo TrueNest trên ảnh đóng dấu</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Bảng thống kê hiệu quả và bản tin mặt bằng giá thị trường Đà Nẵng</li>
       </ul></div>
   </div>
   <p class="note" style="margin-top:14px">* Phí 25% trên hoa hồng thực nhận, chỉ tính với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày. <a href="#">Xem chi tiết quyền lợi và giới hạn các gói →</a></p>
@@ -2223,11 +2222,11 @@ def h_stages(sid, eyebrow, h2, t, stages, pre, blocks=None, nexts=None):
         sid, eyebrow, h2, ('<p class="t">%s</p>' % t) if t else "", "".join(lists), '<b class="ln" aria-hidden="true"></b>'.join(tabs), "".join(panes))
 
 
-def h_faq(items, more="Xem tất cả câu hỏi thường gặp"):
+def h_faq(items, more=None):  # chưa có trang FAQ riêng (bạn 15/12): không hiện link «Xem tất cả»
     return ('<section class="sec faq" style="padding-top:0"><div class="wrap" style="max-width:760px">'
-            '<h2 class="h2" style="margin-bottom:12px">%s</h2>%s<a class="all" href="#">%s →</a></div></section>\n') % (
+            '<h2 class="h2" style="margin-bottom:12px">%s</h2>%s%s</div></section>\n') % (
         items[0], "".join('<details%s><summary>%s</summary><p>%s</p></details>' % (" open" if i == 0 else "", q, a)
-                          for i, (q, a) in enumerate(items[1:])), more)
+                          for i, (q, a) in enumerate(items[1:])), ('<a class="all" href="#">%s →</a>' % more) if more else "")
 
 
 def h_end(sid, h, p, btn, href, sub, sub_href, icon=True):
@@ -2282,10 +2281,7 @@ def build_h():
     # m += h_demo("mg-tinh-nang", "Tính năng · Daisy", "Mỗi đầu việc quen thuộc, một công cụ vừa tay.", H_GROUPS)
     m += h_tools("mg-tinh-nang")
     m += "<!-- gen:all-mg --><!-- /gen:all-mg -->\n"
-    m += ('<section class="sec" style="padding-top:0"><div class="wrap"><div class="duo"><div><p class="eyebrow">Ember · Sắp ra mắt</p>'
-          '<h2 class="h2">Một giao dịch thuê nhà, cả hai phía đều nhẹ nhàng.</h2>'
-          '<p>Daisy giúp môi giới quản lý rổ hàng và lịch khách; Ember giúp người thuê nói rõ nhu cầu, so sánh các lựa chọn và tự hẹn giờ xem.</p></div>'
-          '<a class="btn btn-g" href="#nguoi-thue">Xem Ember dành cho người đi thuê →</a></div></div></section>\n')
+    # thẻ «Ember · Sắp ra mắt» trước Bảng giá đã bỏ (bạn 15/12): đã có nút «Người thuê» ở đầu trang và link «Khám phá Ember →» ở CTA cuối
     m += H_PLANS
     m += h_faq(["Câu hỏi thường gặp",
                 ("Tôi có phải cài thêm ứng dụng nào không?",
@@ -2295,9 +2291,11 @@ def build_h():
                 ("Gửi căn cho khách như thế nào?",
                  "Bạn chọn tối đa 5 căn, Daisy sẽ tạo một trang giới thiệu bằng đúng ngôn ngữ của khách, hiển thị sẵn tên, số điện thoại và Zalo của bạn để họ liên hệ hoặc đặt lịch xem ngay trên trang. Đường dẫn có hiệu lực 30 ngày."),
                 ("Hiện ai có thể dùng Daisy?",
-                 "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng.")])
+                 "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng."),
+                ("Tôi có dùng được trên máy tính hay iPad không?",
+                 "Có. Khi mở trên máy tính hoặc iPad, ứng dụng tự động chia 2 cột danh sách và chi tiết giúp bạn nhập liệu và quản lý danh mục nhanh hơn.")])
     m += h_end("mg-tham-gia", "Ít việc tay chân hơn. Nhiều thời gian cho khách hơn.",
-               "Rổ hàng, danh sách khách và lịch xem nhà nằm hết trong một cuộc chat Telegram với Daisy.",
+               "Danh mục căn, hồ sơ khách và lịch xem nhà gói gọn trong một cuộc chat Telegram với Daisy.",
                "Bắt đầu với Daisy", D_BOT, "<u>Bạn đang tìm thuê nhà?</u> <span class=\"go\">Khám phá " + bi + "Ember →</span>", "#nguoi-thue")
     m += '</main>' + h_foot("mg")
 
