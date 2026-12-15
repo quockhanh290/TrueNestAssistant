@@ -391,7 +391,13 @@
         }
         busy = false; key = API.newKey();
         if (copy) PF.copyText(message);
-        else if (copied) copied.then(function (c) { if (c.ok) UI.toast(T('Đã sao chép liên kết')); else U3.copySheet(T('Link của căn'), c.text); }, function () {});
+        else if (copied) {
+          /* MGFIX 14/12: ngoài Telegram lệnh chép có thể treo (tab không có tiêu điểm, khung nhúng không có quyền clipboard): sau 3 giây hiện hộp chép tay, không im lặng. */
+          var shown = false, link = r.url || r.message || message;
+          var manual = function () { if (shown) return; shown = true; U3.copySheet(T('Link của căn'), link); };
+          var wait = setTimeout(manual, 3000);
+          copied.then(function (c) { clearTimeout(wait); if (shown) return; shown = true; if (c.ok) UI.toast(T('Đã sao chép liên kết')); else U3.copySheet(T('Link của căn'), c.text); }, function () { clearTimeout(wait); manual(); });
+        }
         else PF.openTelegramShare(r.url || '', message);
         if (r.notice) UI.toast(SV(r.notice));
         sent(r, copy ? 'copy' : 'send');

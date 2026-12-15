@@ -231,3 +231,18 @@ def test_tower_the_post_is_only_near_is_not_the_building():
     from intake import parser
     assert "building_name" not in parser.parse_listing("Cho thuê 2PN gần Mỹ Khê Tower 14tr")["fields"]
     assert "building_name" not in parser.parse_listing("Cho thuê 2PN Sơn Trà 14tr view biển")["fields"]
+
+
+# ---- 7: outside Telegram "Gửi cho khách" never ends in silence --------------------------------
+def _post3_source():
+    from pathlib import Path
+    return Path(__file__).resolve().parents[1].joinpath("webapp", "static", "v3", "pages-post3.js").read_text(encoding="utf-8")
+
+
+def test_copy_that_never_settles_falls_back_to_the_manual_copy_box():
+    src = _post3_source()
+    i = src.index("else if (copied) {")
+    block = src[i:i + 900]
+    assert "setTimeout(manual, 3000)" in block, "a clipboard write that hangs must not leave the screen silent"
+    assert "U3.copySheet(" in block and "clearTimeout(wait)" in block
+    assert block.count("manual()") >= 1
