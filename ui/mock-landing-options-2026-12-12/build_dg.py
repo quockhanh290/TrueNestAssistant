@@ -1008,7 +1008,7 @@ H_CSS = """
 .turl .ic{width:12px;height:12px;color:var(--ink-3)}
 .tm-song{display:grid;gap:18px}
 .tkh2{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px;font-size:12.5px;font-weight:600}.tkh2 small{font-size:11px;font-weight:400;color:var(--ink-3)}
-.tcl{display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.tcl{display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center;padding:6px 0}
 .tav{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 'Be Vietnam Pro',sans-serif;color:var(--a);background:color-mix(in srgb,var(--a) 16%,var(--surface))}
 .tcl b{display:block;font-size:13px}.tcl small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
 .tcl i{font:600 10.5px/1 'Be Vietnam Pro',sans-serif;font-style:normal;padding:5px 8px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
@@ -1034,7 +1034,7 @@ H_CSS = """
 .tpv{margin-top:12px;padding:11px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;line-height:1.5}
 .tpvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.tpvh span{font:500 11px/1 'JetBrains Mono',monospace;color:var(--ink-3)}
 .tpvh i{font:600 11px/1 'Be Vietnam Pro',sans-serif;font-style:normal;color:var(--on-primary);background:var(--primary);padding:6px 9px;border-radius:99px}
-.tmv{display:grid;grid-template-columns:14px 40px 1fr auto;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.tmh+.tmv{margin-top:8px}
+.tmv{display:grid;grid-template-columns:14px 40px 1fr auto;gap:9px;align-items:center;padding:5px 0}.tmh+.tmv{margin-top:8px}
 .tmv>span{font:700 12px/1 'Space Grotesk',sans-serif;color:var(--ink-3);text-align:center}
 .tmv img{width:40px;height:40px;border-radius:9px;object-fit:cover;display:block;background:var(--photo-bg)}
 .tmv b{display:block;font-size:13px;line-height:1.25}.tmv small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
@@ -1945,7 +1945,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
     "Đăng nhu cầu khách vào nhóm đồng nghiệp để nhận đề xuất, số điện thoại khách vẫn được giấu kín."),
    ("t-blue", "at", "Gửi nhanh bằng <code>@bot</code>",
     "Gõ <code>@bot</code> kèm từ khóa trong bất kỳ chat Telegram nào để chèn thẻ căn có ảnh và nút xem chi tiết.")]),
- ("Thống kê & Tin thị trường", "song",
+ ("Thống kê & Thị trường", "song",
   [("t-green", "repeat", "Giữ giỏ hàng luôn «sống»",
     "Nhắc làm mới tin cũ, hỏi còn trống hay đã thuê chỉ 1 chạm — không dẫn khách đi xem căn đã chốt."),
    ("t-orange", "sun", "Bản tin sáng – trưa – tối & Checklist 21h",
