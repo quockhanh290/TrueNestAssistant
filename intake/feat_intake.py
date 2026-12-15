@@ -336,13 +336,18 @@ async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False, file_id=None
         return
     state["photo_ack_sent"] = True
     extra = {}   # DEBTGATE: a photo is never offered as a bill
-    if held:
-        sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"), **extra)
-        state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
-        return
-    await ctx.bot.send_message(
-        chat_id,
-        f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…", **extra)
+    try:
+        if held:
+            sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"), **extra)
+            state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
+            return
+        await ctx.bot.send_message(
+            chat_id,
+            f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…", **extra)
+    except (NetworkError, TimedOut):
+        # MGFIX 14/12: the receipt is a courtesy. Telegram trouble that outlasted the 3 retries must not abort the
+        # intake (staging 15/12: the quiet hold never got its timer, so no card ever came to the private chat).
+        log.warning("photo receipt not delivered uid=%s chat=%s; intake goes on", uid, chat_id, exc_info=True)
 
 
 async def ack_text_during_album(uid, buf, ctx, chat_id):
@@ -3698,7 +3703,11 @@ async def _update_hold_notice(ctx, chat_id, entry, text):
             return
         except Exception:
             log.info("quiet hold notice not editable, sending a new one", exc_info=True)
-    sent = await ctx.bot.send_message(chat_id, text)
+    try:
+        sent = await ctx.bot.send_message(chat_id, text)
+    except (NetworkError, TimedOut):   # MGFIX 14/12: a lost notice never loses the photos
+        log.warning("quiet hold notice not delivered chat=%s", chat_id, exc_info=True)
+        return
     entry["notice_msg"] = getattr(sent, "message_id", None)
 
 

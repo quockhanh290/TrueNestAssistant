@@ -22,7 +22,7 @@ import time
 import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
-from telegram.error import BadRequest
+from telegram.error import BadRequest, NetworkError, TimedOut
 from telegram.ext import (
     Application,
     ApplicationHandlerStop,
@@ -2765,6 +2765,11 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
         log.info("ignored 'message is not modified' for update %r",
                  getattr(update, "update_id", update))
         return
+    if update is None and isinstance(err, (TimedOut, NetworkError)) and not isinstance(err, BadRequest):
+        # MGFIX 14/12: getUpdates hit a 502 / dropped line; PTB's polling loop retries by itself (the log showed
+        # normal traffic 4 min later). A WARNING without traceback, not an ERROR that reads as a bug.
+        log.warning("Telegram polling trouble, PTB retries: %r", err)
+        return
     log.error("unhandled error while handling update %r: %r",
               getattr(update, "update_id", update), err,
               exc_info=(type(err), err, err.__traceback__) if err else None)
@@ -3010,6 +3015,7 @@ def main():
     group_intake.wrap_builder_request(builder)  # GROUPINTAKE: never quote / react to a synthetic group message id
     from tgkit import reply_log_request
     reply_log_request.wrap_builder_request(builder)  # PILOTLOG: what Daisy sent/edited in a broker's chat
+    tg_retry.wrap_builder_request(builder)  # MGFIX 14/12: retry OUTSIDE every wrapper above (they bypass the inner retry)
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.

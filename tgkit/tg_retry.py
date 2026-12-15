@@ -21,7 +21,7 @@ import time
 from tgkit import bot_health
 
 from telegram.error import NetworkError, RetryAfter, TimedOut
-from telegram.request import HTTPXRequest
+from telegram.request import BaseRequest, HTTPXRequest
 
 log = logging.getLogger(__name__)
 
@@ -113,11 +113,11 @@ def _is_startup_get_me(args, kwargs):
     return str(url).rstrip("/").endswith("/getMe")
 
 
-class RetryingHTTPXRequest(HTTPXRequest):
-    def __init__(self, *args, bot_kind=None, heartbeat_only=False, **kwargs):
-        self.bot_kind = bot_kind
-        self.heartbeat_only = heartbeat_only  # getUpdates: PTB's Updater already retries; only record
-        super().__init__(*args, **kwargs)
+class _RetryMixin:
+    """The retry loop around PTB's BaseRequest._request_wrapper (it must sit on the OUTERMOST request object:
+    a wrapper that only forwards do_request() to a delegate never runs the delegate's _request_wrapper)."""
+    bot_kind = None
+    heartbeat_only = False
 
     async def _request_wrapper(self, *args, **kwargs):
         if self.heartbeat_only:
@@ -167,6 +167,43 @@ class RetryingHTTPXRequest(HTTPXRequest):
                 log.warning("Bot API call failed (%r); retry %d/%d in %.1fs",
                             exc, attempt, len(RETRY_DELAYS), wait)
                 await _sleep(wait)
+
+
+class RetryingHTTPXRequest(_RetryMixin, HTTPXRequest):
+    def __init__(self, *args, bot_kind=None, heartbeat_only=False, **kwargs):
+        self.bot_kind = bot_kind
+        self.heartbeat_only = heartbeat_only  # getUpdates: PTB's Updater already retries; only record
+        super().__init__(*args, **kwargs)
+
+
+class OuterRetryRequest(_RetryMixin, BaseRequest):
+    """MGFIX 14/12: staging 15/12 08:04 a photo ack died on httpx.ReadError with no "retry" line. Since the
+    language / relay / group / reply-log layers wrap the transport (each forwards do_request only), the retry
+    loop of RetryingHTTPXRequest was never reached for the broker bot (last "Bot API call failed" line: 21/11).
+    This class goes OUTSIDE all of them so a send is repeated exactly as TGNETRETRY intended."""
+
+    def __init__(self, delegate, bot_kind=None):
+        self.delegate = delegate
+        self.bot_kind = bot_kind
+
+    @property
+    def read_timeout(self):
+        return self.delegate.read_timeout
+
+    async def initialize(self):
+        await self.delegate.initialize()
+
+    async def shutdown(self):
+        await self.delegate.shutdown()
+
+    async def do_request(self, url, method, request_data=None, **kwargs):
+        return await self.delegate.do_request(url, method, request_data=request_data, **kwargs)
+
+
+def wrap_builder_request(builder) -> None:
+    current = getattr(builder, "_request", None)
+    if current is not None and not isinstance(current, OuterRetryRequest):
+        builder._request = OuterRetryRequest(current, bot_kind=_bot_kind)
 
 
 def make_get_updates_request():
