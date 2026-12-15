@@ -182,8 +182,10 @@ def question_text(step, lang):
         if own:
             return own
     if step == "ptype":      # the renter bot's approved question verbatim (KHANH DUYET 15/12); [[You]] = the broker's pronoun
-        return (_ember("ask_ptype", lang if lang in ("vi", "en", "ru", "zh", "ko") else "en")
-                .replace("[[You]]", _pronoun().capitalize()).replace("[[you]]", _pronoun()))
+        from renter import renter_text
+        raw = (renter_text._EMBERSTEPS["vi"]["ask_ptype"] if lang == "vi"      # renter _TEXT["vi"] already says "bạn"; the placeholder stays here
+               else _ember("ask_ptype", lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"))
+        return raw.replace("[[You]]", _pronoun().capitalize()).replace("[[you]]", _pronoun())
     if step == "free":
         if _say(lang) == "vi":
             return auto_text("ask_free", "vi")

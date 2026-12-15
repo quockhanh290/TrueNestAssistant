@@ -2591,6 +2591,8 @@ _EMBERSTEPS = {
            "btn_sponsored_yes": "네, 더 보내 주세요", "btn_sponsored_no": "괜찮아요"},
 }
 for _lang, _table in _EMBERSTEPS.items():
+    if _lang == "vi":
+        _table = {key: _renter_vi(value) for key, value in _table.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_table)
 
 

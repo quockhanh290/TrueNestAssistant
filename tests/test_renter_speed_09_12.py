@@ -21,7 +21,7 @@ V3 = ROOT / "webapp" / "static" / "v3"
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(not NODE, reason="can node")
 
-BROKER_CSS = ("admin", "adminbrokers3", "adminops3", "pilotbug3", "pay3", "credit3", "sponsor3", "terms3", "report3", "pagereport3")
+BROKER_CSS = ("admin", "adminbrokers3", "adminops3", "pilotbug3", "pay3", "credit3", "sponsor3", "terms3", "report3", "pagereport3", "secretary3")
 
 
 def _index():
