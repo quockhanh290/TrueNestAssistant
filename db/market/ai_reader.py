@@ -319,7 +319,11 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
         _finish(con, run_id, now, "ok", read_n, skipped_cached, None)
         return 0
     except (OSError, sqlite3.Error, ValueError, TypeError) as exc:
-        log.error("market_ai read failed (%s)", type(exc).__name__)
+        # MGFIX 14/12: the journal only said "OperationalError" (staging failed every timer run since 13/12 and the
+        # cause could not be read). A traceback names code lines only, never post text; an sqlite / OS message names
+        # a file or a table, not a value.
+        detail = str(exc) if isinstance(exc, (sqlite3.Error, OSError)) else ""
+        log.error("market_ai read failed (%s%s)", type(exc).__name__, f": {detail}" if detail else "", exc_info=True)
         _finish(con, run_id, now, "error", read_n, skipped_cached, None)
         return 4
     finally:

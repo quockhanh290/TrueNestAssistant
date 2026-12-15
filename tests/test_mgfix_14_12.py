@@ -246,3 +246,24 @@ def test_copy_that_never_settles_falls_back_to_the_manual_copy_box():
     assert "setTimeout(manual, 3000)" in block, "a clipboard write that hangs must not leave the screen silent"
     assert "U3.copySheet(" in block and "clearTimeout(wait)" in block
     assert block.count("manual()") >= 1
+
+
+# ---- 9: market_ai read failure must say WHY in the journal ---------------------------------------
+from test_market_ai_12_12 import snap, out, enabled, alerts, NOW  # noqa: E402,F401  (fixtures + fixed clock)
+
+
+def test_market_ai_read_failure_names_the_cause_and_the_code_line(monkeypatch, snap, out, enabled, alerts, caplog):
+    import logging
+    import sqlite3
+    from db.market import ai_reader
+
+    def boom(*a, **k):
+        raise sqlite3.OperationalError("unable to open database file")
+
+    monkeypatch.setattr(ai_reader, "_source_posts", boom)
+    caplog.set_level(logging.DEBUG)
+    assert ai_reader.run(snap.dir, out, now=NOW) == 4
+    rec = [r for r in caplog.records if "market_ai read failed" in r.getMessage()]
+    assert rec, caplog.text
+    assert "unable to open database file" in rec[0].getMessage()
+    assert rec[0].exc_info is not None, "the traceback shows which line failed"
