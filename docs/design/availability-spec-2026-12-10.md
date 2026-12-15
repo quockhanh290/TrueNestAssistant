@@ -121,7 +121,7 @@ Cột "Căn riêng" chỉ nói về căn của **chính MG làm hành động**.
 - **Đúng cổng 1.2** (khác MG, đủ ảnh chung, giá lệch trong ngưỡng, không nhãn «khác căn», chỉ cạnh trực tiếp).
 - Vẫn không ghi `tg_listings` hay nhật ký của MG khác.
 
-Khoá `AVAIL_NEW_POST_DAYS` còn trong registry (không xoá, tránh vỡ DB và Quản trị) nhưng không còn được code đọc; `COPY_JACCARD` đã bỏ.
+`AVAIL_NEW_POST_DAYS` bỏ khỏi Quản trị 14/12 (Khanh): xoá khỏi registry vì không code nào đọc; dòng cũ trong DB (nếu có) bị bỏ qua, không làm hỏng Quản trị; `COPY_JACCARD` đã bỏ.
 
 (Bản cũ, đã bỏ: ngày gốc ≤ `AVAIL_NEW_POST_DAYS`; chữ giống ≥ 0,9 với bản cùng căn thì không lan cho bản đó. RID: khác MG chỉ 4,4% cặp giống ≥ 0,9.)
 
@@ -263,7 +263,7 @@ Thêm vào `REGISTRY` (`db/settings.py`, cùng mẫu `SHARE_FRESH_MAX_DAYS` ở 
 | Khoá | Mặc định | Khoảng | Dùng ở |
 |---|---|---|---|
 | `AVAIL_ENABLED` | bật trên staging, tắt trên prod tới khi qua cổng | bool | mọi móc (tắt = không lan, không dấu ẩn, lọc tuổi về như cũ; hỏi khi chia sẻ có công tắc riêng là cài đặt của MG) |
-| `AVAIL_NEW_POST_DAYS` | 7 | 1–15 | 2.1 (không còn dùng từ 14/12, giữ khoá) |
+| ~~`AVAIL_NEW_POST_DAYS`~~ | — | — | 2.1: bỏ khỏi Quản trị 14/12 (Khanh), đã xoá khỏi registry |
 | `AVAIL_MIN_SHARED_PHOTOS` | 3 | 2–6 | 1.2 |
 | `AVAIL_MAX_PRICE_GAP_PCT` | 20 | 0–50 | 1.2 |
 | `AVAIL_KHO_MARK_RELEASE_DAYS` | 30 | 7–120 | 2.3 (mới) |

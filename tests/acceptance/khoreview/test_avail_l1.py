@@ -322,8 +322,7 @@ def test_25_share_page_uses_own_age(world, on):
     from webapp import share
     from db import settings
     # Khanh 10/12 (bổ sung): «ẩn khỏi khách» mặc định 21 ngày (thay 40, rồi 30); «chưa chắc» 15, bài mới 7 giữ nguyên.
-    assert (settings.get("AVAIL_HIDE_DAYS"), settings.get("AVAIL_UNCERTAIN_DAYS"),
-            settings.get("AVAIL_NEW_POST_DAYS")) == (21, 15, 7)
+    assert (settings.get("AVAIL_HIDE_DAYS"), settings.get("AVAIL_UNCERTAIN_DAYS")) == (21, 15)
     ids = ("k14", "k16", "k20", "k22")
     for lid in ids:
         _add(world, lid, B, [f"Z{lid}"])

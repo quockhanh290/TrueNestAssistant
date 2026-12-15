@@ -437,7 +437,6 @@ from .availability_text import TEXTS as _AV  # noqa: E402
 from .fresh_text import TEXTS as _FT  # noqa: E402
 REGISTRY.update({
     "AVAIL_ENABLED": _s("bool", False, "broker", _AV["A20"]["vi"], _AV["A18"]["vi"]),
-    "AVAIL_NEW_POST_DAYS": _s("int", 7, "broker", _AV["A21"]["vi"], "", "ngày", 1, 15),
     "AVAIL_MIN_SHARED_PHOTOS": _s("int", 3, "broker", _AV["A22"]["vi"], "", "ảnh", 2, 6),
     "AVAIL_MAX_PRICE_GAP_PCT": _s("int", 15, "broker", _AV["A23"]["vi"], "", "%", 0, 50),
     "AVAIL_KHO_MARK_RELEASE_DAYS": _s("int", 30, "broker", _AV["A28"]["vi"], "", "ngày", 7, 120),
@@ -448,7 +447,8 @@ REGISTRY.update({
     "AVAIL_PRIORITY_DAYS": _s("int", 7, "broker", _FT["admin.fresh.p"]["vi"], "", "ngày", 2, 60),
     "AVAIL_WARN_DAYS": _s("int", 2, "broker", _FT["admin.fresh.w"]["vi"], "", "ngày", 1, 14),
 })
-AVAIL_KEYS = ("AVAIL_ENABLED", "AVAIL_NEW_POST_DAYS", "AVAIL_MIN_SHARED_PHOTOS", "AVAIL_MAX_PRICE_GAP_PCT",
+# HIDENEWPOST 14/12 (Khanh): AVAIL_NEW_POST_DAYS removed from the registry (no code reads it since AVAILFWD).
+AVAIL_KEYS = ("AVAIL_ENABLED", "AVAIL_MIN_SHARED_PHOTOS", "AVAIL_MAX_PRICE_GAP_PCT",
               "AVAIL_KHO_MARK_RELEASE_DAYS", "AVAIL_UNCERTAIN_DAYS", "AVAIL_HIDE_DAYS",
               "AVAIL_FRESH_UI_ENABLED", "AVAIL_PRIORITY_DAYS", "AVAIL_WARN_DAYS")
 MENU_OF.update({k: "avail" for k in AVAIL_KEYS})
