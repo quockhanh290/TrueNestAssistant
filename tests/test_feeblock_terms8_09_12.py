@@ -170,7 +170,7 @@ def test_source_daily_cap_is_a_live_landing_number_with_the_setting_default():
 def test_the_legal_terms_copy_carries_the_cap_and_the_new_sentences(db):
     from account import legal_docs
     from db import consent
-    assert consent.TOS_VERSION == "2026-12-12"     # TERMS1212 12/12
+    assert consent.TOS_VERSION == "2026-12-15"     # TERMS1212 12/12
     settings.set("SHARE_START_DAILY_CAP", 7, actor=ADMIN, path=db)
     d = _strings()
     for lang, title in (("vi", TITLE_VI), ("en", TITLE_EN)):

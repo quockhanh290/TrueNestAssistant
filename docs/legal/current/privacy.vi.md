@@ -31,6 +31,10 @@ giới thiệu căn, danh mục cho thuê công khai và trang truenest.vn.
 **Người đặt lịch qua trang giới thiệu căn**
 - Họ tên, số điện thoại, ngày muốn xem, ghi chú.
 
+**Chế độ thư ký (môi giới Premium tự bật trong Telegram Business)**
+- Tin khách nhắn bạn trong các chat bạn cho phép. Tin hỏi thuê nhà được giữ tạm (họ tên và mã Telegram của khách, nội dung nhu cầu) để soạn thẻ trả lời, tối đa 3 ngày rồi xóa; thẻ bạn bấm «Bỏ qua» bị xóa ngay. Khách trả lời «Không» (không hỏi thuê nhà) hoặc không trả lời: không lưu gì.
+- Để nhận biết tin đầu của một cuộc trò chuyện mới có phải hỏi thuê nhà không, AI Claude (Anthropic, Hoa Kỳ) đọc tối đa 1.000 ký tự đầu của tin. TrueNest chỉ lưu mã băm của tin, kết quả AI trả lời và thời điểm, trong 2 ngày; không lưu chữ của tin này.
+
 **Dữ liệu kỹ thuật**
 - Nhật ký hệ thống (thời điểm, loại thao tác, lỗi) để vận hành và chống lạm dụng.
 

@@ -9,8 +9,8 @@ from datetime import datetime, timezone, timedelta
 from core import config
 from .core import _now, connect
 
-TOS_VERSION = "2026-12-12"          # TERMS1212 12/12: Khanh duyệt nguyên văn mục 1, 2, 4, 6, 7, 8, 11, 12
-PRIVACY_VERSION = "2026-12-12"
+TOS_VERSION = "2026-12-15"          # TERMS1212 12/12: Khanh duyệt nguyên văn mục 1, 2, 4, 6, 7, 8, 11, 12
+PRIVACY_VERSION = "2026-12-15"
 RULE_MARK = "consent_rule"
 GRACE_DAYS = 7
 

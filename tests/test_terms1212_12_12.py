@@ -133,10 +133,10 @@ def test_privacy_carries_the_market_sentences(h, lang, on_rent):
 
 def test_version_raised_and_hashes_stamped():
     from db import consent
-    assert (consent.TOS_VERSION, consent.PRIVACY_VERSION) == ("2026-12-12", "2026-12-12")
+    assert (consent.TOS_VERSION, consent.PRIVACY_VERSION) == ("2026-12-15", "2026-12-15")
     data = json.loads((ROOT / "VERSIONS.json").read_text(encoding="utf-8"))
     for kind in ("tos", "privacy"):
-        assert data[kind]["version"] == "2026-12-12"
+        assert data[kind]["version"] == "2026-12-15"
         for lang in ("vi", "en"):
             body = (ROOT / f"{kind}.{lang}.md").read_text(encoding="utf-8").replace("\r\n", "\n")
             assert data[kind]["sha256"][lang] == hashlib.sha256(body.encode("utf-8")).hexdigest()

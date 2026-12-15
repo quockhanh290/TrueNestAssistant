@@ -28,6 +28,10 @@ pages, the public rental catalogue and truenest.vn.
 **People booking through a listing page**
 - Name, phone, preferred date, note.
 
+**Secretary mode (Premium agents switch it on in Telegram Business)**
+- Messages customers send you in the chats you allow. A message asking to rent a home is kept briefly (the customer's name and Telegram ID, the content of the request) to prepare a reply card, for at most 3 days and then deleted; a card you tap "Skip" on is deleted at once. If the customer answers "No" (not asking to rent a home) or does not answer, nothing is kept.
+- To tell whether the first message of a new conversation is a rental enquiry, the Claude AI (Anthropic, USA) reads at most the first 1,000 characters of the message. TrueNest keeps only a hash of the message, the AI's answer and the time, for 2 days; the words of that message are not kept.
+
 **Technical data**
 - System logs (time, type of action, errors) to run the service and prevent abuse.
 
