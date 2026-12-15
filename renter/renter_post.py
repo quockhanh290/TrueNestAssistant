@@ -93,6 +93,9 @@ def _summary(fields):
     if fields.get("property_type"):
         from db.send_message import property_type_label
         labels.append(property_type_label(fields["property_type"]))
+    elif isinstance(fields.get("property_types"), list) and len(fields["property_types"]) > 1:   # EMBERSTEPS 15/12
+        from db.send_message import property_type_label
+        labels.append("/".join(property_type_label(kind) for kind in fields["property_types"]))
     return " · ".join(labels)
 
 

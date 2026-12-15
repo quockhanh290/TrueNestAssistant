@@ -391,8 +391,9 @@ def test_fully_readable_text_needs_one_confirm_tap_and_saves_everything(env):
     prod("renter.feat_renter")
     out = env.say(U1, FULL_VI)
     # RENTERCOPY 07/12 (Khanh): the date question comes first; the harness answers "not sure" (cb_harness.auto_move_in)
-    # RBOTFREE 14/12: then "anything else?", which the harness skips (cb_harness.auto_free): 3 replies
-    assert len(out) == 3 and datas(out[:1], "rb:mi:") and datas(out[1:2], "rb:fr:")
+    # RBOTFREE 14/12: then "anything else?", which the harness skips (cb_harness.auto_free).
+    # EMBERSTEPS 15/12: this text names no home type, so the type question comes first (the harness answers "any type"): 4 replies
+    assert len(out) == 4 and datas(out[:1], "rb:pt:") and datas(out[1:2], "rb:mi:") and datas(out[2:3], "rb:fr:")
     assert not datas(out, "rb:bud:") and not datas(out, "rb:bed:") and not datas(out, "rb:area:")
     ok = data_with(out, "rb:ok:")
     d = env.draft(U1)

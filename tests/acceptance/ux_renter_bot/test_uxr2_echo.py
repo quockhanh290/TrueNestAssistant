@@ -36,21 +36,23 @@ def _guided(world, lang="en"):
 
 
 def test_budget_choice_is_echoed_on_top_of_the_bedrooms_question(world):
+    # EMBERSTEPS 15/12: the home-type question now sits between the budget and the bedrooms; the echo tops it
     renter, q = _guided(world)
     token = draft_of()["token"]
     data = f"rb:bud:{token}:15"
     label = _label_of(q, data)
     renter.tap(q, data)
-    assert draft_of()["step"] == "bedrooms", "setup: the budget answer moves to the bedrooms step"
+    assert draft_of()["step"] == "ptype", "setup: the budget answer moves to the home-type step"
     chosen, rest = _echo_parts(q.text)
     assert chosen == {label}, f"echo line must be '✓ {label}': {q.text!r}"
-    assert rest == prod("renter.renter_text").get("ask_bedrooms", "en"), f"then the bedrooms question: {q.text!r}"
+    assert rest == prod("renter.renter_text").get("ask_ptype", "en"), f"then the home-type question: {q.text!r}"
 
 
 def test_bedroom_choices_are_echoed_on_top_of_the_next_question(world):
     renter, q = _guided(world)
     token = draft_of()["token"]
     renter.tap(q, f"rb:bud:{token}:15")
+    renter.tap(q, f"rb:pt:{token}:any")
     picked = [_label_of(q, f"rb:bed:{token}:2"), _label_of(q, f"rb:bed:{token}:3")]
     renter.tap(q, f"rb:bed:{token}:2")
     renter.tap(q, f"rb:bed:{token}:3")
@@ -64,6 +66,7 @@ def test_area_choices_are_echoed_on_top_of_the_next_message(world):
     renter, q = _guided(world)
     token = draft_of()["token"]
     renter.tap(q, f"rb:bud:{token}:15")
+    renter.tap(q, f"rb:pt:{token}:any")
     renter.tap(q, f"rb:bed:{token}:2")
     renter.tap(q, f"rb:bed:{token}:done")
     assert draft_of()["step"] == "area", "setup: the area step comes after bedrooms for a request without an area"

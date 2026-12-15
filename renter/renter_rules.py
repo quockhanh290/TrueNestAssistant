@@ -74,10 +74,35 @@ def move_in_choice(choice, now):
     return dt.date(month_index // 12, month_index % 12 + 1, 1).isoformat()
 
 
-def next_draft_step(parsed, original_text=""):
+def ptype_due(parsed):
+    """EMBERSTEPS 15/12 (Khanh): the home-type question is asked once per draft, right after the budget, unless the first
+    text already named a type (or the draft comes from a kho home)."""
+    data = parsed or {}
+    return not (data.get(PTYPE_ASKED_KEY) or data.get("property_type") or data.get("property_types")
+                or data.get(KHO_HOME_KEY) or data.get("kho_mhand"))      # a home was already picked: no type question
+
+
+def sponsored_due(parsed, tg_id):
+    """EMBERSTEPS 15/12 (Khanh): the sponsored-homes question is asked only while the admin switch is on and this renter
+    has never chosen (no renter_consent row of doc sponsored); once per draft."""
+    from db import sponsor_offers
+    data = parsed or {}
+    if tg_id is None or data.get(SPONSORED_ASKED_KEY) or data.get(KHO_HOME_KEY):
+        return False
+    return bool(sponsor_offers.enabled()) and not sponsor_offers.has_chosen(tg_id)
+
+
+def next_draft_step(parsed, original_text="", tg_id=None, channel="ember"):
     """Choose the next question. RENTERCOPY 07/12 (Khanh): the move-in date is asked in the typed road too, unless the
-    text already gave it; "not sure" stores None, so it is asked once. ``original_text`` is kept for the callers."""
+    text already gave it; "not sure" stores None, so it is asked once. ``original_text`` is kept for the callers.
+    EMBERSTEPS 15/12: two Ember-only steps, ``ptype`` (after the budget) and ``sponsored`` (after ``free``); any other
+    ``channel`` (the secretary) never gets them, and ``missing_steps`` (the secretary's list) does not hold them."""
+    ember = channel == "ember"
     missing = missing_steps(parsed)
+    if missing and missing[0] == "budget":
+        return "budget"
+    if ember and ptype_due(parsed):
+        return "ptype"
     if missing:
         return missing[0]
     if (parsed or {}).get(KHO_HOME_KEY):
@@ -87,6 +112,8 @@ def next_draft_step(parsed, original_text=""):
     # RBOTFREE 14/12 (Khanh): one last question "anything else?" before the card, asked once per draft
     if not (parsed or {}).get(FREE_ASKED_KEY) and not (parsed or {}).get("free_text"):
         return "free"
+    if ember and sponsored_due(parsed, tg_id):
+        return "sponsored"
     return "confirm"
 
 
@@ -315,7 +342,38 @@ def apply_answer(parsed, step, value):
             result.pop("district", None)
             result.pop("ward", None)
         return result
+    if step == "ptype":
+        # EMBERSTEPS 15/12: several home types; one type keeps the old single field, several live in property_types
+        if value == "any":
+            result.pop("property_type", None)
+            result.pop("property_types", None)
+            result[PTYPE_ASKED_KEY] = True
+            return result
+        chosen = list(result.get("property_types") or ([result["property_type"]] if result.get("property_type") else []))
+        if value == "done":
+            if not chosen:
+                raise ValueError("bad_answer")
+            result[PTYPE_ASKED_KEY] = True
+            return result
+        if value not in PTYPES:
+            raise ValueError("bad_answer")
+        chosen = [item for item in chosen if item != value] if value in chosen else chosen + [value]
+        set_property_types(result, chosen)
+        return result
     raise ValueError("bad_answer")
+
+
+def set_property_types(fields, chosen):
+    """Store the picked home types: one type = the old single ``property_type``; several = ``property_types`` and no
+    single value (db.matching reads the list from requirements_raw); none = no filter."""
+    ordered = [item for item in PTYPES if item in chosen]
+    fields.pop("property_type", None)
+    fields.pop("property_types", None)
+    if len(ordered) == 1:
+        fields["property_type"] = ordered[0]
+    elif ordered:
+        fields["property_types"] = ordered
+    return fields
 
 
 def answer_typed(parsed, step, text):
@@ -412,6 +470,11 @@ def submit_draft(tg_id, token, name, now):
 KHO_HOME_KEY = "kho_home"
 # RBOTFREE 14/12: "the free question was asked" mark of a draft; a "kho_" key never reaches the request (submit_draft)
 FREE_ASKED_KEY = "kho_free_asked"
+# EMBERSTEPS 15/12: the "already asked" marks of the two Ember-only steps (draft-only, never reach the request)
+PTYPE_ASKED_KEY = "kho_ptype_asked"
+SPONSORED_ASKED_KEY = "kho_sponsored_asked"
+EMBER_ONLY_STEPS = ("ptype", "sponsored")
+PTYPES = ("apartment", "house", "room", "studio", "villa", "commercial")    # = core.schema.PROPERTY_TYPES (pinned by a test)
 # SPONSOR2 (07/12): the draft's own value of the "sponsored homes" box. A "kho_" key never reaches the request (submit_draft).
 SPONSORED_DRAFT_KEY = "kho_sponsored"
 
@@ -435,6 +498,20 @@ def draft_sponsored_button(tg_id, lang, now=None):
     return {"text": label, "callback_data": "rb:sp:%s" % ((draft or {}).get("token") or "0")}
 
 
+def answer_sponsored(tg_id, token, yes, now=None):
+    """EMBERSTEPS 15/12: the answer of the ``sponsored`` question goes where the card's box writes: the draft value
+    (written to renter_consent when the request is sent), plus the draft-only "asked" mark."""
+    from db import sponsor_offers
+    stamp = _ts(now)
+    draft = renter.get_draft(tg_id, stamp)
+    if not draft or draft.get("token") != token or not sponsor_offers.enabled():
+        return {"ok": False, "reason": "stale"}
+    fields = dict(draft["parsed_fields"], **{SPONSORED_DRAFT_KEY: bool(yes), SPONSORED_ASKED_KEY: True})
+    renter.save_draft(tg_id, draft["token"], draft["step"], fields, draft.get("original_text", ""),
+                      language=draft.get("language", "en"), now=stamp)
+    return {"ok": True, "on": bool(yes)}
+
+
 def toggle_draft_sponsored(tg_id, token, now=None):
     """Flip the box on the draft only; nothing is written to renter_consent until the request is sent."""
     from db import sponsor_offers
@@ -453,9 +530,10 @@ def _save_draft_sponsored(tg_id, draft, stamp):
     """Sending the request writes the box once, only when the draft carries a value that differs from the choice."""
     from db import sponsor_offers
     own = draft.get("parsed_fields", {}).get(SPONSORED_DRAFT_KEY)
+    answered = bool(draft.get("parsed_fields", {}).get(SPONSORED_ASKED_KEY))   # EMBERSTEPS: a "no" is a choice too
     if own is not None and sponsor_offers.enabled():
         try:
-            sponsor_offers.set_opt_in(tg_id, bool(own), "renter_bot", draft.get("language", "vi"), stamp)
+            sponsor_offers.set_opt_in(tg_id, bool(own), "renter_bot", draft.get("language", "vi"), stamp, record=answered)
         except Exception:      # the request is made; a failed consent write must not undo it
             pass
 
@@ -543,7 +621,7 @@ def edit_view(row):
         value = (item.get("ward") or item.get("district")) if isinstance(item, dict) else item
         if value and value not in excluded:
             excluded.append(value)
-    return {"min_price": fields.get("min_price", fields.get("budget_min")),
+    view = {"min_price": fields.get("min_price", fields.get("budget_min")),
             "max_price": fields.get("max_price", fields.get("budget_max")),
             "accepted_bedrooms": fields.get("accepted_bedrooms", fields.get("bedroom_options")) or [],
             "areas": areas, "property_type": fields.get("property_type"),
@@ -555,6 +633,10 @@ def edit_view(row):
             "pets": ("allowed" if fields.get("pets") == "allowed" else
                      "none" if fields.get("pets") in ("none", "not_allowed") else None),
             "excluded_areas": excluded, "near": near_geo.client_near(fields)}
+    chosen = [kind for kind in fields.get("property_types") or () if kind in PTYPES]
+    if len(chosen) > 1:        # EMBERSTEPS 15/12: several home types picked in the bot; the key exists only then
+        view["property_types"] = chosen
+    return view
 
 
 def _is_building_area(item):
@@ -915,8 +997,10 @@ def _criteria_from_fields(request_id, fields):
         "needs_foreigner_ok": bool(fields.get("needs_foreigner_ok")),
         "needs_ev": bool(fields.get("needs_ev")),
         # RENTMAP 08/12: the pin travels in requirements_raw like the stored virtual client (matching reads it there).
-        "requirements_raw": json.dumps({"near": view["near"]}) if view.get("near") else None,
+        "requirements_raw": json.dumps({key: view[key] for key in ("near", "property_types") if view.get(key)}) or None,
     }
+    if client["requirements_raw"] == "{}":
+        client["requirements_raw"] = None
     # REQFIELDS: the listing-field wants read from the request take part in the preview too.
     client.update({key: fields.get(key) for key in request_fields.REQUEST_KEYS})
     return _criteria_from_client(client)
@@ -950,6 +1034,12 @@ def _summary_from_criteria(criteria):
     if criteria.get("property_type"):
         from db.send_message import property_type_label
         parts.append(property_type_label(criteria["property_type"]))
+    elif criteria.get("requirements_raw"):
+        from db import matching
+        from db.send_message import property_type_label
+        kinds = matching.wanted_property_types(criteria)
+        if len(kinds) > 1:
+            parts.append("/".join(property_type_label(kind) for kind in kinds))
     return " · ".join(parts)
 
 
@@ -1009,6 +1099,8 @@ def edit_request(tg_id, request_id, changes, now):
     for alias in aliases:
         fields.pop(alias, None)
     fields.update(checked["fields"])
+    if "property_type" in checked["fields"]:
+        fields.pop("property_types", None)       # EMBERSTEPS 15/12: a single type sent from the app replaces the list
     free_notice = (verdict or {}).get("notice")
     if verdict is not None:
         free_text.apply(fields, checked["fields"]["free_text"], verdict, chips_set=set(checked["fields"]))

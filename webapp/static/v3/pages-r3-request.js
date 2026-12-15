@@ -22,6 +22,10 @@
     area.insertAdjacentElement('afterend', count);
     if (hint && err) err.insertAdjacentElement('afterend', hint);
   }
+  /* EMBERSTEPS 15/12: a request with several home types (picked in the bot) shows them under the single-type chips. */
+  function typesHint(list, t) {
+    return (list || []).length > 1 ? list.map(function (v) { return t['edit_property_' + v] || v; }).join(', ') : '';
+  }
   function pairs(values, label) {
     return (values || []).map(function (value) { return [value, label(value)]; });
   }
@@ -421,7 +425,7 @@
             { name: 'furnishing', label: t.edit_field_furnishing, type: 'chips', options: pairs(options.furnishing, function (v) { return t['edit_furn_' + v]; }) },
             { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
             { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true, options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }), hint: t.edit_wants_sub },
-            { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), function (v) { return t[v ? 'edit_property_' + v : 'edit_property_any']; }), noClear: true },
+            { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), function (v) { return t[v ? 'edit_property_' + v : 'edit_property_any']; }), noClear: true, hint: typesHint(f.property_types, t) },
             freeTextField(t)
           ] }
         ],
@@ -789,7 +793,7 @@
           { name: 'softreq_keys', label: t.edit_field_wants, type: 'chips', multi: true,
             options: pairs(options.softreq_keys, function (v) { return t['edit_want_' + v]; }),
             hint: t.edit_wants_sub },
-          { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), propertyLabel), noClear: true },
+          { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), propertyLabel), noClear: true, hint: typesHint(request.fields.property_types, t) },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
             options: pairs(options.excluded_areas || options.areas, function (v) { return v; }),
             hint: t.edit_excluded_buildings || '' },  /* CLIENTREAD3: tòa không nhận chỉ đọc, sửa qua bot */

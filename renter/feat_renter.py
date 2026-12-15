@@ -147,6 +147,9 @@ def _extras_parts(parsed, lang):
     property_type = data.get("property_type")
     if property_type:
         parts.append(text.get("edit_property_" + property_type, lang))
+    for kind in (data.get("property_types") or ()) if not property_type else ():    # EMBERSTEPS 15/12: several types
+        if kind in rules.PTYPES:
+            parts.append(text.get("edit_property_" + kind, lang))
     minimum = data.get("min_price")
     if isinstance(minimum, (int, float)) and not isinstance(minimum, bool):
         parts.append(text.get("summary_min_price", lang, X=text.money(minimum / 1_000_000, lang)))
@@ -202,8 +205,8 @@ def _short_date(value):
     return f"{match.group(2)}/{match.group(1)}" if match else (value or "—")
 
 
-def _next_draft_step(parsed, original_text=""):
-    return rules.next_draft_step(parsed, original_text)
+def _next_draft_step(parsed, original_text="", uid=None):
+    return rules.next_draft_step(parsed, original_text, tg_id=uid)
 
 
 def _kho_pair_lines(parsed, lang):
@@ -220,7 +223,7 @@ def _kho_pair_lines(parsed, lang):
     return ", ".join(out)
 
 
-_CREATE_STEPS = ("mode", "budget", "bedrooms", "area", "move_in", "free")
+_CREATE_STEPS = ("mode", "budget", "ptype", "bedrooms", "area", "move_in", "free", "sponsored")
 
 
 def _step_view(draft, notice=""):
@@ -245,7 +248,7 @@ def _step_view_base(draft, notice=""):
     lang, token, step = draft["language"], draft["token"], draft["step"]
     prefix = (notice + "\n\n") if notice else ""
     understood = ""
-    if (step in ("budget", "bedrooms", "area", "move_in", "free") and draft.get("original_text")
+    if (step in ("budget", "ptype", "bedrooms", "area", "move_in", "free", "sponsored") and draft.get("original_text")
             and lang in text.COPY0707_LANGS):
         # RENTERCOPY 07/12 (A5): a typed request hears back what was read before the question about what is missing
         understood = _understood_line(draft.get("parsed_fields"), lang)
@@ -294,6 +297,25 @@ def _step_view_base(draft, notice=""):
         rows.append([_button("btn_done", lang, f"rb:area:{token}:done")])
         # RENTMAP 08/12: the question also tells the renter a location can be sent instead of picking a district
         return prefix + text.get("ask_area", lang) + "\n\n" + text.get("ask_area_loc_hint", lang), InlineKeyboardMarkup(rows)
+    if step == "ptype":
+        # EMBERSTEPS 15/12 (Khanh): several home types, "any type", then Done
+        parsed_now = draft.get("parsed_fields") or {}
+        picked = set(parsed_now.get("property_types") or ([parsed_now["property_type"]] if parsed_now.get("property_type") else []))
+        rows = []
+        pair = []
+        for kind in rules.PTYPES:
+            pair.append(InlineKeyboardButton(("✓ " if kind in picked else "") + text.get("edit_property_" + kind, lang),
+                                             callback_data=f"rb:pt:{token}:{kind}"))
+            if len(pair) == 2:
+                rows.append(pair)
+                pair = []
+        if pair:
+            rows.append(pair)
+        rows.append([_button("btn_ptype_any", lang, f"rb:pt:{token}:any"), _button("btn_done", lang, f"rb:pt:{token}:done")])
+        return prefix + text.get("ask_ptype", lang), InlineKeyboardMarkup(rows)
+    if step == "sponsored":
+        return prefix + text.get("ask_sponsored", lang), InlineKeyboardMarkup([[
+            _button("btn_sponsored_yes", lang, f"rb:sq:{token}:yes"), _button("btn_sponsored_no", lang, f"rb:sq:{token}:no")]])
     if step == "move_in":
         choices = ("this", "next", "later", "unsure")
         rows = [[_button("btn_mi_" + choice, lang, f"rb:mi:{token}:{choice}") for choice in choices[:2]],
@@ -823,7 +845,8 @@ async def _consume_free(update, raw, draft):
         return await _reply(update, *_step_view(draft, verdict["error"]["text"]))
     parsed = rules.free_text.apply(dict(draft.get("parsed_fields") or {}), cleaned, verdict)
     parsed[rules.FREE_ASKED_KEY] = True
-    current = _save(uid, draft["token"], "confirm", parsed, draft["original_text"], lang, now)
+    current = _save(uid, draft["token"], _next_draft_step(parsed, draft["original_text"], uid), parsed,
+                    draft["original_text"], lang, now)
     return await _reply(update, *_step_view(current, verdict.get("notice") or ""))
 
 
@@ -977,7 +1000,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             else:
                 notice = text.get("junk_redirect", lang)
     else:
-        step = _next_draft_step(merged, clean)
+        step = _next_draft_step(merged, clean, uid)
     current = _save(uid, token, step, merged, clean, lang, now)
     body, markup = _step_view(current, notice)
     return await _reply(update, body, markup)
@@ -1039,7 +1062,7 @@ async def _kho_draft(update, uid, entry, lang, now, home, close_old=None):
     same = renter.get_draft(uid, now.timestamp())
     # a second tap on the same button re-shows the same untouched draft: its Post button keeps working
     keep = same["token"] if same and same["parsed_fields"] == parsed and not same.get("original_text") else _token()
-    current = _save(uid, keep, _next_draft_step(parsed, ""), parsed, "", lang, now)
+    current = _save(uid, keep, _next_draft_step(parsed, "", uid), parsed, "", lang, now)
     renter.set_draft_kho_entry(uid, str(entry["id"]))      # KHOREVIEW2 L3 (the request is linked when it is posted)
     send_kind = "kho_a1_btn_send" if parsed.get("kho_attach") else "btn_post"
     body, markup = _step_view(current, text.get("khostart_intro", lang, home=home, send=text.get(send_kind, lang)))
@@ -1074,7 +1097,7 @@ async def _start_from_broker_page(update, code):
     parsed = rules.draft_fields_from_home(renter_mhand.home_entry(handoff["listing_ids"][0]))
     parsed.pop(rules.KHO_HOME_KEY, None)          # not a kho viewing ask: the normal post flow, then the shortlist
     parsed[renter_mhand.DRAFT_KEY] = match.group(1)
-    current = _save(uid, _token(), _next_draft_step(parsed, ""), parsed, "", lang, now)
+    current = _save(uid, _token(), _next_draft_step(parsed, "", uid), parsed, "", lang, now)
     body, markup = _step_view(current, text.get("mhand_intro", lang, send=text.get("btn_post", lang), **slots))
     await _reply(update, body, markup)
     return True
@@ -1956,7 +1979,7 @@ async def _dispatch_callback(update, context):
     except ValueError:
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
-                "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "fr": ("free",), "ok": ("confirm",),
+                "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "fr": ("free",), "ok": ("confirm",), "pt": ("ptype",), "sq": ("sponsored",),
                 "edit": ("confirm",), "nr": ("area",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"), "sp": ("confirm",),
                 "kw": ("kho_when",),
                 "kx": ("kho_contact", "kho_contact_text")}
@@ -1987,7 +2010,7 @@ async def _dispatch_callback(update, context):
         except (ValueError, TypeError):
             return await _stale(query, lang)
         await query.answer()
-        current = _save(uid, token, _next_draft_step(changed, draft["original_text"]), changed,
+        current = _save(uid, token, _next_draft_step(changed, draft["original_text"], uid), changed,
                         draft["original_text"], lang, now)
     elif action in ("bed", "area"):
         step = "bedrooms" if action == "bed" else "area"
@@ -1999,7 +2022,7 @@ async def _dispatch_callback(update, context):
             await query.answer()
             chosen_notice = "✓ " + ", ".join(_draft_selected_labels(action, parsed, lang))
             parsed = {k: v for k, v in parsed.items() if k != "beds_more_open"}
-            current = _save(uid, token, _next_draft_step(parsed, draft["original_text"]), parsed,
+            current = _save(uid, token, _next_draft_step(parsed, draft["original_text"], uid), parsed,
                             draft["original_text"], lang, now)
         elif action == "bed" and value in ("more", "back"):
             await query.answer()
@@ -2033,14 +2056,37 @@ async def _dispatch_callback(update, context):
             return await _stale(query, lang)
         changed = dict(parsed, move_in=move_in)
         await query.answer()
-        current = _save(uid, token, _next_draft_step(changed, draft["original_text"]), changed,
+        current = _save(uid, token, _next_draft_step(changed, draft["original_text"], uid), changed,
                         draft["original_text"], lang, now)
     elif action == "fr":
         if value != "skip":
             return await _stale(query, lang)
         await query.answer()
-        current = _save(uid, token, "confirm", dict(parsed, **{rules.FREE_ASKED_KEY: True}),
+        asked = dict(parsed, **{rules.FREE_ASKED_KEY: True})
+        current = _save(uid, token, _next_draft_step(asked, draft["original_text"], uid), asked,
                         draft["original_text"], lang, now)
+    elif action == "pt":
+        # EMBERSTEPS 15/12: home types; a tap toggles, "any" and "Done" move on
+        try:
+            changed = rules.apply_answer(parsed, "ptype", value)
+        except (ValueError, TypeError):
+            if value == "done":
+                await query.answer(text.get("bad_value", lang))
+                return
+            return await _stale(query, lang)
+        await query.answer()
+        if value in ("any", "done"):
+            current = _save(uid, token, _next_draft_step(changed, draft["original_text"], uid), changed,
+                            draft["original_text"], lang, now)
+        else:
+            current = _save(uid, token, draft["step"], changed, draft["original_text"], lang, now)
+    elif action == "sq":
+        # EMBERSTEPS 15/12: the sponsored question; the answer is written where the card's box writes
+        if value not in ("yes", "no") or not rules.answer_sponsored(uid, token, value == "yes", now).get("ok"):
+            return await _stale(query, lang)
+        await query.answer()
+        current = renter.get_draft(uid, now.timestamp())
+        current = _save(uid, token, "confirm", current["parsed_fields"], draft["original_text"], lang, now)
     elif action == "edit":
         # UX bot khach dot 1 (1.3): the old fields stay until the renter sends new text (it is merged on top)
         await query.answer()

@@ -13,6 +13,7 @@ Owner decisions 18/10/2026:
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 import functools
@@ -202,6 +203,22 @@ def _bedroom_accepts(listing_bedrooms, choices):
         elif _number(value) == listing_bedrooms:
             return True
     return False
+
+
+def wanted_property_types(client):
+    """EMBERSTEPS 15/12: the home types a client accepts. A renter request that named several keeps the list in its
+    fields JSON (requirements_raw, like the pin); otherwise the single ``property_type`` column. [] = any type."""
+    raw = (client or {}).get("requirements_raw")
+    if isinstance(raw, str) and raw.lstrip().startswith("{") and "property_types" in raw:
+        try:
+            listed = (json.loads(raw) or {}).get("property_types")
+        except ValueError:
+            listed = None
+        values = [str(v).strip() for v in listed if isinstance(v, str) and v.strip()] if isinstance(listed, list) else []
+        if values:
+            return values
+    single = ((client or {}).get("property_type") or "").strip()
+    return [single] if single else []
 
 
 def _type_accepted(client_type, listing_type):
@@ -414,8 +431,9 @@ def _passes_hard(listing, client):
     if any(_excluded_area_matches(listing, area)
            for area in (client.get("excluded_areas") or [])):
         return False
-    if (property_type and not studio_client
-            and not _type_accepted(property_type, (parsed.get("property_type") or "").strip())):
+    wanted_types = wanted_property_types(client)
+    if (wanted_types and not studio_client
+            and not any(_type_accepted(kind, (parsed.get("property_type") or "").strip()) for kind in wanted_types)):
         return False
     # REQFIELDS (Khanh 29/11): a listing that states the opposite of a want read from the request is dropped.
     if request_fields.hard_violation(listing, client):

@@ -46,12 +46,23 @@ def opted_in(tg_id, path=None):
     return bool(row and row["value"])
 
 
-def set_opt_in(tg_id, on, channel, lang, now=None, path=None):
-    """Append one row, only when the value changes. Returns True when a row was written."""
+def has_chosen(tg_id, path=None):
+    """True once the renter has ever answered the sponsored question (any renter_consent row of doc sponsored)."""
+    try:
+        with closing(connect(path)) as conn:
+            return conn.execute("SELECT 1 FROM renter_consent WHERE renter_telegram_id=? AND doc=? LIMIT 1",
+                                (int(tg_id), SPONSORED_DOC)).fetchone() is not None
+    except sqlite3.OperationalError:
+        return False
+
+
+def set_opt_in(tg_id, on, channel, lang, now=None, path=None, record=False):
+    """Append one row, only when the value changes (``record=True``: also when it does not, so an answered "no" is
+    remembered: EMBERSTEPS 15/12). Returns True when a row was written."""
     on = bool(on)
     if channel not in CHANNELS:
         raise ValueError("bad_channel")
-    if opted_in(tg_id, path) == on:
+    if opted_in(tg_id, path) == on and not (record and not has_chosen(tg_id, path)):
         return False
     stamp = _stamp(now)
     with closing(connect(path)) as conn:

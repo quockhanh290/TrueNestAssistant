@@ -109,6 +109,8 @@ def create_from_app(tg_id, changes, now):
     if "max_price" in patch:
         fields.pop("budget_approx", None)
     fields.update(patch)
+    if "property_type" in patch:
+        fields.pop("property_types", None)       # EMBERSTEPS 15/12: a single type sent from the app replaces the list
     if verdict is not None:
         rules.free_text.apply(fields, patch["free_text"], verdict, chips_set=set(patch))
     if "accepted_bedrooms" in patch:

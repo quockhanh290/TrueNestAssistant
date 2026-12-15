@@ -203,8 +203,8 @@ def test_mutation_without_the_free_step_the_scenario_goes_red(env, monkeypatch):
     rules = prod("renter.renter_rules")
     real = rules.next_draft_step
 
-    def without_free(parsed, original_text=""):
-        step = real(parsed, original_text)
+    def without_free(parsed, original_text="", **kwargs):       # EMBERSTEPS 15/12: tg_id / channel pass through
+        step = real(parsed, original_text, **kwargs)
         return "confirm" if step == "free" else step
     monkeypatch.setattr(rules, "next_draft_step", without_free)
     with pytest.raises(AssertionError):

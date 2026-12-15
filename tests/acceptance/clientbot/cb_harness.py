@@ -336,10 +336,14 @@ class Env:
     def say(self, uid, text, code="vi", chat="private", fn="on_text"):
         user, ch = FakeUser(uid, code), FakeChat(uid, chat)
         out = self._run(fn, FakeUpdate(user, ch, message=FakeMessage(self, ch, user, text=text)))
+        if self.auto_ptype and fn == "on_text":
+            out = self.past_ptype(uid, out, code)
         if self.auto_move_in and fn == "on_text":
             out = self.past_move_in(uid, out, code)
         if self.auto_free and fn == "on_text":
             out = self.past_free(uid, out, code)
+        if self.auto_sponsored and fn == "on_text":
+            out = self.past_sponsored(uid, out, code)
         return out
 
     def cmd(self, uid, name, code="vi"):
@@ -362,16 +366,38 @@ class Env:
         out = self._run("on_callback", FakeUpdate(user, ch, query=FakeQuery(self, data, user, msg)))
         self.last_answers = self.answers[before:]
         answers = self.last_answers
-        if self.auto_move_in and not str(data).startswith(("rb:mi:", "rb:fr:")):
+        if self.auto_ptype and not str(data).startswith("rb:pt:"):
+            out = self.past_ptype(uid, out, code)         # EMBERSTEPS 15/12: see auto_ptype
+        if self.auto_move_in and not str(data).startswith(("rb:mi:", "rb:fr:", "rb:pt:")):
             out = self.past_move_in(uid, out, code)       # RENTERCOPY 07/12: see auto_move_in
         if self.auto_free and not str(data).startswith("rb:fr:"):
             out = self.past_free(uid, out, code)          # RBOTFREE 14/12: see auto_free
+        if self.auto_sponsored and not str(data).startswith("rb:sq:"):
+            out = self.past_sponsored(uid, out, code)     # EMBERSTEPS 15/12: see auto_sponsored
         self.last_answers = answers
         return out
 
     # RBOTFREE 14/12 (Khanh): the draft flow ends with "anything else?"; the older scenarios are about other things,
     # so say()/tap() press "No, skip" for them; tests of the free step set this False.
     auto_free = True
+
+    # EMBERSTEPS 15/12 (Khanh): "which home types" after the budget and "extra sponsored homes?" after the free question;
+    # the older scenarios are about other things, so say()/tap() answer "any type" / "no" for them; tests of those
+    # steps set these False.
+    auto_ptype = True
+    auto_sponsored = True
+
+    def past_ptype(self, uid, out, code="vi"):
+        any_type = [d for _l, d in all_buttons(out) if d and d.startswith("rb:pt:") and d.endswith(":any")]
+        if any_type and not data_with(out, "rb:ok:"):
+            return list(out) + list(self.tap(uid, any_type[0], code))
+        return out
+
+    def past_sponsored(self, uid, out, code="vi"):
+        no = [d for _l, d in all_buttons(out) if d and d.startswith("rb:sq:") and d.endswith(":no")]
+        if no and not data_with(out, "rb:ok:"):
+            return list(out) + list(self.tap(uid, no[0], code))
+        return out
 
     def past_free(self, uid, out, code="vi"):
         skip = [d for _l, d in all_buttons(out) if d and d.startswith("rb:fr:") and d.endswith(":skip")]

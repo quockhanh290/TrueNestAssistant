@@ -301,6 +301,10 @@ def confirm_card(renter, text=FULL_EN):
     """A typed request that reaches the confirm card; returns the bubble carrying rb:ok."""
     renter.say(text)
     bubble = renter.newest_with("rb:ok:")
+    asked = renter.newest_with("rb:pt:")
+    if bubble is None and asked is not None:    # EMBERSTEPS 15/12: the home-type question; "any type"
+        renter.tap(asked, "rb:pt:%s:any" % draft_of(renter.uid)["token"])
+        bubble = renter.newest_with("rb:ok:")
     asked = renter.newest_with("rb:mi:")
     if bubble is None and asked is not None:    # RENTERCOPY 07/12: the typed road asks the move-in date; "not sure"
         renter.tap(asked, "rb:mi:%s:unsure" % draft_of(renter.uid)["token"])
@@ -308,6 +312,10 @@ def confirm_card(renter, text=FULL_EN):
     asked = renter.newest_with("rb:fr:")
     if bubble is None and asked is not None:    # RBOTFREE 14/12: the last question "anything else?"; skip it
         renter.tap(asked, "rb:fr:%s:skip" % draft_of(renter.uid)["token"])
+        bubble = renter.newest_with("rb:ok:")
+    asked = renter.newest_with("rb:sq:")
+    if bubble is None and asked is not None:    # EMBERSTEPS 15/12: the sponsored question (only with the switch on); "no"
+        renter.tap(asked, "rb:sq:%s:no" % draft_of(renter.uid)["token"])
         bubble = renter.newest_with("rb:ok:")
     assert bubble is not None, "harness: a fully readable request reaches the confirm card"
     return bubble

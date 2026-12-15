@@ -2559,6 +2559,41 @@ for _lang, _table in (("en", _RBOTFREE_EN), ("vi", _RBOTFREE_VI), ("ru", _RBOTFR
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_table)
 
 
+# EMBERSTEPS 15/12 (Khanh): two more questions of the bot's draft flow, "which home types" (after the budget) and
+# "extra sponsored homes?" (after "anything else?"; only while the switch is on and the renter never chose).
+# CHO KHANH DUYET 15/12: the Vietnamese sponsored question is Khanh's own sentence (address words by [[you]]).
+_EMBERSTEPS_KINDS = ("ask_ptype", "btn_ptype_any", "ask_sponsored", "btn_sponsored_yes", "btn_sponsored_no")
+KINDS = KINDS + tuple(_EMBERSTEPS_KINDS)
+_EMBERSTEPS = {
+    "vi": {"ask_ptype": "[[You]] chấp nhận những loại nhà nào? Chọn một hoặc nhiều loại rồi bấm Xong.",
+           "btn_ptype_any": "Loại nào cũng được",
+           "ask_sponsored": ("[[You]] có muốn nhận thêm căn tài trợ để có thêm lựa chọn không? Căn tài trợ do môi giới trả "
+                             "phí giới thiệu, vẫn hợp nhu cầu của [[you]] và luôn có nhãn «Tài trợ»."),
+           "btn_sponsored_yes": "Có, gửi thêm", "btn_sponsored_no": "Không cần"},
+    "en": {"ask_ptype": "Which types of home are you open to? Pick one or more, then tap Done.",
+           "btn_ptype_any": "Any type is fine",
+           "ask_sponsored": ("Would you like to receive extra sponsored homes for more choices? Sponsored homes are paid "
+                             "for by agents, still match your request and always carry the «Sponsored» label."),
+           "btn_sponsored_yes": "Yes, send more", "btn_sponsored_no": "No, thanks"},
+    "ru": {"ask_ptype": "Какие типы жилья вам подходят? Выберите один или несколько и нажмите «Готово».",
+           "btn_ptype_any": "Любой тип подойдёт",
+           "ask_sponsored": ("Хотите получать дополнительные рекламные объекты, чтобы было из чего выбирать? За них платят "
+                             "риелторы, они подходят под ваш запрос и всегда с пометкой «Реклама»."),
+           "btn_sponsored_yes": "Да, присылайте", "btn_sponsored_no": "Не нужно"},
+    "zh": {"ask_ptype": "您接受哪些房型？可选一种或多种，然后点“完成选择”。",
+           "btn_ptype_any": "任何房型都可以",
+           "ask_sponsored": "您想额外接收赞助房源，获得更多选择吗？赞助房源由经纪人付费展示，仍符合您的需求，并始终带有“赞助”标签。",
+           "btn_sponsored_yes": "要，多发一些", "btn_sponsored_no": "不需要"},
+    "ko": {"ask_ptype": "어떤 유형의 집이 괜찮으세요? 하나 이상 고른 뒤 «선택 완료»를 누르세요.",
+           "btn_ptype_any": "어떤 유형이든 좋아요",
+           "ask_sponsored": ("선택지를 늘리기 위해 광고 매물도 받아 보시겠어요? 광고 매물은 중개인이 비용을 내고 소개하며, "
+                             "요청 조건에 맞고 항상 «광고» 표시가 붙습니다."),
+           "btn_sponsored_yes": "네, 더 보내 주세요", "btn_sponsored_no": "괜찮아요"},
+}
+for _lang, _table in _EMBERSTEPS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_table)
+
+
 # CHIPS (16/11, mock B2): quick filter chips of the offers list. Append-only; English is the source copy.
 _CHIPS_KINDS = "offer_chip_all offer_chip_sea offer_chip_pets offer_chip_under offer_chip_none".split()
 OFFER_KINDS = OFFER_KINDS + tuple(_CHIPS_KINDS)
