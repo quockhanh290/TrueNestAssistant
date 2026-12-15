@@ -628,3 +628,7 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   (≤420px tràn thêm 8px mỗi bên để nội dung không hẹp), viền mực 6 %, nhãn «Giao diện trong app» 11px màu `--ink-3` góc trên phải.
   Nội dung, dữ liệu mẫu, bố cục 3 tab giữ nguyên. Đo 375 / 390 / 402 tối / 430 / 1440 tối: thanh tab dính top 57 = đáy header,
   sau khi bấm tab vùng minh hoạ bắt đầu 12px dưới thanh, không tràn, không lỗi; bản một tệp 64/64 ảnh.
+- **Khối 4 (bạn 15/12):** bỏ nhãn «Giao diện trong app» (khung giữ đệm đều 16px). Cân lại ba tab: ở 375 hai dòng tiêu đề tab 3
+  và dòng Ms. Kim xuống hàng (tab 3 cao hơn 54px) → ≤384px ẩn «· 30 ngày» (`.tmo`), bỏ chữ «qua» trước kênh; ở 1440 ảnh tab 1
+  cao 248px (tab 1 hơn 68px) → `.tph` tối đa 200px; khung cuộn tab 2 cao 758px (738px ở ≤384px vì tiêu đề tab 2 xuống hàng).
+  Sau sửa (tab 1 / 2 / 3): 375 786/787/783, 390 794/787/783, 402 801/787/783, 430 787/787/783, 1440 787/787/766.

@@ -947,7 +947,7 @@ H_CSS = """
 .tli p{font:700 22px/1 'Space Grotesk',sans-serif;white-space:nowrap}.tli p small{font:500 11px 'Be Vietnam Pro',sans-serif}
 .tlang{display:flex;align-items:center;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.tlang small{font-size:12px;color:var(--ink-3);margin-right:auto}
 .tlang span{font:500 11.5px/1 'JetBrains Mono',monospace;padding:6px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-2)}.tlang span.on{background:var(--primary);color:var(--on-primary)}
-.tm-nguon{width:100%}.tmh1{margin-bottom:10px}.tmh2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tm-nguon{grid-template-rows:auto 1fr}.tm-song .tmh1{margin-bottom:-8px}.tmr{margin-left:auto;padding-left:8px;font-size:11px;color:var(--ink-3);white-space:nowrap}.tm-song .tmh2{margin-top:0}.tmh3{margin-top:16px;padding-top:14px}.tmh3+.tkc{margin-top:10px}.tmh2+.tlang{border-top:0;padding-top:0;margin-top:8px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
+.tm-nguon{width:100%}.tmh1{margin-bottom:10px}.tmh2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tm-nguon{grid-template-rows:auto 1fr}.tm-song .tmh1{margin-bottom:-8px}.tph{max-height:200px}@media (max-width:384px){.tmo{display:none}.mvf{min-height:738px!important}}.tmr{margin-left:auto;padding-left:8px;font-size:11px;color:var(--ink-3);white-space:nowrap}.tm-song .tmh2{margin-top:0}.tmh3{margin-top:16px;padding-top:14px}.tmh3+.tkc{margin-top:10px}.tmh2+.tlang{border-top:0;padding-top:0;margin-top:8px}  /* khung xem trước cuộn được (bạn 14/12): chừa lề kem hai bên để vẫn vuốt được trang ngoài */
 .mvf{position:relative;height:450px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;background:var(--surface);isolation:isolate}
 .mvs{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;font-size:12.5px;line-height:1.4;color:var(--ink)}
 .mvs::-webkit-scrollbar{width:3px}.mvs::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
@@ -1052,7 +1052,7 @@ H_CSS = """
 .tch i{height:6px;border-radius:9px;background:linear-gradient(to right,var(--acc-blue) var(--w),var(--line) var(--w))}.tch b{font:600 11px/1 'Space Grotesk',sans-serif;color:var(--ink);white-space:nowrap;min-width:92px;text-align:right}
 .tsg{display:flex;gap:6px;align-items:flex-start;margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}.tsg .ic{flex:none;width:14px;height:14px;margin-top:2px;color:var(--primary)}
 /* tab 2 kéo theo chiều cao khung chung: khung cuộn giãn hết chỗ, không chừa khoảng trống (bạn 14/12) */
-.tm-nguon{display:grid}.mvf{height:auto!important;min-height:740px}.mvs{position:absolute;inset:0;height:auto}
+.tm-nguon{display:grid}.mvf{height:auto!important;min-height:758px}.mvs{position:absolute;inset:0;height:auto}
 
 .tbot{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45}
 .tbh{display:flex;align-items:center;gap:7px;margin-bottom:6px}.tbh .av{width:22px;height:22px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:700 11px/1 'Be Vietnam Pro',sans-serif}
@@ -1071,10 +1071,10 @@ H_CSS = """
 /* mỗi tab cao đúng nội dung (bạn 15/12, ảnh iPhone: khoảng trống dưới tab 3 và khoảng cách giãn không đều): tab đang mở nằm trong
    luồng, tab ẩn đè tuyệt đối lên nó nên vẫn mờ dần chéo; nội dung dưới khối dịch theo khi đổi tab */
 /* vùng minh hoạ (bạn 15/12): nền chìm nhẹ ~4 % mực trên nền trang, bo 20, đệm 16, viền siêu mảnh + nhãn «Giao diện trong app» */
-.tshow{position:relative;width:min(100%,480px);margin:0 auto;padding:12px 16px 16px;border-radius:20px;
+.tshow{position:relative;width:min(100%,480px);margin:0 auto;padding:16px;border-radius:20px;
   background:color-mix(in srgb,var(--ink) 4%,var(--bg));border:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
 .tshl{text-align:right;margin:0 0 10px;font:500 11px/1.2 'Be Vietnam Pro',sans-serif;color:var(--ink-3);letter-spacing:.01em}
-@media (max-width:420px){.tshow{margin:0 -8px;width:auto;padding:12px 14px 16px}}
+@media (max-width:420px){.tshow{margin:0 -8px;width:auto;padding:16px 14px}}
 .tstage{display:block;position:relative}.tpane{margin:0 auto}.tpane:not(.on){position:absolute;top:0;left:0;right:0}
 @media (min-width:900px){.tseg{max-width:640px;margin-left:auto;margin-right:auto}.tools .eyebrow,.tools .h2,.tools .lead{text-align:center;margin-left:auto;margin-right:auto}}
 .why-h .wdots{display:flex;justify-content:center;gap:6px;margin-top:14px}
@@ -2038,14 +2038,14 @@ def _tool_mock(k):
             '<div class="trg"><i class="bar"></i><i class="p2" style="left:30%"></i><i class="p1" style="left:50%"></i>'
             '<span style="left:0">10</span><span style="left:25%">15</span><span style="left:50%">20</span><span style="left:75%">25</span><span style="left:100%">30</span></div>'
             '<p class="tft"><span>Khách đủ ngân sách nếu đặt giá</span> <span>18 tr: <b>40 %</b> · 16 tr: <b>71 %</b></span></p></div>'
-            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-eye"/></svg>Theo dõi hiệu quả từng căn<small class="tmr">3PN Sông Hàn · 30 ngày</small></p>'
+            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-eye"/></svg>Theo dõi hiệu quả từng căn<small class="tmr">3PN Sông Hàn<span class="tmo"> · 30 ngày</span></small></p>'
             '<div class="tef"><span><small>Đã gửi</small><b class="num">5</b></span><span><small>Lượt xem</small><b class="num">13</b></span>'
             '<span><small>Liên hệ</small><b class="num">4</b></span><span><small>Lịch xem</small><b class="num">2</b></span></div>'
             '<p class="tkh2">Từng khách<small>2 / 5 khách đã mở link</small></p>'
             + "".join('<div class="tcl"><span class="tav" style="--a:var(--acc-%s)">%s</span><div><b>%s</b><small>%s</small></div><i class="%s">%s</i></div>'
-                      % x for x in [("blue", "T", "Anh Tuấn", "Gửi 12/12 · xem 9 lần · qua Zalo", "ok", "Đã liên hệ"),
-                                    ("purple", "K", "Ms. Kim", "Gửi 13/12 · xem 4 lần · qua Facebook", "", "Chưa liên hệ")]) + '</div>'
-            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-trend"/></svg>Biết căn nào được khách quan tâm nhất<small class="tmr">30 ngày</small></p>'
+                      % x for x in [("blue", "T", "Anh Tuấn", "Gửi 12/12 · xem 9 lần · Zalo", "ok", "Đã liên hệ"),
+                                    ("purple", "K", "Ms. Kim", "Gửi 13/12 · xem 4 lần · Facebook", "", "Chưa liên hệ")]) + '</div>'
+            '<div class="tmkt"><p class="tmh tmh2"><svg class="ic"><use href="#i-trend"/></svg>Biết căn nào được khách quan tâm nhất<small class="tmr tmo">30 ngày</small></p>'
             + "".join('<div class="tmv"><span class="num">%d</span><img src="../shared/img/%s" alt="" loading="lazy" decoding="async"><div><b>%s</b><small>%s</small></div><p><strong class="num">%s</strong><small>lượt xem</small></p></div>'
                       % (n, f, t, sub, v) for n, f, t, sub, v in [(1, "photo1.webp", "1PN · Lotus Garden", "Chưa ai liên hệ", "84"),
                                                                  (2, "app/sh-1.webp", "3PN · Sea Breeze Tower", "3 liên hệ · 1 lịch xem", "52")]) + '</div>'
@@ -2072,7 +2072,7 @@ def h_tools(sid):
             '<h2 class="h2">Những việc lặt vặt ngốn hàng giờ mỗi ngày — nay gói gọn trong vài chạm.</h2>'
             '<p class="lead">Từ lọc tin trùng, đóng dấu ảnh đến theo dõi hiệu quả từng căn và mặt bằng giá thị trường.</p>'
             '<div class="tseg" role="tablist" aria-label="Nhóm công cụ"><i class="tind" aria-hidden="true"></i>%s</div>'
-            '<div class="tshow"><p class="tshl">Giao diện trong app</p><div class="tstage">%s</div></div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
+            '<div class="tshow"><div class="tstage">%s</div></div></div>%s</section>\n') % (sid, "".join(tabs), "".join(panes), js)
 
 
 def h_demo(sid, eyebrow, h2, groups):
