@@ -637,3 +637,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - 15/12: H «Chi tiết đắt giá khác» — mỗi dòng một icon nét theo nội dung (photo, group, sliders, note / lock, at, tpl, repeat / bell, cal, cols, sun), màu ink-2 thay dấu tick.
 - 15/12: H nửa dưới — bỏ thẻ «Ember · Sắp ra mắt» trước Bảng giá; thẻ Miễn phí «danh mục căn» thay «rổ hàng»; Premium 6 dòng theo tính năng thật (bỏ tìm bằng câu nói thường, 30 tin/giờ), giá giữ 299.000 đ theo quyết định trước; FAQ bỏ link «Xem tất cả» (chưa có trang riêng, cả nhánh người thuê), thêm câu máy tính/iPad (5 câu); CTA cuối «Danh mục căn, hồ sơ khách…».
 - 15/12: H CTA cuối — đổi phông hai vế: «Bạn đang tìm thuê nhà?» dùng JetBrains Mono, «Khám phá Ember →» dùng Be Vietnam Pro (cả CTA nhánh người thuê).
+- 15/12: H đầu trang — link «Bạn đang tìm thuê nhà? Khám phá Ember →» (và «Bạn là môi giới?» nhánh người thuê) đổi phông giống CTA cuối: câu hỏi mono, vế «Khám phá» Be Vietnam Pro.
