@@ -634,6 +634,7 @@ def sec(world, monkeypatch):
     monkeypatch.setattr(vntime, "now", lambda: dt.datetime.fromtimestamp(clock.t, vntime.VN_TZ))
     import db
     db.get_or_create_broker(s.A, str(s.A), f"Broker {s.A}")
+    db.set_tier(s.A, "premium", days=0)   # SECEMBER 14/12 (Khanh): the secretary is Premium only
     ids = [s.listing(s.A, price=9_000_000), s.listing(s.A, price=9_500_000)]
     from broker_clients import feat_secretary
     bot = Bot()

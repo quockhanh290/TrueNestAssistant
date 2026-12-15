@@ -61,7 +61,7 @@ def parse_answer(raw, keys):
             "sure": sure}
 
 
-def read(text, *, timeout=TIMEOUT, post=None):
+def read(text, *, timeout=TIMEOUT, post=None, module="free_text_ai"):
     """The answer dict, or None.  Never raises.  `post(body, headers, timeout)` -> response dict is a test seam."""
     from db import softreq
     text = str(text or "").strip()[:MAX_CHARS]
@@ -71,7 +71,7 @@ def read(text, *, timeout=TIMEOUT, post=None):
     if not key and post is None:
         return None
     from ai import ai_budget, ai_health
-    ticket = ai_budget.reserve("free_text_ai")
+    ticket = ai_budget.reserve(module)      # SECEMBER: the secretary books its calls as "sec_free_text"
     if ticket is None:
         return None
     started = time.monotonic()

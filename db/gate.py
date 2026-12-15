@@ -88,6 +88,7 @@ FEATURE_TIER = {
     "dashboard": "premium",
     "market": "premium",
     "namebar_nobrand": "premium",
+    "secretary": "premium",        # SECEMBER 14/12 (Khanh): "Gói miễn phí ko có thư ký" -- cards, taps, auto-ask
     "listing_report": "premium",   # LISTINGREPORT L3 (Khanh 11/12): one key for the per-home report and the personal-page report
 }
 
@@ -107,6 +108,7 @@ FEATURE_NAME_VI = {
     "dashboard": "Thống kê Dashboard",
     "market": "Bản tin thị trường",
     "namebar_nobrand": "Tắt logo TrueNest trên ảnh",
+    "secretary": "Chế độ thư ký",   # CHO KHANH DUYET 14/12 (tên trong câu Premium có sẵn)
     "listing_report": "Báo cáo hiệu quả căn và trang",   # name awaits approval (spec 5, 8.3)
 }
 

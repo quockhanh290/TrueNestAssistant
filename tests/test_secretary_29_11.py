@@ -89,6 +89,7 @@ def fresh_db(monkeypatch):
     db.init_db()
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
+        db.set_tier(broker, "premium", days=0)   # SECEMBER 14/12 (Khanh): the secretary is Premium only
     monkeypatch.setattr(config, "WEBAPP_URL", "https://mini.example")
     # SECRETARY2 04/12: the secretary is limited to configured test accounts.
     monkeypatch.setattr(config, "SECRETARY_TEST_IDS", frozenset({A, B, STRANGER}), raising=False)
@@ -600,7 +601,7 @@ def test_business_send_is_called_only_after_the_lock_and_only_from_the_tap_handl
                 if (isinstance(func, ast.Attribute) and func.attr == "send_text"
                         and isinstance(func.value, ast.Name) and func.value.id == "tg_business"):
                     callers.append(rel)
-    assert named == ["broker_clients/feat_tg_business.py"]
+    assert set(named) == {"broker_clients/feat_tg_business.py"}   # SECEMBER: auto_send/auto_edit live there too
     assert callers == ["broker_clients/feat_secretary.py"]
     source = (ROOT / "broker_clients" / "feat_secretary.py").read_text(encoding="utf-8")
     send_fn = source[source.index("async def _send_kind"):source.index("async def sec_cb")]

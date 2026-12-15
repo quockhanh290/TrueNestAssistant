@@ -3,6 +3,8 @@
 The bot never writes to a customer on its own.  It prepares a card in the broker's chat with the bot; the broker's tap
 on "Gửi câu hỏi" / "Gửi căn phù hợp" is the only thing that reaches feat_tg_business.send_text.  Rules live in
 db.secretary (R24); this file reads the update, calls them and lays out the broker's messages.
+SECEMBER 14/12 (Khanh): the one exception is the broker's own "tự hỏi khách" setting (Premium): questions only,
+sent by broker_clients.feat_secretary_auto; sending listings still needs the broker's tap.
 
 Group -5, before every other handler: a business update stops here (ApplicationHandlerStop), so the flood gate,
 last-seen stamp and the intake never treat a customer as a bot user.
@@ -16,7 +18,7 @@ from telegram.ext import ApplicationHandlerStop, CallbackQueryHandler
 
 from broker_clients import feat_tg_business as tg_business
 from core.utils import get_pronoun
-from db import secretary, vntime
+from db import secretary, secretary_auto, vntime
 
 log = logging.getLogger(__name__)
 GROUP = -5
@@ -64,6 +66,11 @@ B_ASK, B_MATCH, B_SAVE, B_SKIP, B_OFF = ("Gửi câu hỏi", "Gửi căn phù h�
                                          "Tắt chế độ thư ký")
 B_ON = "Bật chế độ thư ký"
 B_FAILED = "Chưa gửi được"
+# SECEMBER 14/12: lines of a card that the auto-ask flow built.  CHO KHANH DUYET 14/12
+T_AUTO_CONFIRMED = "✅ Khách đã xác nhận nhu cầu (em đã tự hỏi khách theo cài đặt Tự hỏi khách)"
+T_AUTO_UNCONFIRMED = "⚠️ Khách chưa xác nhận (em đã tự hỏi, khách chưa trả lời hết)"
+T_AUTO_FREE = "Yêu cầu khác của khách: {text}"
+T_AUTO_LAST = "Em đã tự hỏi khách theo cài đặt của {pn}. Tin gửi căn chỉ đi khi {pn} bấm nút bên dưới."
 
 
 def _clock(ts):
@@ -77,7 +84,12 @@ def _cb(card_id, action):
 def card_text(card, view, pn, status):
     lines = ["📨 Khách mới hỏi thuê (chế độ thư ký)",
              "Khách: " + (view["name"] or "(chưa có tên)"),
-             "Nhu cầu: " + (view["summary"] or "chưa đọc được nhu cầu cụ thể"),
+             "Nhu cầu: " + (view["summary"] or "chưa đọc được nhu cầu cụ thể")]
+    if card.get("free_text"):
+        lines.append(T_AUTO_FREE.format(text=card["free_text"]))
+    if card.get("auto_state"):
+        lines.append(T_AUTO_CONFIRMED if card["auto_state"] == "confirmed" else T_AUTO_UNCONFIRMED)
+    lines += [
              ("Cần hỏi thêm: " + ", ".join(view["missing_labels"])) if view["missing_labels"]
              else "Khách đã cung cấp đủ thông tin chính"]
     if view["match_count"]:
@@ -89,7 +101,10 @@ def card_text(card, view, pn, status):
     else:
         lines.append("⚠️ " + WHY.get(status, WHY["error"]).format(pn=pn) + ": bấm gửi để em đưa nội dung cho " + pn
                      + " sao chép")
-    lines.append(f"Em chưa gửi tin nhắn nào cho khách. Em chỉ gửi khi {pn} bấm nút gửi bên dưới.")
+    if card.get("auto_state"):
+        lines.append(T_AUTO_LAST.format(pn=pn))
+    else:
+        lines.append(f"Em chưa gửi tin nhắn nào cho khách. Em chỉ gửi khi {pn} bấm nút gửi bên dưới.")
     return "\n".join(lines)
 
 
@@ -137,6 +152,11 @@ async def _on_connection(update, ctx):
         await ctx.bot.send_message(res["chat_id"], T_NOT_BROKER)
     elif kind == "not_allowed":
         await ctx.bot.send_message(res["chat_id"], T_NOT_ALLOWED.format(pn=pn))
+    elif kind == "enabled" and not res.get("premium"):
+        # SECEMBER 14/12 (Khanh): no secretary on Free -- the shared Premium prompt instead of the explanation
+        from broker_clients import feat_secretary_auto
+        await asyncio.to_thread(secretary_auto.claim_tier_notice, info["user_id"], None, True)
+        await feat_secretary_auto.send_tier_notice(ctx.bot, info["user_id"])
     elif kind == "enabled":
         text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res.get("can_reply") else "")
         await ctx.bot.send_message(res["chat_id"], text, reply_markup=InlineKeyboardMarkup(
@@ -163,7 +183,12 @@ async def on_business_update(update, ctx):
                 connection = await asyncio.to_thread(secretary.get_connection, info.get("connection_id"))
                 from db import consent
                 if connection is None or consent.state(connection["broker_id"]) != "required":
-                    await asyncio.to_thread(secretary.receive_message, info, edited=edited)
+                    result = await asyncio.to_thread(secretary.receive_message, info, edited=edited)
+                    from broker_clients import feat_secretary_auto
+                    if result.get("action") == "auto":           # SECEMBER: the customer typed an answer
+                        await feat_secretary_auto.on_typed(ctx, result)
+                    elif result.get("why") == "tier" and result.get("notify"):
+                        await feat_secretary_auto.send_tier_notice(ctx.bot, result["broker_id"])
     except Exception:
         log.exception("secretary: business update failed")   # never the message text
     raise ApplicationHandlerStop
@@ -173,6 +198,8 @@ async def sweep_job(ctx):
     """Every SWEEP_SECONDS: quiet customers become cards in the broker's chat; old data is purged."""
     try:
         old = await asyncio.to_thread(secretary.purge_old)
+        from broker_clients import feat_secretary_auto
+        await feat_secretary_auto.sweep(ctx)      # SECEMBER: auto-ask questions; ended flows become cards below
         built = await asyncio.to_thread(secretary.build_due_cards)
         cards = await asyncio.to_thread(secretary.pending_cards)   # new cards + cards the broker's chat refused before
         replaced = {c["card_id"]: c["old_message_id"] for c in built if c.get("old_message_id")}   # SECFIX: updated cards
@@ -405,6 +432,11 @@ async def _save(q, card):
 def register(app):
     app.add_handler(tg_business.BusinessHandler(on_business_update), group=GROUP)
     app.add_handler(CallbackQueryHandler(sec_cb, pattern=r"^sec:"), group=GROUP)
+    from telegram.ext import CommandHandler
+    from broker_clients import feat_secretary_auto
+    app.add_handler(CallbackQueryHandler(feat_secretary_auto.callback, pattern=r"^" + secretary_auto.CB + ":"),
+                    group=GROUP)                                                     # SECEMBER: the customer's taps
+    app.add_handler(CommandHandler("thukyauto", feat_secretary_auto.cmd_auto), group=GROUP)
 
 
 def register_job(app):

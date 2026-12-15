@@ -787,6 +787,8 @@ ROUTES = [
     Route("POST", "/api/listings/confirm-available", lambda r: api.confirm_available_bulk(r.broker, r.body)),
     Route("GET", "/api/share-mode", lambda r: api.get_share_mode(r.broker, r.q.get("lang"))),
     Route("PUT", "/api/share-mode", lambda r: api.put_share_mode(r.broker, r.body)),
+    Route("GET", "/api/secretary/auto", lambda r: api.get_secretary_auto(r.broker)),          # SECEMBER 14/12
+    Route("PUT", "/api/secretary/auto", lambda r: api.put_secretary_auto(r.broker, r.body)),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
           idempotent=True),
     # Bytes are deliberately handled by Handler._upload_photo rather than the

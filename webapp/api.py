@@ -1753,6 +1753,24 @@ def get_share_mode(broker_id, lang=None):
     ]}, 200
 
 
+def get_secretary_auto(broker_id):
+    """SECEMBER 14/12: Settings > Secretary > auto-ask (the screen waits for an approved 390px mock)."""
+    from db import secretary_auto
+    return secretary_auto.settings_view(broker_id), 200
+
+
+def put_secretary_auto(broker_id, body):
+    from db import gate, secretary_auto
+    refusal = gate.feature_refusal(broker_id, secretary_auto.FEATURE)
+    if refusal:
+        return dict(refusal, error="tier_required"), 403
+    try:
+        secretary_auto.set_settings(broker_id, body or {})
+    except ValueError as exc:
+        return {"error": str(exc)}, 400
+    return secretary_auto.settings_view(broker_id), 200
+
+
 def put_share_mode(broker_id, body):
     from db import availability as availability_rules
     try:

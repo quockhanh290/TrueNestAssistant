@@ -258,6 +258,8 @@ def test_8_the_secretary_stores_no_customer_text_for_a_broker_who_must_agree(rw,
     # SECRETARY2 05/12: the secretary only runs for SECRETARY_TEST_IDS, so the two test brokers are put on that list.
     from core import config
     monkeypatch.setattr(config, "SECRETARY_TEST_IDS", {T, NEWB})
+    from db import secretary_auto        # SECEMBER 14/12 (Khanh): the secretary is Premium only
+    monkeypatch.setattr(secretary_auto, "is_premium", lambda *a, **k: True)
     new_broker(rw)
     rw.named_broker(T)
     consent().accept(T, *versions())

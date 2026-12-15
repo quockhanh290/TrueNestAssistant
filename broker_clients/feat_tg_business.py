@@ -8,6 +8,8 @@ Rules kept here:
 - nothing in this module reads message text for any purpose but handing it back to the caller;
 - ``send_text`` is the only function in the repository that passes ``business_connection_id`` to a send
   call (a test scans the source for this), and the secretary handler calls it only after the broker's tap.
+- SECEMBER 14/12 (Khanh): ``auto_send`` / ``auto_edit`` are the auto-ask flow's own sends (the broker switched
+  "tự hỏi khách" on, Premium); only broker_clients.feat_secretary_auto calls them (a test scans for this).
 """
 from telegram import Update
 from telegram.ext import BaseHandler
@@ -46,6 +48,9 @@ def message_info(msg):
             "from_id": sender.id if sender else None,
             "from_is_bot": bool(sender.is_bot) if sender else False,
             "name": (getattr(sender, "full_name", None) or getattr(sender, "first_name", None) or "") if sender else "",
+            "language_code": getattr(sender, "language_code", None) if sender else None,
+            # SECEMBER: a message this bot sent on the broker's behalf comes back with sender_business_bot set
+            "sent_by_bot": getattr(msg, "sender_business_bot", None) is not None,
             "text": getattr(msg, "text", None) or getattr(msg, "caption", None) or "",
             "date_ts": msg.date.timestamp() if getattr(msg, "date", None) else None}
 
@@ -67,6 +72,23 @@ def business_message_of(update):
 async def send_text(bot, connection_id, chat_id, text):
     """Send ``text`` into a customer's chat as the broker.  CALL ONLY AFTER THE BROKER TAPPED SEND."""
     return await bot.send_message(chat_id=chat_id, text=text, business_connection_id=connection_id)
+
+
+async def auto_send(bot, connection_id, chat_id, text, reply_markup=None, silent=False):
+    """SECEMBER: one question of the auto-ask flow into the customer's chat as the broker."""
+    return await bot.send_message(chat_id=chat_id, text=text, reply_markup=reply_markup,
+                                  disable_notification=silent, business_connection_id=connection_id)
+
+
+async def auto_edit(bot, connection_id, chat_id, message_id, text, reply_markup=None):
+    """SECEMBER: redraw a flow message (Bot API 7.5: editing business messages takes business_connection_id)."""
+    return await bot.edit_message_text(chat_id=chat_id, message_id=message_id, text=text, reply_markup=reply_markup,
+                                       business_connection_id=connection_id)
+
+
+async def auto_edit_markup(bot, connection_id, chat_id, message_id, reply_markup=None):
+    return await bot.edit_message_reply_markup(chat_id=chat_id, message_id=message_id, reply_markup=reply_markup,
+                                               business_connection_id=connection_id)
 
 
 class BusinessHandler(BaseHandler):

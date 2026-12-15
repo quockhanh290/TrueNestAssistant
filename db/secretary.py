@@ -7,6 +7,10 @@ Privacy: a customer message is kept only when it is a rental request (or a follo
 greetings and private talk are dropped on arrival (nothing stored, nothing logged).  Switching the secretary off
 deletes every row of the connection.  Cards and waiting texts are purged after CARD_KEEP_SECONDS.
 
+SECEMBER 14/12 (Khanh): the whole secretary is Premium (db.gate feature "secretary"; a Free broker's customer
+messages are dropped on arrival), and a broker may switch on "tự hỏi khách" (db.secretary_auto): only then, and only
+for a new customer or one silent for 30 days, the bot asks the customer itself after the broker stayed silent.
+
 Logic only (R24): no telegram import; the Telegram calls are in broker_clients.feat_tg_business, the handlers in
 broker_clients.feat_secretary.
 """
@@ -94,9 +98,14 @@ def ensure(conn):
     for table, column, ddl in (("business_inbox", "tries", "INTEGER NOT NULL DEFAULT 0"),
                                ("business_cards", "message_ids_json", "TEXT NOT NULL DEFAULT '[]'"),
                                ("business_cards", "send_tries", "INTEGER NOT NULL DEFAULT 0"),
-                               ("business_cards", "failed_json", "TEXT NOT NULL DEFAULT '[]'")):
+                               ("business_cards", "failed_json", "TEXT NOT NULL DEFAULT '[]'"),
+                               # SECEMBER 14/12: cards from the auto-ask flow ('confirmed' / 'unconfirmed')
+                               ("business_cards", "auto_state", "TEXT NOT NULL DEFAULT ''"),
+                               ("business_cards", "free_text", "TEXT NOT NULL DEFAULT ''")):
         if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+    from . import secretary_auto
+    secretary_auto.ensure(conn)
 
 
 def _rows(sql, args=(), path=None):
@@ -164,15 +173,17 @@ def register_connection(info, path=None):
             " rights_json=excluded.rights_json, is_enabled=1, updated_at=excluded.updated_at",
             (info["id"], info["user_id"], chat_id, 1 if info.get("can_reply") else 0, rights, now, now))
         conn.commit()
+    from . import secretary_auto
     return {"result": "updated" if existing else "enabled", "chat_id": chat_id, "broker_id": info["user_id"],
-            "can_reply": bool(info.get("can_reply"))}
+            "can_reply": bool(info.get("can_reply")), "premium": secretary_auto.is_premium(info["user_id"], path)}
 
 
 def purge_connection(connection_id, path=None):
     """Delete everything kept for one connection (waiting texts, cards, the connection row)."""
     with closing(connect(path)) as conn:
         ensure(conn)
-        for table in ("business_inbox", "business_cards", "business_connections"):
+        for table in ("business_inbox", "business_cards", "business_auto_flows", "business_auto_seen",
+                      "business_connections"):
             conn.execute(f"DELETE FROM {table} WHERE connection_id=?", (connection_id,))
         conn.commit()
 
@@ -223,17 +234,12 @@ def turn_on(broker_id, path=None):
 _UNACCENTED_VI = re.compile(r"\b(tim|thue|nha|can ho|phong ngu|pn|trieu|tr|gia|khu|ngan sach|dang)\b")
 
 
-def detect_lang(text):
-    """vi or en (the two languages the secretary has client text for; ko/zh/ru customers get en)."""
-    import unicodedata
-    from .post_lang import detect_language
-    lang = detect_language(text) or "vi"
-    if lang == "en":
-        folded = unicodedata.normalize("NFD", text.lower()).replace("đ", "d")
-        folded = "".join(c for c in folded if unicodedata.category(c) != "Mn")
-        if len(_UNACCENTED_VI.findall(folded)) >= 3:
-            return "vi"   # Vietnamese typed without accents has no marked words
-    return lang if lang == "vi" else "en"
+def detect_lang(text, language_code=None):
+    """SECEMBER 14/12 (Khanh): vi/en/ru/zh/ko by the renter bot's rule, then Vietnamese typed without accents, then the
+    customer's Telegram language, then vi (db.secretary_auto.detect_lang).  Customer texts exist in vi/en only:
+    every caller maps another language to en (CLIENT_LANGS)."""
+    from . import secretary_auto
+    return secretary_auto.detect_lang(text, language_code)
 
 
 def read_request(text):
@@ -262,8 +268,15 @@ def receive_message(info, *, edited=False, path=None):
     if info.get("chat_type") != "private":
         return {"action": "ignored", "why": "not_private"}
     customer = info.get("from_id")
+    if info.get("sent_by_bot"):
+        return {"action": "ignored", "why": "own_bot"}   # SECEMBER: a message this bot sent for the broker
+    from . import secretary_auto as auto
+    now_ts = info.get("date_ts") or _now()
     if (not info.get("from_is_bot") and customer is not None and customer != info["chat_id"]
             and customer in (row["broker_id"], row["user_chat_id"])):
+        auto.drop_flow(row["connection_id"], info["chat_id"], path)   # SECEMBER: the broker writes -> the flow stops
+        if auto.is_premium(row["broker_id"], path):
+            auto.touch_seen(row["connection_id"], info["chat_id"], now_ts, path)
         # SECFIX 14/12: the broker answered the customer himself -> no card for what was waiting (a card already
         # shown stays).  Waiting texts and cards not yet shown (send still pending) of this chat are dropped.
         _run("DELETE FROM business_inbox WHERE connection_id=? AND chat_id=?",
@@ -275,8 +288,24 @@ def receive_message(info, *, edited=False, path=None):
             or customer in (row["broker_id"], row["user_chat_id"])):
         return {"action": "ignored", "why": "not_customer"}   # the broker's own message, a bot, anything not the customer
     text = (info.get("text") or "").strip()
+    flow = auto.flow_for_chat(row["connection_id"], info["chat_id"], path)
+    if flow is not None and flow["state"] != "pending":
+        # SECEMBER: the customer answers the flow by typing (a flow already started runs to its end, Premium or not)
+        if not text:
+            return {"action": "silent"}
+        reply = auto.on_text(flow, text, now_ts, path)
+        return {"action": "auto", "flow_id": flow["flow_id"], "view": reply["send"]}
+    if not auto.is_premium(row["broker_id"], path):
+        # SECEMBER 14/12 (Khanh): no secretary on Free -- the message is dropped on arrival, nothing kept
+        return {"action": "ignored", "why": "tier", "broker_id": row["broker_id"],
+                "notify": auto.claim_tier_notice(row["broker_id"], now_ts, path=path)}
+    previous = auto.touch_seen(row["connection_id"], info["chat_id"], now_ts, path)
     if not text:
         return {"action": "silent"}
+    if flow is not None:
+        auto.pending_message(flow, text, now_ts, path)
+    elif auto.eligible(row, previous, now_ts, path):
+        auto.start_pending(row, info, text, now_ts, path)
     followup = open_followup_card(row["connection_id"], info["chat_id"], path) is not None
     _parsed, _area, is_need, signals = read_request(text)
     waiting = _rows("SELECT 1 FROM business_inbox WHERE connection_id=? AND chat_id=? LIMIT 1",
@@ -438,6 +467,9 @@ def build_due_cards(path=None, now=None):
             if not conn_row or not conn_row["is_enabled"]:
                 _run("DELETE FROM business_inbox WHERE id IN (%s)" % marks, ids, path)
                 continue
+            from . import secretary_auto
+            if secretary_auto.flow_for_chat(connection_id, chat_id, path) is not None:
+                continue      # SECEMBER: the auto-ask flow builds this customer's card when it ends
             earlier = open_followup_card(connection_id, chat_id, path, now)
             if earlier is not None:       # the answer to the follow-up question: update that card
                 out.append(_fold_followup(earlier, items, now, path))
@@ -465,6 +497,38 @@ def build_due_cards(path=None, now=None):
             _run("UPDATE business_inbox SET tries=tries+1 WHERE id IN (%s)" % marks, ids, path)
             _run("DELETE FROM business_inbox WHERE id IN (%s) AND tries>=?" % marks, ids + [READ_TRIES], path)
     return out
+
+
+def card_from_flow(flow, *, confirmed, now, path=None):
+    """SECEMBER 14/12: the end of the auto-ask flow -> the broker's usual card (match only the broker's own listings,
+    the same buttons), marked 'confirmed' / 'unconfirmed'.  The customer's waiting texts of the chat join the card."""
+    items = _rows("SELECT * FROM business_inbox WHERE connection_id=? AND chat_id=? ORDER BY sent_at, id",
+                  (flow["connection_id"], flow["chat_id"]), path)
+    draft = dict(flow["parsed"])
+    parsed = dict(draft)
+    if draft.get("accepted_bedrooms"):
+        parsed["bedroom_options"] = list(draft["accepted_bedrooms"])
+    names = [a["district"] for a in draft.get("areas") or () if isinstance(a, dict) and a.get("district")]
+    if len(names) > 1:
+        area = {"district": None, "ward": None, "accepted_areas": names}
+    else:
+        area = {"district": names[0] if names else draft.get("district"), "ward": draft.get("ward"), "accepted_areas": []}
+    req = requirements_from(parsed, area)
+    missing = missing_fields(parsed, area)
+    if "move_in" in draft and "move_in" in missing:
+        missing.remove("move_in")      # asked; the customer said "not sure"
+    card_id = uuid.uuid4().hex[:12]
+    _run("INSERT INTO business_cards (card_id, connection_id, broker_id, chat_id, customer_name, lang, request_text,"
+         " req_json, missing_json, last_customer_at, created_at, message_ids_json, ask_sent_at, auto_state, free_text)"
+         " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (card_id, flow["connection_id"], flow["broker_id"], flow["chat_id"], flow["customer_name"], flow["lang"],
+          "\n".join(i["text"] for i in items), json.dumps(req, ensure_ascii=False), json.dumps(missing),
+          flow["last_customer_at"], now, json.dumps([i["message_id"] for i in items if i["message_id"] is not None]),
+          now, "confirmed" if confirmed else "unconfirmed", draft.get("free_text") or ""), path)
+    if items:
+        ids = [i["id"] for i in items]
+        _run("DELETE FROM business_inbox WHERE id IN (%s)" % ",".join("?" * len(ids)), ids, path)
+    return get_card(card_id, path)
 
 
 def pending_cards(path=None):
@@ -659,6 +723,7 @@ def purge_old(path=None, now=None):
                 (cut,), path)
     _run("DELETE FROM business_cards WHERE created_at < ?", (cut,), path)
     _run("DELETE FROM business_inbox WHERE sent_at < ?", (cut,), path)
+    _run("DELETE FROM business_auto_flows WHERE touched_at < ?", (now - WINDOW_SECONDS,), path)   # SECEMBER safety net
     # cards the broker's chat never accepted: dropped once the retries are used up
     _run("DELETE FROM business_cards WHERE message_id IS NULL AND send_tries>=?", (CARD_SEND_TRIES,), path)
     return [(r["broker_id"], r["message_id"]) for r in old]
