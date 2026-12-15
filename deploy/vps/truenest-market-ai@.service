@@ -15,6 +15,8 @@ ExecStart=/bin/sh -c '/opt/truenest/venv/bin/python -m db.market.ai_reader --sna
 ReadWritePaths=/var/lib/truenest/%i
 ProtectSystem=strict
 ProtectHome=read-only
+# MARKETAI 15/12: SQLite can thu muc tam cho ORDER BY lon; ProtectSystem=strict khoa /tmp -> "disk I/O error" tu 13/12. Thu lai dung truy van duoi sandbox: PrivateTmp=no loi, yes doc 83951 dong.
+PrivateTmp=yes
 Nice=19
 IOSchedulingClass=idle
 MemoryMax=400M
