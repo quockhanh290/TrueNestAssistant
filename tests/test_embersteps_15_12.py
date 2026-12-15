@@ -295,12 +295,15 @@ def test_the_secretary_path_has_neither_new_step(switch):
     assert rules.next_draft_step(dict(done, property_type="house"), "", U1) == "sponsored"
 
 
-def test_the_secretary_step_chooser_never_returns_them(switch):
+def test_the_secretary_step_chooser_never_returns_sponsored(switch):
+    """PTYPE2 15/12: the secretary now asks the home type (after the budget), but NEVER the sponsored question."""
     from db import secretary_auto
     for parsed in ({}, {"max_price": 1}, {"max_price": 1, "bedrooms": 1, "district": "Hải Châu", "move_in": None},
-                   {"max_price": 1, "bedrooms": 1, "district": "Hải Châu", "move_in": None, "free_asked": True}):
-        assert secretary_auto.next_step(parsed) not in ("ptype", "sponsored")
-    assert "ptype" not in secretary_auto.FIELDS and "sponsored" not in secretary_auto.FIELDS
+                   {"max_price": 1, "bedrooms": 1, "district": "Hải Châu", "move_in": None, "free_asked": True},
+                   {"max_price": 1, "bedrooms": 1, "district": "Hải Châu", "move_in": None, "free_asked": True,
+                    "property_type": "house"}):
+        assert secretary_auto.next_step(parsed) != "sponsored"
+    assert "sponsored" not in secretary_auto.FIELDS and "ptype" in secretary_auto.FIELDS
 
 
 # ------------------------------------------------------------------ mutations (in-process)

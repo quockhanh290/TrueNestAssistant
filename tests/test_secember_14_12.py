@@ -21,7 +21,8 @@ from test_secretary_29_11 import (  # noqa: F401  (fixtures + helpers of the fir
     sql, sweep, tap)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FULL = "Cần thuê căn 2pn Sơn Trà dưới 15 triệu"            # budget + bedrooms + area
+NOTYPE = "Cần thuê căn 2pn Sơn Trà dưới 15 triệu"          # budget + bedrooms + area, no home type (the secretary asks it)
+FULL = "Cần thuê nhà 2pn Sơn Trà dưới 15 triệu"            # + "nhà" = a home type, so the older tests do not meet the type question
 NO_BUDGET = "Mình cần thuê căn hộ 2 phòng ngủ ở Sơn Trà"
 VAGUE = "chào anh, cho em hỏi chút"
 WAIT = 5 * 60 + 1
@@ -311,7 +312,7 @@ def test_edit_goes_back_to_one_step_and_returns_to_the_review(feat, fa, bot, clo
     review = reach_review(feat, fa, bot, clock)
     press(fa, bot, data_of(review["markup"], ":ed"))
     menu = bot.edits[-1]
-    assert labels(menu["markup"]) == ["Ngân sách", "Phòng ngủ", "Khu vực", "Ngày vào ở", "Yêu cầu khác", "Xong"]
+    assert labels(menu["markup"]) == ["Ngân sách", "Loại nhà", "Phòng ngủ", "Khu vực", "Ngày vào ở", "Yêu cầu khác", "Xong"]
     assert menu["business_connection_id"] == CONN
     press(fa, bot, data_of(menu["markup"], ":e:budget"))
     question = bot.edits[-1]

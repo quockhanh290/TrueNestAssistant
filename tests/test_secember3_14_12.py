@@ -16,7 +16,7 @@ ONE_FIELD = "tháng này em chuyển 5tr rồi nha"      # reads as a need, one 
 def check_direct_only_with_two_fields(feat, bot, clock):
     connect_broker(feat, bot, clock)
     says(feat, bot, clock, ONE_FIELD)
-    says(feat, bot, clock, "2pn sơn trà 10tr", sender=CUST2, chat=CUST2)
+    says(feat, bot, clock, "nhà 2pn sơn trà 10tr", sender=CUST2, chat=CUST2)
     clock.advance(WAIT)
     sweep(feat, bot)
     assert labels(to_customer(bot, CUST1)[-1]["markup"]) == ["Có", "Không"]

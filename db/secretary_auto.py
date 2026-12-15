@@ -53,7 +53,8 @@ INTENT_MODULE = "sec_intent"
 INTENT_PER_BROKER_DAILY = 200
 POOL_MODULES = (AI_MODULE, INTENT_MODULE)
 
-FIELDS = ("budget", "bedrooms", "area", "move_in", "free")
+# PTYPE2 15/12 (Khanh): "Loại nhà" (ptype) right after the budget, like Ember; the sponsored question is NEVER the secretary's
+FIELDS = ("budget", "ptype", "bedrooms", "area", "move_in", "free")
 ACTIVE = ("intent", "asking", "review", "menu", "editing")
 
 # ------------------------------------------------------------------ text for the CUSTOMER (the broker's own voice)
@@ -96,7 +97,7 @@ AUTO_TEXT = {
 # The BROKER's toast when he taps a button meant for the customer.  KHANH DUYET 14/12
 T_NOT_FOR_BROKER = {"vi": "Nút này để khách trả lời, {pn} không cần bấm ạ.",
                     "en": "This button is for your customer to answer; nothing was changed."}
-_EMBER_QUESTION = {"budget": "ask_budget", "bedrooms": "ask_bedrooms", "move_in": "ask_move_in", "free": "ask_free"}
+_EMBER_QUESTION = {"budget": "ask_budget", "ptype": "ask_ptype", "bedrooms": "ask_bedrooms", "move_in": "ask_move_in", "free": "ask_free"}
 
 
 def _now():
@@ -180,6 +181,9 @@ def question_text(step, lang):
         own = _ember(_EMBER_QUESTION[step], lang)
         if own:
             return own
+    if step == "ptype":      # the renter bot's approved question verbatim (KHANH DUYET 15/12); [[You]] = the broker's pronoun
+        return (_ember("ask_ptype", lang if lang in ("vi", "en", "ru", "zh", "ko") else "en")
+                .replace("[[You]]", _pronoun().capitalize()).replace("[[you]]", _pronoun()))
     if step == "free":
         if _say(lang) == "vi":
             return auto_text("ask_free", "vi")
@@ -450,6 +454,7 @@ def read_text(text, now):
 
 
 _MERGE_GROUPS = (("max_price", "min_price", "budget_approx", "period_price"),
+                 ("property_type", "property_types"),
                  ("bedrooms", "accepted_bedrooms"),
                  ("areas", "district", "ward"))
 
@@ -543,11 +548,17 @@ def pending_message(flow, text, now, path=None):
 
 # ------------------------------------------------------------------ steps
 def next_step(parsed):
+    """Budget, then the home type (unless the first text gave one), then bedrooms / area, move-in, anything else.
+    NEVER ``sponsored`` (the renter bot's own step)."""
     from renter import renter_rules
     skipped = set(parsed.get("sec_skipped") or ())
-    for step in renter_rules.missing_steps(parsed):
-        if step not in skipped:
-            return step
+    missing = [step for step in renter_rules.missing_steps(parsed) if step not in skipped]
+    if missing and missing[0] == "budget":
+        return "budget"
+    if "ptype" not in skipped and renter_rules.ptype_due(parsed):
+        return "ptype"
+    if missing:
+        return missing[0]
     if "move_in" not in parsed:
         return "move_in"
     if not parsed.get("free_asked") and not parsed.get("free_text"):
@@ -596,6 +607,14 @@ def step_view(flow, step, path=None):
         rows = _area_buttons(flow, path)
         rows.append([(_button_label("btn_done", lang), _cb(flow, "ad"))])
         body += "\n" + auto_text("hint_many" if len(rows) > 1 else "hint_one", lang)
+    elif step == "ptype":
+        picked = set(renter_rules.request_types(flow["parsed"]))
+        buttons = [(("✓ " if kind in picked else "") + _button_label("edit_property_" + kind, lang), _cb(flow, "t", kind))
+                   for kind in renter_rules.PTYPES]
+        rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+        rows.append([(_button_label("btn_ptype_any", lang), _cb(flow, "t", "any")),
+                     (_button_label("btn_done", lang), _cb(flow, "td"))])
+        body += "\n" + auto_text("hint_many", lang)
     elif step == "move_in":
         choices = ("this", "next", "later", "unsure")
         rows = [[(_button_label("btn_mi_" + c, lang), _cb(flow, "m", c)) for c in choices[:2]],
@@ -630,8 +649,19 @@ def _value_lines(flow):
     else:
         move_in = _button_label("btn_mi_unsure", lang)
     free = p.get("free_text") or auto_text("value_none", lang)
-    values = {"budget": budget, "bedrooms": beds or "—", "area": area or "—", "move_in": move_in, "free": free}
-    return [(field, auto_text("label_" + field, lang), values[field]) for field in FIELDS]
+    kinds = renter_rules.request_types(p)
+    if kinds:
+        ptype = ", ".join(_button_label("edit_property_" + kind, lang) for kind in kinds)
+    else:
+        ptype = _button_label("edit_property_any", lang) if p.get(renter_rules.PTYPE_ASKED_KEY) else "—"
+    values = {"ptype": ptype, "budget": budget, "bedrooms": beds or "—", "area": area or "—", "move_in": move_in, "free": free}
+    return [(field, _label(field, lang), values[field]) for field in FIELDS]
+
+
+def _label(field, lang):
+    if field == "ptype":       # the renter bot's own label ("Loại nhà" / "Property type"), no new text
+        return _button_label("edit_field_property_type", lang)
+    return auto_text("label_" + field, lang)
 
 
 def review_view(flow, menu=False):
@@ -639,7 +669,7 @@ def review_view(flow, menu=False):
     lines = "\n".join(f"• {label}: {value}" for _f, label, value in _value_lines(flow))
     body = auto_text("review", lang).replace("{lines}", lines)
     if menu:
-        rows = [[(auto_text("label_" + field, lang), _cb(flow, "e", field))] for field in FIELDS]
+        rows = [[(_label(field, lang), _cb(flow, "e", field))] for field in FIELDS]
         rows.append([(_button_label("btn_done", lang), _cb(flow, "x"))])
         return {"text": body + "\n\n" + auto_text("menu", lang), "buttons": rows}
     return {"text": body, "buttons": [[(auto_text("btn_ok", lang), _cb(flow, "ok")),
@@ -801,6 +831,13 @@ def on_tap(flow_id, from_id, action, value, now, path=None):
         elif action in ("dd", "ad") and step == ("bedrooms" if action == "dd" else "area"):
             if step in renter_rules.missing_steps(parsed):
                 parsed["sec_skipped"] = sorted(set(parsed.get("sec_skipped") or ()) | {step})
+        elif action == "t" and step == "ptype":
+            parsed = renter_rules.apply_answer(parsed, "ptype", value)
+            if value != "any":                    # a kind toggles and the same question is drawn again
+                _save(flow, path, parsed=parsed)
+                return {"edit": step_view(flow, step, path)}
+        elif action == "td" and step == "ptype":
+            parsed = renter_rules.apply_answer(parsed, "ptype", "done")     # nothing picked: refused like the bot
         elif action == "m" and step == "move_in":
             parsed["move_in"] = renter_rules.move_in_choice(value, vntime.from_ts(now))
         elif action == "fs" and step == "free":
@@ -815,7 +852,7 @@ def on_tap(flow_id, from_id, action, value, now, path=None):
 
 
 _GROUP = {"budget": ("max_price", "min_price"), "bedrooms": ("bedrooms", "accepted_bedrooms"),
-          "area": ("areas", "district", "ward"), "move_in": ("move_in",)}
+          "area": ("areas", "district", "ward"), "move_in": ("move_in",), "ptype": ("property_type", "property_types")}
 
 
 def _answered(step, state, before, after):
@@ -825,6 +862,9 @@ def _answered(step, state, before, after):
             return False
     elif step == "move_in":
         if not after.get("move_in"):
+            return False
+    elif step == "ptype":
+        if not (after.get("property_type") or after.get("property_types")):
             return False
     else:
         return False

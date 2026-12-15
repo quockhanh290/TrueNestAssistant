@@ -375,6 +375,12 @@ def requirements_from(parsed, area):
             req[key] = parsed[key]
     if parsed.get("budget_approx"):
         req["budget_approx"] = True
+    kinds = [k for k in parsed.get("property_types") or () if isinstance(k, str)]
+    if len(kinds) > 1:      # PTYPE2 15/12: several home types the customer chose; the matcher keeps a home of ANY of them
+        req["property_types"] = kinds
+        req.pop("property_type", None)
+    if parsed.get("kho_ptype_asked"):
+        req["property_type_asked"] = True     # the customer answered the type question: "Nhà" then really means a house
     options = list(parsed.get("bedroom_options") or [])
     if options:
         req["accepted_bedrooms"] = options
@@ -415,7 +421,10 @@ def virtual_client(broker_id, req, path=None):
             "district": req.get("district"), "ward": req.get("ward"),
             "accepted_areas": list(req.get("accepted_areas") or []),
             "excluded_areas": list(req.get("excluded_areas") or []),
-            "property_type": _matching_property_type(req.get("property_type")), "budget_approx": 1 if req.get("budget_approx") else 0,
+            "property_type": (req.get("property_type") if req.get("property_type_asked")
+                              else _matching_property_type(req.get("property_type"))),
+            "requirements_raw": (json.dumps({"property_types": list(req["property_types"])})
+                                 if req.get("property_types") else None), "budget_approx": 1 if req.get("budget_approx") else 0,
             "pets": req.get("pets", ""), "move_in_date": req.get("move_in_date"),
             "lease_months": req.get("lease_months"), "want_amenities": list(req.get("want_amenities") or []),
             "want_views": list(req.get("want_views") or []), "want_lease_type": req.get("want_lease_type"),
