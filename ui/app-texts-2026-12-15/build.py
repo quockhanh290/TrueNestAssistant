@@ -6,7 +6,7 @@ Quét:
   - Câu máy chủ gửi ra app và trang công khai: webapp/*.py, dùng lại bộ quét AST của trang câu chữ bot.
 Không quét: v2 (sắp bỏ), i18n-en.js (bảng dịch tiếng Anh, khoá là câu tiếng Việt đã có ở chỗ gốc), tests.
 Chia nhóm: Môi giới / Người thuê / Quản trị / Dùng chung / Trang công khai. Mỗi trang phần ≤ ~380 KB vì trình xem chỉ hiện ~840 KB đầu.
-Chạy: python3 ui/app-texts-2026-12-15/build.py   -> ui/app-texts-2026-12-15/index.html + phan/phan-*.html"""
+Chạy: python3 ui/app-texts-2026-12-15/build.py   -> ui/app-texts-2026-12-15/index.html + phan/phan-*.html + cau-chu-app.md"""
 import ast
 import html
 import importlib.util
@@ -288,6 +288,28 @@ def main():
         return PAGE % {"head": html.escape(head) + note, "secs": "".join(secs), "total": len(items), "css": css}
 
     (HERE / "index.html").write_text(page(blocks), encoding="utf-8")
+    # MD 15/12 (Khanh: «xuất thành file md»): cùng nội dung, một tệp, nhóm → tệp → từng dòng
+    def md_text(t):
+        return re.sub(r"\s*\n\s*", " ⏎ ", t).replace("|", "\\|").strip()
+    md = ["# Toàn bộ câu chữ mini app TrueNest", "",
+          "Quét tự động từ mã nguồn (commit %s), %d mục. Dựng bằng `python3 ui/app-texts-2026-12-15/build.py`." % (head, len(items)), "",
+          "- **Màn**: chữ viết trong giao diện v3 (tiêu đề, nhãn, nút, trạng thái rỗng/lỗi…). Thẻ HTML đã bỏ, các mảnh chữ nối bằng « · ».",
+          "- **Máy chủ**: câu máy chủ soạn rồi gửi ra app hoặc trang công khai.",
+          "- **Bảng câu**: câu tiếng Việt app người thuê đọc qua khoá từ `renter/renter_text.py` (dùng chung với bot Ember).",
+          "- `{…}` là dữ liệu điền lúc chạy; « ⏎ » là xuống dòng. Mỗi dòng ghi `tệp:dòng` và đoạn mã ngay trước chuỗi.", "",
+          "## Mục lục", ""]
+    for g in groups:
+        c = cnt[g]
+        md.append("- [%s](#%s): %d chữ trên màn · %d câu máy chủ · %d câu bảng · %d tệp"
+                  % (GROUPS[g], re.sub(r"[^\w\- ]", "", GROUPS[g].lower()).strip().replace(" ", "-"), c["man"], c["may"], c["bang"], len(groups[g])))
+    for g, files in groups.items():
+        md += ["", "## " + GROUPS[g], ""]
+        for f, its in files.items():
+            md += ["", "### `%s` (%d)" % (f, len(its)), ""]
+            for it in its:
+                w = (" · " + str(it["w"]).replace("`", "'")) if it["w"] else ""
+                md.append("- **%s** · %s  \n  `%s:%d%s`" % (LAB[it["k"]], md_text(it["t"]), it["f"].rsplit("/", 1)[-1], it["l"], w))
+    (HERE / "cau-chu-app.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     parts, curp, size = [], [], 0
     for b in blocks:
         n = len(b[2].encode("utf-8"))
