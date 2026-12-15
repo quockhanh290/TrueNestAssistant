@@ -1192,6 +1192,12 @@ H_CSS = """
 .box .info .ft.on{animation:ftin .45s ease-out}
 @media (prefers-reduced-motion:reduce){.box .mid .dev,.box .info .ft.on{animation:none!important}}
 .allf .fg{box-shadow:none}
+.allh .fgs{display:block;max-width:760px;margin-top:22px;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.allh .fg{border-radius:0;background:none;box-shadow:none;padding:0 2px;border-bottom:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.allh .fg summary{min-height:58px;font-size:16px}
+.allh .fg summary .num{font-size:14px}
+.allh .fg ul{padding:2px 0 18px 2px}
+.allh .note{margin-top:16px}
 """
 
 

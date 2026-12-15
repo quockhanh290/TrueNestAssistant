@@ -258,6 +258,37 @@ WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn h�
  ("Hỗ trợ đúng ngôn ngữ của bạn", "Dùng tiếng Việt, Anh, Nga, Trung hoặc Hàn xuyên suốt từ lúc mô tả nhu cầu đến khi đọc thông tin từng căn."),
  ("Miễn phí cho người đi thuê", "Dùng hoàn toàn miễn phí. TrueNest không đứng ra làm bên thứ ba ký hợp đồng thuê nhà.")], KH_ICONS)
 
+# «Chi tiết đắt giá khác» ngay trước Bảng giá (bạn 15/12): chỉ tiện ích chưa giới thiệu ở Khối 2 và Khối 4,
+# 3 nhóm accordion kẻ mảnh, mặc định đóng, không khung thẻ.
+H_EXTRA = [
+ ("Xử lý tin & Ảnh thông minh", [
+  ("Tự động ghép ảnh rời từ Zalo vào đúng bài đăng theo giờ nhận.", ""),
+  ("Thêm bot vào nhóm chat Telegram để tự gom nguồn căn từ đồng nghiệp.", ""),
+  ("Lọc danh sách căn thiếu thông tin để bổ sung nhanh một lần.", ""),
+  ("Cài đặt sẵn điều khoản mặc định (đặt cọc, thời hạn thuê, thú cưng).", "")]),
+ ("Chăm khách & Tăng tốc chốt deal", [
+  ("Đăng tìm căn liên môi giới mà vẫn giấu kín số điện thoại khách.", ""),
+  ("Gõ @bot kèm từ khóa trong bất kỳ khung chat nào để gửi thẻ căn tức thì.", S),
+  ("Bộ mẫu tin nhắn chăm khách sẵn có theo từng ngôn ngữ.", ""),
+  ("Tự động nhắc làm mới tin quá 7 ngày và hỏi xác nhận phòng trống 1 chạm.", "")]),
+ ("Trợ lý nhắc việc & Đa thiết bị", [
+  ("Bản tin nhắc việc sáng – trưa – tối và Checklist chốt việc lúc 21h.", ""),
+  ("Nhắc lịch gia hạn hợp đồng khi khách cũ sắp hết hạn thuê.", ""),
+  ("Giao diện chia 2 cột chuyên biệt khi mở trên máy tính và iPad.", ""),
+  ("4 bộ màu giao diện cùng chế độ Sáng/Tối tự động theo hệ thống.", "")]),
+]
+
+def all_h(groups):
+    out = []
+    for g, items in groups:
+        lis = "".join(f'<li><svg class="ic"><use href="#i-tick"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for t, l in items)
+        out.append(f'<details class="fg"><summary>{ESC(g)} <b class="num">{len(items)}</b></summary><ul>{lis}</ul></details>')
+    return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">Chi tiết đắt giá khác</p>\n'
+            '  <h2 class="h2" style="margin-top:8px;max-width:760px">Còn nhiều trợ thủ nhỏ giúp bạn tiết kiệm từng phút mỗi ngày.</h2>\n'
+            '  <p class="lead" style="margin-top:10px">Những tiện ích âm thầm xử lý khâu hậu trường để bạn rảnh tay chốt khách.</p>\n'
+            f'  <div class="fgs">{"".join(out)}</div>\n'
+            '  <p class="note">Gói Premium 149.000 đ / tháng · Dùng thử miễn phí 14 ngày.</p>\n</div></section>')
+
 T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
 
@@ -275,7 +306,7 @@ BLOCKS = {
           + "\n" + all_list(KH, SHOWN["g"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
  "h-chot/index.html": {
    "why-mg": WHY_MG_H,
-   "all-mg": all_list(mg_h(), SHOWN["h"], *T_MG, opened=False, note_text=H_NOTE),
+   "all-mg": all_h(H_EXTRA),
    "why-kh": WHY_KH_H,
    "all-kh": all_list(KH, SHOWN["dg-kh"], *T_KH, opened=False, note=False)},
  "c-trung-bay/index.html": {
