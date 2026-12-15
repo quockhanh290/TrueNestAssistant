@@ -2468,6 +2468,10 @@ def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
                "Hiện logo TrueNest", "Gói Premium mới tắt được", " · ", "Xem gói Premium", "Gói Premium mới tắt được ·"}
     new_parts = [x for x in visible(b["html"]) if x.strip() not in {n.strip() for n in namebar}] if path == "/settings/post" else visible(b["html"])
     old_parts = visible(a["html"])
+    # SECSCREEN 15/12 (mau Khanh duyet 15/12): dong moi «Thu ky» o nhom Thiet lap cua Cai dat; bo dung hai chu cua dong do roi so phan con lai
+    if path == "/settings":
+        secscreen = {"Thư ký", "Trả lời và hỏi nhu cầu khách khi bạn chưa kịp xem tin"}
+        new_parts = [x for x in new_parts if x.strip() not in secscreen]
     if path == "/profile/notifications":
         # VIEWFIX 12/12 (Khanh duyet chu): cong tac notify_booking gio chi chan tin nhac, dong phu doi dung mot cau
         viewfix = "Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà "

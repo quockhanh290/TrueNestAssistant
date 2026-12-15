@@ -179,7 +179,7 @@
       UI.sheet(T('Câu chào'), function (box, sh) {
         box.innerHTML = '<div class="field"><label for="sc-greet">' + esc(T('Câu thư ký chào khách')) + '</label><textarea id="sc-greet" rows="4" maxlength="' + max + '"></textarea>' +
           '<span class="sc-hint sc-count" data-count></span></div>' +
-          '<p class="sc-hint">' + esc(T('{tên MG} tự thay bằng tên của bạn. Tối đa {n} ký tự.', { n: max })) + '</p>' +
+          '<p class="sc-hint">' + esc(T('{token} tự thay bằng tên của bạn. Tối đa {n} ký tự.', { token: '{tên MG}', n: max })) + '</p>' +
           '<div class="sc-acts" style="margin:0 0 12px"><button type="button" class="tn-btn tn-btn--soft" data-default>' + esc(T('Dùng câu mặc định')) + '</button></div>' + saveBtn();
         var ta = box.querySelector('textarea'), cnt = box.querySelector('[data-count]');
         ta.value = S.greet_text || def;

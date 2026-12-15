@@ -2323,7 +2323,7 @@ window.TrueNestI18nEN = {
  "{src} mang nhiều lượt mở nhất ({n}) nhưng chỉ {k} liên hệ. Bài {srcp} nên ghi giá và khu vực cụ thể.": "{src} brings the most page opens ({n}) but only {k} contacts. Your {srcp} posts should state the price and area.",
  "{src} mang {n} lượt xem nhưng chưa ai liên hệ.": "{src} brought {n} views but nobody has made contact.",
  "{status} (cũ)": "{status} (old)",
- "{tên MG} tự thay bằng tên của bạn. Tối đa {n} ký tự.": "{tên MG} is replaced by your name. Up to {n} characters.",
+ "{token} tự thay bằng tên của bạn. Tối đa {n} ký tự.": "{token} is replaced by your name. Up to {n} characters.",
  "· {no} không xem được": "· {no} can't view",
  "· {n}/{cap} căn đã đề xuất": "· {n}/{cap} listings proposed",
  "· đến {date}": "· until {date}",

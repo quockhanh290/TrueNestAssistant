@@ -3040,7 +3040,7 @@ SECSCREEN_EN = {
     "(thư ký luôn chờ theo số phút đã chọn)": "(the secretary always waits the chosen minutes)",
     "Chọn giờ bắt đầu và giờ kết thúc khác nhau.": "Choose a start time and an end time that differ.",
     "Câu thư ký chào khách": "The secretary's greeting to clients",
-    "{tên MG} tự thay bằng tên của bạn. Tối đa {n} ký tự.": "{tên MG} is replaced by your name. Up to {n} characters.",
+    "{token} tự thay bằng tên của bạn. Tối đa {n} ký tự.": "{token} is replaced by your name. Up to {n} characters.",
     "Dùng câu mặc định": "Use the default greeting",
 }
 EN.update({k: v for k, v in SECSCREEN_EN.items() if k not in EN})
