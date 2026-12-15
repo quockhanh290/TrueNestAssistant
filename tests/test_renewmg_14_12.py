@@ -154,8 +154,8 @@ def test_reminder_goes_through_the_broker_bot_not_the_renter_bot(h):
     msg = out[0]
     assert msg["text"].startswith("⏰ Hợp đồng thuê của khách Khach Rieng sẽ hết hạn")
     assert "Khach Rieng" in msg["text"] and "10/11/2027" in msg["text"] and "còn 30 ngày" in msg["text"]
-    assert _cbs(msg) == [f"rnw:{_hex(deal)}:y", f"rnw:{_hex(deal)}:o"]
-    assert [b.text for row in msg["markup"].inline_keyboard for b in row] == ["Khách ở tiếp — gia hạn", "Khách dọn đi"]
+    assert _cbs(msg) == [f"rnw:{_hex(deal)}:y", f"rnw:{_hex(deal)}:o", f"rnw:{_hex(deal)}:u30"]
+    assert [b.text for row in msg["markup"].inline_keyboard for b in row] == ["Khách ở tiếp — gia hạn", "Khách dọn đi", "Chưa chắc"]
     with closing(sqlite3.connect(config.DB_PATH)) as conn:       # nothing for the renter lane
         try:
             n = conn.execute("SELECT COUNT(*) FROM renter_message_queue").fetchone()[0]
@@ -179,7 +179,7 @@ def test_english_text(h):
     msg = _send_mark(h, _ts(2027, 11, 3, 9, 5))[0]
     assert msg["text"].endswith("ends around 10 Nov 2027 (7 days left). Is the client staying on? Tap below.")
     assert [b.text for row in msg["markup"].inline_keyboard for b in row] == [
-        "Client is staying on — renew", "Client is moving out"]
+        "Client is staying on — renew", "Client is moving out", "Not sure"]
 
 
 def test_quiet_hours_push_the_reminder_to_06_00(h):
@@ -287,3 +287,53 @@ def test_a_sent_mark_is_never_queued_again_by_a_later_edit(h):
     db.deals.update_deal(deal["id"], OWNER, OWNER, "bot", notes="doi ghi chu")
     assert [r["payload"]["days"] for r in _unsent(h, deal)] == [7]
     assert len(_rem(h, deal)) == 2                                # one sent 30, one waiting 7
+
+
+def _state(deal):
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:
+        return conn.execute("SELECT COUNT(*) FROM deal_renewals WHERE deal_id=?", (deal["id"],)).fetchone()[0]
+
+
+def test_not_sure_on_30_writes_nothing_and_7_still_comes(h):
+    deal = _own(h)
+    _send_mark(h, _ts(2027, 10, 11, 9, 5))
+    out = _msgs(h.tap(OWNER, f"rnw:{_hex(deal)}:u30"))
+    assert "em sẽ nhắc lại" in "\n".join(e.get("text") or "" for e in out)
+    assert _state(deal) == 0 and _renewals(deal["id"]) == []
+    assert [r["payload"]["days"] for r in _unsent(h, deal)] == [7]
+    msg = _send_mark(h, _ts(2027, 11, 3, 9, 5))
+    assert len(msg) == 1 and "còn 7 ngày" in msg[0]["text"]
+
+
+def test_not_sure_on_7_queues_one_final_reminder_two_days_before(h):
+    deal = _own(h)
+    msg = _send_mark(h, _ts(2027, 11, 3, 9, 5))[0]
+    assert _cbs(msg)[-1] == f"rnw:{_hex(deal)}:u7"
+    h.tap(OWNER, f"rnw:{_hex(deal)}:u7")
+    h.tap(OWNER, f"rnw:{_hex(deal)}:u7")                       # twice: still one
+    assert _state(deal) == 0
+    final = [r for r in _unsent(h, deal) if r["payload"]["days"] == 2]
+    assert len(final) == 1 and final[0]["not_before"] == _ts(2027, 11, 8)
+    last = _send_mark(h, _ts(2027, 11, 8, 9, 5))
+    assert len(last) == 1 and "còn 2 ngày" in last[0]["text"]
+    assert [b.text for row in last[0]["markup"].inline_keyboard for b in row] == ["Khách ở tiếp — gia hạn", "Khách dọn đi"]
+    h.tap(OWNER, f"rnw:{_hex(deal)}:u7")                       # a late tap after the final one: no new reminder
+    assert _unsent(h, deal) == []
+
+
+def test_final_reminder_respects_quiet_hours_and_dropping(h):
+    notify.set_quiet_hours(OWNER, {"mode": "custom", "start": "08:00", "end": "12:00"})
+    deal = _own(h)
+    h.clock.set(_ts(2027, 11, 3, 13))
+    h.tap(OWNER, f"rnw:{_hex(deal)}:u7")
+    final = [r for r in _unsent(h, deal) if r["payload"]["days"] == 2][0]
+    assert final["not_before"] == _ts(2027, 11, 8, 12)
+    h.tap(OWNER, f"rnw:{_hex(deal)}:o")                        # moved out: the final reminder goes too
+    assert _unsent(h, deal) == []
+
+
+def test_not_sure_by_another_broker_is_refused(h):
+    deal = _own(h)
+    h.tap(OTHER, f"rnw:{_hex(deal)}:u7")
+    assert h.last_query.answers[-1]["show_alert"] is True
+    assert [r for r in _unsent(h, deal) if r["payload"]["days"] == 2] == []

@@ -28,6 +28,10 @@ REMIND_EN = ("⏰ The lease{home} for {name} ends around {date} ({days} days lef
              "Is the client staying on? Tap below.")
 REMIND_STAY_VI = "Khách ở tiếp — gia hạn"
 REMIND_STAY_EN = "Client is staying on — renew"
+REMIND_UNSURE_VI = "Chưa chắc"                       # CHO KHANH DUYET 14/12
+REMIND_UNSURE_EN = "Not sure"
+UNSURE_VI = "Dạ, em sẽ nhắc lại {ban} gần ngày hết hạn ạ."     # CHO KHANH DUYET 14/12
+UNSURE_EN = "Okay, I will remind you again closer to the end date."
 REMIND_OUT_VI = "Khách dọn đi"
 REMIND_OUT_EN = "Client is moving out"
 MOVED_VI = "Đã ghi khách {name} dọn đi căn {home}. Em sẽ không nhắc căn này nữa."
@@ -105,7 +109,10 @@ def remind_text_and_markup(view, payload, lang):
         Ban=brokers.broker_pronoun(view["broker_id"]).capitalize())
     markup = InlineKeyboardMarkup([
         [InlineKeyboardButton(REMIND_STAY_EN if en else REMIND_STAY_VI, callback_data=f"rnw:{hexid}:y")],
-        [InlineKeyboardButton(REMIND_OUT_EN if en else REMIND_OUT_VI, callback_data=f"rnw:{hexid}:o")]])
+        [InlineKeyboardButton(REMIND_OUT_EN if en else REMIND_OUT_VI, callback_data=f"rnw:{hexid}:o")]]
+        + ([] if payload["days"] <= deal_renewal.FINAL_DAYS else
+           [[InlineKeyboardButton(REMIND_UNSURE_EN if en else REMIND_UNSURE_VI,
+                                  callback_data=f"rnw:{hexid}:u{payload['days']}")]]))
     return text, markup
 
 
@@ -131,7 +138,10 @@ async def _remind_cb(q, ctx, uid, deal_id, choice):
     lang = _lang(uid)
     en = lang == "en"
     try:
-        result = deal_renewal.ask_months(uid, deal_id) if choice == "y" else deal_renewal.record_moved_out(uid, deal_id)
+        if choice[0] == "u":
+            result = deal_renewal.not_sure(uid, deal_id, int(choice[1:]))
+        else:
+            result = deal_renewal.ask_months(uid, deal_id) if choice == "y" else deal_renewal.record_moved_out(uid, deal_id)
     except PermissionError:
         await q.answer(_ALERTS["not_owner"], show_alert=True)
         return
@@ -153,6 +163,11 @@ async def _remind_cb(q, ctx, uid, deal_id, choice):
             pass
         await q.message.reply_text(((ALREADY_RENEWED_EN if en else ALREADY_RENEWED_VI).format(n=result["months"])
                                     if renewed else (ALREADY_OUT_EN if en else ALREADY_OUT_VI)))
+        return
+    if choice[0] == "u":                               # nothing is stored; the buttons stay for a later decision
+        from db import brokers
+        await q.message.reply_text((UNSURE_EN if en else UNSURE_VI).format(
+            ban=brokers.broker_pronoun(uid)))
         return
     try:
         await q.edit_message_reply_markup(reply_markup=_locked(
@@ -208,7 +223,7 @@ async def renewal_cb(update, ctx):
         await q.answer(_ALERTS["not_found"], show_alert=True)
         return
     deal_id, choice = deal_renewal.deal_id_of(parts[1]), parts[2]
-    if choice in ("y", "o"):                          # RENEWMG 14/12: buttons of the 30/7-day reminder
+    if choice in ("y", "o") or (choice[:1] == "u" and choice[1:].isdigit()):   # RENEWMG 14/12: reminder buttons
         await _remind_cb(q, ctx, uid, deal_id, choice)
         return
     try:

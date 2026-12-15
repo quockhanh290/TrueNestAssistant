@@ -420,6 +420,7 @@ def open_mismatches(limit=50, path=None):
 # deal was written, so an old deal with no lease field at all is left alone (its end date would be a pure guess).
 REMIND_NTYPE = "renewal_remind"
 REMIND_DAYS = (30, 7)
+FINAL_DAYS = 2                     # the one extra reminder after «Chưa chắc» on the 7-day mark
 REMIND_HOUR = 9                    # Vietnam time; the outbox poller moves it out of the broker's quiet hours
 
 REMIND_DDL = """
@@ -513,6 +514,16 @@ def schedule_reminders(deal_id, path=None):
                                                    not_before))
             conn.execute("INSERT OR REPLACE INTO deal_renew_reminders (deal_id, days, ends, outbox_id, due_at)"
                          " VALUES (?,?,?,?,?)", (deal_id, days, end.isoformat(), nid, due))
+        row = have.get(FINAL_DAYS)             # the final reminder exists only after «Chưa chắc»; it follows the dates
+        if row:
+            final = end - dt.timedelta(days=FINAL_DAYS) if end else None
+            due = vntime.to_ts(dt.datetime(final.year, final.month, final.day, REMIND_HOUR, 0)) if final else 0
+            if end and end.isoformat() == row["ends"] and FINAL_DAYS and due > now and deal:
+                if _unsent_outbox(conn, row["outbox_id"]):
+                    conn.execute("UPDATE outbox_notifications SET not_before=? WHERE id=?",
+                                 (notify.broker_quiet_until(deal["broker_id"], due, path), row["outbox_id"]))
+            else:
+                _drop_unsent(conn, row)
         conn.commit()
 
 
@@ -621,3 +632,38 @@ def record_moved_out(broker_id, deal_id, path=None):
         conn.commit()
     cancel_reminders(deal_id, path)
     return {"kind": "recorded", "mismatch": mismatch}
+
+
+def not_sure(broker_id, deal_id, days, path=None):
+    """«Chưa chắc» (RENEWMG lượt 2): writes nothing on the deal. On the last regular mark (7 days) ONE final reminder is
+    queued for 09:00 two days before the end (quiet hours kept), once. PermissionError / LookupError on a bad tap.
+    {"kind": "noted"|"already", "final": bool}."""
+    from . import notify
+    now = _now()
+    with closing(connect(path)) as conn:
+        _remind_conn(conn)
+        deal = _owned_deal(conn, broker_id, deal_id)
+        row = conn.execute("SELECT * FROM deal_renewals WHERE deal_id=?", (deal_id,)).fetchone()
+        if row and (row["renewal_deal_id"] or row["broker_answer"]):
+            out = _settled(row)
+            return out
+        final = False
+        if int(days or 0) == min(REMIND_DAYS) and remind_eligible(deal) and not _renewal_closed(conn, deal_id):
+            end = lease_end(deal)
+            day = end - dt.timedelta(days=FINAL_DAYS)
+            due = vntime.to_ts(dt.datetime(day.year, day.month, day.day, REMIND_HOUR, 0))
+            have = conn.execute("SELECT * FROM deal_renew_reminders WHERE deal_id=? AND days=?",
+                                (deal_id, FINAL_DAYS)).fetchone()
+            if due > now and not (have and have["ends"] == end.isoformat()):
+                nid = "notif:" + uuid.uuid4().hex[:12]
+                payload = json.dumps({"broker_id": deal["broker_id"], "deal_id": deal_id, "days": FINAL_DAYS,
+                                      "ends": end.isoformat()}, ensure_ascii=False)
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("INSERT INTO outbox_notifications (id, ntype, request_id, payload, created_at, not_before)"
+                             " VALUES (?,?,?,?,?,?)", (nid, REMIND_NTYPE, deal.get("renter_request_id"), payload, now,
+                                                       notify.broker_quiet_until(deal["broker_id"], due, path)))
+                conn.execute("INSERT OR REPLACE INTO deal_renew_reminders (deal_id, days, ends, outbox_id, due_at)"
+                             " VALUES (?,?,?,?,?)", (deal_id, FINAL_DAYS, end.isoformat(), nid, due))
+                conn.commit()
+                final = True
+    return {"kind": "noted", "final": final}
