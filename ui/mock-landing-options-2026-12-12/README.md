@@ -634,3 +634,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   Sau sửa (tab 1 / 2 / 3): 375 786/787/783, 390 794/787/783, 402 801/787/783, 430 787/787/783, 1440 787/787/766.
 - **Khối 4 tab 3 (bạn 15/12):** icon dòng «Gợi ý việc nên làm mỗi tuần cho từng căn» đổi từ tia sáng (`spark`) sang dấu tích trong vòng tròn (`check`).
 - 15/12: H — khối trước Bảng giá đổi thành «Chi tiết đắt giá khác» (`all_h(H_EXTRA)` trong `sections.py`): 3 nhóm accordion kẻ mảnh, mặc định đóng, mỗi nhóm 4 tiện ích chưa nêu ở Khối 2 và 4; chú thích đáy «Gói Premium 299.000 đ / tháng · Dùng thử miễn phí 14 ngày». Dòng @bot không gắn nhãn (bạn 15/12); chú thích giá theo Bảng giá 299.000 đ. Các phương án khác giữ `all_list` cũ.
+- 15/12: H «Chi tiết đắt giá khác» — mỗi dòng một icon nét theo nội dung (photo, group, sliders, note / lock, at, tpl, repeat / bell, cal, cols, sun), màu ink-2 thay dấu tick.

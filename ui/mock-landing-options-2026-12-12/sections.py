@@ -262,26 +262,26 @@ WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn h�
 # 3 nhóm accordion kẻ mảnh, mặc định đóng, không khung thẻ.
 H_EXTRA = [
  ("Xử lý tin & Ảnh thông minh", [
-  ("Tự động ghép ảnh rời từ Zalo vào đúng bài đăng theo giờ nhận.", ""),
-  ("Thêm bot vào nhóm chat Telegram để tự gom nguồn căn từ đồng nghiệp.", ""),
-  ("Lọc danh sách căn thiếu thông tin để bổ sung nhanh một lần.", ""),
-  ("Cài đặt sẵn điều khoản mặc định (đặt cọc, thời hạn thuê, thú cưng).", "")]),
+  ("photo", "Tự động ghép ảnh rời từ Zalo vào đúng bài đăng theo giờ nhận.", ""),
+  ("group", "Thêm bot vào nhóm chat Telegram để tự gom nguồn căn từ đồng nghiệp.", ""),
+  ("sliders", "Lọc danh sách căn thiếu thông tin để bổ sung nhanh một lần.", ""),
+  ("note", "Cài đặt sẵn điều khoản mặc định (đặt cọc, thời hạn thuê, thú cưng).", "")]),
  ("Chăm khách & Tăng tốc chốt deal", [
-  ("Đăng tìm căn liên môi giới mà vẫn giấu kín số điện thoại khách.", ""),
-  ("Gõ @bot kèm từ khóa trong bất kỳ khung chat nào để gửi thẻ căn tức thì.", ""),
-  ("Bộ mẫu tin nhắn chăm khách sẵn có theo từng ngôn ngữ.", ""),
-  ("Tự động nhắc làm mới tin quá 7 ngày và hỏi xác nhận phòng trống 1 chạm.", "")]),
+  ("lock", "Đăng tìm căn liên môi giới mà vẫn giấu kín số điện thoại khách.", ""),
+  ("at", "Gõ @bot kèm từ khóa trong bất kỳ khung chat nào để gửi thẻ căn tức thì.", ""),
+  ("tpl", "Bộ mẫu tin nhắn chăm khách sẵn có theo từng ngôn ngữ.", ""),
+  ("repeat", "Tự động nhắc làm mới tin quá 7 ngày và hỏi xác nhận phòng trống 1 chạm.", "")]),
  ("Trợ lý nhắc việc & Đa thiết bị", [
-  ("Bản tin nhắc việc sáng – trưa – tối và Checklist chốt việc lúc 21h.", ""),
-  ("Nhắc lịch gia hạn hợp đồng khi khách cũ sắp hết hạn thuê.", ""),
-  ("Giao diện chia 2 cột chuyên biệt khi mở trên máy tính và iPad.", ""),
-  ("4 bộ màu giao diện cùng chế độ Sáng/Tối tự động theo hệ thống.", "")]),
+  ("bell", "Bản tin nhắc việc sáng – trưa – tối và Checklist chốt việc lúc 21h.", ""),
+  ("cal", "Nhắc lịch gia hạn hợp đồng khi khách cũ sắp hết hạn thuê.", ""),
+  ("cols", "Giao diện chia 2 cột chuyên biệt khi mở trên máy tính và iPad.", ""),
+  ("sun", "4 bộ màu giao diện cùng chế độ Sáng/Tối tự động theo hệ thống.", "")]),
 ]
 
 def all_h(groups):
     out = []
     for g, items in groups:
-        lis = "".join(f'<li><svg class="ic"><use href="#i-tick"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for t, l in items)
+        lis = "".join(f'<li><svg class="ic"><use href="#i-{ic}"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for ic, t, l in items)
         out.append(f'<details class="fg"><summary>{ESC(g)} <b class="num">{len(items)}</b></summary><ul>{lis}</ul></details>')
     return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">Chi tiết đắt giá khác</p>\n'
             '  <h2 class="h2" style="margin-top:8px;max-width:760px">Còn nhiều trợ thủ nhỏ giúp bạn tiết kiệm từng phút mỗi ngày.</h2>\n'

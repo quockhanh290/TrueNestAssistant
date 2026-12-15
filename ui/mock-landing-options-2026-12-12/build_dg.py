@@ -1197,6 +1197,8 @@ H_CSS = """
 .allh .fg summary{min-height:58px;font-size:16px}
 .allh .fg summary .num{font-size:14px}
 .allh .fg ul{padding:2px 0 18px 2px}
+.allh .fg li{gap:12px}
+.allh .fg li .ic{color:var(--ink-2);width:19px;height:19px;margin-top:1px}
 .allh .note{margin-top:16px}
 """
 
