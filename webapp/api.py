@@ -1755,8 +1755,8 @@ def get_share_mode(broker_id, lang=None):
 
 def get_secretary_auto(broker_id):
     """SECEMBER 14/12: Settings > Secretary > auto-ask (the screen waits for an approved 390px mock)."""
-    from db import secretary_auto
-    return secretary_auto.settings_view(broker_id), 200
+    from db import secretary_screen
+    return secretary_screen.screen_view(broker_id), 200
 
 
 def put_secretary_auto(broker_id, body):
@@ -1768,7 +1768,8 @@ def put_secretary_auto(broker_id, body):
         secretary_auto.set_settings(broker_id, body or {})
     except ValueError as exc:
         return {"error": str(exc)}, 400
-    return secretary_auto.settings_view(broker_id), 200
+    from db import secretary_screen
+    return secretary_screen.screen_view(broker_id), 200
 
 
 def put_share_mode(broker_id, body):

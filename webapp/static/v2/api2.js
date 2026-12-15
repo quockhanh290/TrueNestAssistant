@@ -559,6 +559,11 @@
     client: function (id) { return request('GET', '/api/client/' + seg(id)); },
     /** GET /api/referral -> { link, invited, qualified, needed, reward_months_active, max_stack } */
     referral: function () { return request('GET', '/api/referral'); },
+    /** SECSCREEN 15/12: GET /api/secretary/auto -> { enabled, wait_minutes, hours:{start,end}|null, scope:{greet,ask,match}, greet_text, greet_max, greet_default:{vi,en},
+     *  notify_silent, wait_min, wait_max, premium, tier_locked, connected, stale_count, fresh_ui }.  PUT cùng đường dẫn nhận từng phần (enabled, wait_minutes, hours|null, scope:{...}, greet_text, notify_silent);
+     *  gói Miễn phí: 403 { error:'tier_required' }. */
+    secretaryAuto: function () { return request('GET', '/api/secretary/auto'); },
+    setSecretaryAuto: function (patch) { return request('PUT', '/api/secretary/auto', null, patch); },
     /** GET /api/notify/prefs -> { prefs: [{key,label,enabled}] } */
     notifyPrefs: function () { return request('GET', '/api/notify/prefs'); },
 

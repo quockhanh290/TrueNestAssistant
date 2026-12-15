@@ -862,7 +862,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', market: '/market', market_tt: '/market/thitruong', market_sl: '/market/solieu', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms', viecthu: '/trial', today: '/today', baoloi: '/report', hotro: '/support', fresh: '/listings/fresh',
+    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', market: '/market', market_tt: '/market/thitruong', market_sl: '/market/solieu', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates', help: '/help', pay: '/pay', terms: '/terms', viecthu: '/trial', today: '/today', baoloi: '/report', hotro: '/support', fresh: '/listings/fresh', secretary: '/settings/secretary',
       mrep: '/settings/kho/report', mrl: '/settings/kho/report/listings', mrl_cold: '/settings/kho/report/listings/cold',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];

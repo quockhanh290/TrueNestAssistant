@@ -404,6 +404,14 @@
     root.open(url, '_blank', 'noopener');
     return true;
   }
+  /** SECSCREEN 15/12: mở màn «Sửa hồ sơ» của Telegram (tg://settings/edit) để môi giới bật Chatbot. Trong Telegram: openTelegramLink
+   *  (Bot API 6.1) rồi openLink; ngoài Telegram hoặc máy cũ: trả false để màn hiện chỉ dẫn bằng chữ (không có đường mở). */
+  function openTelegramSettings() {
+    var t = tg(), url = 'tg://settings/edit';
+    if (inTelegram() && t.openTelegramLink && since('6.1')) { safe(function () { t.openTelegramLink(url); }); return true; }
+    if (inTelegram() && t.openLink) { safe(function () { t.openLink(url); }); return true; }
+    return false;
+  }
   function openTel(phone) {
     var p = String(phone || '').replace(/[^\d+]/g, '');
     if (!p) return false;
@@ -573,6 +581,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFilesApi: canShareFilesApi, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyTextNow: copyTextNow, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, downloadFile: downloadFile, canShareFilesApi: canShareFilesApi, canShareFiles: canShareFiles, shareFiles: shareFiles, navigateSameOrigin: navigateSameOrigin, isDesktop: isDesktop, isWide: isWide, willGoWide: willGoWide, onWideChange: onWideChange, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, canLocate: canLocate, getLocation: getLocation, sharePrepared: sharePrepared, copyText: copyText, copyTextNow: copyTextNow, copyLater: copyLater, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTelegramSettings: openTelegramSettings, openTel: openTel
   };
 })(window);

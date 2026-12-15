@@ -2961,3 +2961,86 @@ EMPTYCODE_EN = {
     'Xem tất cả ({n})': 'See all ({n})',
 }
 EN.update(EMPTYCODE_EN)
+
+
+# SECSCREEN 15/12: man Cai dat > Thu ky (v3/pages-secretary.js). Cau tieng Viet lay nguyen van tu mau da duyet
+# ui/mock-secretary-settings-2026-12-15/content.js; cau tieng Anh la ban dich moi, CHO KHANH DUYET 15/12.
+SECSCREEN_EN = {
+    "Thư ký": "Secretary",
+    "Trả lời và hỏi nhu cầu khách khi bạn chưa kịp xem tin": "Answers and asks clients about their needs while you are busy",
+    "Chưa cài": "Not set",
+    "Cần gói Premium": "Premium required",
+    "Đã kích hoạt": "Active",
+    "Chưa kích hoạt": "Not active",
+    "Gói Miễn phí chưa dùng được chế độ thư ký.": "The Free plan cannot use secretary mode.",
+    "Thư ký đang nhận tin nhắn riêng của khách giúp bạn.": "The secretary is receiving your clients' private messages for you.",
+    "Thư ký chưa nhận được tin nhắn của khách.": "The secretary is not receiving client messages yet.",
+    "Kết nối": "Connection",
+    "Chế độ thư ký": "Secretary mode",
+    "Thư ký dựa vào danh mục cho thuê để gửi căn, giữ thông tin các căn chính xác và đầy đủ.":
+        "The secretary uses your rental catalogue to send listings, so keep every listing accurate and complete.",
+    "Mở Hồ sơ › Sửa › Automation › Chatbot.": "Open Profile › Edit › Automation › Chatbot.",
+    "Dán tên bot TrueNest và cho phép bot trả lời tin nhắn.": "Paste the TrueNest bot name and allow the bot to reply to messages.",
+    "Quay lại đây, trạng thái tự chuyển sang Đã kích hoạt.": "Come back here and the status switches to Active by itself.",
+    "Bạn có thể chỉnh các mục bên dưới trước. Chúng có tác dụng sau khi kích hoạt chế độ thư ký.":
+        "You can adjust the options below first. They take effect once secretary mode is active.",
+    "Mở cài đặt Telegram": "Open Telegram settings",
+    "Chép tên bot": "Copy bot name",
+    "Thư ký trả lời và hỏi nhu cầu khách giúp bạn khi bạn chưa kịp xem tin. Mở khoá bằng gói Premium.":
+        "The secretary answers and asks clients about their needs when you have not seen a message yet. Unlock it with the Premium plan.",
+    "Nâng cấp Premium": "Upgrade to Premium",
+    "Tự hỏi khách": "Ask clients automatically",
+    "Khách nhắn mà bạn chưa trả lời, thư ký hỏi giúp.": "When a client messages and you have not replied, the secretary asks for you.",
+    "Chờ trước khi hỏi": "Wait before asking",
+    "Khung giờ hỏi ngay": "Hours to ask at once",
+    "Trong khung giờ này thư ký hỏi khách ngay. Ngoài khung giờ, thư ký chờ {n} phút rồi mới hỏi.":
+        "Within these hours the secretary asks the client at once. Outside them, it waits {n} min before asking.",
+    "Chưa cài khung giờ: thư ký luôn chờ {n} phút rồi mới hỏi.": "No hours set: the secretary always waits {n} min before asking.",
+    "Hỏi nhu cầu": "Ask about needs",
+    "Ngân sách, số phòng, khu vực, ngày vào ở.": "Budget, bedrooms, area, move-in date.",
+    "Câu chào tự soạn": "Custom greeting",
+    "Thư ký chào khách trước khi hỏi.": "The secretary greets the client before asking.",
+    "Câu chào": "Greeting",
+    "Tự soạn": "Custom",
+    "Mặc định": "Default",
+    "Tự gửi căn hợp": "Auto-send matching listings",
+    "Khách xác nhận nhu cầu xong, thư ký gửi tối đa 5 căn hợp nhất của bạn. Chỉ gửi căn đã xác nhận còn trống trong 7 ngày.":
+        "Once the client confirms their needs, the secretary sends up to 5 of your best-matching listings. Only listings confirmed available in the last 7 days are sent.",
+    "{n} căn cần xác nhận": "{n} listings to confirm",
+    "{n} căn cần xác nhận|one": "{n} listing to confirm",
+    "Không có căn cần xác nhận": "No listings to confirm",
+    "Thư ký làm gì": "What the secretary does",
+    "Thư ký chỉ trả lời khách hỏi thuê nhà, tin khác bạn tự trả lời. Tin khách nhắn được AI đọc để nhận biết có phải hỏi thuê nhà không.":
+        "The secretary only answers clients asking to rent a home; you reply to everything else. AI reads each client message to tell whether it is a rental enquiry.",
+    "Khi thư ký không trả lời được": "When the secretary cannot answer",
+    "Báo ngay từng lần": "Notify every time",
+    "Mỗi lần có khách thư ký chưa trả lời được, bạn nhận một tin.": "Each time a client cannot be answered, you get one message.",
+    "Tóm tắt cuối ngày": "End-of-day summary",
+    "Một tin gom các khách chưa được trả lời trong ngày.": "One message listing the clients left unanswered that day.",
+    "Chỉ báo lỗi": "Errors only",
+    "Chỉ báo khi thư ký gặp sự cố, không báo từng khách.": "Notify only when the secretary has a problem, not for each client.",
+    "Không báo gì.": "No notifications.",
+    "cài đặt thư ký": "secretary settings",
+    "Không tải được cài đặt thư ký": "Couldn't load secretary settings",
+    "Chưa có cài đặt thư ký": "No secretary settings yet",
+    "Máy chủ chưa trả về cài đặt nào.": "The server returned no settings.",
+    "Mở Telegram › Cài đặt › Sửa hồ sơ rồi làm theo 3 bước ở trên.": "Open Telegram › Settings › Edit profile, then follow the 3 steps above.",
+    "Chưa có tên bot để chép.": "No bot name to copy yet.",
+    "Đã chép tên bot.": "Bot name copied.",
+    "Không chép được, bạn chép tay giúp nhé.": "Couldn't copy it, please copy it by hand.",
+    "Chờ bao nhiêu phút": "How many minutes to wait",
+    "Giảm": "Decrease",
+    "Tăng": "Increase",
+    "phút": "min",
+    "Chọn từ {min} đến {max} phút. Khách nhắn xong, thư ký chờ chừng này mà bạn chưa trả lời thì mới hỏi.":
+        "Choose {min} to {max} minutes. After a client messages, the secretary waits this long and asks only if you have not replied.",
+    "Trong khung giờ này thư ký hỏi khách ngay, không chờ. Ngoài khung giờ, thư ký chờ theo số phút đã chọn.":
+        "Within these hours the secretary asks the client at once, without waiting. Outside them, it waits the number of minutes you chose.",
+    "Bỏ khung giờ": "Remove hours",
+    "(thư ký luôn chờ theo số phút đã chọn)": "(the secretary always waits the chosen minutes)",
+    "Chọn giờ bắt đầu và giờ kết thúc khác nhau.": "Choose a start time and an end time that differ.",
+    "Câu thư ký chào khách": "The secretary's greeting to clients",
+    "{tên MG} tự thay bằng tên của bạn. Tối đa {n} ký tự.": "{tên MG} is replaced by your name. Up to {n} characters.",
+    "Dùng câu mặc định": "Use the default greeting",
+}
+EN.update({k: v for k, v in SECSCREEN_EN.items() if k not in EN})

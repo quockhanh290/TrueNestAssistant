@@ -61,6 +61,7 @@
       UI.sec(T('Ngôn ngữ · Language')) + langRows(st.lang) +
       UI.sec(T('Thiết lập')) + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: T('Cài đặt thông báo') }),
+        U3.row({ to: '/settings/secretary', icon: 'messageCircle', label: T('Thư ký'), sub: T('Trả lời và hỏi nhu cầu khách khi bạn chưa kịp xem tin') }),   /* SECSCREEN 15/12 */
         U3.row({ to: '/settings/post', icon: 'doc', label: T('Bài đăng hiện gì') }),
         U3.row({ to: '/settings/defaults', icon: 'sliders', label: T('Mặc định khi đăng căn'), sub: T('Cọc, thuê tối thiểu, thú cưng, ngày trống') }),
         U3.row({ to: '/settings/contacts', icon: 'phone', label: T('Thông tin liên hệ'), sub: p && p.contacts ? contactSummary(p.contacts) : T('Chọn kênh liên hệ với khách') }),
