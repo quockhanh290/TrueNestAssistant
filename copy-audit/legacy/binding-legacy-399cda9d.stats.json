@@ -1,0 +1,13 @@
+{
+  "bound": 5645,
+  "cat_approved_direct": 372,
+  "cat_approved_rule_mapped": 434,
+  "cat_draft_abc": 157,
+  "cat_needs_verification": 8,
+  "cat_unaudited": 4674,
+  "legacy_rows": 5645,
+  "records_bound_by_multiple_legacy_ids": 0,
+  "repro_exact": 5387,
+  "repro_order_loc": 258,
+  "reproduced_items": 5645
+}

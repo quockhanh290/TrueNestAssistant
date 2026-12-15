@@ -1,0 +1,133 @@
+{
+ "_note": "Sự thật nghiệp vụ đã xác minh bằng ĐỌC CODE (không phải ý kiến). Gắn vào bản ghi theo tệp + phạm vi (+ chữ chứa). Mỗi mục ghi bằng chứng tệp:dòng ở commit đã kiểm. Biên tập phải dùng các sự thật này; không được viết câu trái với chúng.",
+ "verified_at_commit": "18cb10ce1585940deeda3229517c29e9d4966456",
+ "facts": [
+  {
+   "id": "F-DEBT-1",
+   "match": {
+    "file_path": "account/debt_text.py",
+    "parent_symbol": "c1_text"
+   },
+   "fact": "Tin KHÔNG tự đăng sau khi thanh toán. Đăng được chỉ khi quản trị duyệt bill, rồi môi giới tự bấm Lưu (account/admin_billing.py:105-119 _confirmed_notice, docstring «never posts by itself»; db/debtgate.py:44 chỉ gỡ giữ nháp). Câu «Thanh toán xong, em đăng tiếp tin này» hứa sai: phải nói bill được duyệt thì tin hiện lại để bấm Lưu, khớp approved_text (C15).",
+   "kind": "copy_contradicts_code",
+   "legacy_refs": [
+    "S00009",
+    "S00010",
+    "S00011",
+    "S01893"
+   ]
+  },
+  {
+   "id": "F-DEBT-2",
+   "match": {
+    "file_path": "account/debt_text.py",
+    "parent_symbol": "approved_text"
+   },
+   "fact": "Khớp code: sau khi duyệt bill, tin hiện lại với nút Lưu/Sửa (cfm:save:<id>); môi giới bấm Lưu để đăng.",
+   "kind": "copy_matches_code"
+  },
+  {
+   "id": "F-LEAD-1",
+   "match_text_contains": [
+    "nhận khách lại ngay",
+    "nhận khách TrueNest lại ngay"
+   ],
+   "fact": "Quyền nhận khách mở lại khi quản trị DUYỆT bill (khoản phí hết quá hạn chỉ khi duyệt: db/deals.py:678-698 overdue_fees; cổng khách đọc fee_overdue db/broker_terms.py:181-190), không phải lúc chuyển khoản hay gửi bill. «Thanh toán xong» nên hiểu/viết là «bill được duyệt». Khi tắt fee_enforced hoặc đang thử nghiệm (pilot) thì không ai bị chặn.",
+   "kind": "copy_ambiguous_vs_code",
+   "legacy_refs": [
+    "S01650",
+    "S01651",
+    "S02220"
+   ]
+  },
+  {
+   "id": "F-STALE-1",
+   "match": {
+    "file_path": "listings/feat_stale.py"
+   },
+   "match_text_contains": [
+    "bỏ qua"
+   ],
+   "fact": "Câu tổng kết «Đã cập nhật {updated} tin, bỏ qua {skipped_count} tin» đếm riêng hai số, tổng bằng số tin của phiên. «Bỏ qua» gồm: môi giới bấm Bỏ qua, tin đổi ở nơi khác, tin bị chặn do nợ phí, ghi thất bại, tin đã xử lý ở phiên khác (listings/feat_stale.py:223-246, 380-483). «Cập nhật» gồm còn trống / đã cho thuê / không chắc.",
+   "kind": "copy_matches_code",
+   "legacy_refs": [
+    "S03823",
+    "S03824",
+    "S03825",
+    "S03826"
+   ]
+  },
+  {
+   "id": "F-RENTED-1",
+   "match_text_contains": [
+    "Đã thuê",
+    "Đã cho thuê",
+    "đã thuê",
+    "đã cho thuê"
+   ],
+   "fact": "«Đã thuê» và «Đã cho thuê» là hai nhãn hiển thị của CÙNG trạng thái DB `rented` (db/listing_rules.py:27). Logic so trên giá trị `rented`, không so trên nhãn. Nhưng nhãn là KHOÁ của bảng dịch EN (webapp/broker_text.py, sinh i18n-en.js) và bị test khẳng định nguyên văn: đổi nhãn phải đổi đồng thời bảng EN + sinh lại i18n-en.js + sửa test. Thống nhất một nhãn cần chủ sản phẩm chọn (xem PRODUCT_DECISIONS.md PD-1).",
+   "kind": "terminology_inconsistent"
+  },
+  {
+   "id": "F-BRIDGE-TECH",
+   "match": {
+    "component": "bridge"
+   },
+   "match_symbol_in": [
+    "DISTRICTS",
+    "_ACK_WORDS"
+   ],
+   "match_line_files": {
+    "zalo_bridge/batch.js": [
+     26,
+     102,
+     103,
+     104,
+     105
+    ]
+   },
+   "audience": "technical",
+   "kind": "audience_resolved",
+   "fact": "Danh sách từ dùng để SO KHỚP tin môi giới gửi (tên khu vực, từ xác nhận ngắn), không hiển thị (whatsapp_bridge/batch.py:56,117-120; zalo_bridge/batch.js:26,102-105 là bản chép 1:1). Không biên tập."
+  },
+  {
+   "id": "F-BRIDGE-OPS",
+   "match": {
+    "component": "bridge"
+   },
+   "match_symbol_in": [
+    "_TOKEN_ALERT_TEXT",
+    "_RATE_ALERT_TEXT",
+    "_RATE_OK_TEXT",
+    "VERIFY_NOTICE"
+   ],
+   "match_files": [
+    "zalo_bridge/session.js",
+    "zalo_bridge/pairing.js"
+   ],
+   "audience": "ops",
+   "kind": "audience_resolved",
+   "fact": "Gửi cho quản trị qua admin_notify.send_ops_sync (whatsapp_bridge/bridge.py:107-160) hoặc in ra lúc đăng nhập tài khoản Zalo phụ (zalo_bridge/session.js, pairing.js gửi mã QR cho quản trị). Giọng Ops: trung tính, ngắn."
+  },
+  {
+   "id": "F-BRIDGE-BROKER",
+   "match": {
+    "component": "bridge"
+   },
+   "audience": "broker",
+   "kind": "audience_resolved",
+   "fact": "Cầu Zalo/WhatsApp chỉ nói chuyện 1:1 với MÔI GIỚI đã liên kết (zalo_bridge/README.md; core.js:278 «Nothing goes to the group; a linked broker gets one private line»). Câu xưng «em», gọi «anh/chị» hoặc biến {you}/{pn}: giọng Daisy. Tin gửi qua Zalo/WhatsApp là chữ thuần, không có nút Telegram: lựa chọn hiện dạng danh sách đánh số."
+  },
+  {
+   "id": "F-SECRETARY-2",
+   "match": {
+    "file_path": "broker_clients/feat_secretary.py"
+   },
+   "match_text_contains": [
+    "Em chưa gửi tin nhắn nào cho khách"
+   ],
+   "kind": "context_verified",
+   "fact": "Từ baseline 399cda9d câu này có thêm điều kiện: chỉ hiện khi thẻ KHÔNG ở chế độ tự hỏi khách (auto_state rỗng) và chưa tự gửi (auto_sent_n rỗng) (broker_clients/feat_secretary.py:107-116). Trong nhánh đó môi giới thật sự phải bấm nút mới gửi, nên câu vẫn đúng với code. Khi bật tự hỏi, thẻ dùng T_AUTO_LAST (dòng 76) thay câu này."
+  }
+ ]
+}

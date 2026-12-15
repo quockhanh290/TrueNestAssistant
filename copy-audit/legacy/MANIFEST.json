@@ -1,0 +1,76 @@
+{
+  "legacy_commit": "399cda9d00b47f53a51e560db359c0cc04b9cbca",
+  "files": {
+    "TrueNest-approved-content.md": {
+      "sha256": "fb03e492bc6d7b9b749d7066f3f904c98b98c887467d436dc24a2ac808b14912",
+      "bytes": 24691,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-audit-mapping.csv": {
+      "sha256": "fff48c3242c1a3a649423327a31a3ede007afb2d6db1e17a5a7a6378cf8bb4c4",
+      "bytes": 4754595,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-baseline.md": {
+      "sha256": "1e60db81f39bd23f0a72383eea8170b533f4200e513bf45436da159d146b755a",
+      "bytes": 1653,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-before-after.csv": {
+      "sha256": "17a2418e20a7c32f4123805a87a8b01691911b0e8b58cd9122989d58767d758a",
+      "bytes": 2452619,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-classification.csv": {
+      "sha256": "c26fdbd7cccfd219cf94a72efd62fc1478e9f08d254007b10a42cd811fc31fc6",
+      "bytes": 2486202,
+      "sha_verified_against_audit_record": true
+    },
+    "TrueNest-bot-ABC-context-review.csv": {
+      "sha256": "8110c1bb2a39e9bc45c3514f90de793ad398fe8c3dbd7f04dbf0efea381f0532",
+      "bytes": 2024354,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-product-decisions.md": {
+      "sha256": "b505b7ca74b5e2abe4bcdcc79cd340bf78d7b595666855294c63f5fac2c0bc4a",
+      "bytes": 2946,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-remaining-queue.jsonl": {
+      "sha256": "1379d0740bea918d71c7aee4e53dbc2f034f2535f62820acf5a46ae06d2179dd",
+      "bytes": 168881,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-technical-review.csv": {
+      "sha256": "f2371d348dc70b742e356102bb3feb6553c1d467051aa685bdb82d61dc20b86d",
+      "bytes": 113417,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-ABC-verification.md": {
+      "sha256": "af13075d24e18ba17094585dda7ec8aa50a9c69a74562e562813eb2f49220974",
+      "bytes": 2999,
+      "sha_verified_against_audit_record": null
+    },
+    "TrueNest-bot-approved-content.md": {
+      "sha256": "32ff08dacb86a61304bce03e3011bc46d43af4b14f19fd55f42262f96737bb8d",
+      "bytes": 55073,
+      "sha_verified_against_audit_record": true
+    },
+    "TrueNest-bot-review-queue.jsonl": {
+      "sha256": "c78accad343363833935aacb94a2869acd5ae358f58e5b3f011d08bb0e8bdc9f",
+      "bytes": 3257374,
+      "sha_verified_against_audit_record": true
+    },
+    "TrueNest-bot-source-mapping.csv": {
+      "sha256": "09fe1ef24061835e5b7075858aba84849d340ac83da042ee9fa3a51485c1d644",
+      "bytes": 3195221,
+      "sha_verified_against_audit_record": true
+    },
+    "TrueNest-bot-standard-copy.md": {
+      "sha256": "6e69e61268de235eb3585baeeb9d268fed1458e909d5849fe0bce33114211eca",
+      "bytes": 86707,
+      "sha_verified_against_audit_record": true
+    }
+  },
+  "problems": []
+}

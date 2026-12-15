@@ -1,0 +1,103 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "truenest-copy-audit/editorial-response/1",
+ "title": "Phản hồi biên tập — mỗi dòng JSONL một đối tượng",
+ "type": "object",
+ "required": [
+  "copy_id",
+  "source_content_hash",
+  "source_context_hash",
+  "original_text",
+  "proposed_text",
+  "editorial_action",
+  "applied_standard",
+  "reason",
+  "technical_notes",
+  "product_question",
+  "confidence"
+ ],
+ "properties": {
+  "copy_id": {
+   "type": "string",
+   "pattern": "^C[0-9a-f]{12}$",
+   "description": "Chép nguyên từ gói."
+  },
+  "source_content_hash": {
+   "type": "string",
+   "description": "Chép nguyên content_hash từ gói. Lệch = kết quả lỗi thời, bị từ chối."
+  },
+  "source_context_hash": {
+   "type": "string",
+   "description": "Chép nguyên context_hash từ gói."
+  },
+  "original_text": {
+   "type": "string",
+   "description": "Chép nguyên display_text từ gói (so sau khi chuẩn hoá khoảng trắng)."
+  },
+  "proposed_text": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "Câu đề xuất. KEEP: bằng original_text hoặc null. REWRITE: câu mới, giữ đủ biến động. REUSE_APPROVED: đúng câu duyệt. NEEDS_*: null."
+  },
+  "editorial_action": {
+   "enum": [
+    "KEEP",
+    "REWRITE",
+    "REUSE_APPROVED",
+    "NEEDS_CONTEXT",
+    "NEEDS_TECHNICAL_VERIFICATION",
+    "NEEDS_PRODUCT_DECISION"
+   ]
+  },
+  "applied_standard": {
+   "type": [
+    "string",
+    "array",
+    "null"
+   ],
+   "description": "Mã chuẩn áp dụng: G01…, D02.1.1, C001…, A01…, hoặc 'terminology'."
+  },
+  "reason": {
+   "type": "string",
+   "description": "Lý do ngắn, tiếng Việt."
+  },
+  "technical_notes": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "product_question": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "Bắt buộc có nội dung khi NEEDS_PRODUCT_DECISION."
+  },
+  "confidence": {
+   "oneOf": [
+    {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    {
+     "enum": [
+      "low",
+      "medium",
+      "high"
+     ]
+    }
+   ]
+  },
+  "pack_id": {
+   "type": "string"
+  },
+  "reviewer": {
+   "type": "string"
+  }
+ },
+ "additionalProperties": true
+}

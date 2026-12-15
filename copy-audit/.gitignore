@@ -1,0 +1,18 @@
+# Sinh lại bằng lệnh (xem README mục «Lưu trong git và sinh lại»)
+inventories/*.jsonl
+inventories/*.csv
+diffs/
+state/classification-*
+state/approvals-*
+editorial-packs/
+editorial-results/
+patches/
+handoff/
+reports/copy-diff.jsonl
+reports/discovery-sources.json
+snapshots/check-*/
+__pycache__/
+# Dữ liệu lớn (điều phối 15/12): dựng lại từ commit theo snapshots/INDEX.json; bản sao ở D:/TrueNest/copy-audit-data
+snapshots/*/
+legacy/*.zip
+legacy/binding-*.jsonl

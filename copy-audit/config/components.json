@@ -1,0 +1,28 @@
+{
+  "_note": "Luật gán thành phần theo đường dẫn, xét theo thứ tự, luật đầu tiên khớp thắng (regex trên đường dẫn POSIX). Đây là SUY RA TỪ ĐƯỜNG DẪN, không phải bằng chứng runtime: mỗi bản ghi giữ trường component_basis='path_rule:<id>'. Luật bot cũ (ui/bot-texts-2026-12-14/build.py, hàm bot_of) được giữ nguyên cho Python của bot để khớp baseline.",
+  "rules": [
+    {"id": "legal", "match": "^docs/legal/", "component": "legal", "surface": "legal_doc", "audience": "public", "protected": "legal_versioned"},
+    {"id": "ai_prompt_txt", "match": "^data/.*_prompt\\.txt$", "component": "ai", "surface": "ai_prompt", "audience": "ai_instruction"},
+    {"id": "ai_pkg", "match": "^ai/", "component": "ai", "surface": "ai_prompt", "audience": "ai_instruction"},
+    {"id": "landing", "match": "^(landing/|webapp/static/landing/|webapp/landing_)", "component": "public", "surface": "landing", "audience": "public", "protected": "approved_marketing"},
+    {"id": "legal_public", "match": "^webapp/legal_public", "component": "public", "surface": "legal_page", "audience": "public"},
+    {"id": "kho_public", "match": "^(webapp/kho_public|webapp/static/kho/)", "component": "public", "surface": "kho_page", "audience": "public"},
+    {"id": "map_public", "match": "^webapp/static/m/", "component": "public", "surface": "map_page", "audience": "public"},
+    {"id": "share_public", "match": "^webapp/(share|share_text|share_track|og_image|og_colors|photo_namebar|public_guard|public_rate|zalo_qr)\\.py$", "component": "public", "surface": "share_page", "audience": "renter"},
+    {"id": "premium_page", "match": "^(webapp/premium_page|webapp/static/premium/)", "component": "public", "surface": "premium_page", "audience": "broker"},
+    {"id": "broker_page", "match": "^webapp/broker_page", "component": "public", "surface": "broker_public_page", "audience": "public"},
+    {"id": "miniapp_admin", "match": "^webapp/static/v[23]/(pages-admin|admin)", "component": "miniapp_admin", "surface": "mini_app", "audience": "admin"},
+    {"id": "miniapp_renter", "match": "^webapp/static/v3/pages-r3-", "component": "miniapp_renter", "surface": "mini_app", "audience": "renter"},
+    {"id": "miniapp_v3", "match": "^webapp/static/v3/", "component": "miniapp_broker", "surface": "mini_app_v3", "audience": "broker"},
+    {"id": "miniapp_v2", "match": "^webapp/static/v2/", "component": "miniapp_broker", "surface": "mini_app_v2", "audience": "broker", "note": "v2 vẫn chạy song song tới khi chuyển hẳn sang v3 (CLAUDE.md)"},
+    {"id": "miniapp_shared", "match": "^webapp/static/", "component": "miniapp_broker", "surface": "mini_app_shared", "audience": "broker"},
+    {"id": "api_admin", "match": "^webapp/api_(admin|pilot|perfopen)", "component": "app_backend", "surface": "api_message", "audience": "admin"},
+    {"id": "api_renter", "match": "^webapp/api_(renter|share_questions)", "component": "app_backend", "surface": "api_message", "audience": "renter"},
+    {"id": "api_other", "match": "^webapp/", "component": "app_backend", "surface": "api_message", "audience": "broker"},
+    {"id": "zalo_bridge", "match": "^(zalo_bridge|whatsapp_bridge)/", "component": "bridge", "surface": "group_chat_bridge", "audience": "unknown", "note": "tin vào nhóm Zalo/WhatsApp: người nhận có thể là môi giới hoặc khách; cần đọc từng chỗ"},
+    {"id": "scripts", "match": "^scripts/", "component": "ops_tools", "surface": "cli_tool", "audience": "internal_tool"},
+    {"id": "ember", "match": "^(renter/|renter_bot)", "component": "ember", "surface": "telegram_bot", "audience": "renter"},
+    {"id": "ops", "match": "(^tgkit/|ops_|admin|/pilot_|billing)", "component": "ops", "surface": "telegram_bot", "audience": "admin"},
+    {"id": "daisy", "match": ".*", "component": "daisy", "surface": "telegram_bot", "audience": "broker"}
+  ]
+}
