@@ -268,7 +268,7 @@ H_EXTRA = [
   ("Cài đặt sẵn điều khoản mặc định (đặt cọc, thời hạn thuê, thú cưng).", "")]),
  ("Chăm khách & Tăng tốc chốt deal", [
   ("Đăng tìm căn liên môi giới mà vẫn giấu kín số điện thoại khách.", ""),
-  ("Gõ @bot kèm từ khóa trong bất kỳ khung chat nào để gửi thẻ căn tức thì.", S),
+  ("Gõ @bot kèm từ khóa trong bất kỳ khung chat nào để gửi thẻ căn tức thì.", ""),
   ("Bộ mẫu tin nhắn chăm khách sẵn có theo từng ngôn ngữ.", ""),
   ("Tự động nhắc làm mới tin quá 7 ngày và hỏi xác nhận phòng trống 1 chạm.", "")]),
  ("Trợ lý nhắc việc & Đa thiết bị", [
@@ -287,7 +287,7 @@ def all_h(groups):
             '  <h2 class="h2" style="margin-top:8px;max-width:760px">Còn nhiều trợ thủ nhỏ giúp bạn tiết kiệm từng phút mỗi ngày.</h2>\n'
             '  <p class="lead" style="margin-top:10px">Những tiện ích âm thầm xử lý khâu hậu trường để bạn rảnh tay chốt khách.</p>\n'
             f'  <div class="fgs">{"".join(out)}</div>\n'
-            '  <p class="note">Gói Premium 149.000 đ / tháng · Dùng thử miễn phí 14 ngày.</p>\n</div></section>')
+            '  <p class="note">Gói Premium 299.000 đ / tháng · Dùng thử miễn phí 14 ngày.</p>\n</div></section>')
 
 T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
