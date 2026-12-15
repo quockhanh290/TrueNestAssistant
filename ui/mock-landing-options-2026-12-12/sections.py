@@ -261,8 +261,8 @@ WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn h�
 # «Tiện ích khác» (trước là «Chi tiết đắt giá khác») ngay trước Bảng giá (bạn 15/12): chỉ tiện ích chưa giới thiệu ở Khối 2 và Khối 4,
 # 3 nhóm accordion kẻ mảnh, mặc định đóng, không khung thẻ.
 H_EXTRA = [
- ("Nhận tin & Xử lý ảnh", [
-  ("group", "Thêm bot vào nhóm Telegram của bạn, bot tự nhận tin và xử lý — không cần nhắn riêng cho bot.", ""),
+ ("Nhận & Bổ sung thông tin", [
+  ("group", "Thêm bot vào nhóm Telegram của bạn, bot tự nhận tin và xử lý — không cần chuyển tiếp từng tin.", ""),
   ("sliders", "Gom riêng các tin thiếu giá, thiếu ảnh để điền một lần.", ""),
   ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
  ("Giữ khách & Tìm căn", [
