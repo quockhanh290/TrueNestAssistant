@@ -1183,7 +1183,29 @@ def parse_building(text):
     m = re.search(r"\b(?:căn|can|toà|toa)\s+([A-Z][A-Z0-9-]{2,})\b", str(text or ""))
     if m:
         return m.group(1), "medium"
+    named = _open_tower_name(text)
+    if named:
+        return named, "medium"
     return None, None
+
+
+# MGFIX 14/12: staging 15/12, "2PN Mỹ Khê Tower" gave no building (the catalog has no such name). A written
+# "<Capitalised words> Tower" is a building name by itself; it is read only when it is not a place the post says
+# it is NEAR, and only for the word Tower (Plaza / Residence read as generic words too often).
+_OPEN_TOWER = re.compile(r"(?<![\wÀ-ỹ])((?:[A-ZÀ-ỸĐ][a-zà-ỹđ0-9]+\s+){1,3}Towers?)(?![\wÀ-ỹ])")
+
+
+def _open_tower_name(text):
+    text = str(text or "")
+    for m in _OPEN_TOWER.finditer(text):
+        try:
+            from geo import buildings as _bld
+            if _bld.is_near_prefix(text[:m.start()]):
+                continue
+        except Exception:
+            pass
+        return re.sub(r"\s+", " ", m.group(1)).strip()
+    return None
 
 
 def parse_building_entry(text):

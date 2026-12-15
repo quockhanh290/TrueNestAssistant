@@ -215,3 +215,19 @@ def test_duplicate_notice_takes_the_save_button_off_the_card(h):
     labels = _labels(final)
     assert labels and not any("lưu tin" in t for t in labels), labels
     assert any("Sửa" in t for t in labels), "the other buttons of the card stay"
+
+
+# ---- 6: a building written "<Name> Tower" that the catalog does not hold --------------------------
+_MYKHE = "Cho thuê 2PN Mỹ Khê Tower, giá 14tr, cọc 1 tháng, thuê tối thiểu 6 tháng, full nội thất, 65m2, SĐT 0900000099"
+
+
+def test_unlisted_tower_name_is_the_building():
+    from intake import parser
+    assert parser.parse_listing(_MYKHE)["fields"].get("building_name") == "Mỹ Khê Tower"
+    assert parser.parse_listing("Căn hộ Mỹ Khê Tower 2PN 14tr")["fields"].get("building_name") == "Mỹ Khê Tower"
+
+
+def test_tower_the_post_is_only_near_is_not_the_building():
+    from intake import parser
+    assert "building_name" not in parser.parse_listing("Cho thuê 2PN gần Mỹ Khê Tower 14tr")["fields"]
+    assert "building_name" not in parser.parse_listing("Cho thuê 2PN Sơn Trà 14tr view biển")["fields"]
