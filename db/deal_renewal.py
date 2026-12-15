@@ -103,7 +103,11 @@ def _deal(conn, deal_id):
 
 def schedule(deal_id, path=None):
     """Queue (or move, when not sent yet) the renter question of one deal. True when a row was added or moved.
-    Never raises: the deal write that calls it must go on."""
+    Never raises: the deal write that calls it must go on. RENEWMG 14/12: also moves/queues the broker reminders."""
+    try:
+        schedule_reminders(deal_id, path)
+    except Exception:  # noqa: BLE001
+        log.exception("renewal reminder schedule failed for %s", deal_id)
     try:
         return _schedule(deal_id, path)
     except Exception:  # noqa: BLE001
@@ -302,13 +306,18 @@ def record_renewal(broker_id, deal_id, months, path=None):
             conn.rollback()
             return {"kind": "already", "deal_id": row["renewal_deal_id"], "months": row["months"],
                     "answer": row["broker_answer"]}
-        terms = renewal_terms(deal, months, path)
+        if deal.get("source") == "truenest" and deal.get("fee_basis") == "rent":
+            terms = renewal_terms(deal, months, path)
+        else:     # RENEWMG: an own-client deal (or a non-rent TrueNest deal) renews without an automatic fee
+            terms = {"fee_reason": "own_client", "fee_rate": 0.0, "fee_vnd": 0, "fee_shadow_vnd": 0,
+                     "fee_basis": deal.get("fee_basis")}
         new_id = "deal:" + uuid.uuid4().hex[:12]
         start = lease_end(deal).isoformat()          # the renewal starts the day the old lease ends
         cols = {"id": new_id, "broker_id": deal["broker_id"], "client_id": deal.get("client_id"),
                 "client_name": deal.get("client_name") or "", "listing_id": deal.get("listing_id"),
                 "commission_vnd": None, "closed_at": now, "notes": "", "created_at": now, "updated_at": now,
-                "source": "truenest", "renter_request_id": deal.get("renter_request_id"),
+                "source": "truenest" if deal.get("source") == "truenest" else "own",
+                "renter_request_id": deal.get("renter_request_id"),
                 "viewing_id": deal.get("viewing_id"), "rent_price_vnd": deal.get("rent_price_vnd"),
                 "move_in_date": start, "lease_months": months, "renewal_of": deal_id, **terms}
         conn.execute("INSERT INTO deals (%s) VALUES (%s)" % (", ".join(cols), ", ".join("?" * len(cols))),
@@ -320,6 +329,7 @@ def record_renewal(broker_id, deal_id, months, path=None):
                                kind="deal_created", actor="broker", listing_id=deal.get("listing_id"),
                                detail={"deal_id": new_id, "listing_rented": False}, now=now)
         conn.commit()
+    cancel_reminders(deal_id, path)                  # RENEWMG: the old lease is settled
     schedule(new_id, path)                           # the renewal deal asks again before ITS end
     return {"kind": "created", "deal_id": new_id, "months": months}
 
@@ -348,6 +358,7 @@ def record_not_renewing(broker_id, deal_id, path=None):
                                kind="renewal_mismatch", actor="broker", listing_id=deal.get("listing_id"),
                                detail={"deal_id": deal_id}, now=now)
         conn.commit()
+    cancel_reminders(deal_id, path)
     return {"kind": "recorded", "mismatch": mismatch}
 
 
@@ -399,3 +410,214 @@ def open_mismatches(limit=50, path=None):
                     "renter_answered_at": r["renter_answered_at"], "broker_answered_at": r["broker_answered_at"],
                     "mismatch_at": r["mismatch_at"]})
     return out
+
+
+# ---------------------------------------------------------------- RENEWMG 14/12: reminders to the broker
+# Khanh 14/12: EVERY rental deal the broker recorded (also a renter without Telegram) is reminded to its broker 30 and
+# 7 days before the lease ends, one outbox row (ntype renewal_remind, the broker bot lane) per mark.
+# "Rental deal" = source truenest|own AND (rent_price_vnd > 0 OR move_in_date OR lease_months OR (truenest AND
+# fee_basis = rent)): the deals table has no sale type; fee_basis alone only mirrors the admin switch on the day the
+# deal was written, so an old deal with no lease field at all is left alone (its end date would be a pure guess).
+REMIND_NTYPE = "renewal_remind"
+REMIND_DAYS = (30, 7)
+REMIND_HOUR = 9                    # Vietnam time; the outbox poller moves it out of the broker's quiet hours
+
+REMIND_DDL = """
+CREATE TABLE IF NOT EXISTS deal_renew_reminders (
+    deal_id   TEXT NOT NULL,
+    days      INTEGER NOT NULL,
+    ends      TEXT NOT NULL,
+    outbox_id TEXT,
+    due_at    REAL,
+    PRIMARY KEY (deal_id, days)
+);
+"""
+
+
+def remind_eligible(deal):
+    if not deal or deal.get("source") not in ("truenest", "own"):
+        return False
+    if (deal.get("rent_price_vnd") or 0) > 0 or deal.get("move_in_date") or deal.get("lease_months"):
+        return True
+    return deal.get("source") == "truenest" and deal.get("fee_basis") == "rent"
+
+
+def _remind_conn(conn):
+    from .core import _migrate_outbox
+    conn.executescript(REMIND_DDL)
+    _migrate_outbox(conn)
+    _migrate(conn)
+
+
+def _unsent_outbox(conn, outbox_id):
+    return bool(outbox_id and conn.execute(
+        "SELECT 1 FROM outbox_notifications WHERE id=? AND sent_at IS NULL", (outbox_id,)).fetchone())
+
+
+def _drop_unsent(conn, row):
+    if _unsent_outbox(conn, row["outbox_id"]):
+        conn.execute("DELETE FROM outbox_notifications WHERE id=? AND sent_at IS NULL", (row["outbox_id"],))
+        conn.execute("DELETE FROM deal_renew_reminders WHERE deal_id=? AND days=?", (row["deal_id"], row["days"]))
+
+
+def _renewal_closed(conn, deal_id):
+    """True when the broker was already asked the months / answered, or the renter said he leaves."""
+    row = conn.execute("SELECT * FROM deal_renewals WHERE deal_id=?", (deal_id,)).fetchone()
+    return bool(row and (row["broker_asked_at"] or row["broker_answer"] or row["renewal_deal_id"]
+                         or row["renter_answer"] == "leave"))
+
+
+def schedule_reminders(deal_id, path=None):
+    """Queue / move the unsent 30- and 7-day broker reminders of one deal; drop them when the deal is gone, is not a
+    rental, the lease is over or the renewal question is settled. A mark already past is not queued (no catch-up
+    burst); a mark already sent stays sent unless the lease end moved."""
+    from . import notify
+    now = _now()
+    with closing(connect(path)) as conn:
+        _remind_conn(conn)
+        deal = _deal(conn, deal_id)
+        have = {r["days"]: dict(r) for r in conn.execute(
+            "SELECT * FROM deal_renew_reminders WHERE deal_id=?", (deal_id,))}
+        wanted, end = {}, None
+        if remind_eligible(deal) and not _renewal_closed(conn, deal_id):
+            end = lease_end(deal)
+            if vntime.to_ts(dt.datetime(end.year, end.month, end.day)) > now:
+                for days in REMIND_DAYS:
+                    day = end - dt.timedelta(days=days)
+                    due = vntime.to_ts(dt.datetime(day.year, day.month, day.day, REMIND_HOUR, 0))
+                    if due > now:
+                        wanted[days] = due
+        conn.execute("BEGIN IMMEDIATE")
+        for days in REMIND_DAYS:
+            row = have.get(days)
+            if days not in wanted:
+                if row:
+                    _drop_unsent(conn, row)
+                continue
+            due = wanted[days]
+            not_before = notify.broker_quiet_until(deal["broker_id"], due, path)
+            payload = json.dumps({"broker_id": deal["broker_id"], "deal_id": deal_id, "days": days,
+                                  "ends": end.isoformat()}, ensure_ascii=False)
+            if row and row["ends"] == end.isoformat():
+                if _unsent_outbox(conn, row["outbox_id"]):
+                    conn.execute("UPDATE outbox_notifications SET not_before=?, payload=? WHERE id=?",
+                                 (not_before, payload, row["outbox_id"]))
+                    conn.execute("UPDATE deal_renew_reminders SET due_at=? WHERE deal_id=? AND days=?",
+                                 (due, deal_id, days))
+                continue                          # sent (or consumed) for this very end date: never twice
+            if row:
+                _drop_unsent(conn, row)
+            nid = "notif:" + uuid.uuid4().hex[:12]
+            conn.execute("INSERT INTO outbox_notifications (id, ntype, request_id, payload, created_at, not_before)"
+                         " VALUES (?,?,?,?,?,?)", (nid, REMIND_NTYPE, deal.get("renter_request_id"), payload, now,
+                                                   not_before))
+            conn.execute("INSERT OR REPLACE INTO deal_renew_reminders (deal_id, days, ends, outbox_id, due_at)"
+                         " VALUES (?,?,?,?,?)", (deal_id, days, end.isoformat(), nid, due))
+        conn.commit()
+
+
+def cancel_reminders(deal_id, path=None):
+    """Drop every unsent reminder of the deal (deal deleted / cancelled, renewed, client moved out). Never raises."""
+    try:
+        with closing(connect(path)) as conn:
+            _remind_conn(conn)
+            conn.execute("BEGIN IMMEDIATE")
+            for r in [dict(r) for r in conn.execute("SELECT * FROM deal_renew_reminders WHERE deal_id=?", (deal_id,))]:
+                _drop_unsent(conn, r)
+            conn.commit()
+    except Exception:  # noqa: BLE001
+        log.exception("renewal reminder cancel failed for %s", deal_id)
+
+
+def remind_due(deal_id, ends, days=None, path=None):
+    """Send-time recheck: deal still there and a rental, lease end unchanged and not over, nothing answered yet and
+    the broker not already asked the months (the renter said "stay" first -> the months question went out). A mark
+    that a later mark has overtaken (the bot was down) is not sent: no burst."""
+    try:
+        with closing(connect(path)) as conn:
+            _migrate(conn)
+            deal = _deal(conn, deal_id)
+            if not remind_eligible(deal) or _renewal_closed(conn, deal_id):
+                return False
+            end = lease_end(deal)
+            if end.isoformat() != ends or vntime.to_ts(dt.datetime(end.year, end.month, end.day)) <= _now():
+                return False
+            later = [d for d in REMIND_DAYS if days and d < days]
+            if later:
+                day = end - dt.timedelta(days=max(later))
+                if _now() >= vntime.to_ts(dt.datetime(day.year, day.month, day.day, REMIND_HOUR, 0)):
+                    return False
+            return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _owned_deal(conn, broker_id, deal_id):
+    deal = _deal(conn, deal_id)
+    if not deal:
+        raise LookupError("deal_not_found")
+    if int(deal["broker_id"]) != int(broker_id):
+        raise PermissionError("not_your_deal")
+    return deal
+
+
+def _settled(row):
+    return {"kind": "already", "deal_id": row["renewal_deal_id"], "months": row["months"],
+            "answer": row["broker_answer"]}
+
+
+def ask_months(broker_id, deal_id, path=None):
+    """«Khách ở tiếp — gia hạn»: opens the months question of the existing flow (record_renewal) for the deal's broker
+    (PermissionError otherwise). {"kind": "ask"} or, when already answered, {"kind": "already", "answer", "months"}."""
+    now = _now()
+    with closing(connect(path)) as conn:
+        _migrate(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            deal = _owned_deal(conn, broker_id, deal_id)
+        except (LookupError, PermissionError):
+            conn.rollback()
+            raise
+        row = conn.execute("SELECT * FROM deal_renewals WHERE deal_id=?", (deal_id,)).fetchone()
+        if row and (row["renewal_deal_id"] or row["broker_answer"]):
+            conn.rollback()
+            return _settled(row)
+        conn.execute(
+            "INSERT INTO deal_renewals (deal_id, request_id, broker_id, broker_asked_at) VALUES (?,?,?,?)"
+            " ON CONFLICT(deal_id) DO UPDATE SET broker_asked_at=COALESCE(broker_asked_at, excluded.broker_asked_at)",
+            (deal_id, deal.get("renter_request_id"), deal["broker_id"], now))
+        conn.commit()
+    return {"kind": "ask"}
+
+
+def record_moved_out(broker_id, deal_id, path=None):
+    """«Khách dọn đi»: stored like «Khách không gia hạn», the remaining reminders are dropped; after the renter said
+    "stay" it is a mismatch (pair_events renewal_mismatch) as in record_not_renewing."""
+    now = _now()
+    with closing(connect(path)) as conn:
+        _migrate(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            deal = _owned_deal(conn, broker_id, deal_id)
+        except (LookupError, PermissionError):
+            conn.rollback()
+            raise
+        row = conn.execute("SELECT * FROM deal_renewals WHERE deal_id=?", (deal_id,)).fetchone()
+        if row and (row["renewal_deal_id"] or row["broker_answer"]):
+            conn.rollback()
+            out = _settled(row)
+            out["mismatch"] = bool(row["mismatch_at"])
+            return out
+        mismatch = bool(row and row["renter_answer"] == "stay")
+        conn.execute(
+            "INSERT INTO deal_renewals (deal_id, request_id, broker_id, broker_answer, broker_answered_at, mismatch_at)"
+            " VALUES (?,?,?,'not_renewing',?,?) ON CONFLICT(deal_id) DO UPDATE SET broker_answer='not_renewing',"
+            " broker_answered_at=excluded.broker_answered_at, mismatch_at=excluded.mismatch_at",
+            (deal_id, deal.get("renter_request_id"), deal["broker_id"], now, now if mismatch else None))
+        if mismatch and deal.get("renter_request_id"):
+            pair_events.record(conn, request_id=deal["renter_request_id"], broker_id=deal["broker_id"],
+                               kind="renewal_mismatch", actor="broker", listing_id=deal.get("listing_id"),
+                               detail={"deal_id": deal_id}, now=now)
+        conn.commit()
+    cancel_reminders(deal_id, path)
+    return {"kind": "recorded", "mismatch": mismatch}

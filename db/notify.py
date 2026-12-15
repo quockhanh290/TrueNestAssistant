@@ -222,7 +222,7 @@ def release_notification(nid, path=None):
 # broker just did (deal_fee_instructions, bridge_link_send, web_draft_saved, ...) and admin notices are not here.
 QUIET_OUTBOX_KINDS = frozenset({"xbroker_notice", "xbroker_nudge", "listing_report", "listing_match", "client_match", "trial_expiring",
                                 "velocity_warning", "pilot_ended", "kho_stale_remind", "broker_text",
-                                "xrent_confirm", "renewal_ask"})
+                                "xrent_confirm", "renewal_ask", "renewal_remind"})
 
 
 def outbox_quiet_due(ntype, payload, now_ts=None, path=None):

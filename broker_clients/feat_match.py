@@ -1239,6 +1239,10 @@ async def send_outbox_notifications(ctx):
                 # FEERENEW 13/12: the renter said they stay on; ask the deal's broker the renewal months.
                 from broker_clients import feat_renewal
                 await feat_renewal.send_question(ctx, n.get("payload") or {})
+            elif n["ntype"] == "renewal_remind":
+                # RENEWMG 14/12: 30 / 7 days before a rental deal's lease ends, ask its broker.
+                from broker_clients import feat_renewal
+                await feat_renewal.send_remind(ctx, n.get("payload") or {})
             elif n["ntype"] == "xbroker_nudge":
                 # XBROKER3: 24 h and nobody proposed; one message with 3 buttons. The row waited out the
                 # poster's quiet hours (QUIET_OUTBOX_KINDS); drop it if the request moved on meanwhile.

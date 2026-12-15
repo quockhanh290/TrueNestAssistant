@@ -21,6 +21,22 @@ NOT_RENEWING_VI = "Khách không gia hạn"
 NOT_RENEWING_EN = "Client is not renewing"
 DONE_VI = "Đã ghi gia hạn {n} tháng cho khách {name}."
 DONE_EN = "Renewal of {n} months recorded for {name}."
+# RENEWMG 14/12: reminder to the broker 30 / 7 days before the lease ends. # CHO KHANH DUYET 14/12
+REMIND_VI = ("⏰ Hợp đồng thuê{home} của khách {name} sẽ hết hạn khoảng {date} (còn {days} ngày). "
+             "Khách có ở tiếp không ạ? {Ban} chọn bên dưới nhé.")
+REMIND_EN = ("⏰ The lease{home} for {name} ends around {date} ({days} days left). "
+             "Is the client staying on? Tap below.")
+REMIND_STAY_VI = "Khách ở tiếp — gia hạn"
+REMIND_STAY_EN = "Client is staying on — renew"
+REMIND_OUT_VI = "Khách dọn đi"
+REMIND_OUT_EN = "Client is moving out"
+MOVED_VI = "Đã ghi khách {name} dọn đi căn {home}. Em sẽ không nhắc căn này nữa."
+MOVED_EN = "Noted: {name} is moving out of {home}. I will not remind you about it again."
+ALREADY_RENEWED_VI = "Căn này đã ghi gia hạn {n} tháng rồi."
+ALREADY_RENEWED_EN = "This lease is already renewed for {n} months."
+ALREADY_OUT_VI = "Đã ghi khách không gia hạn trước đó."
+ALREADY_OUT_EN = "Already recorded: the client is not renewing."
+NO_NAME_VI, NO_NAME_EN = "này", "this client"
 QUICK_MONTHS = dm.QUICK_MONTHS          # 3 / 6 / 12 / 24, same quick picks as the deal's months step
 
 
@@ -76,6 +92,85 @@ def _locked(label):
     return InlineKeyboardMarkup([[InlineKeyboardButton("✓ " + label, callback_data="noop:done")]])
 
 
+def remind_text_and_markup(view, payload, lang):
+    """(text, markup) of the 30/7-day reminder; callback_data rnw:<hex>:y (stay -> months) / rnw:<hex>:o (moved out)."""
+    import datetime as dt
+    from db import brokers
+    hexid = view["deal"]["id"].split(":", 1)[-1]
+    end = dt.date.fromisoformat(payload["ends"])
+    en = lang == "en"
+    text = (REMIND_EN if en else REMIND_VI).format(
+        home=((" on " if en else " căn ") + view["home"]) if view["home"] else "", name=view["client_name"] or (NO_NAME_EN if en else NO_NAME_VI),
+        date=end.strftime("%d %b %Y") if en else end.strftime("%d/%m/%Y"), days=payload["days"],
+        Ban=brokers.broker_pronoun(view["broker_id"]).capitalize())
+    markup = InlineKeyboardMarkup([
+        [InlineKeyboardButton(REMIND_STAY_EN if en else REMIND_STAY_VI, callback_data=f"rnw:{hexid}:y")],
+        [InlineKeyboardButton(REMIND_OUT_EN if en else REMIND_OUT_VI, callback_data=f"rnw:{hexid}:o")]])
+    return text, markup
+
+
+async def send_remind(ctx, payload):
+    """Outbox row ``renewal_remind``: one private message to the deal's broker, if still due. Goes through the broker
+    bot (ctx.bot), never the renter bot."""
+    broker, deal_id = payload.get("broker_id"), payload.get("deal_id")
+    if not broker or not deal_id or not payload.get("days") or not payload.get("ends"):
+        return False
+    if not deal_renewal.remind_due(deal_id, payload["ends"], payload["days"]):
+        return False
+    view = deal_renewal.question_view(deal_id)
+    if not view or int(view["broker_id"]) != int(broker):
+        return False
+    text, markup = remind_text_and_markup(view, payload, _lang(broker))
+    await ctx.bot.send_message(chat_id=broker, text=text, reply_markup=markup)
+    return True
+
+
+async def _remind_cb(q, ctx, uid, deal_id, choice):
+    """The two reminder buttons. y = open the months question of the existing flow; o = client moves out."""
+    from listings.feat_xrent import _ALERTS
+    lang = _lang(uid)
+    en = lang == "en"
+    try:
+        result = deal_renewal.ask_months(uid, deal_id) if choice == "y" else deal_renewal.record_moved_out(uid, deal_id)
+    except PermissionError:
+        await q.answer(_ALERTS["not_owner"], show_alert=True)
+        return
+    except (LookupError, ValueError):
+        await q.answer(_ALERTS["not_found"], show_alert=True)
+        return
+    except Exception:  # noqa: BLE001
+        log.exception("renewal reminder answer failed for %s", deal_id)
+        await q.answer(_ALERTS["write_failed"], show_alert=True)
+        return
+    await q.answer()
+    view = deal_renewal.question_view(deal_id) or {}
+    if result["kind"] == "already":
+        renewed = result.get("answer") == "renewed"
+        label = _months_label(result["months"], lang) if renewed else _not_label(lang)
+        try:
+            await q.edit_message_reply_markup(reply_markup=_locked(label))
+        except Exception:  # noqa: BLE001
+            pass
+        await q.message.reply_text(((ALREADY_RENEWED_EN if en else ALREADY_RENEWED_VI).format(n=result["months"])
+                                    if renewed else (ALREADY_OUT_EN if en else ALREADY_OUT_VI)))
+        return
+    try:
+        await q.edit_message_reply_markup(reply_markup=_locked(
+            (REMIND_STAY_EN if en else REMIND_STAY_VI) if choice == "y" else (REMIND_OUT_EN if en else REMIND_OUT_VI)))
+    except Exception:  # noqa: BLE001
+        pass
+    name = view.get("client_name") or (NO_NAME_EN if en else NO_NAME_VI)
+    if choice == "o":
+        await q.message.reply_text((MOVED_EN if en else MOVED_VI).format(name=name, home=view.get("home") or ""))
+        return
+    view = dict(view, client_name=name)
+    text, markup = question(view, lang)
+    await q.message.reply_text(text, reply_markup=markup)
+    ud = getattr(ctx, "user_data", None)
+    if ud is not None and not ud.get("adding_deal"):
+        ud["adding_deal"] = {"step": "renew", "deal_id": deal_id}      # a typed 1-60 answers it (feat_deals)
+
+
 def _release_typed(ctx, deal_id):
     ud = getattr(ctx, "user_data", None)
     ad = (ud or {}).get("adding_deal") if ud is not None else None
@@ -113,6 +208,9 @@ async def renewal_cb(update, ctx):
         await q.answer(_ALERTS["not_found"], show_alert=True)
         return
     deal_id, choice = deal_renewal.deal_id_of(parts[1]), parts[2]
+    if choice in ("y", "o"):                          # RENEWMG 14/12: buttons of the 30/7-day reminder
+        await _remind_cb(q, ctx, uid, deal_id, choice)
+        return
     try:
         result = _record(uid, deal_id, choice)
     except PermissionError:

@@ -372,7 +372,10 @@ def delete_deal(deal_id, path=None):
         cur = conn.execute("DELETE FROM deals WHERE id = ?", (deal_id,))
         conn.commit()
         conn.close()
-        return cur.rowcount > 0
+    if cur.rowcount > 0:
+        from . import deal_renewal               # RENEWMG: a deleted deal keeps no reminder
+        deal_renewal.cancel_reminders(deal_id, path)
+    return cur.rowcount > 0
 
 
 def _refusal_after_guard(conn, deal_id, broker_id):
@@ -537,7 +540,9 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
                fee_rate=old["fee_rate"])
         pair_events.on_deal_cancelled(conn, broker_id, old["client_id"], old["listing_id"], deal_id, now)
         conn.commit()
-        return True
+    from . import deal_renewal                   # RENEWMG: a cancelled deal keeps no reminder
+    deal_renewal.cancel_reminders(deal_id, path)
+    return True
 
 
 # FLOWFIX-D F15 (Khanh 29/11): a deal pushes its listing to "rented" (record_deal, source "deal").  Deleting
