@@ -258,24 +258,24 @@ WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn h�
  ("Hỗ trợ đúng ngôn ngữ của bạn", "Dùng tiếng Việt, Anh, Nga, Trung hoặc Hàn xuyên suốt từ lúc mô tả nhu cầu đến khi đọc thông tin từng căn."),
  ("Miễn phí cho người đi thuê", "Dùng hoàn toàn miễn phí. TrueNest không đứng ra làm bên thứ ba ký hợp đồng thuê nhà.")], KH_ICONS)
 
-# «Chi tiết đắt giá khác» ngay trước Bảng giá (bạn 15/12): chỉ tiện ích chưa giới thiệu ở Khối 2 và Khối 4,
+# «Tiện ích khác» (trước là «Chi tiết đắt giá khác») ngay trước Bảng giá (bạn 15/12): chỉ tiện ích chưa giới thiệu ở Khối 2 và Khối 4,
 # 3 nhóm accordion kẻ mảnh, mặc định đóng, không khung thẻ.
 H_EXTRA = [
- ("Xử lý tin & Ảnh thông minh", [
-  ("photo", "Tự động ghép ảnh rời từ Zalo vào đúng bài đăng theo giờ nhận.", ""),
-  ("group", "Thêm bot vào nhóm chat Telegram để tự gom nguồn căn từ đồng nghiệp.", ""),
-  ("sliders", "Lọc danh sách căn thiếu thông tin để bổ sung nhanh một lần.", ""),
-  ("note", "Cài đặt sẵn điều khoản mặc định (đặt cọc, thời hạn thuê, thú cưng).", "")]),
- ("Chăm khách & Tăng tốc chốt deal", [
-  ("lock", "Đăng tìm căn liên môi giới mà vẫn giấu kín số điện thoại khách.", ""),
-  ("at", "Gõ @bot kèm từ khóa trong bất kỳ khung chat nào để gửi thẻ căn tức thì.", ""),
-  ("tpl", "Bộ mẫu tin nhắn chăm khách sẵn có theo từng ngôn ngữ.", ""),
-  ("repeat", "Tự động nhắc làm mới tin quá 7 ngày và hỏi xác nhận phòng trống 1 chạm.", "")]),
- ("Trợ lý nhắc việc & Đa thiết bị", [
-  ("bell", "Bản tin nhắc việc sáng – trưa – tối và Checklist chốt việc lúc 21h.", ""),
-  ("cal", "Nhắc lịch gia hạn hợp đồng khi khách cũ sắp hết hạn thuê.", ""),
-  ("cols", "Giao diện chia 2 cột chuyên biệt khi mở trên máy tính và iPad.", ""),
-  ("sun", "4 bộ màu giao diện cùng chế độ Sáng/Tối tự động theo hệ thống.", "")]),
+ ("Nhận tin & Xử lý ảnh", [
+  ("photo", "Gửi ảnh rời từ Zalo sang, bot tự ghép đúng căn.", ""),
+  ("group", "Thêm bot vào nhóm Telegram để tự gom tin mới về chat riêng.", ""),
+  ("sliders", "Gom riêng các tin thiếu giá, thiếu diện tích để điền một lần.", ""),
+  ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
+ ("Giữ khách & Tìm căn", [
+  ("lock", "Đăng tìm căn từ môi giới khác mà không lộ SĐT khách.", ""),
+  ("at", "Gõ @bot trong mọi khung chat để gửi thẻ căn tức thì.", ""),
+  ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — bấm là gửi.", ""),
+  ("repeat", "Nhắc làm mới tin quá 7 ngày, hỏi xác nhận phòng trống 1 chạm.", "")]),
+ ("Nhắc việc & Máy tính", [
+  ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
+  ("cal", "Nhắc lịch khi khách cũ sắp hết hạn hợp đồng.", ""),
+  ("cols", "Mở trên máy tính, iPad tự chia 2 cột dễ nhìn.", ""),
+  ("sun", "Đổi 4 màu giao diện, tự chỉnh Sáng/Tối theo máy.", "")]),
 ]
 
 def all_h(groups):
@@ -283,11 +283,11 @@ def all_h(groups):
     for g, items in groups:
         lis = "".join(f'<li><svg class="ic"><use href="#i-{ic}"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for ic, t, l in items)
         out.append(f'<details class="fg"><summary>{ESC(g)} <b class="num">{len(items)}</b></summary><ul>{lis}</ul></details>')
-    return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">Chi tiết đắt giá khác</p>\n'
-            '  <h2 class="h2" style="margin-top:8px;max-width:760px">Còn nhiều trợ thủ nhỏ giúp bạn tiết kiệm từng phút mỗi ngày.</h2>\n'
-            '  <p class="lead" style="margin-top:10px">Những tiện ích âm thầm xử lý khâu hậu trường để bạn rảnh tay chốt khách.</p>\n'
+    return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">Tiện ích khác</p>\n'
+            '  <h2 class="h2" style="margin-top:8px;max-width:760px">Còn nhiều việc lặt vặt khác Daisy cũng lo luôn.</h2>\n'
+            '  <p class="lead" style="margin-top:10px">Những tiện ích nhỏ nhưng dùng hằng ngày thấy đỡ việc hẳn.</p>\n'
             f'  <div class="fgs">{"".join(out)}</div>\n'
-            '  <p class="note">Gói Premium 299.000 đ / tháng · Dùng thử miễn phí 14 ngày.</p>\n</div></section>')
+            '  <p class="note">Gói Premium 149.000 đ / tháng · Dùng thử 14 ngày.</p>\n</div></section>')
 
 T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")

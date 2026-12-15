@@ -178,26 +178,25 @@ PLANS = """<section class="sec" id="gia" style="padding-top:0"><div class="wrap"
 H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="wrap">
   <p class="eyebrow">Gói dành cho môi giới</p><h2 class="h2" style="margin:8px 0 20px">Bản Miễn phí đã đủ dùng mỗi ngày. Nâng cấp khi bạn cần chạy nhanh hơn.</h2>
   <div class="plans">
-    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để quản lý danh mục căn và chăm khách hằng ngày.</p>
+    <div class="plan"><h3>Miễn phí</h3><p class="pr num">0 đ</p><p class="muted">Đủ để lưu tin, giữ khách và chốt kèo hằng ngày.</p>
       <ul>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Không giới hạn số tin lưu; tối đa 500 ảnh/ngày, gửi tối đa 5 căn/lần</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Thêm căn nhanh bằng cách chuyển tiếp hoặc dán tin từ Telegram, Zalo, WhatsApp</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Lưu hồ sơ khách và tự động gợi ý căn khớp nhu cầu</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Trang giới thiệu căn tự dịch 5 ngôn ngữ (Việt, Anh, Hàn, Trung, Nga), có bảng so sánh, bản đồ và nút đặt lịch</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Quản lý lịch xem, nhắc trước giờ hẹn, ghi nhận giao dịch và hoa hồng</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Nhận thêm khách thuê từ hệ thống TrueNest*</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Lưu tin không giới hạn (tối đa 500 ảnh/ngày, gửi 5 căn/lần)</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Chuyển tiếp tin từ Telegram, Zalo, WhatsApp là tạo thẻ căn</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Lưu khách cần thuê và tự báo khi có căn hợp</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Link giới thiệu căn tự dịch 5 thứ tiếng, có bản đồ và đặt lịch</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Quản lý lịch xem, nhắc hẹn và ghi hoa hồng từng deal</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Nhận thêm khách thuê từ TrueNest*</li>
       </ul></div>
-    <div class="plan hl"><h3>Premium <span class="tag prem">Dùng thử 14 ngày</span></h3><p class="pr num">299.000 đ<small> / tháng</small></p><p class="muted">cho 30 ngày, trả trước, không tự động gia hạn.</p>
+    <div class="plan hl"><h3>Premium <span class="tag prem">Dùng thử 14 ngày</span></h3><p class="pr num">149.000 đ<small> / tháng</small></p><p class="muted">Toàn bộ gói Miễn phí, cộng thêm:</p>
       <ul>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Đầy đủ tính năng gói Miễn phí, cộng thêm:</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách thuê từ hệ thống TrueNest</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Trang môi giới cá nhân mang tên bạn, kèm báo cáo lượt xem căn và trang</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Soạn sẵn bài đăng Facebook 5 ngôn ngữ (Việt, Anh, Trung, Hàn, Nga) &amp; lưu mẫu tin nhắn riêng</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Đăng tìm căn liên môi giới không giới hạn &amp; tắt logo TrueNest trên ảnh đóng dấu</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Bảng thống kê hiệu quả và bản tin mặt bằng giá thị trường Đà Nẵng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách thuê từ TrueNest</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang cá nhân mang tên bạn, xem được ai đã mở link</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Viết sẵn bài đăng Facebook 5 thứ tiếng và lưu mẫu tin riêng</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Tìm căn liên môi giới không giới hạn; tải ảnh có tên mình (bỏ logo TrueNest)</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Thống kê hiệu quả từng căn và bảng giá thị trường Đà Nẵng</li>
       </ul></div>
   </div>
-  <p class="note" style="margin-top:14px">* Phí 25% trên hoa hồng thực nhận, chỉ tính với khách do TrueNest giới thiệu và chốt hợp đồng trong vòng 90 ngày. <a href="#">Xem chi tiết quyền lợi và giới hạn các gói →</a></p>
+  <p class="note" style="margin-top:14px">* Phí 25% hoa hồng thực nhận, chỉ với khách TrueNest giới thiệu và chốt trong 90 ngày. Premium trả trước 30 ngày, không tự gia hạn.</p>
 </div></section>
 """
 
@@ -2285,18 +2284,13 @@ def build_h():
     # thẻ «Ember · Sắp ra mắt» trước Bảng giá đã bỏ (bạn 15/12): đã có nút «Người thuê» ở đầu trang và link «Khám phá Ember →» ở CTA cuối
     m += H_PLANS
     m += h_faq(["Câu hỏi thường gặp",
-                ("Tôi có phải cài thêm ứng dụng nào không?",
-                 "Không. Daisy chạy ngay trong Telegram; tin đăng từ Zalo hay WhatsApp bạn cứ chuyển tiếp sang như bình thường."),
-                ("Khách do tôi tự tìm có bị thu phí không?",
-                 "Không. Phí giới thiệu chỉ tính cho khách đến từ hệ thống TrueNest. Khách cá nhân của bạn — kể cả khi bạn lưu và chăm sóc họ trên Daisy — hoàn toàn không mất phí."),
-                ("Gửi căn cho khách như thế nào?",
-                 "Bạn chọn tối đa 5 căn, Daisy sẽ tạo một trang giới thiệu bằng đúng ngôn ngữ của khách, hiển thị sẵn tên, số điện thoại và Zalo của bạn để họ liên hệ hoặc đặt lịch xem ngay trên trang. Đường dẫn có hiệu lực 30 ngày."),
-                ("Hiện ai có thể dùng Daisy?",
-                 "TrueNest đang mở thử nghiệm cho môi giới cho thuê tại Đà Nẵng."),
-                ("Tôi có dùng được trên máy tính hay iPad không?",
-                 "Có. Khi mở trên máy tính hoặc iPad, ứng dụng tự động chia 2 cột danh sách và chi tiết giúp bạn nhập liệu và quản lý danh mục nhanh hơn.")])
+                ("Có phải cài thêm app không?", "Không. Daisy chạy ngay trong Telegram; tin từ Zalo, WhatsApp cứ chuyển tiếp sang."),
+                ("Khách tự tìm có bị thu phí không?", "Không. Phí chỉ tính với khách do TrueNest giới thiệu."),
+                ("Gửi căn cho khách thế nào?", "Chọn tối đa 5 căn, Daisy tạo một link đúng ngôn ngữ của khách, có sẵn liên hệ của bạn. Link dùng 30 ngày."),
+                ("Ai đang dùng được Daisy?", "Môi giới cho thuê tại Đà Nẵng, đang mở thử nghiệm."),
+                ("Dùng trên máy tính hay iPad được không?", "Được, màn hình tự chia 2 cột giúp xem và nhập tin nhanh hơn.")])
     m += h_end("mg-tham-gia", "Ít việc tay chân hơn. Nhiều thời gian cho khách hơn.",
-               "Danh mục căn, hồ sơ khách và lịch xem nhà gói gọn trong một cuộc chat Telegram với Daisy.",
+               "Tin cho thuê, danh sách khách và lịch đi xem — nằm gọn trong một khung chat Telegram với Daisy.",
                "Bắt đầu với Daisy", D_BOT, "<u>Bạn đang tìm thuê nhà?</u> <span class=\"go\">Khám phá " + bi + "Ember →</span>", "#nguoi-thue")
     m += '</main>' + h_foot("mg")
 
