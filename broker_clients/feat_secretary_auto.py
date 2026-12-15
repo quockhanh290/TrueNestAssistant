@@ -26,6 +26,10 @@ T_NOTIFY = ("Báo khi thư ký chưa trả lời khách: {mode}.\n"
             "Gõ /thukyauto bao each, /thukyauto bao digest, /thukyauto bao errors hoặc /thukyauto bao off để đổi.")
 T_NOTIFY_MODE = {"each": "báo ngay từng lần (không chuông)", "digest": "gộp một tin lúc 20:00",
                  "errors": "chỉ báo lỗi gửi tin, quá 24 giờ, hết lượt AI", "off": "không báo"}
+# SECEMBER 15/12: /thukyauto chao <câu> | chao mac dinh.  CHO KHANH DUYET 15/12
+T_GREET_SET = "Đã đổi câu chào của thư ký:\n{text}\nGõ /thukyauto chao mac dinh để quay về câu chào mặc định."
+T_GREET_DEFAULT = "Thư ký đang dùng câu chào mặc định:\n{text}\nGõ /thukyauto chao <câu chào> để đổi (tối đa 300 ký tự)."
+T_GREET_TOO_LONG = "Câu chào dài quá, em chỉ nhận tối đa {max} ký tự ạ."
 T_ON, T_OFF, T_ALL_DAY = "BẬT", "TẮT", "chưa cài khung giờ"
 
 
@@ -122,6 +126,8 @@ async def callback(update, ctx):
         await q.answer()
         if res.get("edit"):
             await _redraw(ctx, q, flow, res["edit"])
+        if res.get("auto_match"):
+            await send_matches(ctx, res["auto_match"])
         elif res.get("clear_buttons"):
             message_id = getattr(getattr(q, "message", None), "message_id", None) or flow.get("message_id")
             try:
@@ -135,6 +141,25 @@ async def callback(update, ctx):
         log.exception("secretary auto: callback failed")
     await flush_after(ctx)
     raise ApplicationHandlerStop
+
+
+async def send_matches(ctx, plan):
+    """Khanh 15/12 (scope match): the customer confirmed -> the broker's best own listings, in the customer's chat as the
+    broker (silent in the quiet hours).  Telegram refuses -> the button of the card says so and the broker gets the text."""
+    now = vntime.to_ts(vntime.now())
+    silent = await asyncio.to_thread(secretary_auto.is_quiet, now)
+    try:
+        await tg_business.auto_send(ctx.bot, plan["connection_id"], plan["chat_id"], plan["text"], silent=silent)
+    except TelegramError:
+        log.warning("secretary auto: auto-send of matches refused (card %s)", plan["card_id"])
+        from broker_clients import feat_secretary
+        card = await asyncio.to_thread(secretary.get_card, plan["card_id"])
+        if card:
+            await asyncio.to_thread(secretary.mark_failed, plan["card_id"], "match")
+            try:
+                await feat_secretary._tell_copy(ctx, card, "error", plan["text"])
+            except TelegramError:
+                log.warning("secretary auto: could not tell the broker about the refused auto-send")
 
 
 async def flush_after(ctx):
@@ -163,6 +188,22 @@ async def cmd_auto(update, ctx):
             changes["notify_silent"] = args[1]
         settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
         await update.message.reply_text(T_NOTIFY.format(mode=T_NOTIFY_MODE[settings["notify_silent"]]))
+        return
+    if arg in ("chao", "chào"):
+        rest = " ".join(list(getattr(ctx, "args", None) or [])[1:]).strip()
+        if rest.lower() in ("mac dinh", "mặc định", "macdinh"):
+            changes["greet_text"] = ""
+        elif rest:
+            try:
+                settings = await asyncio.to_thread(secretary_auto.set_settings, uid, {"greet_text": rest})
+            except ValueError:
+                await update.message.reply_text(T_GREET_TOO_LONG.format(max=secretary_auto.GREET_MAX))
+                return
+            await update.message.reply_text(T_GREET_SET.format(text=settings["greet_text"]))
+            return
+        settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
+        await update.message.reply_text(T_GREET_SET.format(text=settings["greet_text"]) if settings["greet_text"]
+                                        else T_GREET_DEFAULT.format(text=secretary_auto.greet_text(uid, "vi")))
         return
     if arg in ("on", "bat", "bật"):
         changes["enabled"] = True

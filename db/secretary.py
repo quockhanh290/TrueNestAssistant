@@ -101,7 +101,10 @@ def ensure(conn):
                                ("business_cards", "failed_json", "TEXT NOT NULL DEFAULT '[]'"),
                                # SECEMBER 14/12: cards from the auto-ask flow ('confirmed' / 'unconfirmed')
                                ("business_cards", "auto_state", "TEXT NOT NULL DEFAULT ''"),
-                               ("business_cards", "free_text", "TEXT NOT NULL DEFAULT ''")):
+                               ("business_cards", "free_text", "TEXT NOT NULL DEFAULT ''"),
+                               # SECEMBER 15/12: auto-send of matches: NULL = not tried, 0 = none fit, n = sent
+                               ("business_cards", "auto_sent_n", "INTEGER"),
+                               ("business_cards", "auto_note", "TEXT NOT NULL DEFAULT ''")):
         if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
     from . import secretary_auto
@@ -547,6 +550,10 @@ def card_from_flow(flow, *, confirmed, now, path=None):
         ids = [i["id"] for i in items]
         _run("DELETE FROM business_inbox WHERE id IN (%s)" % ",".join("?" * len(ids)), ids, path)
     return get_card(card_id, path)
+
+
+def record_auto_match(card_id, n, note, path=None):
+    _run("UPDATE business_cards SET auto_sent_n=?, auto_note=? WHERE card_id=?", (n, note or "", card_id), path)
 
 
 def pending_cards(path=None):

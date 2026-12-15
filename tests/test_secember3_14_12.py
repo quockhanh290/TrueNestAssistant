@@ -139,7 +139,7 @@ def test_known_customer_within_30_days_is_not_asked(feat, fa, bot, clock, auto_o
 def test_english_customer_hears_english_and_russian_gets_the_renter_bot_line(feat, fa, bot, clock, auto_on):
     from renter import renter_text
     first = start_full(feat, bot, clock, "Hi, I'm looking for a 2 bedroom apartment in Son Tra, max 15 million")
-    assert first["text"].startswith("Hi, Anna! To find the right place") and "When would you like to move in?" in first["text"]
+    assert first["text"].startswith("Hi, Anna! Thanks for your message.") and "To find the right place" in first["text"] and "When would you like to move in?" in first["text"]
     from db import secretary_auto
     flow = {"flow_id": "x", "lang": "ru", "parsed": {}, "broker_id": A}
     assert secretary_auto.step_view(flow, "budget")["text"].startswith(renter_text.get("ask_budget", "ru"))

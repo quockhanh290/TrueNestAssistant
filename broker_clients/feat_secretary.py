@@ -70,6 +70,9 @@ B_FAILED = "Chưa gửi được"
 T_AUTO_CONFIRMED = "✅ Khách đã xác nhận nhu cầu (em đã tự hỏi khách theo cài đặt Tự hỏi khách)"
 T_AUTO_UNCONFIRMED = "⚠️ Khách chưa xác nhận (em đã tự hỏi, khách chưa trả lời hết)"
 T_AUTO_FREE = "Yêu cầu khác của khách: {text}"
+# SECEMBER 15/12: auto-send of matches.  CHO KHANH DUYET 15/12
+T_AUTO_SENT = "✅ Đã tự gửi {n} căn cho khách"
+T_AUTO_NONE = "⚠️ Khách đã xác nhận nhưng chưa có căn nào để gửi: {reason}. Em chưa gửi căn nào cho khách."
 T_AUTO_LAST = "Em đã tự hỏi khách theo cài đặt của {pn}. Tin gửi căn chỉ đi khi {pn} bấm nút bên dưới."
 
 
@@ -101,7 +104,13 @@ def card_text(card, view, pn, status):
     else:
         lines.append("⚠️ " + WHY.get(status, WHY["error"]).format(pn=pn) + ": bấm gửi để em đưa nội dung cho " + pn
                      + " sao chép")
-    if card.get("auto_state"):
+    if card.get("auto_sent_n"):
+        lines.append(T_AUTO_SENT.format(n=card["auto_sent_n"]))
+    elif card.get("auto_sent_n") == 0:
+        lines.append(T_AUTO_NONE.format(reason=card.get("auto_note") or "không có căn phù hợp"))
+    if card.get("auto_sent_n"):
+        pass                                   # the «Đã tự gửi» line above says what went out
+    elif card.get("auto_state"):
         lines.append(T_AUTO_LAST.format(pn=pn))
     else:
         lines.append(f"Em chưa gửi tin nhắn nào cho khách. Em chỉ gửi khi {pn} bấm nút gửi bên dưới.")
@@ -158,14 +167,29 @@ async def _on_connection(update, ctx):
         await asyncio.to_thread(secretary_auto.claim_tier_notice, info["user_id"], None, True)
         await feat_secretary_auto.send_tier_notice(ctx.bot, info["user_id"])
     elif kind == "enabled":
-        text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res.get("can_reply") else "")
-        await ctx.bot.send_message(res["chat_id"], text, reply_markup=InlineKeyboardMarkup(
-            [[InlineKeyboardButton(B_OFF, callback_data="sec:off")]]))
+        text, markup = await explain_message(info["user_id"], pn, res.get("can_reply"))
+        await ctx.bot.send_message(res["chat_id"], text, reply_markup=markup)
     elif kind == "disabled":
         await ctx.bot.send_message(res["chat_id"], T_DISABLED)
     elif kind == "opted_out":
         await ctx.bot.send_message(res["chat_id"], T_OPTED_OUT.format(pn=pn), reply_markup=InlineKeyboardMarkup(
             [[InlineKeyboardButton(B_ON, callback_data="sec:on")]]))
+
+
+async def explain_message(broker_id, pn, can_reply):
+    """Khanh 15/12: the ONE activation message = the explanation + the catalogue line (with the number of listings
+    missing information) + two buttons: the Listings screen and «Tắt chế độ thư ký»."""
+    text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not can_reply else "")
+    rows = [[InlineKeyboardButton(B_OFF, callback_data="sec:off")]]
+    try:
+        view = await asyncio.to_thread(secretary_auto.activation_text, broker_id)
+        from telegram import WebAppInfo
+        from core.utils import webapp_url
+        text += "\n\n" + view["text"]
+        rows.insert(0, [InlineKeyboardButton(view["button"], web_app=WebAppInfo(url=webapp_url("/listings")))])
+    except Exception:
+        log.exception("secretary: activation line failed")
+    return text, InlineKeyboardMarkup(rows)
 
 
 async def on_business_update(update, ctx):
@@ -382,9 +406,15 @@ async def sec_cb(update, ctx):
                 await q.answer(T_NOT_ALLOWED.format(pn=pn), show_alert=True)
             elif res["result"] == "enabled":
                 await q.answer(T_ON_DONE)
+                if await asyncio.to_thread(secretary_auto.is_premium, q.from_user.id):
+                    text, markup = await explain_message(q.from_user.id, pn, res["can_reply"])
+                else:        # a Free broker hears the Premium line instead (SECEMBER 14/12)
+                    from broker_clients import feat_secretary_auto
+                    text = T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res["can_reply"] else "")
+                    markup = InlineKeyboardMarkup([[InlineKeyboardButton(B_OFF, callback_data="sec:off")]])
+                    await feat_secretary_auto.send_tier_notice(ctx.bot, q.from_user.id)
                 try:
-                    await q.edit_message_text(T_EXPLAIN.format(pn=pn) + (T_NO_REPLY_RIGHT.format(pn=pn) if not res["can_reply"] else ""),
-                                              reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(B_OFF, callback_data="sec:off")]]))
+                    await q.edit_message_text(text, reply_markup=markup)
                 except BadRequest:
                     pass
             elif res["result"] == "no_connection":

@@ -210,7 +210,8 @@ def test_vague_first_message_gets_yes_no_and_no_keeps_nothing(feat, fa, bot, clo
     clock.advance(WAIT)
     sweep(feat, bot)
     ask = to_customer(bot)[-1]
-    assert ask["text"] == "Chào anh/chị, anh/chị đang tìm thuê nhà phải không ạ?"
+    # SECEMBER 15/12: the greeting (default ON) goes first in the same message; the question drops its own "Chào"
+    assert ask["text"].endswith("\n\nAnh/chị đang tìm thuê nhà phải không ạ?") and ask["text"].startswith("Chào anh/chị")
     assert labels(ask["markup"]) == ["Có", "Không"]
     press(fa, bot, data_of(ask["markup"], ":n"))
     assert flow_row() is None and sql("SELECT * FROM business_inbox") == [] and sql("SELECT * FROM business_cards") == []
@@ -375,16 +376,16 @@ def test_settings_defaults_validation_and_api():
     body, status = api.get_secretary_auto(A)
     assert status == 200
     assert sql("SELECT 1 FROM business_auto_settings WHERE broker_id=?", (A,)) == []   # reading writes nothing
-    assert {k: body[k] for k in ("enabled", "wait_minutes", "hours", "scope", "tier_locked", "locked_scopes")} == {
-        "enabled": True, "wait_minutes": 5, "hours": None, "scope": {"greet": False, "ask": True, "match": False},
-        "tier_locked": False, "locked_scopes": ["greet", "match"]}
+    assert {k: body[k] for k in ("enabled", "wait_minutes", "hours", "scope", "tier_locked", "greet_text")} == {
+        "enabled": True, "wait_minutes": 5, "hours": None, "scope": {"greet": True, "ask": True, "match": False},
+        "tier_locked": False, "greet_text": ""}
+    assert "locked_scopes" not in body
     body, status = api.put_secretary_auto(A, {"enabled": True, "wait_minutes": 10,
                                               "hours": {"start": "22:00", "end": "07:00"}})
     assert status == 200 and body["enabled"] and body["wait_minutes"] == 10 and body["hours"]["start"] == "22:00"
-    assert api.put_secretary_auto(A, {"scope": {"match": True}})[1] == 400
+    assert api.put_secretary_auto(A, {"scope": {"match": True, "greet": False}})[1] == 200     # no longer locked (15/12)
+    assert api.put_secretary_auto(A, {"scope": {"match": "yes"}})[1] == 400
     assert api.put_secretary_auto(A, {"wait_minutes": 0})[1] == 400
-    with pytest.raises(ValueError):
-        secretary_auto.set_settings(A, {"scope": {"greet": True}})
 
 
 # ---------------------------------------------------------------- 10. Premium only (Khanh 14/12: "Gói miễn phí ko có thư ký")

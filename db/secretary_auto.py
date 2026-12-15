@@ -33,11 +33,12 @@ NEW_CUSTOMER_DAYS = 30
 TIER_NOTICE_SECONDS = 7 * 86400       # a Free broker still connected hears "Premium" at most once a week
 CB = "sxa"                            # callback prefix (not used anywhere else, see tests)
 SCOPES = ("greet", "ask", "match")
-LOCKED_SCOPES = ("greet", "match")    # Khanh 14/12: only "ask" runs in this step; the other two are locked
+GREET_MAX = 300                       # Khanh 15/12: the broker's own greeting, at most 300 characters
 # Khanh 14/12 «Chọn cả hai»: auto-ask is ON by default for a Premium / trial broker.  The default is applied when the
 # settings are READ (no row = default); a broker's own row (on or off) is never overwritten.
-DEFAULTS = {"enabled": True, "wait_minutes": 5, "hours": None, "notify_silent": "each",
-            "scope": {"greet": False, "ask": True, "match": False}}
+# Khanh 15/12: greeting ON by default (a default line when the broker wrote none), auto-send of matches OFF.
+DEFAULTS = {"enabled": True, "wait_minutes": 5, "hours": None, "notify_silent": "each", "greet_text": "",
+            "scope": {"greet": True, "ask": True, "match": False}}
 WAIT_MIN, WAIT_MAX = 1, 120
 
 # AI ceilings of the secretary (in code, the shape of the market AI reader: a day and a month in USD) plus a count
@@ -58,6 +59,13 @@ ACTIVE = ("intent", "asking", "review", "menu", "editing")
 AUTO_TEXT = {
     "intent_q": {"vi": "Chào {pronoun}, {pronoun} đang tìm thuê nhà phải không ạ?",
                  "en": "Hi{name}! Are you looking for a place to rent?"},
+    # Khanh 15/12: the greeting goes first, in the SAME message as the first question; the question then drops its own
+    # "Chào" / "Hi".  CHO KHANH DUYET 15/12
+    "greet": {"vi": "Chào {pronoun}, em là {tên MG}, cảm ơn {pronoun} đã nhắn em ạ.",
+              "en": "Hi{name}! Thanks for your message."},
+    "intent_q_g": {"vi": "{Pronoun} đang tìm thuê nhà phải không ạ?", "en": "Are you looking for a place to rent?"},
+    "ask_intro_g": {"vi": "Để tìm căn phù hợp với nhu cầu của {pronoun}, {pronoun} cho em xin thêm vài thông tin nhé:",
+                    "en": "To find the right place for you, could you tell me a bit more:"},
     "btn_yes": {"vi": "Có", "en": "Yes"},
     "btn_no": {"vi": "Không", "en": "No"},
     "hint_one": {"vi": "({Pronoun} bấm chọn hoặc gõ trả lời đều được ạ.)",
@@ -131,6 +139,25 @@ def auto_text(key, lang, name=""):
     return _fill(value, say, name)
 
 
+def _broker_name(broker_id, path=None):
+    from . import brokers
+    try:
+        return (brokers.broker_display_name(brokers.get_broker(broker_id, path=path)) or "").strip()
+    except Exception:
+        return ""
+
+
+def greet_text(broker_id, lang, customer_name="", path=None):
+    """The greeting line: the broker's own text, or the default; {tên MG} = the broker's display name (Khanh 15/12)."""
+    say = _say(lang)
+    custom = get_settings(broker_id, path)["greet_text"]
+    text = custom or AUTO_TEXT["greet"][say]
+    name = _broker_name(broker_id, path)
+    if not name:
+        text = text.replace(", em là {tên MG}", "")
+    return _fill(text.replace("{tên MG}", name), say, customer_name)
+
+
 def _ember(key, lang):
     from renter import renter_text
     value = renter_text.get(key, lang if lang in ("vi", "en", "ru", "zh", "ko") else "en")
@@ -167,6 +194,8 @@ def ensure(conn):
                  " scope_json TEXT NOT NULL DEFAULT '{}', updated_at REAL NOT NULL)")
     if "notify_silent" not in {r[1] for r in conn.execute("PRAGMA table_info(business_auto_settings)").fetchall()}:
         conn.execute("ALTER TABLE business_auto_settings ADD COLUMN notify_silent TEXT")   # SECNOTIFY 15/12; NULL = default
+    if "greet_text" not in {r[1] for r in conn.execute("PRAGMA table_info(business_auto_settings)").fetchall()}:
+        conn.execute("ALTER TABLE business_auto_settings ADD COLUMN greet_text TEXT")    # SECEMBER 15/12; NULL = default
     from . import secretary_notice
     secretary_notice.ensure(conn)
     conn.execute("CREATE TABLE IF NOT EXISTS business_auto_flows ("
@@ -195,12 +224,11 @@ def get_settings(broker_id, path=None):
         out["enabled"] = bool(row["enabled"])
         out["wait_minutes"] = int(row["wait_minutes"])
         out["hours"] = json.loads(row["hours_json"] or "null")
+        out["greet_text"] = row.get("greet_text") or ""
         if row.get("notify_silent"):
             out["notify_silent"] = row["notify_silent"]
         scope = json.loads(row["scope_json"] or "{}")
         out["scope"] = {key: bool(scope.get(key, DEFAULTS["scope"][key])) for key in SCOPES}
-    for key in LOCKED_SCOPES:
-        out["scope"][key] = False
     return out
 
 
@@ -239,19 +267,28 @@ def set_settings(broker_id, changes, path=None):
         if changes["notify_silent"] not in secretary_notice.MODES:
             raise ValueError("bad_notify")
         current["notify_silent"] = changes["notify_silent"]
+    if "greet_text" in changes:
+        raw = changes["greet_text"]
+        if raw is None:
+            raw = ""
+        if not isinstance(raw, str):
+            raise ValueError("bad_greet")
+        cleaned = re.sub(r"<[^>]*>", "", raw).replace("\r", "").strip()      # no HTML in what the customer reads
+        if len(cleaned) > GREET_MAX:
+            raise ValueError("bad_greet")
+        current["greet_text"] = cleaned
     if "scope" in changes:
         scope = changes["scope"]
         if not isinstance(scope, dict) or any(k not in SCOPES or not isinstance(v, bool) for k, v in scope.items()):
             raise ValueError("bad_scope")
-        if any(scope.get(k) for k in LOCKED_SCOPES):
-            raise ValueError("scope_locked")
         current["scope"].update(scope)
     _run("INSERT INTO business_auto_settings (broker_id, enabled, wait_minutes, hours_json, scope_json, updated_at,"
-         " notify_silent) VALUES (?,?,?,?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET enabled=excluded.enabled,"
+         " notify_silent, greet_text) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET enabled=excluded.enabled,"
          " wait_minutes=excluded.wait_minutes, hours_json=excluded.hours_json, scope_json=excluded.scope_json,"
-         " updated_at=excluded.updated_at, notify_silent=excluded.notify_silent",
+         " updated_at=excluded.updated_at, notify_silent=excluded.notify_silent,"
+         " greet_text=excluded.greet_text",
          (broker_id, 1 if current["enabled"] else 0, current["wait_minutes"], json.dumps(current["hours"]),
-          json.dumps(current["scope"]), _now(), current["notify_silent"]), path)
+          json.dumps(current["scope"]), _now(), current["notify_silent"], current["greet_text"] or None), path)
     return get_settings(broker_id, path)
 
 
@@ -259,10 +296,39 @@ def settings_view(broker_id, path=None):
     """What the mini app's Settings > Secretary screen needs (the screen itself waits for an approved 390px mock)."""
     out = get_settings(broker_id, path)
     premium = is_premium(broker_id, path)
-    out.update({"premium": premium, "tier_locked": not premium, "locked_scopes": list(LOCKED_SCOPES),
+    out.update({"premium": premium, "tier_locked": not premium, "greet_max": GREET_MAX,
+                "greet_default": {"vi": AUTO_TEXT["greet"]["vi"], "en": AUTO_TEXT["greet"]["en"]},
                 "wait_min": WAIT_MIN, "wait_max": WAIT_MAX, "notify_modes": ["each", "digest", "errors", "off"], "new_customer_days": NEW_CUSTOMER_DAYS,
                 "test_account": secretary._is_allowed(broker_id)})
     return out
+
+
+# Khanh 15/12: what the broker is told when he activates the secretary (Premium / trial).  It is added to the one
+# activation message ("Đã bật chế độ thư ký ✅" + the explanation), which already says it is on.  CHO KHANH DUYET 15/12;
+# the «chỉ trả lời khách hỏi thuê nhà» sentence (+ en) is CHỜ DUYỆT (coordinator 15/12)
+ACTIVATED = {"vi": "Thư ký sẽ dựa vào danh mục cho thuê của {Ban} để gửi căn cho khách, "
+                   "nên {ban} giữ thông tin các căn chính xác và đầy đủ giúp em nhé (giá, số phòng, khu vực, ảnh, "
+                   "còn trống hay đã thuê). Thư ký chỉ trả lời khách hỏi thuê nhà; tin không liên quan (chuyện riêng, "
+                   "mua bán, dịch vụ khác...) {ban} tự trả lời nhé.",
+             "en": "The secretary sends customers listings from your rental catalogue, so please keep "
+                   "every listing accurate and complete (price, bedrooms, area, photos, available or rented). "
+                   "The secretary only answers customers asking to rent a home; please reply to anything else "
+                   "yourself (personal chat, sales, other services...)."}
+ACTIVATED_MISSING = {"vi": "Hiện có {n} căn đang thiếu thông tin.", "en": "{n} listings are missing information right now."}
+ACTIVATED_BUTTON = {"vi": "Mở Quản lý căn", "en": "Open Listings"}
+
+
+def activation_text(broker_id, path=None):
+    """The activation line with the number of listings missing information (db.today: the hub's own count)."""
+    from core.broker_lang import broker_lang
+    from . import brokers, today
+    lang = "en" if broker_lang(broker_id) == "en" else "vi"
+    pn = brokers.broker_pronoun(broker_id, path=path)
+    text = ACTIVATED[lang].replace("{Ban}", pn).replace("{ban}", pn)
+    n = len(today.incomplete_listings_for(broker_id))
+    if n > 0:
+        text += " " + ACTIVATED_MISSING[lang].format(n=n)
+    return {"text": text, "button": ACTIVATED_BUTTON[lang], "n": n}
 
 
 def is_premium(broker_id, path=None):
@@ -551,15 +617,15 @@ def review_view(flow, menu=False):
                                        (auto_text("btn_edit", lang), _cb(flow, "ed"))]]}
 
 
-def intent_view(flow):
+def intent_view(flow, greeted=False):
     lang = flow["lang"]
-    return {"text": auto_text("intent_q", lang, flow["customer_name"]),
+    return {"text": auto_text("intent_q_g" if greeted else "intent_q", lang, flow["customer_name"]),
             "buttons": [[(auto_text("btn_yes", lang), _cb(flow, "y")), (auto_text("btn_no", lang), _cb(flow, "n"))]]}
 
 
-def current_view(flow, path=None, intro=False):
+def current_view(flow, path=None, intro=False, greeted=False):
     if flow["state"] == "intent":
-        return intent_view(flow)
+        return intent_view(flow, greeted)
     if flow["state"] in ("review",):
         return review_view(flow)
     if flow["state"] == "menu":
@@ -568,7 +634,8 @@ def current_view(flow, path=None, intro=False):
     if intro:
         say = _say(flow["lang"])
         first = (flow["customer_name"] or "").split(" ")[0]
-        head = secretary.CLIENT_TEXT["ask_intro"][say].replace("{name}", (", " + first) if first and say == "en" else "")
+        head = (AUTO_TEXT["ask_intro_g"][say] if greeted else secretary.CLIENT_TEXT["ask_intro"][say]).replace(
+            "{name}", (", " + first) if first and say == "en" else "")
         view["text"] = _fill(head, say) + "\n" + view["text"]
     return view
 
@@ -771,11 +838,55 @@ def on_text(flow, text, now, path=None):
 def finish(flow, *, confirmed, now, path=None):
     """Đúng rồi / Xong (confirmed) or the customer silent (not confirmed): the broker's usual card is built from the
     draft (only the broker's own listings, the card's buttons as today); the flow row is removed."""
-    secretary.card_from_flow(flow, confirmed=confirmed, now=now, path=path)
+    card = secretary.card_from_flow(flow, confirmed=confirmed, now=now, path=path)
     drop_flow(flow["connection_id"], flow["chat_id"], path)
     if confirmed:
-        return {"edit": {"text": review_view(flow)["text"] + "\n\n" + auto_text("thanks", flow["lang"]), "buttons": []}}
+        out = {"edit": {"text": review_view(flow)["text"] + "\n\n" + auto_text("thanks", flow["lang"]), "buttons": []}}
+        send = auto_match(card, now, path)      # Khanh 15/12: only a customer who tapped «Đúng rồi» / «Xong»
+        if send:
+            out["auto_match"] = send
+        return out
     return {"edit": None}
+
+
+def auto_match(card, now, path=None):
+    """Khanh 15/12 (scope match, default OFF): a CONFIRMED need -> the broker's best own listings go to the customer
+    through the very path of the card's «Gửi căn» button (secretary.compose -> broker_matches + send_rules.prepare_send).
+    -> {"card_id", "connection_id", "chat_id", "text", "n"} for the Telegram layer to send; None when nothing is sent.
+    No match at all: the card says so (always, whatever notify_silent is) and keeps its buttons."""
+    broker_id = card["broker_id"]
+    settings = get_settings(broker_id, path)
+    if not (settings["enabled"] and settings["scope"]["match"] and is_premium(broker_id, path)):
+        return None
+    if secretary.reply_status(card, path, now) != "ok":
+        return None                            # the 24 h window / rights: the broker's card does the rest
+    from . import availability
+    if availability.share_mode(broker_id, path) == "ask":
+        return None                            # the broker wants to confirm availability by hand: his button asks him
+    made = secretary.compose(card, "match", path)
+    if not made["ok"]:
+        secretary.record_auto_match(card["card_id"], 0, no_match_reason(card, path), path)
+        return None
+    if not secretary.claim(card["card_id"], broker_id, "match", now=now, path=path):
+        return None
+    n = len(made["listing_ids"])
+    secretary.record_auto_match(card["card_id"], n, "", path)
+    return {"card_id": card["card_id"], "connection_id": card["connection_id"], "chat_id": card["chat_id"],
+            "text": made["text"], "n": n}
+
+
+def no_match_reason(card, path=None):
+    """Why no listing fits, from the shared matcher's own counters (Vietnamese, for the broker's card)."""
+    from . import matching
+    result = matching.client_matches(card["broker_id"], secretary.virtual_client(card["broker_id"], card["req"], path),
+                                     limit=None)
+    if result.get("hidden_stale_count"):
+        return "có %d căn khớp nhưng chưa xác nhận còn trống" % result["hidden_stale_count"]
+    if result.get("hidden_draft_count"):
+        return "có %d căn khớp nhưng còn là bản nháp" % result["hidden_draft_count"]
+    if result.get("reason"):
+        return str(result["reason"])
+    return "không có căn nào trong danh mục khớp ngân sách, khu vực và số phòng của khách"
 
 
 def _note(flow, reason, now=None, path=None):
@@ -830,14 +941,21 @@ def _due_one(flow, now, path=None):
                 _note(flow, "not_rental" if sendable else "cannot_send", now, path)
             return []
         flow["touched_at"] = now
+        greeted = bool(settings["scope"]["greet"])
         if flow["clear"]:
             _save(flow, path)
             _advance(flow, path)
             if flow["state"] == "review":
-                return [{"flow": flow, "view": review_view(flow)}]
-            return [{"flow": flow, "view": current_view(flow, path, intro=True)}]
-        _save(flow, path, state="intent")
-        return [{"flow": flow, "view": intent_view(flow)}]
+                view = review_view(flow)
+            else:
+                view = current_view(flow, path, intro=True, greeted=greeted)
+        else:
+            _save(flow, path, state="intent")
+            view = intent_view(flow, greeted)
+        if greeted:       # Khanh 15/12: the greeting first, in the SAME message as the first question
+            view = dict(view, text=greet_text(flow["broker_id"], flow["lang"], flow["customer_name"], path)
+                        + "\n\n" + view["text"])
+        return [{"flow": flow, "view": view}]
     if now - flow["last_customer_at"] >= secretary.WINDOW_SECONDS or now - flow["touched_at"] >= wait:
         if flow["state"] == "intent":
             drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)    # no tap: silence, nothing kept

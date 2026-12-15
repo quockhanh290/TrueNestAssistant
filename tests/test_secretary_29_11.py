@@ -253,8 +253,10 @@ def test_connection_of_broker_is_stored_and_explained(feat, bot, clock):
     first = bot.calls[0]
     assert first["chat_id"] == A and first["business_connection_id"] is None
     assert "Em chỉ gửi tin nhắn cho khách khi bạn xác nhận" in first["text"]
-    assert [b.callback_data for row in first["markup"].inline_keyboard for b in row] == ["sec:off"]
-    assert [b.text for row in first["markup"].inline_keyboard for b in row] == ["Tắt chế độ thư ký"]
+    buttons = [b for row in first["markup"].inline_keyboard for b in row]
+    assert [b.callback_data for b in buttons if b.callback_data] == ["sec:off"]
+    assert [b.text for b in buttons] == ["Mở Quản lý căn", "Tắt chế độ thư ký"]      # SECEMBER 15/12: + the Listings button
+    assert buttons[0].web_app.url.endswith("/listings")
 
 
 def test_connection_without_reply_right_is_stored_as_cannot_reply(feat, bot, clock):
