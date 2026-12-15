@@ -62,7 +62,8 @@ class FakeBot:
             raise TelegramError("Forbidden: bot was blocked by the user")
         self._next += 1
         self.calls.append({"chat_id": chat_id, "text": text, "markup": reply_markup,
-                           "business_connection_id": business_connection_id, "message_id": self._next})
+                           "business_connection_id": business_connection_id, "message_id": self._next,
+                           "silent": bool(kw.get("disable_notification"))})
         return SimpleNamespace(message_id=self._next)
 
     async def delete_message(self, chat_id, message_id):

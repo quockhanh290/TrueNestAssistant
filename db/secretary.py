@@ -260,16 +260,26 @@ def receive_message(info, *, edited=False, path=None):
     if info.get("chat_type") != "private":
         return {"action": "ignored", "why": "not_private"}
     customer = info.get("from_id")
+    if (not info.get("from_is_bot") and customer is not None and customer != info["chat_id"]
+            and customer in (row["broker_id"], row["user_chat_id"])):
+        # SECFIX 14/12: the broker answered the customer himself -> no card for what was waiting (a card already
+        # shown stays).  Waiting texts and cards not yet shown (send still pending) of this chat are dropped.
+        _run("DELETE FROM business_inbox WHERE connection_id=? AND chat_id=?",
+             (row["connection_id"], info["chat_id"]), path)
+        _run("DELETE FROM business_cards WHERE connection_id=? AND chat_id=? AND message_id IS NULL",
+             (row["connection_id"], info["chat_id"]), path)
+        return {"action": "ignored", "why": "broker_replied"}
     if (info.get("from_is_bot") or customer is None or customer != info["chat_id"]
             or customer in (row["broker_id"], row["user_chat_id"])):
         return {"action": "ignored", "why": "not_customer"}   # the broker's own message, a bot, anything not the customer
     text = (info.get("text") or "").strip()
     if not text:
         return {"action": "silent"}
+    followup = open_followup_card(row["connection_id"], info["chat_id"], path) is not None
     _parsed, _area, is_need, signals = read_request(text)
     waiting = _rows("SELECT 1 FROM business_inbox WHERE connection_id=? AND chat_id=? LIMIT 1",
                     (row["connection_id"], info["chat_id"]), path)
-    if not is_need and not (waiting and signals >= 1):
+    if not is_need and not (waiting and signals >= 1) and not followup:
         return {"action": "silent"}
     sent_at = info.get("date_ts") or _now()
     _run("INSERT INTO business_inbox (connection_id, chat_id, customer_id, customer_name, message_id, text, sent_at)"
@@ -370,6 +380,42 @@ def broker_matches(broker_id, req, path=None):
 
 
 # ------------------------------------------------------------------ cards
+def open_followup_card(connection_id, chat_id, path=None, now=None):
+    """SECFIX 14/12: the newest card of this chat that is still alive (kept, inside the 24 h window) and whose
+    follow-up question was already sent.  The customer's next messages answer that question: they are kept and
+    folded into this card.  None for any other chat (greetings and private talk are still never kept)."""
+    now = _now() if now is None else now
+    rows = _rows("SELECT card_id FROM business_cards WHERE connection_id=? AND chat_id=? AND ask_sent_at IS NOT NULL"
+                 " AND created_at>=? AND last_customer_at>? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                 (connection_id, chat_id, now - CARD_KEEP_SECONDS, now - WINDOW_SECONDS), path)
+    return get_card(rows[0]["card_id"], path) if rows else None
+
+
+def _fold_followup(card, items, now, path=None):
+    """The customer's answer joins the old request: re-read the whole text, recompute missing fields, keep the
+    card id and its sent marks.  A client already saved from this card gets the new requirements too."""
+    text = card["request_text"] + "\n" + "\n".join(item["text"] for item in items)
+    parsed, area, _need, _signals = read_request(text)
+    req = requirements_from(parsed, area)
+    missing = missing_fields(parsed, area)
+    ids = json.loads(card.get("message_ids_json") or "[]") + [i["message_id"] for i in items if i["message_id"] is not None]
+    old_message_id = card["message_id"]
+    _run("UPDATE business_cards SET request_text=?, req_json=?, missing_json=?, last_customer_at=?, message_ids_json=?,"
+         " message_id=NULL, send_tries=0 WHERE card_id=?",
+         (text, json.dumps(req, ensure_ascii=False), json.dumps(missing), items[-1]["sent_at"], json.dumps(ids),
+          card["card_id"]), path)
+    if card.get("saved_client_id"):
+        from .clients import update_client
+        try:
+            update_client(card["saved_client_id"], path=path, broker_id=card["broker_id"],
+                          requirements_raw=text, requirements=req)
+        except Exception:
+            log.exception("secretary: updating the saved client failed (card %s)", card["card_id"])
+    out = get_card(card["card_id"], path)
+    out["old_message_id"] = old_message_id
+    return out
+
+
 def build_due_cards(path=None, now=None):
     """Turn every customer whose messages have been quiet for BUFFER_SECONDS into ONE card.  -> [card dict]."""
     now = _now() if now is None else now
@@ -388,6 +434,11 @@ def build_due_cards(path=None, now=None):
         try:
             conn_row = get_connection(connection_id, path)
             if not conn_row or not conn_row["is_enabled"]:
+                _run("DELETE FROM business_inbox WHERE id IN (%s)" % marks, ids, path)
+                continue
+            earlier = open_followup_card(connection_id, chat_id, path, now)
+            if earlier is not None:       # the answer to the follow-up question: update that card
+                out.append(_fold_followup(earlier, items, now, path))
                 _run("DELETE FROM business_inbox WHERE id IN (%s)" % marks, ids, path)
                 continue
             text = "\n".join(item["text"] for item in items)
@@ -419,6 +470,14 @@ def pending_cards(path=None):
     return [get_card(r["card_id"], path) for r in _rows(
         "SELECT card_id FROM business_cards WHERE message_id IS NULL AND send_tries<? ORDER BY created_at, rowid",
         (CARD_SEND_TRIES,), path)]
+
+
+def card_is_silent(card, path=None):
+    """SECFIX 14/12: True when the customer wrote in the quiet hours (Vietnam time, the shared quiet-hours rule):
+    the card still goes to the broker's chat at once, only without the sound."""
+    from . import settings
+    local = vntime.from_ts(card["last_customer_at"])
+    return bool(settings.is_quiet_minute(local.hour * 60 + local.minute, path))
 
 
 def card_send_failed(card_id, path=None):

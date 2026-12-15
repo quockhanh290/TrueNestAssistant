@@ -173,8 +173,9 @@ async def sweep_job(ctx):
     """Every SWEEP_SECONDS: quiet customers become cards in the broker's chat; old data is purged."""
     try:
         old = await asyncio.to_thread(secretary.purge_old)
-        await asyncio.to_thread(secretary.build_due_cards)
+        built = await asyncio.to_thread(secretary.build_due_cards)
         cards = await asyncio.to_thread(secretary.pending_cards)   # new cards + cards the broker's chat refused before
+        replaced = {c["card_id"]: c["old_message_id"] for c in built if c.get("old_message_id")}   # SECFIX: updated cards
     except Exception:
         log.exception("secretary: building cards failed")
         return
@@ -188,9 +189,15 @@ async def sweep_job(ctx):
             pn = get_pronoun(card["broker_id"])
             view = await asyncio.to_thread(secretary.card_view, card)
             status = secretary.reply_status(card)
+            silent = await asyncio.to_thread(secretary.card_is_silent, card)
             sent = await ctx.bot.send_message(card["broker_id"], card_text(card, view, pn, status),
-                                              reply_markup=card_keyboard(card, view))
+                                              reply_markup=card_keyboard(card, view), disable_notification=silent)
             secretary.set_card_message(card["card_id"], sent.message_id)
+            if replaced.get(card["card_id"]):     # the updated card replaces the old one in the broker's chat
+                try:
+                    await ctx.bot.delete_message(chat_id=card["broker_id"], message_id=replaced[card["card_id"]])
+                except TelegramError:
+                    pass
             log.info("secretary card %s broker=%s missing=%d matches=%d", card["card_id"], card["broker_id"],
                      len(view["missing"]), view["match_count"])
         except Exception:
@@ -382,7 +389,11 @@ async def _save(q, card):
     if not secretary.claim(card["card_id"], card["broker_id"], "save"):
         await q.answer(T_ALREADY_SENT)
         return
-    res = await asyncio.to_thread(secretary.save_client, card)
+    try:
+        res = await asyncio.to_thread(secretary.save_client, card)
+    except Exception:       # SECFIX 14/12: never a silent tap; free the lock so the broker can tap again
+        log.exception("secretary: saving the client failed (card %s)", card["card_id"])
+        res = {"ok": False, "reason_vi": T_TAP_FAILED.format(pn=get_pronoun(card["broker_id"]))}
     if not res["ok"]:
         secretary.release(card["card_id"], "save")
         await q.answer(res["reason_vi"], show_alert=True)

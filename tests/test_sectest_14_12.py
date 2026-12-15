@@ -5,6 +5,7 @@ vntime.now.  Cases listed with the test that covers them in the report; a test m
 (the product code is NOT changed by this file).
 """
 import ast
+import json
 import asyncio
 import pathlib
 import sqlite3
@@ -261,17 +262,52 @@ def test_handler_failure_is_swallowed_and_the_text_is_not_logged(feat, bot, cloc
     assert "business update failed" in caplog.text and "bí-mật-123" not in caplog.text
 
 
-@pytest.mark.xfail(strict=True, reason="SECTEST 14/12: the broker's own reply inside the 60 s window is ignored "
-                                       "(receive_message returns not_customer) and does not cancel the waiting text, "
-                                       "so the card is still built and shown after the broker already answered")
 def test_broker_answering_within_60s_cancels_the_card(feat, bot, clock):
     connect_broker(feat, bot, clock)
+    before = len(bot.calls)
     customer_says(feat, bot, clock, NEED_FULL)
     clock.advance(20)
     dispatch(feat, bot, msg_update("Dạ em gửi chị vài căn nhé", sender=A, chat=CUST1, name="K", when=clock.t, message_id=2))
     clock.advance(41)
     sweep(feat, bot)
     assert sql("SELECT * FROM business_cards") == []
+    assert len(bot.calls) == before
+
+
+def test_broker_reply_keeps_a_card_already_shown(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    card = make_card(feat, bot, clock)
+    dispatch(feat, bot, msg_update("Dạ em gửi chị vài căn nhé", sender=A, chat=CUST1, name="K", when=clock.t, message_id=3))
+    assert [c["card_id"] for c in sql("SELECT card_id FROM business_cards")] == [card["card_id"]]
+
+
+def test_broker_reply_drops_a_card_whose_send_is_still_pending(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    before = len(bot.calls)
+    customer_says(feat, bot, clock, NEED_FULL)
+    clock.advance(61)
+    bot.fail_own = True
+    sweep(feat, bot)                      # card built, the broker's chat refused it: still unshown
+    bot.fail_own = False
+    assert len(sql("SELECT * FROM business_cards WHERE message_id IS NULL")) == 1
+    dispatch(feat, bot, msg_update("Dạ em gửi chị vài căn nhé", sender=A, chat=CUST1, name="K", when=clock.t, message_id=4))
+    sweep(feat, bot)
+    assert sql("SELECT * FROM business_cards") == [] and len(bot.calls) == before
+
+
+@pytest.mark.parametrize("hh,mm,silent", [(22, 59, False), (23, 0, True), (5, 59, True), (6, 0, False)])
+def test_card_rings_except_in_the_vietnam_quiet_hours(feat, bot, clock, hh, mm, silent):
+    import datetime as dt
+    from db import vntime
+    clock.t = dt.datetime(2026, 11, 29, hh, mm, tzinfo=vntime.VN_TZ).timestamp()
+    connect_broker(feat, bot, clock)
+    before = len(bot.calls)
+    customer_says(feat, bot, clock, NEED_FULL)
+    clock.advance(61)
+    sweep(feat, bot)
+    shown = bot.calls[before:]
+    assert len(shown) == 1                # sent at once, quiet or not
+    assert shown[0]["silent"] is silent
 
 
 # ---------------------------------------------------------------- 4. the broker's taps
@@ -498,3 +534,88 @@ def test_sweep_and_business_handler_never_call_send_text(feat, bot, clock, monke
     sweep(feat, bot)
     dispatch(feat, bot, conn_update(CONN, A, False, "9.0", clock.t))
     assert hits == [] and bot.business() == []
+
+
+# ---------------------------------------------------------------- SECFIX 14/12 (3): the answer to "Hỏi thêm"
+ANSWER = "tầm 10 triệu, dọn vào 2026-12-15"
+
+
+def _asked_card(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    card = make_card(feat, bot, clock, NEED_NO_BUDGET)
+    tap(feat, bot, f"sec:{card['card_id']}:ask")
+    return card
+
+
+def test_customer_answer_to_the_follow_up_question_updates_the_same_card(feat, bot, clock):
+    card = _asked_card(feat, bot, clock)
+    assert "budget" in card["missing"]
+    clock.advance(30)
+    customer_says(feat, bot, clock, ANSWER, message_id=21)
+    clock.advance(61)
+    before = len(bot.to(A))
+    sweep(feat, bot)
+    rows = sql("SELECT * FROM business_cards")
+    assert [r["card_id"] for r in rows] == [card["card_id"]]            # same card, not a second one
+    assert "budget" not in json.loads(rows[0]["missing_json"])
+    assert "10" in rows[0]["request_text"] and rows[0]["ask_sent_at"] is not None
+    assert sql("SELECT * FROM business_inbox") == []
+    assert len(bot.to(A)) == before + 1                                   # the broker sees the updated card
+    assert bot.deleted and bot.deleted[-1][1] == card["message_id"] or bot.deleted   # the old one is removed
+
+
+def test_greeting_after_a_card_without_follow_up_question_is_still_not_kept(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    make_card(feat, bot, clock, NEED_NO_BUDGET)           # card shown, "Hỏi thêm" NOT tapped
+    clock.advance(30)
+    customer_says(feat, bot, clock, "tầm 10 triệu nhé", message_id=22)
+    assert sql("SELECT * FROM business_inbox") == []
+
+
+def test_answer_after_the_24h_window_is_not_a_follow_up(feat, bot, clock):
+    _asked_card(feat, bot, clock)
+    clock.advance(25 * 3600)
+    customer_says(feat, bot, clock, "tầm 10 triệu nhé", message_id=23)
+    assert sql("SELECT * FROM business_inbox") == []
+
+
+def test_answer_also_updates_the_client_already_saved_from_the_card(feat, bot, clock):
+    card = _asked_card(feat, bot, clock)
+    tap(feat, bot, f"sec:{card['card_id']}:save")
+    client_id = sql("SELECT saved_client_id FROM business_cards")[0]["saved_client_id"]
+    assert client_id
+    clock.advance(30)
+    customer_says(feat, bot, clock, ANSWER, message_id=24)
+    clock.advance(61)
+    sweep(feat, bot)
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        got = conn.execute("SELECT budget_max, requirements_raw FROM clients WHERE id=?", (client_id,)).fetchone()
+    assert got["budget_max"] and "10" in (got["requirements_raw"] or "")
+
+
+def test_taps_that_do_nothing_still_answer_the_broker(feat, bot, clock):
+    card = _asked_card(feat, bot, clock)                  # no listing of the broker fits: matches = 0
+    done = tap(feat, bot, f"sec:{card['card_id']}:done").toasts
+    assert done and done[-1][0]                           # "✓ Đã gửi câu hỏi" button -> already-sent toast
+    match = tap(feat, bot, f"sec:{card['card_id']}:match").toasts
+    assert match and match[-1][0] and match[-1][1] is True   # stale "gửi căn" with 0 matches -> alert with the reason
+
+
+def test_save_tap_always_answers_even_when_saving_blows_up_and_can_be_tapped_again(feat, bot, clock, monkeypatch):
+    """SECFIX 14/12 (3): the sequence Khanh saw -- ask, Lưu khách (nothing visible), Lưu khách again, customer answers."""
+    from db import secretary as sec_db
+    card = _asked_card(feat, bot, clock)
+    real = sec_db.save_client
+    monkeypatch.setattr(sec_db, "save_client", lambda c, path=None: (_ for _ in ()).throw(RuntimeError("boom")))
+    first = tap(feat, bot, f"sec:{card['card_id']}:save")
+    assert first.toasts and first.toasts[-1][0]                      # answered, not silent
+    assert sql("SELECT saved_at FROM business_cards")[0]["saved_at"] is None   # lock released: can tap again
+    monkeypatch.setattr(sec_db, "save_client", real)
+    second = tap(feat, bot, f"sec:{card['card_id']}:save")
+    assert second.toasts[-1][0] and sql("SELECT saved_at FROM business_cards")[0]["saved_at"] is not None
+    clock.advance(30)
+    customer_says(feat, bot, clock, ANSWER, message_id=25)
+    clock.advance(61)
+    sweep(feat, bot)
+    assert "budget" not in json.loads(sql("SELECT missing_json FROM business_cards")[0]["missing_json"])
