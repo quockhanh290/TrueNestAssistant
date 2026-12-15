@@ -16,7 +16,7 @@ NOTICE_GAP_SECONDS = 10 * 60
 AI_CAP_GAP_SECONDS = 24 * 3600     # the AI ceiling line: once a day per broker
 AI_CAP_CHAT = 0                    # throttle key of the AI ceiling line (no customer)
 
-# CHO KHANH DUYET 15/12 -- every line below is new.
+# KHANH DUYET 15/12 -- every line below is new.
 LINE = {"vi": "🤫 Thư ký chưa trả lời khách {name}: {reason}.",
         "en": "🤫 The secretary did not answer {name}: {reason}."}
 NO_NAME = {"vi": "(chưa có tên)", "en": "(no name)"}
@@ -41,7 +41,7 @@ AI_CAP_LINE = {"vi": "🤫 Hôm nay thư ký đã dùng hết lượt đọc AI,
                "en": "🤫 The secretary used up today's AI readings; customers' «other requests» are read with the "
                      "standard reader."}
 REASONS = tuple(REASON) + ("ai_cap",)
-# CHO KHANH DUYET 15/12 -- the digest (mode "digest")
+# KHANH DUYET 15/12 -- the digest (mode "digest")
 DIGEST_HEAD = {"vi": "🤫 Hôm nay thư ký chưa trả lời {n} lượt khách:", "en": "🤫 Today the secretary did not answer {n} times:"}
 DIGEST_ITEM = {"vi": "• {time} {name}: {reason}", "en": "• {time} {name}: {reason}"}
 DIGEST_AI = {"vi": "• {time} hết lượt đọc AI trong ngày, phần «yêu cầu khác» đọc bằng bộ đọc thường",

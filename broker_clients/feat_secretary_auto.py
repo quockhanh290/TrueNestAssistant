@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 # Text for the BROKER (/thukyauto, test accounts on staging).  KHANH DUYET 14/12
 T_STATUS = ("Tự hỏi khách: {state} · chờ {wait} phút · {hours}.\n"
             "Gõ /thukyauto on, /thukyauto off hoặc /thukyauto <số phút> để đổi.")
-# SECNOTIFY 15/12: /thukyauto bao <each|digest|errors|off>.  CHO KHANH DUYET 15/12
+# SECNOTIFY 15/12: /thukyauto bao <each|digest|errors|off>.  KHANH DUYET 15/12
 T_NOTIFY = ("Báo khi thư ký chưa trả lời khách: {mode}.\n"
             "Gõ /thukyauto bao each, /thukyauto bao digest, /thukyauto bao errors hoặc /thukyauto bao off để đổi.")
 T_NOTIFY_MODE = {"each": "báo ngay từng lần (không chuông)", "digest": "gộp một tin lúc 20:00",
