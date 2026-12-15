@@ -264,16 +264,16 @@ H_EXTRA = [
  ("Nhận tin & Xử lý ảnh", [
   ("photo", "Gửi ảnh rời từ Zalo sang, bot tự ghép đúng căn.", ""),
   ("group", "Thêm bot vào nhóm Telegram để tự gom tin mới về chat riêng.", ""),
-  ("sliders", "Gom riêng các tin thiếu giá, thiếu diện tích để điền một lần.", ""),
+  ("sliders", "Gom riêng các tin thiếu giá, thiếu ảnh để điền một lần.", ""),
   ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
  ("Giữ khách & Tìm căn", [
   ("lock", "Đăng tìm căn từ môi giới khác mà không lộ SĐT khách.", ""),
-  ("at", "Gõ @bot trong mọi khung chat để gửi thẻ căn tức thì.", ""),
+  ("swap", "Đổi trạng thái căn một chạm: còn trống, đã cọc, đã thuê.", ""),
   ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — bấm là gửi.", ""),
-  ("repeat", "Nhắc làm mới tin quá 7 ngày, hỏi xác nhận phòng trống 1 chạm.", "")]),
+  ("repeat", "Nhắc làm mới tin quá 14 ngày, hỏi xác nhận phòng trống 1 chạm.", "")]),
  ("Nhắc việc & Máy tính", [
   ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
-  ("cal", "Nhắc lịch khi khách cũ sắp hết hạn hợp đồng.", ""),
+  ("coin", "Nhắc ghi giao dịch khi khách đã cọc mà chưa ghi.", ""),
   ("cols", "Mở trên máy tính, iPad tự chia 2 cột dễ nhìn.", ""),
   ("sun", "Đổi 4 màu giao diện, tự chỉnh Sáng/Tối theo máy.", "")]),
 ]

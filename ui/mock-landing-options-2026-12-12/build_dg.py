@@ -192,7 +192,7 @@ H_PLANS = """<section class="sec" id="mg-goi" style="padding-top:0"><div class="
     <div class="plan hl" role="tabpanel" id="pp-prem" aria-labelledby="pt-prem" aria-hidden="true" inert><h3>Premium <span class="tag prem">Dùng thử 14 ngày</span></h3><p class="pr num">149.000 đ<small> / tháng</small></p><p class="muted">Toàn bộ gói Miễn phí, cộng thêm:</p>
       <ul>
         <li><svg class="ic"><use href="#i-tick"/></svg>Ưu tiên nhận khách thuê từ TrueNest</li>
-        <li><svg class="ic"><use href="#i-tick"/></svg>Trang cá nhân mang tên bạn, xem được ai đã mở link</li>
+        <li><svg class="ic"><use href="#i-tick"/></svg>Trang cá nhân mang tên bạn, có báo cáo lượt xem trang</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Viết sẵn bài đăng Facebook 5 thứ tiếng và lưu mẫu tin riêng</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Tìm căn liên môi giới không giới hạn; tải ảnh có tên mình (bỏ logo TrueNest)</li>
         <li><svg class="ic"><use href="#i-tick"/></svg>Thống kê hiệu quả từng căn và bảng giá thị trường Đà Nẵng</li>
