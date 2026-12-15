@@ -245,53 +245,53 @@ def why_h(eyebrow, h2, items, icons=None):
                              % (c, ic, i + 1, t, d) for i, ((c, ic), (t, d)) in enumerate(zip(icons or ics, items))), dots, js)
 
 MG_ICONS = [("t-blue", "chat"), ("t-orange", "spark"), ("t-red", "list"), ("t-purple", "globe"), ("t-green", "users"), ("t-teal", "shield")]
-WHY_MG_H = why_h("Vì sao môi giới chọn Daisy", "Làm việc nhàn hơn, chốt khách chuyên nghiệp hơn — ngay trên nền tảng quen thuộc.", [
- ("Không phải cài thêm app", "Daisy chạy thẳng trên Telegram. Gặp tin hay từ Zalo, WhatsApp hay nhóm chat, bạn chỉ việc chuyển tiếp sang là xong."),
- ("Danh mục luôn sạch, tin luôn mới", "Daisy phát hiện căn trùng, chấm điểm tin 0–100; tin quá hạn chưa xác nhận tự tạm ẩn khỏi gợi ý cho khách."),
- ("Hệ thống quản lý chuyên nghiệp", "Mỗi sáng trang Hôm nay gom tối đa 3 việc gấp nhất: lịch xem, khách cần theo dõi, tin cần xác nhận. Chạm là vào việc, mọi thao tác chính tối đa 2 chạm."),
- ("Xây dựng thương hiệu cá nhân", "Ảnh, bài đăng, trang giới thiệu căn và trang cá nhân đều mang tên bạn, hiện theo ngôn ngữ của khách."),
- ("Mở rộng nguồn khách & kèo hợp tác", "Nhận thêm khách thuê từ TrueNest và kết hợp cùng đồng nghiệp mà vẫn bảo mật thông tin khách. Khách riêng của bạn miễn phí 100%."),
- ("Dùng miễn phí lâu dài", "Gói Miễn phí không giới hạn thời gian, không giới hạn số lượng căn và hồ sơ khách lưu trữ. Nâng cấp bất cứ lúc nào khi cần mở rộng.")], MG_ICONS)
+WHY_MG_H = why_h("Vì sao môi giới chọn TrueNest", "Quản lý hiệu quả hơn. Làm việc chuyên nghiệp hơn.", [
+ ("Làm việc ngay trên Telegram", "Không cần cài đặt thêm ứng dụng. Chỉ cần chuyển tiếp tin từ Zalo, WhatsApp hoặc các nhóm chat Telegram, Daisy sẽ xử lý thông tin và tạo tin đăng trên TrueNest."),
+ ("Danh mục chính xác, thông tin cập nhật", "Daisy tự động phát hiện tin đăng trùng lặp, đánh giá chất lượng tin theo thang điểm 100 và tạm ẩn những căn chưa được xác nhận lại đúng hạn khỏi danh sách đề xuất cho khách hàng."),
+ ("Hệ thống quản lý chuyên nghiệp", "Mỗi sáng, TrueNest tổng hợp tối đa 3 công việc cần ưu tiên: lịch xem nhà, khách hàng cần chăm sóc và tin đăng cần xác nhận. Bạn có thể xử lý ngay mà không bỏ sót những công việc quan trọng."),
+ ("Xây dựng thương hiệu cá nhân", "Chuyên nghiệp hóa hình ảnh, bài đăng, trang giới thiệu căn và trang cá nhân với thông tin thương hiệu của riêng bạn. Nội dung giới thiệu được hiển thị bằng ngôn ngữ phù hợp với khách hàng."),
+ ("Mở rộng nguồn khách và cơ hội hợp tác", "Tiếp cận thêm khách thuê từ TrueNest và hợp tác cùng các môi giới khác mà vẫn đảm bảo quyền riêng tư của khách hàng. TrueNest không thu phí đối với khách hàng do bạn tự tìm."),
+ ("Sử dụng miễn phí, không giới hạn thời gian", "Quản lý không giới hạn số lượng tin đăng và hồ sơ khách hàng với gói Miễn phí. Bạn có thể nâng cấp bất cứ lúc nào khi cần thêm công cụ hỗ trợ công việc kinh doanh.")], MG_ICONS)
 KH_ICONS = [("t-blue", "chat"), ("t-green", "check"), ("t-teal", "shield"), ("t-purple", "globe"), ("t-orange", "heart")]
-WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà đỡ mệt hơn hẳn, từ lúc mở lời đến khi đi xem thực tế.", [
- ("Nhắn nhu cầu một lần duy nhất", "Ember gửi yêu cầu đến những môi giới đang có căn khớp, bạn không phải lặp lại cùng một câu chuyện với từng người."),
- ("Chỉ hiện căn đã xác nhận còn trống", "Tin quá hạn không xác nhận sẽ tự ẩn; căn vừa đổi giá hoặc đã có người thuê, Ember báo bạn ngay."),
- ("Giấu số điện thoại", "Môi giới chỉ thấy số của bạn khi họ xác nhận đồng ý lịch xem bạn đã đặt."),
- ("Hỗ trợ đúng ngôn ngữ của bạn", "Dùng tiếng Việt, Anh, Nga, Trung hoặc Hàn xuyên suốt từ lúc mô tả nhu cầu đến khi đọc thông tin từng căn."),
- ("Miễn phí cho người đi thuê", "Dùng hoàn toàn miễn phí. TrueNest không đứng ra làm bên thứ ba ký hợp đồng thuê nhà.")], KH_ICONS)
+WHY_KH_H = why_h("Vì sao tìm nhà cùng Ember", "Tìm nhà dễ dàng hơn. Chủ động trong từng lựa chọn.", [
+ ("Chỉ cần chia sẻ nhu cầu một lần", "Ember kết nối bạn với những môi giới đang có căn phù hợp. Bạn không cần mất thời gian liên hệ từng người hay lặp lại nhu cầu tìm nhà."),
+ ("Thông tin căn được cập nhật thường xuyên", "Những tin đăng chưa được xác nhận lại đúng hạn sẽ tự động tạm ẩn. Ember thông báo ngay khi căn bạn quan tâm thay đổi giá hoặc đã được cho thuê."),
+ ("Bảo vệ quyền riêng tư của bạn", "Tìm nhà và xem các đề xuất mà không cần công khai số điện thoại. Thông tin liên hệ của bạn chỉ được chia sẻ với môi giới theo chính sách quyền riêng tư của TrueNest."),
+ ("Tìm nhà bằng ngôn ngữ của bạn", "Hỗ trợ 5 ngôn ngữ: tiếng Việt, Anh, Nga, Trung và Hàn, từ khi chia sẻ nhu cầu tìm nhà đến khi xem thông tin chi tiết từng căn."),
+ ("Hoàn toàn miễn phí cho người thuê", "Tìm kiếm, so sánh các căn và đặt lịch xem nhà cùng Ember hoàn toàn miễn phí. TrueNest kết nối bạn với môi giới, không trực tiếp tham gia ký kết hợp đồng thuê nhà.")], KH_ICONS)
 
 # «Tiện ích khác» (trước là «Chi tiết đắt giá khác») ngay trước Bảng giá (bạn 15/12): chỉ tiện ích chưa giới thiệu ở Khối 2 và Khối 4,
 # 3 nhóm accordion kẻ mảnh, mặc định đóng, không khung thẻ.
 H_EXTRA = [
- ("Nhận & Bổ sung thông tin", [
-  ("group", "Thêm bot vào nhóm Telegram của bạn, bot tự nhận tin và xử lý — không cần chuyển tiếp từng tin.", ""),
-  ("sliders", "Gom riêng các tin thiếu giá, thiếu ảnh để điền một lần.", ""),
-  ("note", "Cài sẵn mức cọc, thời hạn thuê mặc định cho các căn sau.", "")]),
- ("Giữ khách & Tìm căn", [
-  ("users", "Nhắc theo dõi khách gấp, khách lâu chưa liên lạc.", ""),
-  ("search", "Tìm căn tương tự cho khách chưa rõ nhu cầu.", ""),
-  ("tpl", "Lưu sẵn mẫu tin chào hỏi, báo giá — chọn là dùng.", ""),
-  ("eye", "Hộp «Cần xem»: ảnh chờ chọn bài, bài chưa xác nhận.", ""),
-  ("send", "Quảng cáo căn tới khách đang chờ, 5.000 đ/căn, chỉ trừ khi khách mở xem.", S)]),
- ("Nhắc việc & Cá nhân hoá", [
-  ("bell", "Điểm tin sáng – trưa – tối và nhắc nốt việc tồn lúc 21h.", ""),
-  ("coin", "Nhắc ghi giao dịch khi khách đã cọc mà chưa ghi.", ""),
-  ("cols", "Giao diện đa nền tảng: điện thoại, iPad, máy tính.", ""),
-  ("sun", "Đổi 4 màu giao diện, tự chỉnh Sáng/Tối theo máy.", "")]),
+ ("Tiếp nhận & Hoàn thiện tin đăng", [
+  ("group", "Thêm Daisy vào nhóm Telegram của bạn để tự động tiếp nhận và xử lý tin đăng, không cần chuyển tiếp từng tin.", ""),
+  ("sliders", "Tập hợp những tin đăng còn thiếu giá hoặc hình ảnh để bạn dễ dàng bổ sung thông tin.", ""),
+  ("note", "Thiết lập mức đặt cọc và thời hạn thuê mặc định cho các tin đăng mới.", "")]),
+ ("Chăm sóc khách hàng & Tìm căn", [
+  ("users", "Nhắc bạn chăm sóc những khách hàng có nhu cầu gấp hoặc đã lâu chưa liên hệ.", ""),
+  ("search", "Gợi ý những căn tương tự cho khách hàng chưa xác định rõ nhu cầu.", ""),
+  ("tpl", "Lưu sẵn các mẫu tin nhắn chào hỏi và báo giá để sử dụng nhanh khi tư vấn khách hàng.", ""),
+  ("eye", "Tập hợp hình ảnh đang chờ gắn vào tin đăng và các tin đăng chưa được xác nhận tại mục Cần xem.", ""),
+  ("send", "Quảng bá tin đăng đến khách hàng đang tìm thuê với mức phí 25.000 đ/căn, chỉ tính phí khi khách mở xem.", "")]),
+ ("Nhắc việc & Cá nhân hóa", [
+  ("bell", "Tổng hợp công việc vào buổi sáng, trưa và tối. Nhắc bạn hoàn thành những công việc còn lại lúc 21 giờ.", ""),
+  ("coin", "Nhắc ghi nhận những giao dịch khách đã đặt cọc nhưng chưa được cập nhật trên hệ thống.", ""),
+  ("cols", "Giao diện phù hợp với điện thoại, iPad và máy tính.", ""),
+  ("sun", "Tùy chọn 4 màu giao diện và tự động chuyển chế độ sáng, tối theo thiết bị.", "")]),
 ]
 
-H_EXTRA_KH = [  # bạn 15/12: tiện ích Ember chưa có ở Trải nghiệm thử, Vì sao và Bộ công cụ (đọc từ KH ở trên)
- ("Tìm & Hỏi căn", [
-  ("chat", "Hỏi thêm về căn bằng câu gợi ý; tin đã có thì trả lời ngay.", ""),
-  ("list", "Xem danh mục cho thuê công khai và xin xem căn.", ""),
-  ("home", "Lưu căn từ trang của môi giới, đặt lịch ngay trên trang.", "")]),
- ("Nhu cầu & Lịch xem", [
-  ("note", "Sửa nhu cầu trong app, thấy rõ lượt sửa còn lại và hạn của yêu cầu.", ""),
-  ("repeat", "Đổi lịch, chọn lại khung giờ khi kế hoạch thay đổi.", "")]),
- ("Hồ sơ & Riêng tư", [
-  ("users", "Mục Riêng tư liệt kê môi giới đã nhận số của bạn.", ""),
-  ("trash", "Xoá hồ sơ: họ tên, số điện thoại, tin nhắn, nhu cầu.", ""),
-  ("bmark", "Giữ căn đã ưng và lịch sử xem, kể cả khi đã thôi tìm.", "")]),
+H_EXTRA_KH = [  # nội dung duyệt 15/12, mục B07
+ ("Tìm kiếm & Tìm hiểu thông tin", [
+  ("chat", "Sử dụng các câu hỏi gợi ý để tìm hiểu thêm về căn bạn quan tâm. Ember trả lời ngay nếu thông tin đã có trên hệ thống.", ""),
+  ("list", "Khám phá danh mục cho thuê công khai và gửi yêu cầu đặt lịch xem những căn bạn quan tâm.", ""),
+  ("home", "Lưu căn yêu thích và đặt lịch xem nhà trực tiếp từ trang giới thiệu của môi giới.", "")]),
+ ("Nhu cầu & Lịch xem nhà", [
+  ("note", "Cập nhật nhu cầu tìm nhà ngay trong ứng dụng.", ""),
+  ("repeat", "Chủ động thay đổi lịch xem nhà và lựa chọn khung giờ khác khi kế hoạch thay đổi.", "")]),
+ ("Hồ sơ & Quyền riêng tư", [
+  ("users", "Kiểm tra danh sách những môi giới đã được chia sẻ số điện thoại của bạn tại mục Quyền riêng tư.", ""),
+  ("trash", "Chủ động xóa hồ sơ cá nhân, bao gồm họ tên, số điện thoại, tin nhắn và nhu cầu tìm nhà.", ""),
+  ("bmark", "Xem lại những căn đã lưu và lịch sử xem nhà, ngay cả khi bạn đã kết thúc quá trình tìm kiếm.", "")]),
 ]
 
 def all_h(groups, eyebrow="Tiện ích khác", h2="Thêm nhiều tính năng nhỏ mà tiện.", sub="Gom theo từng đầu việc hằng ngày của môi giới."):
@@ -321,9 +321,9 @@ BLOCKS = {
           + "\n" + all_list(KH, SHOWN["g"], *T_KH).replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
  "h-chot/index.html": {
    "why-mg": WHY_MG_H,
-   "all-mg": all_h(H_EXTRA),
+   "all-mg": all_h(H_EXTRA, "Tiện ích bổ sung", "Hỗ trợ bạn trong từng công việc hằng ngày.", "Những tiện ích giúp bạn tiết kiệm thời gian và quản lý công việc thuận tiện hơn."),
    "why-kh": WHY_KH_H,
-   "all-kh": all_h(H_EXTRA_KH, h2="Ember còn lo giúp bạn những việc nhỏ này.", sub="Gom theo từng bước tìm nhà.")},
+   "all-kh": all_h(H_EXTRA_KH, "Tiện ích bổ sung", "Thuận tiện hơn trong từng bước tìm nhà.", "Những tiện ích giúp bạn chủ động quản lý nhu cầu, lịch xem nhà và thông tin cá nhân.")},
  "c-trung-bay/index.html": {
    "why": WHY_MG.format(df="").replace('class="sec why"', 'class="sec why"') + "\n" + WHY_KH.format(df="").replace('class="sec why"', 'class="sec why alt"'),
    "all": all_list(MG, SHOWN["c"], "Chưa hết: những tính năng môi giới chưa có thẻ ở trên.", "{n} tính năng nữa cho môi giới, gom theo việc.")
