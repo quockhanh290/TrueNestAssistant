@@ -191,7 +191,26 @@ async def on_business_update(update, ctx):
                         await feat_secretary_auto.send_tier_notice(ctx.bot, result["broker_id"])
     except Exception:
         log.exception("secretary: business update failed")   # never the message text
+    await flush_notices(ctx.bot)
     raise ApplicationHandlerStop
+
+
+async def flush_notices(bot, digests=False):
+    """SECNOTIFY 15/12: the queued "secretary did not answer" lines, each WITHOUT sound (disable_notification).
+    The digest of mode "digest" goes from the sweep.  A broker chat that refuses is skipped (nothing to tell him by)."""
+    from db import secretary_notice
+    try:
+        items = await asyncio.to_thread(secretary_notice.take)
+        if digests:
+            items += await asyncio.to_thread(secretary_notice.take_digests)
+    except Exception:
+        log.exception("secretary: reading the notices failed")
+        return
+    for item in items:
+        try:
+            await bot.send_message(item["broker_id"], item["text"], disable_notification=True)
+        except TelegramError:
+            log.warning("secretary: broker %s refused a notice", item["broker_id"])
 
 
 async def sweep_job(ctx):
@@ -233,6 +252,7 @@ async def sweep_job(ctx):
                 await asyncio.to_thread(secretary.card_send_failed, card["card_id"])
             except Exception:
                 log.exception("secretary: counting the failed card send failed")
+    await flush_notices(ctx.bot, digests=True)
 
 
 # ------------------------------------------------------------------ the broker's taps

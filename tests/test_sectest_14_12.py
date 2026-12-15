@@ -492,7 +492,8 @@ def test_secretary_handler_writes_only_to_the_broker_and_reaches_a_customer_only
     sends = {"send_message", "send_photo", "send_document", "send_media_group", "send_sticker", "send_location",
              "copy_message", "forward_message", "send_contact", "send_poll", "send_voice", "send_video",
              "edit_message_text_via_business"}
-    allowed_targets = {"res['chat_id']", "card['broker_id']", "uid", "q.from_user.id"}
+    allowed_targets = {"res['chat_id']", "card['broker_id']", "uid", "q.from_user.id",
+                       "item['broker_id']"}      # SECNOTIFY 15/12: the silent "did not answer" lines, broker's chat
     send_text_in = set()
     for fn, call in calls:
         func = call.func

@@ -21,6 +21,11 @@ log = logging.getLogger(__name__)
 # Text for the BROKER (/thukyauto, test accounts on staging).  KHANH DUYET 14/12
 T_STATUS = ("Tự hỏi khách: {state} · chờ {wait} phút · {hours}.\n"
             "Gõ /thukyauto on, /thukyauto off hoặc /thukyauto <số phút> để đổi.")
+# SECNOTIFY 15/12: /thukyauto bao <each|digest|errors|off>.  CHO KHANH DUYET 15/12
+T_NOTIFY = ("Báo khi thư ký chưa trả lời khách: {mode}.\n"
+            "Gõ /thukyauto bao each, /thukyauto bao digest, /thukyauto bao errors hoặc /thukyauto bao off để đổi.")
+T_NOTIFY_MODE = {"each": "báo ngay từng lần (không chuông)", "digest": "gộp một tin lúc 20:00",
+                 "errors": "chỉ báo lỗi gửi tin, quá 24 giờ, hết lượt AI", "off": "không báo"}
 T_ON, T_OFF, T_ALL_DAY = "BẬT", "TẮT", "chưa cài khung giờ"
 
 
@@ -54,6 +59,7 @@ async def on_typed(ctx, result):
         await send_view(ctx.bot, flow, view)
     except TelegramError:
         log.warning("secretary auto: send refused (flow %s)", flow["flow_id"])
+        await asyncio.to_thread(secretary_auto.send_failed, flow["flow_id"])
 
 
 async def sweep(ctx):
@@ -69,10 +75,7 @@ async def sweep(ctx):
             await send_view(ctx.bot, flow, item["view"])
         except TelegramError:
             log.warning("secretary auto: first question refused (flow %s)", flow["flow_id"])
-            current = await asyncio.to_thread(secretary_auto.get_flow, flow["flow_id"])
-            if current is not None:      # Telegram would not take it: the broker gets the card at once
-                await asyncio.to_thread(secretary_auto.finish, current, confirmed=False,
-                                        now=vntime.to_ts(vntime.now()))
+            await asyncio.to_thread(secretary_auto.send_failed, flow["flow_id"])
 
 
 async def send_tier_notice(bot, broker_id):
@@ -99,6 +102,7 @@ async def _redraw(ctx, q, flow, view):
         await send_view(ctx.bot, current or flow, view)
     except TelegramError:
         log.warning("secretary auto: redraw refused (flow %s)", flow["flow_id"])
+        await asyncio.to_thread(secretary_auto.send_failed, flow["flow_id"])
 
 
 async def callback(update, ctx):
@@ -125,10 +129,17 @@ async def callback(update, ctx):
             except TelegramError:
                 pass
     except ApplicationHandlerStop:
+        await flush_after(ctx)
         raise
     except TelegramError:
         log.exception("secretary auto: callback failed")
+    await flush_after(ctx)
     raise ApplicationHandlerStop
+
+
+async def flush_after(ctx):
+    from broker_clients import feat_secretary
+    await feat_secretary.flush_notices(ctx.bot)
 
 
 async def cmd_auto(update, ctx):
@@ -143,8 +154,16 @@ async def cmd_auto(update, ctx):
     if not await asyncio.to_thread(secretary_auto.is_premium, uid):
         await send_tier_notice(ctx.bot, uid)
         return
-    arg = (ctx.args or [""])[0].lower() if getattr(ctx, "args", None) else ""
+    args = [a.lower() for a in (getattr(ctx, "args", None) or [])]
+    arg = args[0] if args else ""
     changes = {}
+    if arg in ("bao", "báo"):
+        from db import secretary_notice
+        if len(args) > 1 and args[1] in secretary_notice.MODES:
+            changes["notify_silent"] = args[1]
+        settings = await asyncio.to_thread(secretary_auto.set_settings, uid, changes)
+        await update.message.reply_text(T_NOTIFY.format(mode=T_NOTIFY_MODE[settings["notify_silent"]]))
+        return
     if arg in ("on", "bat", "bật"):
         changes["enabled"] = True
     elif arg in ("off", "tat", "tắt"):

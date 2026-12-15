@@ -36,7 +36,7 @@ SCOPES = ("greet", "ask", "match")
 LOCKED_SCOPES = ("greet", "match")    # Khanh 14/12: only "ask" runs in this step; the other two are locked
 # Khanh 14/12 «Chọn cả hai»: auto-ask is ON by default for a Premium / trial broker.  The default is applied when the
 # settings are READ (no row = default); a broker's own row (on or off) is never overwritten.
-DEFAULTS = {"enabled": True, "wait_minutes": 5, "hours": None,
+DEFAULTS = {"enabled": True, "wait_minutes": 5, "hours": None, "notify_silent": "each",
             "scope": {"greet": False, "ask": True, "match": False}}
 WAIT_MIN, WAIT_MAX = 1, 120
 
@@ -165,6 +165,10 @@ def ensure(conn):
                  " broker_id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0,"
                  " wait_minutes INTEGER NOT NULL DEFAULT 5, hours_json TEXT NOT NULL DEFAULT 'null',"
                  " scope_json TEXT NOT NULL DEFAULT '{}', updated_at REAL NOT NULL)")
+    if "notify_silent" not in {r[1] for r in conn.execute("PRAGMA table_info(business_auto_settings)").fetchall()}:
+        conn.execute("ALTER TABLE business_auto_settings ADD COLUMN notify_silent TEXT")   # SECNOTIFY 15/12; NULL = default
+    from . import secretary_notice
+    secretary_notice.ensure(conn)
     conn.execute("CREATE TABLE IF NOT EXISTS business_auto_flows ("
                  " flow_id TEXT PRIMARY KEY, connection_id TEXT NOT NULL, chat_id INTEGER NOT NULL,"
                  " broker_id INTEGER NOT NULL, customer_name TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'vi',"
@@ -191,6 +195,8 @@ def get_settings(broker_id, path=None):
         out["enabled"] = bool(row["enabled"])
         out["wait_minutes"] = int(row["wait_minutes"])
         out["hours"] = json.loads(row["hours_json"] or "null")
+        if row.get("notify_silent"):
+            out["notify_silent"] = row["notify_silent"]
         scope = json.loads(row["scope_json"] or "{}")
         out["scope"] = {key: bool(scope.get(key, DEFAULTS["scope"][key])) for key in SCOPES}
     for key in LOCKED_SCOPES:
@@ -228,6 +234,11 @@ def set_settings(broker_id, changes, path=None):
             start, end = _minute(hours.get("start")), _minute(hours.get("end"))
             hours = None if start == end else {"start": hours["start"], "end": hours["end"]}
         current["hours"] = hours
+    if "notify_silent" in changes:
+        from . import secretary_notice
+        if changes["notify_silent"] not in secretary_notice.MODES:
+            raise ValueError("bad_notify")
+        current["notify_silent"] = changes["notify_silent"]
     if "scope" in changes:
         scope = changes["scope"]
         if not isinstance(scope, dict) or any(k not in SCOPES or not isinstance(v, bool) for k, v in scope.items()):
@@ -235,12 +246,12 @@ def set_settings(broker_id, changes, path=None):
         if any(scope.get(k) for k in LOCKED_SCOPES):
             raise ValueError("scope_locked")
         current["scope"].update(scope)
-    _run("INSERT INTO business_auto_settings (broker_id, enabled, wait_minutes, hours_json, scope_json, updated_at)"
-         " VALUES (?,?,?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET enabled=excluded.enabled,"
+    _run("INSERT INTO business_auto_settings (broker_id, enabled, wait_minutes, hours_json, scope_json, updated_at,"
+         " notify_silent) VALUES (?,?,?,?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET enabled=excluded.enabled,"
          " wait_minutes=excluded.wait_minutes, hours_json=excluded.hours_json, scope_json=excluded.scope_json,"
-         " updated_at=excluded.updated_at",
+         " updated_at=excluded.updated_at, notify_silent=excluded.notify_silent",
          (broker_id, 1 if current["enabled"] else 0, current["wait_minutes"], json.dumps(current["hours"]),
-          json.dumps(current["scope"]), _now()), path)
+          json.dumps(current["scope"]), _now(), current["notify_silent"]), path)
     return get_settings(broker_id, path)
 
 
@@ -249,7 +260,7 @@ def settings_view(broker_id, path=None):
     out = get_settings(broker_id, path)
     premium = is_premium(broker_id, path)
     out.update({"premium": premium, "tier_locked": not premium, "locked_scopes": list(LOCKED_SCOPES),
-                "wait_min": WAIT_MIN, "wait_max": WAIT_MAX, "new_customer_days": NEW_CUSTOMER_DAYS,
+                "wait_min": WAIT_MIN, "wait_max": WAIT_MAX, "notify_modes": ["each", "digest", "errors", "off"], "new_customer_days": NEW_CUSTOMER_DAYS,
                 "test_account": secretary._is_allowed(broker_id)})
     return out
 
@@ -603,6 +614,8 @@ def ai_allowed(broker_id):
 def _ai_reader(broker_id, lang):
     def read(text):
         if not ai_allowed(broker_id):
+            from . import secretary_notice
+            secretary_notice.note_ai_cap(broker_id)      # SECNOTIFY: once a day per broker
             return None
         from ai import ai_budget, free_text_ai
         with ai_budget.acting_as(broker_id, "broker", lang):      # the broker's AI ledger and caps, not a renter's
@@ -638,6 +651,7 @@ def on_tap(flow_id, from_id, action, value, now, path=None):
     if flow["state"] == "intent":
         if action == "n":
             drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)
+            _note(flow, "said_no", now, path)
             return {"edit": None, "clear_buttons": True}
         if action == "y":
             _save(flow, path, clear=1)
@@ -718,6 +732,7 @@ def on_text(flow, text, now, path=None):
         new = read_text(text, now)
         if _NO.match(folded) and not renter_rules.read_anything(new):
             drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)
+            _note(flow, "said_no", now, path)
             return {"send": None}
         if _YES.match(folded) or reads_rental(text, new):
             _save(flow, path, parsed=merge(flow["parsed"], new), clear=1)
@@ -763,6 +778,25 @@ def finish(flow, *, confirmed, now, path=None):
     return {"edit": None}
 
 
+def _note(flow, reason, now=None, path=None):
+    from . import secretary_notice
+    secretary_notice.note(flow["broker_id"], flow["chat_id"], flow.get("customer_name"), reason, now, path)
+
+
+def send_failed(flow_id, now=None, path=None):
+    """SECNOTIFY: Telegram refused a message of the flow.  Before any answer ("looking to rent?") the flow and the
+    first message go; later the broker gets the card at once.  Either way the broker hears why."""
+    now = _now() if now is None else now
+    flow = get_flow(flow_id, path)
+    if flow is None:
+        return
+    if flow["state"] == "intent":
+        drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)
+    else:
+        finish(flow, confirmed=False, now=now, path=path)
+    _note(flow, "cannot_send", now, path)
+
+
 def due(now=None, path=None):
     """Sweep: flows whose wait ended.  -> [{"flow", "view"}] messages to send to customers (the caller sends)."""
     now = _now() if now is None else now
@@ -788,9 +822,12 @@ def _due_one(flow, now, path=None):
         if now < flow["due_at"]:
             return []
         settings = get_settings(flow["broker_id"], path)
-        if not (settings["enabled"] and settings["scope"]["ask"] and is_premium(flow["broker_id"], path)
-                and _can_send(flow, now, path)):
+        sendable = _can_send(flow, now, path)
+        if not (settings["enabled"] and settings["scope"]["ask"] and is_premium(flow["broker_id"], path) and sendable):
             drop_flow(flow["connection_id"], flow["chat_id"], path)    # waiting texts go to the usual card
+            if not _rows("SELECT 1 FROM business_inbox WHERE connection_id=? AND chat_id=? LIMIT 1",
+                         (flow["connection_id"], flow["chat_id"]), path):     # ... and with none, nobody answers
+                _note(flow, "not_rental" if sendable else "cannot_send", now, path)
             return []
         flow["touched_at"] = now
         if flow["clear"]:
@@ -804,6 +841,7 @@ def _due_one(flow, now, path=None):
     if now - flow["last_customer_at"] >= secretary.WINDOW_SECONDS or now - flow["touched_at"] >= wait:
         if flow["state"] == "intent":
             drop_flow_and_texts(flow["connection_id"], flow["chat_id"], path)    # no tap: silence, nothing kept
+            _note(flow, "abandoned", now, path)
         else:
             finish(flow, confirmed=False, now=now, path=path)
     return []

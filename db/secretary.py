@@ -257,9 +257,9 @@ def read_request(text):
 
 
 def receive_message(info, *, edited=False, path=None):
-    """One business_message.  -> {"action": ignored|silent|buffered}.  Stores the text ONLY when action is buffered."""
-    if edited:
-        return {"action": "ignored", "why": "edited"}
+    """One business_message.  -> {"action": ignored|silent|buffered}.  Stores the text ONLY when action is buffered.
+    SECNOTIFY 15/12: every customer left unanswered queues one silent line for the broker (db.secretary_notice)."""
+    from . import secretary_notice as notice
     row = get_connection(info.get("connection_id"), path)
     if not row or not row["is_enabled"]:
         return {"action": "ignored", "why": "unknown_connection"}
@@ -287,11 +287,16 @@ def receive_message(info, *, edited=False, path=None):
     if (info.get("from_is_bot") or customer is None or customer != info["chat_id"]
             or customer in (row["broker_id"], row["user_chat_id"])):
         return {"action": "ignored", "why": "not_customer"}   # the broker's own message, a bot, anything not the customer
+    if edited:
+        if auto.is_premium(row["broker_id"], path):
+            notice.note(row["broker_id"], info["chat_id"], info.get("name"), "edited", now_ts, path)
+        return {"action": "ignored", "why": "edited"}
     text = (info.get("text") or "").strip()
     flow = auto.flow_for_chat(row["connection_id"], info["chat_id"], path)
     if flow is not None and flow["state"] != "pending":
         # SECEMBER: the customer answers the flow by typing (a flow already started runs to its end, Premium or not)
         if not text:
+            notice.note(row["broker_id"], info["chat_id"], info.get("name"), "not_text", now_ts, path)
             return {"action": "silent"}
         reply = auto.on_text(flow, text, now_ts, path)
         return {"action": "auto", "flow_id": flow["flow_id"], "view": reply["send"]}
@@ -301,16 +306,21 @@ def receive_message(info, *, edited=False, path=None):
                 "notify": auto.claim_tier_notice(row["broker_id"], now_ts, path=path)}
     previous = auto.touch_seen(row["connection_id"], info["chat_id"], now_ts, path)
     if not text:
+        notice.note(row["broker_id"], info["chat_id"], info.get("name"), "not_text", now_ts, path)
         return {"action": "silent"}
+    asking = flow is not None           # the auto-ask flow will speak to this customer: not a silence
     if flow is not None:
         auto.pending_message(flow, text, now_ts, path)
     elif auto.eligible(row, previous, now_ts, path):
         auto.start_pending(row, info, text, now_ts, path)
+        asking = True
     followup = open_followup_card(row["connection_id"], info["chat_id"], path) is not None
     _parsed, _area, is_need, signals = read_request(text)
     waiting = _rows("SELECT 1 FROM business_inbox WHERE connection_id=? AND chat_id=? LIMIT 1",
                     (row["connection_id"], info["chat_id"]), path)
     if not is_need and not (waiting and signals >= 1) and not followup:
+        if not asking:
+            notice.note(row["broker_id"], info["chat_id"], info.get("name"), "not_rental", now_ts, path)
         return {"action": "silent"}
     sent_at = info.get("date_ts") or _now()
     _run("INSERT INTO business_inbox (connection_id, chat_id, customer_id, customer_name, message_id, text, sent_at)"
@@ -495,7 +505,15 @@ def build_due_cards(path=None, now=None):
             # next sweep, and drop them after READ_TRIES failures (never the text in the log).
             log.exception("secretary: reading a customer's messages failed (connection %s)", connection_id)
             _run("UPDATE business_inbox SET tries=tries+1 WHERE id IN (%s)" % marks, ids, path)
-            _run("DELETE FROM business_inbox WHERE id IN (%s) AND tries>=?" % marks, ids + [READ_TRIES], path)
+            dropped = _run("DELETE FROM business_inbox WHERE id IN (%s) AND tries>=?" % marks, ids + [READ_TRIES], path)
+            try:
+                owner = get_connection(connection_id, path)
+                if dropped and owner:          # SECNOTIFY: the broker hears that these messages could not be read
+                    from . import secretary_notice
+                    secretary_notice.note(owner["broker_id"], chat_id, items[-1]["customer_name"], "unreadable",
+                                          now, path)
+            except Exception:
+                log.exception("secretary: queueing the unreadable notice failed")
     return out
 
 
