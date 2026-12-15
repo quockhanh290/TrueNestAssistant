@@ -2964,7 +2964,7 @@ EN.update(EMPTYCODE_EN)
 
 
 # SECSCREEN 15/12: man Cai dat > Thu ky (v3/pages-secretary.js). Cau tieng Viet lay nguyen van tu mau da duyet
-# ui/mock-secretary-settings-2026-12-15/content.js; cau tieng Anh la ban dich moi, CHO KHANH DUYET 15/12.
+# ui/mock-secretary-settings-2026-12-15/content.js; cau tieng Anh la ban dich moi, KHANH DUYET 15/12.
 SECSCREEN_EN = {
     "Thư ký": "Secretary",
     "Trả lời và hỏi nhu cầu khách khi bạn chưa kịp xem tin": "Answers and asks clients about their needs while you are busy",

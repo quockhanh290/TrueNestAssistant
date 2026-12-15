@@ -61,6 +61,21 @@ def ensure(conn):
                  " last_at REAL NOT NULL, PRIMARY KEY(broker_id, chat_id))")
 
 
+LAST_KEEP_SECONDS = 30 * 86400      # LEGALSEC 15/12 (Khanh): the privacy policy says 30 days
+
+
+def purge(now, path=None):
+    """Clear the throttle rows older than 30 days (the digest marker DIGEST_CHAT is NOT a time: it holds the day number, so it is left alone).
+    Called by secretary.purge_old from the periodic sweep.  -> rows removed."""
+    from contextlib import closing
+    from .core import connect
+    with closing(connect(path)) as conn:
+        ensure(conn)
+        n = conn.execute("DELETE FROM business_notice_last WHERE last_at<? AND chat_id!=?", (now - LAST_KEEP_SECONDS, DIGEST_CHAT)).rowcount
+        conn.commit()
+    return n
+
+
 def _now():
     return vntime.to_ts(vntime.now())
 

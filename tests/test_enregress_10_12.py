@@ -30,7 +30,7 @@ VI_TEXT_SHA = {
     "T-HOLD": "0e44607a1ff082e1", "T-HOLD-SHORT": "9977e1642771a4bb", "T-RECONSENT-FEE": "6496d42befe378ff",
     "T-START": "c015cc0af2bbbfd7", "T-THANKS": "8b6a27688889f719",
 }
-VI_DOC_SHA = {"tos": "9f442718b528f23e", "privacy": "53af9b7d0317e7fa"}  # APPROVE15 15/12: them muc Che do thu ky (CHO KHANH DUYET), ban 2026-12-15
+VI_DOC_SHA = {"tos": "9f442718b528f23e", "privacy": "47a85c071fd5daaf"}  # APPROVE15 15/12: them muc Che do thu ky (KHANH DUYET 15/12), ban 2026-12-15
 ODD = ("", "xx", "EN", "vi ", "fr")
 
 

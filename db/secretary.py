@@ -767,4 +767,7 @@ def purge_old(path=None, now=None):
     _run("DELETE FROM business_auto_flows WHERE touched_at < ?", (now - WINDOW_SECONDS,), path)   # SECEMBER safety net
     # cards the broker's chat never accepted: dropped once the retries are used up
     _run("DELETE FROM business_cards WHERE message_id IS NULL AND send_tries>=?", (CARD_SEND_TRIES,), path)
+    from . import secretary_aigate, secretary_notice     # LEGALSEC 15/12: the two logs the privacy policy gives a term
+    secretary_aigate.purge(now, path)
+    secretary_notice.purge(now, path)
     return [(r["broker_id"], r["message_id"]) for r in old]

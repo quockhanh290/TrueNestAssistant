@@ -32,6 +32,18 @@ def ensure(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS business_intent_log_chat ON business_intent_log(broker_id, chat_id, at)")
 
 
+def purge(now, path=None):
+    """LEGALSEC 15/12 (Khanh): the log is cleared after KEEP_SECONDS even when no new message comes (the privacy
+    policy says 2 days).  Called by secretary.purge_old from the periodic sweep.  -> rows removed."""
+    from contextlib import closing
+    from .core import connect
+    with closing(connect(path)) as conn:
+        ensure(conn)
+        n = conn.execute("DELETE FROM business_intent_log WHERE at<?", (now - KEEP_SECONDS,)).rowcount
+        conn.commit()
+    return n
+
+
 def _hash(text):
     cut = " ".join(str(text or "").split()).lower()[:1000]
     return hashlib.sha256(cut.encode("utf-8")).hexdigest()[:32]
