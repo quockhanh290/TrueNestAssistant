@@ -3,8 +3,18 @@ import asyncio
 import logging
 import time
 
+import pytest
 from telegram import Update, User
 from telegram.ext import Application, MessageHandler, filters
+
+
+@pytest.fixture(autouse=True)
+def _own_db(monkeypatch, tmp_path):
+    # REDFIX 15/12: the group intake path reads `brokers`; own temp DB so the file passes alone, not only after other tests built a DB.
+    from core import config
+    import db
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "gg.db"))
+    db.init_db()
 
 
 def _update(app, chat_type, text="Cho thue can ho 2PN gia 10tr", reply=False, photo=False,

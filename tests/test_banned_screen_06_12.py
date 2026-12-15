@@ -1,7 +1,7 @@
 """06/12: a banned broker (403 account_blocked on every call but /api/profile) sees ONE own screen, not the generic error.
 
 Real server.py static files (temp DB), real Chromium 390x844, fake Telegram, API mocked. Run with WEBAPP_MIN=0.
-Photo: review-06-12/probe/banned-screen-390.png (override dir with BANNED_SHOT_DIR).
+Photo: review-06-12/probe/banned-screen-390.png (only when BANNED_SHOT_DIR is set; otherwise a temp dir, so a plain run does not rewrite the tracked photo).
 """
 import _layout  # noqa: F401
 import json
@@ -89,7 +89,7 @@ def test_blocked_hub_shows_the_screen_with_ban_and_shot(world):
         assert not page.query_selector("[data-retry]")           # not the generic error card
         assert not page.query_selector(".actionbar__btn")          # no self-drawn bottom button
         assert not errs, errs
-        out = Path(os.environ.get("BANNED_SHOT_DIR") or ROOT / "review-06-12" / "probe")
+        out = Path(os.environ.get("BANNED_SHOT_DIR") or tempfile.mkdtemp(prefix="banned-shot-"))
         out.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(out / "banned-screen-390.png"))
     finally:
