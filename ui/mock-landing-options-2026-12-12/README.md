@@ -639,3 +639,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - 15/12: H CTA cuối — đổi phông hai vế: «Bạn đang tìm thuê nhà?» dùng JetBrains Mono, «Khám phá Ember →» dùng Be Vietnam Pro (cả CTA nhánh người thuê).
 - 15/12: H đầu trang — link «Bạn đang tìm thuê nhà? Khám phá Ember →» (và «Bạn là môi giới?» nhánh người thuê) đổi phông giống CTA cuối: câu hỏi mono, vế «Khám phá» Be Vietnam Pro.
 - 15/12: H nửa dưới rút gọn — «Tiện ích khác» (3 nhóm mới, câu ngắn), Bảng giá Premium 149.000 đ, mô tả và gạch đầu dòng ngắn, chú thích gộp phí 25% + trả trước 30 ngày (bỏ link «Xem chi tiết» chưa có trang); FAQ 5 câu ngắn; CTA cuối «Tin cho thuê, danh sách khách và lịch đi xem…».
+- 15/12: H «Tiện ích khác» — tiêu đề «Thêm nhiều tính năng nhỏ mà tiện.», dòng phụ «Gom theo từng đầu việc hằng ngày của môi giới.», bỏ chú thích giá dưới accordion (đã có ở Bảng giá). Giá 149.000 đ khớp db/settings.py PREMIUM_PRICE_VND.

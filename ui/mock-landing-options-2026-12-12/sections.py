@@ -284,10 +284,10 @@ def all_h(groups):
         lis = "".join(f'<li><svg class="ic"><use href="#i-{ic}"/></svg><span>{ESC(t)}{tag(l)}</span></li>' for ic, t, l in items)
         out.append(f'<details class="fg"><summary>{ESC(g)} <b class="num">{len(items)}</b></summary><ul>{lis}</ul></details>')
     return ('<section class="sec allf allh"><div class="wrap">\n  <p class="eyebrow">Tiện ích khác</p>\n'
-            '  <h2 class="h2" style="margin-top:8px;max-width:760px">Còn nhiều việc lặt vặt khác Daisy cũng lo luôn.</h2>\n'
-            '  <p class="lead" style="margin-top:10px">Những tiện ích nhỏ nhưng dùng hằng ngày thấy đỡ việc hẳn.</p>\n'
+            '  <h2 class="h2" style="margin-top:8px;max-width:760px">Thêm nhiều tính năng nhỏ mà tiện.</h2>\n'
+            '  <p class="lead" style="margin-top:10px">Gom theo từng đầu việc hằng ngày của môi giới.</p>\n'
             f'  <div class="fgs">{"".join(out)}</div>\n'
-            '  <p class="note">Gói Premium 149.000 đ / tháng · Dùng thử 14 ngày.</p>\n</div></section>')
+            '</div></section>')
 
 T_MG = ("Còn nhiều công cụ khác cho công việc hằng ngày.", "{n} tính năng nữa dành cho môi giới, nhóm theo công việc.")
 T_KH = ("Ember còn hỗ trợ bạn những việc này.", "{n} tính năng nữa dành cho người đi thuê.")
