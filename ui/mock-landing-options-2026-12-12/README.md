@@ -632,3 +632,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   và dòng Ms. Kim xuống hàng (tab 3 cao hơn 54px) → ≤384px ẩn «· 30 ngày» (`.tmo`), bỏ chữ «qua» trước kênh; ở 1440 ảnh tab 1
   cao 248px (tab 1 hơn 68px) → `.tph` tối đa 200px; khung cuộn tab 2 cao 758px (738px ở ≤384px vì tiêu đề tab 2 xuống hàng).
   Sau sửa (tab 1 / 2 / 3): 375 786/787/783, 390 794/787/783, 402 801/787/783, 430 787/787/783, 1440 787/787/766.
+- **Khối 4 tab 3 (bạn 15/12):** icon dòng «Gợi ý việc nên làm mỗi tuần cho từng căn» đổi từ tia sáng (`spark`) sang dấu tích trong vòng tròn (`check`).

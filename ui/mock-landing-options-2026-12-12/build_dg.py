@@ -2027,7 +2027,7 @@ def _tool_mock(k):
                 '})(document.currentScript.previousElementSibling)</script></div>')
     # Tin thị trường (bạn 14/12): việc nên làm + giá theo khu (số từ màn Thị trường thật) + hiệu quả căn
     return ('<div class="tmk tm-song" aria-hidden="true">'
-            '<p class="tmh tmh1"><svg class="ic"><use href="#i-spark"/></svg>Gợi ý việc nên làm mỗi tuần cho từng căn</p>'
+            '<p class="tmh tmh1"><svg class="ic"><use href="#i-check"/></svg>Gợi ý việc nên làm mỗi tuần cho từng căn</p>'
             '<div class="tdo"><p class="tdoh"><b>5 việc nên làm tuần này cho 3 căn của bạn.</b><small>Cập nhật 07:00 sáng nay · chỉ bạn thấy</small></p>'
             '<div class="tdoi"><span class="num">1</span><div><b>Xem lại giá căn 2PN · Sơn Trà (22 tr)</b>'
             '<p>Chỉ 28,8% khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr; 62,0% tin cùng loại tuần này chào bằng hoặc thấp hơn.</p>'
