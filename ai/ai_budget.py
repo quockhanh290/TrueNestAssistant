@@ -312,8 +312,10 @@ def _check(conn, tid, role, day):
         if float(row[0] or 0) >= pool_cap:
             return "new"
     if tid is not None and not exempt:
-        n = conn.execute("SELECT COUNT(*) FROM ai_calls WHERE actor_id=? AND role=? AND vn_day=?",
-                         (tid, role, day)).fetchone()[0]
+        # AIGATE 15/12: the secretary's first-message reading (sec_intent) has its own count (200 a day, db.secretary_auto)
+        # and does not use up the broker's general count of AI calls
+        n = conn.execute("SELECT COUNT(*) FROM ai_calls WHERE actor_id=? AND role=? AND vn_day=? AND module<>?",
+                         (tid, role, day, "sec_intent")).fetchone()[0]
         cap = int(_setting("AI_NEW_BROKER_DAILY_CAP", 30)) if new else _cap_for(role)
         if n >= cap:
             return "new" if new else "user"
