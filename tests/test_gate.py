@@ -25,6 +25,7 @@ EXPECTED_FEATURE_TIER = {
     "market": "premium",      # Bản tin thị trường: chỉ MG Premium (spec market-bulletin 11/12)
     "namebar_nobrand": "premium",   # NAMEBAR: Khanh 11/12/2026, chỉ Premium tắt logo TrueNest trên ảnh
     "listing_report": "premium",   # LISTINGREPORT L3: Khanh 11/12/2026, báo cáo hiệu quả căn và trang chỉ Premium
+    "secretary": "premium",   # SECEMBER 14/12: Khanh, "Gói miễn phí ko có thư ký" (tính năng mới thêm vào gate; test cũ chưa liệt kê)
 }
 
 

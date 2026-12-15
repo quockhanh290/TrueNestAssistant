@@ -395,7 +395,9 @@ def _stack():
         if (f.startswith(_ROOT_N) and (os.sep + "tests" + os.sep) not in f
                 and "site-packages" not in f):
             out.append(f"{os.path.relpath(fr.filename, ROOT)}:{fr.lineno}:{fr.name}")
-    return out[-8:]
+    # T2RED8 15/12: 8 -> 14. MGFIX (2) put the retry layer (tgkit/tg_retry) outside the wrappers, adding project frames below
+    # every send, so the frame this suite looks for (handle_summary_card_supplement) fell out of the last 8.
+    return out[-14:]
 
 
 _orig_do = FakeReq.do_request

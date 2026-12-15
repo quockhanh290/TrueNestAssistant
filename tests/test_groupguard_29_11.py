@@ -3,7 +3,7 @@ import asyncio
 import logging
 import time
 
-from telegram import Update
+from telegram import Update, User
 from telegram.ext import Application, MessageHandler, filters
 
 
@@ -43,9 +43,15 @@ def _build():
     return app, calls
 
 
-def _run(app, upd):
+def _run(app, upd, command_check=False):
     async def go():
         app._initialized = True
+        # T2RED8 15/12: a CommandHandler (SECEMBER /thukyauto, group -5) reads bot.username while checking a command; the real
+        # app has initialised its bot, this harness only flips _initialized, so for a command give the bot the identity
+        # initialize() would (other updates keep the old, uninitialised bot: the group intake path depends on it).
+        if command_check and not getattr(app.bot, "_initialized", False):
+            app.bot._bot_user = User(id=123456, first_name="T", is_bot=True, username="test_bot")
+            app.bot._initialized = True
         await app.process_update(upd)
     asyncio.run(go())
 
@@ -63,7 +69,7 @@ def test_group_photo_edit_command_channel_ignored():
     app, calls = _build()
     _run(app, _update(app, "supergroup", photo=True))
     _run(app, _update(app, "group", edited=True))
-    _run(app, _update(app, "supergroup", text="/start", command=True))
+    _run(app, _update(app, "supergroup", text="/start", command=True), command_check=True)
     _run(app, _update(app, "channel"))
     assert calls == []
 

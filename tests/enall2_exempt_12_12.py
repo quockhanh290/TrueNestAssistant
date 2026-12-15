@@ -438,4 +438,17 @@ EXEMPT = {
     "🔁 Khách {name} báo sẽ ở tiếp căn {home}. Gia hạn bao nhiêu tháng ạ? Chọn nhanh hoặc gõ số tháng.": "OWNEN: feat_renewal.py có sẵn QUESTION_EN, chọn theo broker_lang (FEERENEW 13/12; ghim nguyên văn EN: test_fee_renewal_13_12::test_english_broker)",
     "Khách không gia hạn": "OWNEN: feat_renewal.py có sẵn NOT_RENEWING_EN (FEERENEW 13/12; ghim nguyên văn EN: test_fee_renewal_13_12::test_english_broker)",
     "Đã ghi gia hạn {n} tháng cho khách {name}.": "OWNEN: feat_renewal.py có sẵn DONE_EN (FEERENEW 13/12; ghim nguyên văn EN: test_fee_renewal_13_12::test_english_broker)",
+    "⏰ Hợp đồng thuê{home} của khách {name} sẽ hết hạn khoảng {date} (còn {days} ngày). Khách có ở tiếp không ạ? {Ban} chọn bên dưới nhé.": 'OWNEN: feat_renewal.py có sẵn REMIND_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "Khách ở tiếp — gia hạn": 'OWNEN: feat_renewal.py có sẵn REMIND_STAY_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "Chưa chắc": 'OWNEN: feat_renewal.py có sẵn REMIND_UNSURE_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "Dạ, em sẽ nhắc lại {ban} gần ngày hết hạn ạ.": 'OWNEN: feat_renewal.py có sẵn UNSURE_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text (UNSURE_EN: tin trả lời nút Chưa chắc, test_renewmg_14_12 bản en))',
+    "Khách dọn đi": 'OWNEN: feat_renewal.py có sẵn REMIND_OUT_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "Đã ghi khách {name} dọn đi căn {home}. Em sẽ không nhắc căn này nữa.": 'OWNEN: feat_renewal.py có sẵn MOVED_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "Căn này đã ghi gia hạn {n} tháng rồi.": 'OWNEN: feat_renewal.py có sẵn ALREADY_RENEWED_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "Đã ghi khách không gia hạn trước đó.": 'OWNEN: feat_renewal.py có sẵn ALREADY_OUT_EN (RENEWMG 14/12; ghim nguyên văn EN: test_renewmg_14_12::test_english_text)',
+    "báo": "KEYWORD: từ khoá đọc đối số lệnh /thukyauto (bao|báo), không hiện ra",   # T2RED8 15/12
+    "chào": "KEYWORD: từ khoá đọc đối số lệnh /thukyauto (chao|chào), không hiện ra",   # T2RED8 15/12
+    "bật": "KEYWORD: từ khoá đọc đối số lệnh /thukyauto (on|bật), không hiện ra",   # T2RED8 15/12
+    "tắt": "KEYWORD: từ khoá đọc đối số lệnh /thukyauto (off|tắt), không hiện ra",   # T2RED8 15/12
+    "mặc định": "KEYWORD: từ khoá đọc đối số lệnh /thukyauto chao (mac dinh|mặc định), không hiện ra",   # T2RED8 15/12
 }

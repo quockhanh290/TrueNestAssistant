@@ -105,8 +105,17 @@ class TestLandingDeployFiles(unittest.TestCase):
 
 class TestServerPages(HTTPCase):
     def _get(self, path):
-        with patch.dict(os.environ, {"RENTER_BOT_USERNAME": "ember_test_bot"}), patch("core.config.BOT_USERNAME", "daisy_test_bot"):
-            return self.req("GET", path, auth=False)
+        # T2RED8 15/12: KHOOFF (Khanh 14/12) turned the public stock off by default, so /kho is only a notice page; these
+        # tests are about the /kho page itself and run with the switch on (same as tests/acceptance/kho/conftest.py).
+        import dataclasses
+        from db import settings
+        on = {"RENTER_STOCK_ENABLED": dataclasses.replace(settings.REGISTRY["RENTER_STOCK_ENABLED"], default=True)}
+        settings._cache.clear()
+        try:
+            with patch.dict(settings.REGISTRY, on), patch.dict(os.environ, {"RENTER_BOT_USERNAME": "ember_test_bot"}), patch("core.config.BOT_USERNAME", "daisy_test_bot"):
+                return self.req("GET", path, auth=False)
+        finally:
+            settings._cache.clear()
 
     def test_gioi_thieu_and_kho_have_favicon(self):
         for path in ("/gioi-thieu", "/kho"):
