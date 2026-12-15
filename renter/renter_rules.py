@@ -80,9 +80,14 @@ def next_draft_step(parsed, original_text=""):
     missing = missing_steps(parsed)
     if missing:
         return missing[0]
-    if "move_in" not in (parsed or {}) and not (parsed or {}).get(KHO_HOME_KEY):
+    if (parsed or {}).get(KHO_HOME_KEY):
+        return "kho_when"
+    if "move_in" not in (parsed or {}):
         return "move_in"
-    return "kho_when" if (parsed or {}).get(KHO_HOME_KEY) else "confirm"
+    # RBOTFREE 14/12 (Khanh): one last question "anything else?" before the card, asked once per draft
+    if not (parsed or {}).get(FREE_ASKED_KEY) and not (parsed or {}).get("free_text"):
+        return "free"
+    return "confirm"
 
 
 def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
@@ -397,6 +402,8 @@ def submit_draft(tg_id, token, name, now):
 
 
 KHO_HOME_KEY = "kho_home"
+# RBOTFREE 14/12: "the free question was asked" mark of a draft; a "kho_" key never reaches the request (submit_draft)
+FREE_ASKED_KEY = "kho_free_asked"
 # SPONSOR2 (07/12): the draft's own value of the "sponsored homes" box. A "kho_" key never reaches the request (submit_draft).
 SPONSORED_DRAFT_KEY = "kho_sponsored"
 

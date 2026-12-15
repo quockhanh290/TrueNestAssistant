@@ -338,6 +338,8 @@ class Env:
         out = self._run(fn, FakeUpdate(user, ch, message=FakeMessage(self, ch, user, text=text)))
         if self.auto_move_in and fn == "on_text":
             out = self.past_move_in(uid, out, code)
+        if self.auto_free and fn == "on_text":
+            out = self.past_free(uid, out, code)
         return out
 
     def cmd(self, uid, name, code="vi"):
@@ -359,10 +361,22 @@ class Env:
         before = len(self.answers)
         out = self._run("on_callback", FakeUpdate(user, ch, query=FakeQuery(self, data, user, msg)))
         self.last_answers = self.answers[before:]
-        if self.auto_move_in and not str(data).startswith("rb:mi:"):
-            answers = self.last_answers
+        answers = self.last_answers
+        if self.auto_move_in and not str(data).startswith(("rb:mi:", "rb:fr:")):
             out = self.past_move_in(uid, out, code)       # RENTERCOPY 07/12: see auto_move_in
-            self.last_answers = answers
+        if self.auto_free and not str(data).startswith("rb:fr:"):
+            out = self.past_free(uid, out, code)          # RBOTFREE 14/12: see auto_free
+        self.last_answers = answers
+        return out
+
+    # RBOTFREE 14/12 (Khanh): the draft flow ends with "anything else?"; the older scenarios are about other things,
+    # so say()/tap() press "No, skip" for them; tests of the free step set this False.
+    auto_free = True
+
+    def past_free(self, uid, out, code="vi"):
+        skip = [d for _l, d in all_buttons(out) if d and d.startswith("rb:fr:") and d.endswith(":skip")]
+        if skip and not data_with(out, "rb:ok:"):
+            return list(out) + list(self.tap(uid, skip[0], code))
         return out
 
     def past_move_in(self, uid, out, code="vi"):

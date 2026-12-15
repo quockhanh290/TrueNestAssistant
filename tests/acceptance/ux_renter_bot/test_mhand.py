@@ -86,8 +86,11 @@ def test_no_request_makes_a_prefilled_draft_and_attaches_on_send(world):
     first = renter.newest_with("rb:mi:")
     assert first is not None and NAMES_A in first.text, "the draft opens on the move-in question and names the page owner"
     renter.tap(first, next(d for d in datas(first) if d.endswith(":next")))
+    asked = renter.newest_with("rb:fr:")      # RBOTFREE 14/12: the last question "anything else?"; skip it
+    assert asked is not None
+    renter.tap(asked, next(d for d in datas(asked) if d.endswith(":skip")))
     bubble = renter.newest_with("rb:ok:")
-    assert bubble is not None, "budget, bedrooms and area come from the home: move-in, then the confirm card"
+    assert bubble is not None, "budget, bedrooms and area come from the home: move-in, free question, then the confirm card"
     renter.tap(bubble, next(d for d in datas(bubble) if d.startswith("rb:ok:")))
     rids = open_requests(world)
     assert len(rids) == 1

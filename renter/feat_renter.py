@@ -220,7 +220,7 @@ def _kho_pair_lines(parsed, lang):
     return ", ".join(out)
 
 
-_CREATE_STEPS = ("mode", "budget", "bedrooms", "area", "move_in")
+_CREATE_STEPS = ("mode", "budget", "bedrooms", "area", "move_in", "free")
 
 
 def _step_view(draft, notice=""):
@@ -245,7 +245,7 @@ def _step_view_base(draft, notice=""):
     lang, token, step = draft["language"], draft["token"], draft["step"]
     prefix = (notice + "\n\n") if notice else ""
     understood = ""
-    if (step in ("budget", "bedrooms", "area", "move_in") and draft.get("original_text")
+    if (step in ("budget", "bedrooms", "area", "move_in", "free") and draft.get("original_text")
             and lang in text.COPY0707_LANGS):
         # RENTERCOPY 07/12 (A5): a typed request hears back what was read before the question about what is missing
         understood = _understood_line(draft.get("parsed_fields"), lang)
@@ -299,6 +299,10 @@ def _step_view_base(draft, notice=""):
         rows = [[_button("btn_mi_" + choice, lang, f"rb:mi:{token}:{choice}") for choice in choices[:2]],
                 [_button("btn_mi_" + choice, lang, f"rb:mi:{token}:{choice}") for choice in choices[2:]]]
         return prefix + text.get("ask_move_in", lang), InlineKeyboardMarkup(rows)
+    if step == "free":
+        # RBOTFREE 14/12 (Khanh): the last question; the approved RFREE hint and note under it, one tap to skip
+        ask = "\n".join((text.get("ask_free", lang), text.get("edit_free_hint", lang))) + "\n\n" + text.get("edit_free_note", lang)
+        return prefix + ask, InlineKeyboardMarkup([[_button("btn_free_skip", lang, f"rb:fr:{token}:skip")]])
     if step == "kho_when":
         from db import viewing_bands
         selected = {tuple(pair) for pair in (draft.get("parsed_fields", {}).get("kho_pairs") or ())}
@@ -348,7 +352,10 @@ def _step_view_base(draft, notice=""):
                         send=text.get(post_kind, lang))
     else:
         head = _summary_text(values, lang)
-    body = (head + (("\n" + extras) if extras else "") + "\n"
+    free_line = ""
+    if draft["parsed_fields"].get("free_text"):      # RBOTFREE 14/12: the renter's own note shows on the card (never to brokers)
+        free_line = "\n📝 " + text.get("edit_free_label", lang) + ": " + html.escape(str(draft["parsed_fields"]["free_text"]))
+    body = (head + (("\n" + extras) if extras else "") + free_line + "\n"
             + _price_line_nl(draft["parsed_fields"], lang) + "\n" + note)
     if draft["parsed_fields"].get(rules.KHO_HOME_KEY):
         body += "\n" + text.get("kho_a1_confirm_times", lang, times=_kho_pair_lines(draft["parsed_fields"], lang))
@@ -692,7 +699,7 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
-_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:nr:", "rb:mi:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:", "rb:sp:")
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:nr:", "rb:mi:", "rb:fr:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:", "rb:sp:")
 # PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
 # cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
 _DRAFT_BUBBLE = {}
@@ -803,8 +810,27 @@ async def _read_demand_typing(update, raw, now):
         return await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
 
 
+async def _consume_free(update, raw, draft):
+    """RBOTFREE 14/12: the text typed at the last question goes through the RFREE judge (rules, then the AI reading),
+    exactly like the mini app's "Anything else?" box; a refusal asks again (the skip button stays)."""
+    uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    lang = draft["language"]
+    cleaned = rules.free_text.clean(raw)
+    if not cleaned:
+        return await _reply(update, *_step_view(draft))
+    verdict = rules.free_text_verdict(cleaned, uid, lang)
+    if verdict.get("error"):
+        return await _reply(update, *_step_view(draft, verdict["error"]["text"]))
+    parsed = rules.free_text.apply(dict(draft.get("parsed_fields") or {}), cleaned, verdict)
+    parsed[rules.FREE_ASKED_KEY] = True
+    current = _save(uid, draft["token"], "confirm", parsed, draft["original_text"], lang, now)
+    return await _reply(update, *_step_view(current, verdict.get("notice") or ""))
+
+
 async def _consume_text(update, raw, draft, forced_lang=None):
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    if draft and draft.get("step") == "free":
+        return await _consume_free(update, raw, draft)
     if draft and draft.get("step") == "kho_contact_text":
         lang = draft["language"]
         parsed = dict(draft.get("parsed_fields") or {})
@@ -1930,7 +1956,7 @@ async def _dispatch_callback(update, context):
     except ValueError:
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
-                "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "ok": ("confirm",),
+                "bed": ("bedrooms",), "area": ("area",), "mi": ("move_in",), "fr": ("free",), "ok": ("confirm",),
                 "edit": ("confirm",), "nr": ("area",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"), "sp": ("confirm",),
                 "kw": ("kho_when",),
                 "kx": ("kho_contact", "kho_contact_text")}
@@ -2008,6 +2034,12 @@ async def _dispatch_callback(update, context):
         changed = dict(parsed, move_in=move_in)
         await query.answer()
         current = _save(uid, token, _next_draft_step(changed, draft["original_text"]), changed,
+                        draft["original_text"], lang, now)
+    elif action == "fr":
+        if value != "skip":
+            return await _stale(query, lang)
+        await query.answer()
+        current = _save(uid, token, "confirm", dict(parsed, **{rules.FREE_ASKED_KEY: True}),
                         draft["original_text"], lang, now)
     elif action == "edit":
         # UX bot khach dot 1 (1.3): the old fields stay until the renter sends new text (it is merged on top)

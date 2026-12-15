@@ -2545,6 +2545,20 @@ for _lang, _table in (("en", _RFREE_EN), ("vi", _RFREE_VI), ("ru", _RFREE_EN), (
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_table)
 
 
+# RBOTFREE 14/12: the last question of the bot's draft flow. The hint and the note are the approved RFREE sentences;
+# these two are new.   CHO KHANH DUYET 14/12 (ru/zh/ko use English until translated)
+_RBOTFREE_KINDS = ("ask_free", "btn_free_skip")
+KINDS = KINDS + tuple(_RBOTFREE_KINDS)
+_RBOTFREE_EN = {"ask_free": "Do you have any other requests?", "btn_free_skip": "No, skip"}
+_RBOTFREE_VI = {"ask_free": "Bạn có yêu cầu gì khác không?", "btn_free_skip": "Không, bỏ qua"}
+# ru/zh/ko: the button-flow gate (test_cb1) wants no English label, so these two are translated (also CHO KHANH DUYET)
+_RBOTFREE_RU = {"ask_free": "Есть ли у вас другие пожелания?", "btn_free_skip": "Нет, пропустить"}
+_RBOTFREE_ZH = {"ask_free": "您还有其他要求吗？", "btn_free_skip": "没有，跳过"}
+_RBOTFREE_KO = {"ask_free": "다른 요청 사항이 있으신가요?", "btn_free_skip": "아니요, 건너뛰기"}
+for _lang, _table in (("en", _RBOTFREE_EN), ("vi", _RBOTFREE_VI), ("ru", _RBOTFREE_RU), ("zh", _RBOTFREE_ZH), ("ko", _RBOTFREE_KO)):
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_table)
+
+
 # CHIPS (16/11, mock B2): quick filter chips of the offers list. Append-only; English is the source copy.
 _CHIPS_KINDS = "offer_chip_all offer_chip_sea offer_chip_pets offer_chip_under offer_chip_none".split()
 OFFER_KINDS = OFFER_KINDS + tuple(_CHIPS_KINDS)

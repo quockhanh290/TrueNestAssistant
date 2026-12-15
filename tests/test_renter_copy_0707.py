@@ -64,7 +64,8 @@ def test_typed_text_without_date_asks_move_in_then_confirms(env):
     assert data_with(out, "rb:ok:")
     # "not sure" is asked once: another typed detail goes straight back to the confirm card
     rules = prod("renter.renter_rules")
-    parsed = {"max_price": 15_000_000, "bedrooms": 2, "district": "Sơn Trà", "move_in": None}
+    # RBOTFREE 14/12: the free question comes after the date; with it answered ("kho_free_asked") the card follows
+    parsed = {"max_price": 15_000_000, "bedrooms": 2, "district": "Sơn Trà", "move_in": None, "kho_free_asked": True}
     assert rules.next_draft_step(parsed, FULL_VI) == "confirm"
     assert rules.next_draft_step(dict(parsed, move_in="2027-02-01"), FULL_VI) == "confirm"
     parsed.pop("move_in")
