@@ -180,3 +180,38 @@ def test_group_relay_skips_a_post_sent_via_own_inline(monkeypatch):
     monkeypatch.setattr(group_intake, "_is_gate_group", lambda cid: False)
     assert asyncio.run(group_intake.relay(upd, ctx, on_text=on_text, on_photo=on_text)) is False
     assert fed == []
+
+
+# ---- 5: an open duplicate question and the "Đúng rồi, lưu tin" button are never on screen together -----
+@pytest.fixture
+def h(monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "acceptance" / "canxem"))
+    from cx_harness import Harness
+    return Harness(monkeypatch, tmp_path)
+
+
+def _labels(markup):
+    return [b.text for row in markup.inline_keyboard for b in row]
+
+
+def test_duplicate_notice_takes_the_save_button_off_the_card(h):
+    import db
+    from cx_harness import OWNER
+    from intake import feat_intake
+    from test_fixpack import EditBot
+    bot = EditBot()
+    old = h.listing()
+    new = h.listing(status="draft", price_vnd=12_500_000)
+    row = db.get_listing(new)
+    text, kb = feat_intake._confirm_summary(row, "anh")
+    card = asyncio.run(bot.send_message(chat_id=OWNER, text=text, reply_markup=kb))
+    db.remember_summary_card_link(OWNER, OWNER, card.message_id, new)
+    assert any("lưu tin" in t for t in _labels(kb)), "the card starts with its save button"
+    hold = db.create_duplicate_hold(OWNER, new, "listing", [old])
+    asyncio.run(feat_intake.send_duplicate_notice(bot, OWNER, hold))
+    final = bot.state[(OWNER, card.message_id)]["markup"]
+    labels = _labels(final)
+    assert labels and not any("lưu tin" in t for t in labels), labels
+    assert any("Sửa" in t for t in labels), "the other buttons of the card stay"

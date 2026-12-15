@@ -6578,7 +6578,38 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
         log.warning("duplicate notice failed for %s", listing_id, exc_info=True)
 
 
+async def _hide_save_on_cards(bot, broker_id, draft_id):
+    """MGFIX 14/12: while a duplicate question about this draft is open, its summary card must not also offer
+    "Đúng rồi, lưu tin" (staging 15/12: both on screen, the question said "tin vừa lưu"). The other buttons of the
+    card (edit, highlights) stay. Best effort: a card that cannot be edited is skipped."""
+    if not hasattr(bot, "edit_message_reply_markup"):
+        return
+    try:
+        links = db.summary_card_links_for(broker_id, draft_id)
+        row = db.get_listing(draft_id)
+        if not links or not row or row.get("status") not in SAVEABLE_STATUSES:
+            return
+        _text, kb = _confirm_summary(row, get_pronoun(broker_id))
+    except Exception:
+        log.debug("could not rebuild the card for %s", draft_id, exc_info=True)
+        return
+    rows = [[b for b in line if not str(getattr(b, "callback_data", "") or "").startswith("cfm:save:")]
+            for line in kb.inline_keyboard]
+    markup = InlineKeyboardMarkup([line for line in rows if line])
+    for link in links:
+        await _best_effort("hide_save_on_card", bot.edit_message_reply_markup,
+                           chat_id=link["chat_id"], message_id=link["message_id"], reply_markup=markup)
+
+
 async def send_duplicate_notice(bot, broker_id, hold):
+    """MGFIX 14/12 wrapper: the notice itself, then the draft's card loses its save button."""
+    await _send_duplicate_notice(bot, broker_id, hold)
+    fresh = db.get_duplicate_hold(broker_id, hold.get("token")) or {}
+    if fresh.get("status") == "open" and fresh.get("messages"):
+        await _hide_save_on_cards(bot, broker_id, hold.get("draft_id"))
+
+
+async def _send_duplicate_notice(bot, broker_id, hold):
     """Tell the broker a saved listing looks like another one. Two durable buttons that carry
     the question token, so they still work after a bot restart."""
     token = hold["token"]
