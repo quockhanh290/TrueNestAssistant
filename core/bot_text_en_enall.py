@@ -332,7 +332,7 @@ PAIRS = [
     ("✅ Đã lưu! 💡 Bấm ✍️ <b>Viết bài đăng</b> để em tạo bài FB cho căn này nhé", "✅ Saved! 💡 Tap ✍️ <b>Write a post</b> and I'll create a Facebook post for this listing"),
     ("🎉 5 căn rồi! Thử 👥 <b>Khách hàng</b> để em gợi ý căn phù hợp cho từng khách nhé", "🎉 5 listings already! Try 👥 <b>Clients</b> so I can suggest matches for each client"),
     ("✅ Đã thêm khách! Đặt 📅 <b>Lịch xem</b> để không quên hẹn nhé", "✅ Client added! Book a 📅 <b>Viewing</b> so you don't miss it"),
-    # ---------------------------------------------------------------- T2RED8 15/12: secretary auto-ask / auto-send / /thukyauto. CHO KHANH DUYET 15/12
+    # ---------------------------------------------------------------- T2RED8 15/12: secretary auto-ask / auto-send / /thukyauto. KHANH DUYET 15/12
     ("✅ Khách đã xác nhận nhu cầu (em đã tự hỏi khách theo cài đặt Tự hỏi khách)",
      "✅ Client confirmed the request (I asked them through your Auto-ask setting)"),
     ("⚠️ Khách chưa xác nhận (em đã tự hỏi, khách chưa trả lời hết)",

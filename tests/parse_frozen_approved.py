@@ -27,6 +27,12 @@ APPROVED = {
     "grp:28670546142598921": ("STREETGATE", "district", "Hải Châu", "Trưng Nữ Vương"),
 }
 
+# MGFIX(6) dfd04d9d: a written "<Capitalised words> Tower" is read as the building name.  Khanh duyệt 15/12, MGFIX(6) dfd04d9d:
+# one post, one field.  Measured 15/12: with the rule off the post hashes to the frozen value again; nothing else changes.
+APPROVED_BUILDING = {
+    "grp:28585599297760273": ("MGFIX6", "building_name", "Sam Tower"),
+}
+
 
 def frozen_view(pid, result, excluded):
     """(fields, confidence, missing) as the frozen hash saw them.  For an APPROVED post the learned field must be
@@ -35,6 +41,12 @@ def frozen_view(pid, result, excluded):
     fields = {k: v for k, v in result["fields"].items() if k not in excluded}
     conf = {k: v for k, v in result.get("confidence", {}).items() if k not in excluded}
     missing = [x for x in result.get("missing", []) if x not in excluded]
+    if pid in APPROVED_BUILDING:
+        _decision, field, value = APPROVED_BUILDING[pid]
+        if fields.get(field) != value:
+            return None  # not the approved change: the caller reports the post as changed
+        fields.pop(field)
+        conf.pop(field, None)
     if pid in APPROVED:
         _decision, field, value, street = APPROVED[pid]
         if (fields.get(field) != value or field not in (result.get("learned") or ())
