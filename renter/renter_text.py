@@ -2561,7 +2561,7 @@ for _lang, _table in (("en", _RBOTFREE_EN), ("vi", _RBOTFREE_VI), ("ru", _RBOTFR
 
 # EMBERSTEPS 15/12 (Khanh): two more questions of the bot's draft flow, "which home types" (after the budget) and
 # "extra sponsored homes?" (after "anything else?"; only while the switch is on and the renter never chose).
-# CHO KHANH DUYET 15/12: the Vietnamese sponsored question is Khanh's own sentence (address words by [[you]]).
+# KHANH DUYET 15/12: the Vietnamese sponsored question is Khanh's own sentence (address words by [[you]]).
 _EMBERSTEPS_KINDS = ("ask_ptype", "btn_ptype_any", "ask_sponsored", "btn_sponsored_yes", "btn_sponsored_no")
 KINDS = KINDS + tuple(_EMBERSTEPS_KINDS)
 _EMBERSTEPS = {

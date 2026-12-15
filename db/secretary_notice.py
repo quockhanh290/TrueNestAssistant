@@ -34,7 +34,7 @@ REASON = {
     "cannot_send": {"vi": "Telegram không cho gửi tin (quá 24 giờ từ tin cuối của khách hoặc thư ký chưa có quyền trả lời)",
                     "en": "Telegram did not let the secretary send (over 24 hours since the customer's last message, "
                           "or no permission to reply)"},
-    # AIGATE 15/12: CHO KHANH DUYET 15/12
+    # AIGATE 15/12: KHANH DUYET 15/12
     "too_many": {"vi": "khách nhắn quá nhiều tin, thư ký chỉ dùng bộ đọc thường cho tin này",
                  "en": "the customer sent too many messages; the secretary used the standard reader for this one"},
     "unreadable": {"vi": "thư ký không đọc được tin của khách",

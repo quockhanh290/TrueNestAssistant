@@ -27,7 +27,7 @@ T_NOTIFY = ("Báo khi thư ký chưa trả lời khách: {mode}.\n"
             "Gõ /thukyauto bao each, /thukyauto bao digest, /thukyauto bao errors hoặc /thukyauto bao off để đổi.")
 T_NOTIFY_MODE = {"each": "báo ngay từng lần (không chuông)", "digest": "gộp một tin lúc 20:00",
                  "errors": "chỉ báo lỗi gửi tin, quá 24 giờ, hết lượt AI", "off": "không báo"}
-# SECEMBER 15/12: /thukyauto chao <câu> | chao mac dinh.  CHO KHANH DUYET 15/12
+# SECEMBER 15/12: /thukyauto chao <câu> | chao mac dinh.  KHANH DUYET 15/12
 T_GREET_SET = "Đã đổi câu chào của thư ký:\n{text}\nGõ /thukyauto chao mac dinh để quay về câu chào mặc định."
 T_GREET_DEFAULT = "Thư ký đang dùng câu chào mặc định:\n{text}\nGõ /thukyauto chao <câu chào> để đổi (tối đa 300 ký tự)."
 T_GREET_TOO_LONG = "Câu chào dài quá, em chỉ nhận tối đa {max} ký tự ạ."

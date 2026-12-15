@@ -356,7 +356,7 @@ PAIRS = [
     ("báo ngay từng lần (không chuông)", "alert every time (silent)"),
     ("chỉ báo lỗi gửi tin, quá 24 giờ, hết lượt AI", "only send failures, over 24 hours, out of AI turns"),
     ("không báo", "no alerts"),
-    ("gộp một tin lúc 20:00", "one summary message at 20:00"),    # CHO KHANH DUYET 15/12
+    ("gộp một tin lúc 20:00", "one summary message at 20:00"),    # KHANH DUYET 15/12
     ("BẬT", "ON"), ("TẮT", "OFF"), ("chưa cài khung giờ", "no time window set"),
     ("Chế độ thư ký", "Secretary mode"),
 ]

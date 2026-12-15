@@ -65,7 +65,7 @@ AUTO_TEXT = {
     "intent_q": {"vi": "Chào {pronoun}, {pronoun} đang tìm thuê nhà phải không ạ?",
                  "en": "Hi{name}! Are you looking for a place to rent?"},
     # Khanh 15/12: the greeting goes first, in the SAME message as the first question; the question then drops its own
-    # "Chào" / "Hi".  CHO KHANH DUYET 15/12
+    # "Chào" / "Hi".  KHANH DUYET 15/12
     "greet": {"vi": "Chào {pronoun}, em là {tên MG}, cảm ơn {pronoun} đã nhắn em ạ.",
               "en": "Hi{name}! Thanks for your message."},
     "intent_q_g": {"vi": "{Pronoun} đang tìm thuê nhà phải không ạ?", "en": "Are you looking for a place to rent?"},
@@ -310,7 +310,7 @@ def settings_view(broker_id, path=None):
 
 
 # Khanh 15/12 (lượt 6): after «Đã bật chế độ thư ký ✅» (+ the Off button) the broker gets up to three more SEPARATE messages,
-# one idea each: scope, catalogue, availability.  CHO KHANH DUYET 15/12
+# one idea each: scope, catalogue, availability.  KHANH DUYET 15/12
 ACTIVATION_SCOPE = {
     "vi": "Thư ký chỉ trả lời khách hỏi thuê nhà. Tin không liên quan (chuyện riêng, mua bán, dịch vụ khác...) {ban} tự trả lời nhé.",
     "en": "The secretary only answers customers asking to rent a home. Please reply to anything unrelated (personal chat, "

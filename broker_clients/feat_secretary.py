@@ -70,7 +70,7 @@ B_FAILED = "Chưa gửi được"
 T_AUTO_CONFIRMED = "✅ Khách đã xác nhận nhu cầu (em đã tự hỏi khách theo cài đặt Tự hỏi khách)"
 T_AUTO_UNCONFIRMED = "⚠️ Khách chưa xác nhận (em đã tự hỏi, khách chưa trả lời hết)"
 T_AUTO_FREE = "Yêu cầu khác của khách: {text}"
-# SECEMBER 15/12: auto-send of matches.  CHO KHANH DUYET 15/12
+# SECEMBER 15/12: auto-send of matches.  KHANH DUYET 15/12
 T_AUTO_SENT = "✅ Đã tự gửi {n} căn cho khách"
 T_AUTO_NONE = "⚠️ Khách đã xác nhận nhưng chưa có căn nào để gửi: {reason}. Em chưa gửi căn nào cho khách."
 T_AUTO_LAST = "Em đã tự hỏi khách theo cài đặt của {pn}. Tin gửi căn chỉ đi khi {pn} bấm nút bên dưới."

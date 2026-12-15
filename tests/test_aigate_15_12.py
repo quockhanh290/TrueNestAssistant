@@ -253,4 +253,4 @@ def test_the_new_reason_is_bilingual_and_marked_for_approval():
     assert "too_many" in secretary_notice.REASONS and "too_many" not in secretary_notice.ERROR_REASONS
     import pathlib
     source = (pathlib.Path(__file__).resolve().parents[1] / "db" / "secretary_notice.py").read_text(encoding="utf-8")
-    assert "CHO KHANH DUYET 15/12" in source.split('"too_many"')[0].splitlines()[-2]
+    assert "KHANH DUYET 15/12" in source.split('"too_many"')[0].splitlines()[-2]
