@@ -1942,7 +1942,7 @@ TOOLS = [  # chữ rút gọn 2–3 dòng (bạn 14/12; tab 1 đúng chữ bạn
     "Đăng nhu cầu khách vào nhóm đồng nghiệp để nhận đề xuất, số điện thoại khách vẫn được giấu kín."),
    ("t-blue", "at", "Gửi nhanh bằng <code>@bot</code>",
     "Gõ <code>@bot</code> kèm từ khóa trong bất kỳ chat Telegram nào để chèn thẻ căn có ảnh và nút xem chi tiết.")]),
- ("Tin thị trường", "song",
+ ("Thống kê & Tin thị trường", "song",
   [("t-green", "repeat", "Giữ giỏ hàng luôn «sống»",
     "Nhắc làm mới tin cũ, hỏi còn trống hay đã thuê chỉ 1 chạm — không dẫn khách đi xem căn đã chốt."),
    ("t-orange", "sun", "Bản tin sáng – trưa – tối & Checklist 21h",
@@ -2050,8 +2050,8 @@ def h_tools(sid):
         on = i == 0
         tabs.append('<button type="button" role="tab" id="tt-%s" aria-controls="tp-%s" aria-selected="%s" tabindex="%d">%s</button>'
                     % (k, k, "true" if on else "false", 0 if on else -1, E(name)))
-        panes.append('<div class="tpane%s" role="tabpanel" id="tp-%s" aria-labelledby="tt-%s"%s>%s<p class="tcap">%s</p></div>'
-                     % (" on" if on else "", k, k, "" if on else ' aria-hidden="true" inert', _tool_mock(k), E(TOOL_CAP[k])))
+        panes.append('<div class="tpane%s" role="tabpanel" id="tp-%s" aria-labelledby="tt-%s"%s>%s</div>'
+                     % (" on" if on else "", k, k, "" if on else ' aria-hidden="true" inert', _tool_mock(k)))  # bỏ dòng chú thích dưới mỗi tab (bạn 14/12); TOOL_CAP giữ để khôi phục
     js = ("<script>(function(s){var b=[].slice.call(s.querySelectorAll('.tseg [role=tab]')),p=[].slice.call(s.querySelectorAll('.tpane')),g=s.querySelector('.tseg');"
           "function go(i,f){b.forEach(function(x,k){var o=k===i;x.setAttribute('aria-selected',o);x.tabIndex=o?0:-1;p[k].classList.toggle('on',o);"
           "if(o){p[k].removeAttribute('aria-hidden');p[k].removeAttribute('inert')}else{p[k].setAttribute('aria-hidden','true');p[k].setAttribute('inert','')}});"

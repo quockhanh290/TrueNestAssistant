@@ -612,3 +612,5 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
   (theo màn Hiệu quả của căn thật): Anh Tuấn gửi 12/12 · xem 9 lần · qua Zalo «Đã liên hệ», Ms. Kim gửi 13/12 · xem 4 lần ·
   qua Facebook «Chưa liên hệ». Tab 1 Quản lý danh mục còn 2 dòng (bỏ căn Đã thuê; chip vẫn có «Đã thuê»). Tab 3 «Biết căn nào
   được khách quan tâm nhất» còn 2 dòng để bằng tab 1. Sau sửa: tab 1 888, tab 3 ~880, khối 4 cao 888px ở 390 (từ 988).
+- **Khối 4 (bạn 15/12):** tab 3 đổi tên «Thống kê & Tin thị trường»; bỏ dòng chú thích `.tcap` dưới cả 3 tab (`TOOL_CAP` vẫn giữ
+  trong `build_dg.py` để khôi phục). Ba tab cao 825px ở 390 (từ 888), tab vẫn một hàng 2 dòng chữ.
