@@ -13,8 +13,11 @@ How (no parallel intake flow):
 - Noise filter before any AI: a text needs the rule verdict "listing" and must not be off topic (rules only);
   a photo needs such a caption, or belongs to an album / follows a post (10 minutes) already let through.
   FIX5: a photo without text before any post is held silently 5 minutes; the sender's post text releases it.
-- Anonymous admins (sender_chat / GroupAnonymousBot), bots, channel posts, edits, unregistered people: skipped,
-  one log line without content.  A 403 (the sender blocked the bot) is logged, never raised.
+- Anonymous admins (sender_chat / GroupAnonymousBot), bots, channel posts, edits: skipped, one log line without
+  content.  An unregistered person is skipped too (one log line without content), but if the message looks like a
+  listing post ``_notify_dropped`` sends him one private line (``NOTICE_TEXT["not_registered"]``), at most once
+  per day (persisted in db.group_notice); it only arrives if he has opened the bot before.
+  A 403 (the sender blocked the bot) is logged, never raised.
 - ``on_my_chat_member``: the bot added to a group by someone who is not a registered broker leaves silently; a
   registered broker gets one private line (``JOINED_TEXT``).
 """
