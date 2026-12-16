@@ -14,8 +14,11 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from . import landing_approved as LA
 
 from . import snapshot as S
 from .textutil import is_texty, norm, placeholder_signature
@@ -48,7 +51,18 @@ def _fact_match(f, r):
     return bool(m or tc or sel)
 
 
-def classify_records(recs, approvals, facts, decisions):
+_VI_PLAIN = {"ghi", "xem", "cho", "trong", "gui", "them", "sua", "xoa", "luu", "mo", "dong", "tim", "chon", "khach", "can", "nha", "cua", "va"}
+
+
+def _vi_no_diacritics(r):
+    """Nút/chữ hiển thị viết tiếng Việt không dấu («Ghi deal», «Xem trong web app»): vẫn là câu cho người dùng."""
+    if r["usage"] not in ("display", "button", "toast"):
+        return False
+    words = re.findall(r"[A-Za-z]+", r["display_text"])
+    return len(words) >= 2 and any(w.lower() in _VI_PLAIN for w in words)
+
+
+def classify_records(recs, approvals, facts, decisions, landing=None):
     by_id = approvals.get("by_copy_id", {}) if approvals else {}
     # C4: cùng câu (chuẩn hoá) trong code nhưng các câu duyệt khác nhau
     refs_by_text = defaultdict(set)
@@ -94,14 +108,20 @@ def classify_records(recs, approvals, facts, decisions):
             c["group"], c["reasons"] = "X_internal_tool", ["scripts/ công cụ vận hành"]
         elif r["language"] != "vi" and not is_texty(r["display_text"]):
             c["group"], c["reasons"] = "X_symbol_only", ["chỉ ký hiệu/emoji hoặc biến (vẫn tính trong báo cáo emoji)"]
-        elif r["language"] != "vi":
+        elif r["language"] != "vi" and not _vi_no_diacritics(r):
             c["group"], c["reasons"] = "X_en", ["không có chữ tiếng Việt"]
         elif ct == "unused_or_bare_literal":
             c["group"], c["reasons"] = "X_bare", ["chuỗi đứng một mình không gán/không gửi (thường là chú thích)"]
         elif r.get("protected") == "legal_versioned":
             c["group"], c["reasons"] = "P", ["điều khoản có hash phiên bản (docs/legal/current/VERSIONS.json): sửa là phát hành phiên bản mới"]
-        elif r.get("protected") == "approved_marketing":
-            c["group"], c["reasons"] = "P", ["nội dung landing đã duyệt: bảo toàn, chỉ báo vấn đề"]
+        elif r.get("protected") == "approved_marketing" and str(r.get("locale_key") or "").startswith("dk."):
+            c["group"], c["reasons"] = "P", ["trang Điều khoản trên landing (strings.json dk.*): nội dung pháp lý, chỉ rà soát"]
+        elif r.get("protected") == "approved_marketing" and r["file_path"] in LA.DEMO_FILES:
+            c["group"], c["reasons"] = "P", ["lời thoại demo / màn hình app dựng lại trên landing: tài liệu duyệt ghi «Không sửa … lời thoại demo, ảnh chụp màn hình» (C02–C03 chưa duyệt)"]
+        elif r.get("protected") == "approved_marketing" and landing is not None and LA.match(r, landing):
+            ref = LA.match(r, landing)
+            c["group"], c["reasons"] = "P", ["nội dung landing đã duyệt (%s): bảo toàn, chỉ báo vấn đề" % ref]
+            c["approval_status"], c["approved_ids"] = "approved_current", ref
         elif ct == "ai_instruction":
             c["group"], c["reasons"] = "AI", ["chỉ dẫn cho AI: không sửa tự động"]
         if c["group"]:
@@ -167,7 +187,7 @@ def run(root: Path, sid: str):
     recs, _, _ = S.load(root, sid)
     ap = root / "state" / ("approvals-%s.json" % sid)
     approvals = json.loads(ap.read_text(encoding="utf-8")) if ap.exists() else None
-    res = classify_records(recs, approvals, _facts(root), _pdecisions(root))
+    res = classify_records(recs, approvals, _facts(root), _pdecisions(root), LA.load(root))
     out = root / "state" / ("classification-%s.jsonl" % sid)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(c, ensure_ascii=False, sort_keys=True) + "\n" for c in res), encoding="utf-8", newline="\n")

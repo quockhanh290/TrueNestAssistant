@@ -1,6 +1,6 @@
 # Đối chiếu baseline lịch sử
 
-Baseline: đợt audit ngoài repo trên commit `399cda9d`. Hiện tại: snapshot `20261215-18cb10ce` (commit `18cb10ce15`).
+Baseline: đợt audit ngoài repo trên commit `399cda9d`. Hiện tại: snapshot `20261215-18cb10ce-r2` (commit `18cb10ce15`).
 
 ## 1. File lịch sử đã nhập
 
@@ -47,16 +47,16 @@ Commit `399cda9d` chứa chính công cụ quét đã sinh baseline (`ui/bot-tex
 
 | Loại thay đổi | Vị trí |
 |---|---|
-| ADDED | 399 |
+| ADDED | 400 |
 | AMBIGUOUS | 8 |
 | DELETED | 41 |
 | MODIFIED_CONTEXT | 2 |
 | MODIFIED_PLACEHOLDER | 1 |
-| MODIFIED_TEXT | 2 |
+| MODIFIED_TEXT | 3 |
 | MOVED | 63 |
-| UNCHANGED | 18474 |
+| UNCHANGED | 18532 |
 
-Chi tiết từng thay đổi kèm lý do và bằng chứng: `diffs/legacy-399cda9d__20261215-18cb10ce.jsonl` (bản sao: `reports/copy-diff.jsonl`).
+Chi tiết từng thay đổi kèm lý do và bằng chứng: `diffs/legacy-399cda9d-r2__20261215-18cb10ce-r2.jsonl` (bản sao: `reports/copy-diff.jsonl`).
 
 ## 4. Phê duyệt mang sang
 

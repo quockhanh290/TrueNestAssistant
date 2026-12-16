@@ -5,7 +5,7 @@ Ai làm gì:
 - **Claude Code** chịu trách nhiệm kỹ thuật: trích câu, ngữ cảnh, kiểm và vá.
 - **Chủ sản phẩm (Khanh)** chỉ quyết chính sách, thuật ngữ ảnh hưởng nghiệp vụ, và xung đột giữa các câu đã duyệt. Không duyệt từng câu.
 
-Gói này dựng từ commit `18cb10ce` (15/12/2026), snapshot `20261215-18cb10ce`. Mọi con số trong gói do máy đếm.
+Gói này dựng từ commit `18cb10ce` (15/12/2026), snapshot `20261215-18cb10ce-r2` (sửa phạm vi 15/12: thêm điều khoản, chỉ khoá landing đã duyệt). Mọi con số trong gói do máy đếm.
 
 ## 1. Trong gói có gì
 
@@ -80,7 +80,7 @@ Không thêm `{` `}` lẻ vào câu Python, không thêm `${` vào câu JS.
 - «Câu dự thảo cũ» **chưa** được duyệt; dùng làm gợi ý được, nhưng không coi là chuẩn.
 
 **Gói «review» (nhóm P, AI) chỉ để rà soát.**
-- Đó là điều khoản, chính sách, landing đã duyệt, và prompt AI.
+- Đó là điều khoản, chính sách, câu landing khớp mục đã duyệt, lời thoại demo trên landing, và prompt AI. Câu landing chưa duyệt (351) nằm trong gói biên tập thường.
 - Không `REWRITE`. Thấy vấn đề thì `NEEDS_PRODUCT_DECISION`.
 
 **Giới hạn Telegram:** tin tối đa 4096 ký tự; thông báo nổi tối đa 200; nhãn nút nên ≤ 40.
@@ -94,7 +94,7 @@ Không thêm `{` `}` lẻ vào câu Python, không thêm `${` vào câu JS.
 | Nhóm | Nghĩa | Việc của biên tập |
 |---|---|---|
 | A (466) | Có câu duyệt, biến động khớp | Thường `REUSE_APPROVED` |
-| B (13.478) | Chưa ai biên tập | `KEEP` / `REWRITE` |
+| B (13.839) | Chưa ai biên tập | `KEEP` / `REWRITE` |
 | C2 (886) | Có phụ thuộc kỹ thuật: câu bị so khớp ở chỗ khác (652), mảnh câu lồng trong câu khác (81), câu duyệt khác biến động so với code… | Cứ đề xuất. Bộ vá sẽ chặn và kỹ thuật làm tay cùng phần phụ thuộc. |
 | C4 (2) | Một câu trong code mang hai câu duyệt khác nhau | `NEEDS_PRODUCT_DECISION` (PD-2) |
 | C1 / C3 | 0 | Claude đã giải bằng đọc code: 121 câu chưa rõ người nhận → 77 của môi giới, 44 chuỗi so khớp kỹ thuật |
@@ -125,4 +125,4 @@ python copy-audit/tools/copy_audit.py patch --dry-run --accepted copy-audit/edit
 
 - Máy chỉ kiểm hình thức: biến, thẻ, số, giới hạn. Máy không kiểm **nghĩa**. Đúng nghĩa nghiệp vụ là trách nhiệm biên tập, dựa trên ngữ cảnh trong gói và các sự thật đã xác minh.
 - Câu do AI sinh lúc chạy không có trong gói. Chỉ có prompt (gói review AI, chỉ rà soát).
-- Chất lượng tiếng Việt của 13.478 câu nhóm B **chưa được audit**. Pipeline chạy xong không có nghĩa là câu chữ đã đạt.
+- Chất lượng tiếng Việt của 13.839 câu nhóm B **chưa được audit**. Pipeline chạy xong không có nghĩa là câu chữ đã đạt.

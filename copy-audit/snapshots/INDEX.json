@@ -6,11 +6,25 @@
   "record_count": 18944,
   "source_commit": "18cb10ce1585940deeda3229517c29e9d4966456"
  },
+ "20261215-18cb10ce-r2": {
+  "config_digest": "e5501a4bea7f9af1313ea5306aeffa12372f48ca32d3d64ec3b82ea95fcccf7c",
+  "content_digest": "70b79779c87442b039c708db0c6730fc0a51949609c305d7e5ec3242d861aa03",
+  "extractor_version": "1.0.0",
+  "record_count": 19004,
+  "source_commit": "18cb10ce1585940deeda3229517c29e9d4966456"
+ },
  "legacy-399cda9d": {
   "config_digest": "46caec7138fbea816d43ce5cd9a654011e9d800b2901807b7de0bcc21ad7a5ba",
   "content_digest": "f33b77e021b222115ea2344beaa63ca957273fa214ddf689d9d7d27191575947",
   "extractor_version": "1.0.0",
   "record_count": 18588,
+  "source_commit": "399cda9d00b47f53a51e560db359c0cc04b9cbca"
+ },
+ "legacy-399cda9d-r2": {
+  "config_digest": "e5501a4bea7f9af1313ea5306aeffa12372f48ca32d3d64ec3b82ea95fcccf7c",
+  "content_digest": "947e44c470c758ae54f2e304381ba6bece5df6e4396e346845b7e0b6895fe6d6",
+  "extractor_version": "1.0.0",
+  "record_count": 18647,
   "source_commit": "399cda9d00b47f53a51e560db359c0cc04b9cbca"
  }
 }

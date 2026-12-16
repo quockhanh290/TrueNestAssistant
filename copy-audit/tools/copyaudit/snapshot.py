@@ -74,7 +74,7 @@ def _match(path, pats):
 def select_sources(paths, cfg):
     sel = {}
     for p in paths:
-        if _match(p, cfg["exclude"]):
+        if _match(p, cfg["exclude"]) and not _match(p, cfg.get("force_include", [])):
             continue
         for lang, pats in cfg["include"].items():
             if _match(p, pats):

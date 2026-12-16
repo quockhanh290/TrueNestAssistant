@@ -1,17 +1,18 @@
 # Báo cáo kiểm kỹ thuật
 
-Snapshot `20261215-18cb10ce`. Phạm vi: 14832 vị trí trong nhóm A/B/C.
+Snapshot `20261215-18cb10ce-r2`. Phạm vi: 15193 vị trí trong nhóm A/B/C.
 
 ## Phụ thuộc kỹ thuật trong phạm vi biên tập
 
 | Rủi ro | Vị trí |
 |---|---|
-| asserted_by_tests | 6334 |
+| asserted_by_tests | 6409 |
 | en_app_key | 1780 |
-| not_auto_patchable | 824 |
+| not_auto_patchable | 845 |
 | en_bot_key_exact | 698 |
 | same_text_matched_in_code | 652 |
 | translation_table_key | 360 |
+| protected | 351 |
 | dynamic_concat | 204 |
 | nested_fragment | 81 |
 | dynamic_percent | 79 |
@@ -25,7 +26,7 @@ Snapshot `20261215-18cb10ce`. Phạm vi: 14832 vị trí trong nhóm A/B/C.
 - `same_text_matched_in_code`: cùng câu bị so khớp (==, in, startswith, replace, khoá dict) ở chỗ khác. Thuộc nhóm C2, bộ vá chặn.
 - `not_auto_patchable`: literal không thay tự động an toàn được (chuỗi nối nhiều mảnh, %-format, HTML có thực thể). Kỹ thuật sửa tay.
 
-Vị trí trong phạm vi mà bộ vá có thể thay tự động (không phụ thuộc chặn, literal đơn): **10955 / 14832**.
+Vị trí trong phạm vi mà bộ vá có thể thay tự động (không phụ thuộc chặn, literal đơn): **11295 / 15193**.
 
 ## Bộ kiểm (validator) kiểm những gì
 

@@ -1,18 +1,18 @@
 # Chỉ mục gói biên tập
 
-Snapshot `20261215-18cb10ce` · 107 gói · 16684 vị trí. Thứ tự = ưu tiên (luồng dùng nhiều trước; gói «-review» là chỉ rà soát, để cuối).
+Snapshot `20261215-18cb10ce-r2` · 110 gói · 16749 vị trí. Thứ tự = ưu tiên (luồng dùng nhiều trước; gói «-review» là chỉ rà soát, để cuối).
 
 | Gói | Loại | Thành phần | Người nhận | Vị trí | Nhóm | Luồng |
 |---|---|---|---|---|---|---|
 | P001-daisy-account-consent-text | edit | daisy | broker | 84 | A 9, B 73, C2 2 | daisy:account/consent_text<br>daisy:core/renter_consent_gate<br>daisy:db/consent<br>daisy:core/group_intake … |
 | P002-daisy-intake-feat-intake | edit | daisy | broker | 213 | A 81, B 99, C2 33 | daisy:intake/feat_intake |
-| P003-daisy-intake-feat-intake | edit | daisy | broker | 220 | A 80, B 89, C2 50, C4 1 | daisy:intake/feat_intake |
-| P004-daisy-intake-feat-intake | edit | daisy | broker | 155 | A 23, B 121, C2 11 | daisy:intake/feat_intake |
+| P003-daisy-intake-feat-intake | edit | daisy | broker | 218 | A 77, B 90, C2 50, C4 1 | daisy:intake/feat_intake |
+| P004-daisy-intake-feat-intake | edit | daisy | broker | 158 | A 26, B 121, C2 11 | daisy:intake/feat_intake |
 | P005-daisy-intake-feat-whatsapp | edit | daisy | broker | 200 | B 159, C2 41 | daisy:intake/feat_whatsapp<br>daisy:intake/feat_zalo<br>daisy:intake/followup<br>daisy:intake/normalize … |
 | P006-daisy-intake-review-queue | edit | daisy | broker | 82 | A 4, B 77, C2 1 | daisy:intake/review_queue |
 | P007-daisy-db-listing-defaults | edit | daisy | broker | 147 | A 4, B 134, C2 9 | daisy:db/listing_defaults<br>daisy:db/listing_dupupdate<br>daisy:db/listing_match_notice<br>daisy:db/listing_rules |
 | P008-daisy-geo-listing-address | edit | daisy | broker | 20 | A 4, B 14, C2 2 | daisy:geo/listing_address<br>daisy:listings/edit_pick |
-| P009-daisy-listings-feat-listings | edit | daisy | broker | 217 | A 49, B 152, C2 15, C4 1 | daisy:listings/feat_listings<br>daisy:listings/feat_refresh |
+| P009-daisy-listings-feat-listings | edit | daisy | broker | 218 | A 49, B 153, C2 15, C4 1 | daisy:listings/feat_listings<br>daisy:listings/feat_refresh |
 | P010-daisy-listings-feat-rented-by | edit | daisy | broker | 211 | A 18, B 172, C2 21 | daisy:listings/feat_rented_by<br>daisy:listings/feat_rented_msg<br>daisy:listings/feat_stale<br>daisy:listings/feat_templates … |
 | P011-daisy-listings-templates-core | edit | daisy | broker | 83 | A 1, B 77, C2 5 | daisy:listings/templates_core<br>daisy:listings/write_core<br>daisy:broker_clients/client_request<br>daisy:broker_clients/deal_months_text |
 | P012-daisy-broker-clients-feat-clients | edit | daisy | broker | 220 | A 21, B 176, C2 23 | daisy:broker_clients/feat_clients |
@@ -20,7 +20,7 @@ Snapshot `20261215-18cb10ce` · 107 gói · 16684 vị trí. Thứ tự = ưu ti
 | P014-daisy-broker-clients-feat-deals | edit | daisy | broker | 141 | A 20, B 116, C2 5 | daisy:broker_clients/feat_deals<br>daisy:broker_clients/feat_guest<br>daisy:broker_clients/feat_inline |
 | P015-daisy-broker-clients-feat-match | edit | daisy | broker | 199 | A 14, B 167, C2 18 | daisy:broker_clients/feat_match<br>daisy:broker_clients/feat_renewal<br>daisy:broker_clients/feat_secretary<br>daisy:broker_clients/feat_secretary_auto |
 | P016-daisy-broker-clients-feat-sendclient | edit | daisy | broker | 108 | A 5, B 79, C2 24 | daisy:broker_clients/feat_sendclient<br>daisy:broker_clients/feat_share_questions<br>daisy:broker_clients/feat_shares |
-| P017-daisy-broker-clients-feat-viewings | edit | daisy | broker | 183 | A 29, B 117, C2 37 | daisy:broker_clients/feat_viewings |
+| P017-daisy-broker-clients-feat-viewings | edit | daisy | broker | 184 | A 29, B 118, C2 37 | daisy:broker_clients/feat_viewings |
 | P018-daisy-db-client-match-notice | edit | daisy | broker | 95 | A 1, B 85, C2 9 | daisy:db/client_match_notice<br>daisy:db/match<br>daisy:db/matching<br>daisy:db/viewings |
 | P019-daisy-reminders-feat-remind-viewings | edit | daisy | broker | 89 | A 5, B 71, C2 13 | daisy:reminders/feat_remind_viewings<br>daisy:db/deals<br>daisy:account/feat_payment<br>daisy:account/debt_text |
 | P020-daisy-db-paysafe-text | edit | daisy | broker | 123 | A 28, B 95 | daisy:db/paysafe_text<br>daisy:account/feat_menu<br>daisy:account/help_commands |
@@ -28,7 +28,7 @@ Snapshot `20261215-18cb10ce` · 107 gói · 16684 vị trí. Thứ tự = ưu ti
 | P022-daisy-db-settings | edit | daisy | broker | 220 | B 206, C2 14 | daisy:db/settings |
 | P023-daisy-db-settings | edit | daisy | broker | 36 | B 27, C2 9 | daisy:db/settings |
 | P024-daisy-db-secretary | edit | daisy | broker | 205 | A 4, B 197, C2 4 | daisy:db/secretary<br>daisy:db/secretary_auto<br>daisy:db/secretary_notice<br>daisy:account/feat_hotro … |
-| P025-daisy-account-groupgate-text | edit | daisy | broker | 173 | A 29, B 122, C2 22 | daisy:account/groupgate_text<br>daisy:account/sponsor_text<br>daisy:account/sponsor_topup<br>daisy:account/terms_text … |
+| P025-daisy-account-groupgate-text | edit | daisy | broker | 178 | A 29, B 127, C2 22 | daisy:account/groupgate_text<br>daisy:account/sponsor_text<br>daisy:account/sponsor_topup<br>daisy:account/terms_text … |
 | P026-daisy-core-bot-text-en | edit | daisy | broker | 203 | A 6, B 185, C2 12 | daisy:core/bot_text_en<br>daisy:core/choice_lock<br>daisy:core/config<br>daisy:core/hints … |
 | P027-daisy-db-availability-text | edit | daisy | broker | 167 | A 1, B 161, C2 5 | daisy:db/availability_text<br>daisy:db/bridge<br>daisy:db/bridge_links<br>daisy:db/bridge_tier … |
 | P028-daisy-db-client-rules | edit | daisy | broker | 205 | A 3, B 189, C2 13 | daisy:db/client_rules<br>daisy:db/contact_guard<br>daisy:db/copylink<br>daisy:db/core … |
@@ -38,7 +38,7 @@ Snapshot `20261215-18cb10ce` · 107 gói · 16684 vị trí. Thứ tự = ưu ti
 | P032-daisy-db-remind-digests | edit | daisy | broker | 177 | A 8, B 160, C2 9 | daisy:db/remind_digests<br>daisy:db/renter<br>daisy:db/renter_scan<br>daisy:db/reply_log … |
 | P033-daisy-db-support | edit | daisy | broker | 165 | A 4, B 143, C2 18 | daisy:db/support<br>daisy:db/terms_sync<br>daisy:db/today<br>daisy:db/translations … |
 | P034-daisy-geo-cities | edit | daisy | broker | 81 | B 30, C2 51 | daisy:geo/cities<br>daisy:geo/location_fields<br>daisy:geo/locations<br>daisy:geo/map_geo … |
-| P035-daisy-media-photo-budget | edit | daisy | broker | 166 | A 2, B 149, C2 15 | daisy:media/photo_budget<br>daisy:media/photo_rules<br>daisy:moderation/broker_offtopic<br>daisy:moderation/offtopic … |
+| P035-daisy-media-photo-budget | edit | daisy | broker | 168 | A 2, B 151, C2 15 | daisy:media/photo_budget<br>daisy:media/photo_rules<br>daisy:moderation/broker_offtopic<br>daisy:moderation/offtopic … |
 | P036-ember-renter-renter-consent-text | edit | ember | renter | 11 | B 11 | ember:renter/renter_consent_text<br>ember:renter/renter_schedule<br>ember:renter/renter_menu |
 | P037-ember-renter-renter-text | edit | ember | renter | 2 | B 1, C2 1 | ember:renter/renter_text |
 | P038-ember-renter-renter-text | edit | ember | renter | 220 | B 215, C2 5 | ember:renter/renter_text |
@@ -94,21 +94,24 @@ Snapshot `20261215-18cb10ce` · 107 gói · 16684 vị trí. Thứ tự = ưu ti
 | P088-ops-tgkit-admin-notify | edit | ops | admin | 137 | B 127, C2 10 | ops:tgkit/admin_notify<br>ops:tgkit/bot_health<br>ops:tgkit/keyboard_policy<br>ops:tgkit/lang_shape … |
 | P089-app-backend-webapp-api-clients-deals | edit | app_backend | broker | 100 | B 84, C2 16 | app_backend:webapp/api_clients_deals<br>app_backend:webapp/api<br>app_backend:webapp/api_admin<br>app_backend:webapp/api_canxem … |
 | P090-bridge-whatsapp-bridge-batch | edit | bridge | broker | 109 | B 76, C2 33 | bridge:whatsapp_bridge/batch<br>bridge:whatsapp_bridge/bridge<br>bridge:whatsapp_bridge/offtopic<br>bridge:zalo_bridge/batch … |
-| P091-public-webapp-broker-page-copy | edit | public | public | 214 | B 197, C2 17 | public:webapp/broker_page_copy<br>public:webapp/kho_public<br>public:webapp/photo_namebar<br>public:webapp/premium_page … |
-| P092-public-webapp-share-text | edit | public | renter | 220 | B 211, C2 9 | public:webapp/share_text |
-| P093-public-webapp-share-text | edit | public | renter | 87 | B 81, C2 6 | public:webapp/share_text |
-| P094-public-webapp-share-track | edit | public | public | 185 | B 179, C2 6 | public:webapp/share_track<br>public:webapp/static/kho/kho-i18n |
-| P095-public-landing-src-js-home-1-review | review | public | public | 210 | P 210 | public:landing/src/js/home-1<br>public:landing/src/js/home-2 |
-| P096-public-landing-src-js-home-3-review | review | public | public | 220 | P 220 | public:landing/src/js/home-3 |
-| P097-public-landing-src-js-home-3-review | review | public | public | 142 | P 142 | public:landing/src/js/home-3 |
-| P098-public-landing-src-js-home-4-review | review | public | public | 220 | P 220 | public:landing/src/js/home-4 |
-| P099-public-landing-src-js-home-4-review | review | public | public | 73 | P 73 | public:landing/src/js/home-4 |
-| P100-public-landing-src-pages-truenest-dieu-khoan-review | review | public | public | 4 | P 4 | public:landing/src/pages/TrueNest-dieu-khoan<br>public:landing/src/pages/TrueNest-hoi-dap<br>public:landing/src/pages/index<br>public:landing/src/partials/header |
-| P101-public-landing-src-strings-review | review | public | public | 220 | P 220 | public:landing/src/strings |
-| P102-public-landing-src-strings-review | review | public | public | 178 | P 178 | public:landing/src/strings |
-| P103-public-webapp-landing-public-review | review | public | public | 125 | P 125 | public:webapp/landing_public<br>public:webapp/landing_template |
-| P104-public-webapp-static-landing-demo-review | review | public | public | 207 | P 207 | public:webapp/static/landing/demo |
-| P105-public-webapp-static-landing-demo-review | review | public | public | 72 | P 72 | public:webapp/static/landing/demo |
-| P106-public-webapp-static-landing-demos-review | review | public | public | 146 | P 146 | public:webapp/static/landing/demos |
-| P107-ai-ai-listing-ai-review | review | ai | ai_instruction | 35 | AI 35 | ai:ai/listing_ai<br>ai:data/listing_ai_prompt<br>ai:ai/ai_budget_text<br>ai:ai/demand_ai … |
+| P091-public-landing-src-pages-truenest-dieu-khoan | edit | public | public | 4 | B 4 | public:landing/src/pages/TrueNest-dieu-khoan<br>public:landing/src/pages/TrueNest-hoi-dap<br>public:landing/src/pages/index<br>public:landing/src/partials/header |
+| P092-public-landing-src-strings | edit | public | public | 220 | B 220 | public:landing/src/strings |
+| P093-public-landing-src-strings | edit | public | public | 8 | B 8 | public:landing/src/strings |
+| P094-public-webapp-broker-page-copy | edit | public | public | 142 | B 135, C2 7 | public:webapp/broker_page_copy<br>public:webapp/kho_public<br>public:webapp/landing_public |
+| P095-public-webapp-landing-template | edit | public | public | 191 | B 181, C2 10 | public:webapp/landing_template<br>public:webapp/photo_namebar<br>public:webapp/premium_page<br>public:webapp/public_guard … |
+| P096-public-webapp-share-text | edit | public | renter | 220 | B 211, C2 9 | public:webapp/share_text |
+| P097-public-webapp-share-text | edit | public | renter | 87 | B 81, C2 6 | public:webapp/share_text |
+| P098-public-webapp-share-track | edit | public | public | 185 | B 179, C2 6 | public:webapp/share_track<br>public:webapp/static/kho/kho-i18n |
+| P099-public-landing-src-js-home-1-review | review | public | public | 210 | P 210 | public:landing/src/js/home-1<br>public:landing/src/js/home-2 |
+| P100-public-landing-src-js-home-3-review | review | public | public | 220 | P 220 | public:landing/src/js/home-3 |
+| P101-public-landing-src-js-home-3-review | review | public | public | 142 | P 142 | public:landing/src/js/home-3 |
+| P102-public-landing-src-js-home-4-review | review | public | public | 220 | P 220 | public:landing/src/js/home-4 |
+| P103-public-landing-src-js-home-4-review | review | public | public | 73 | P 73 | public:landing/src/js/home-4 |
+| P104-public-landing-src-strings-review | review | public | public | 170 | P 170 | public:landing/src/strings |
+| P105-public-webapp-landing-template-review | review | public | public | 6 | P 6 | public:webapp/landing_template |
+| P106-public-webapp-static-landing-demo-review | review | public | public | 207 | P 207 | public:webapp/static/landing/demo |
+| P107-public-webapp-static-landing-demo-review | review | public | public | 72 | P 72 | public:webapp/static/landing/demo |
+| P108-public-webapp-static-landing-demos-review | review | public | public | 146 | P 146 | public:webapp/static/landing/demos |
+| P109-legal-docs-legal-current-privacy-vi-review | review | legal | public | 60 | P 60 | legal:docs/legal/current/privacy.vi<br>legal:docs/legal/current/tos.vi |
+| P110-ai-ai-listing-ai-review | review | ai | ai_instruction | 30 | AI 30 | ai:ai/listing_ai<br>ai:data/listing_ai_prompt<br>ai:ai/demand_ai<br>ai:ai/translate … |
 

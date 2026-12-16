@@ -128,6 +128,17 @@
    ],
    "kind": "context_verified",
    "fact": "Từ baseline 399cda9d câu này có thêm điều kiện: chỉ hiện khi thẻ KHÔNG ở chế độ tự hỏi khách (auto_state rỗng) và chưa tự gửi (auto_sent_n rỗng) (broker_clients/feat_secretary.py:107-116). Trong nhánh đó môi giới thật sự phải bấm nút mới gửi, nên câu vẫn đúng với code. Khi bật tự hỏi, thẻ dùng T_AUTO_LAST (dòng 76) thay câu này."
+  },
+  {
+   "id": "F-BACKLOG-1",
+   "match": {
+    "file_path": "reminders/feat_remind_backlog.py"
+   },
+   "match_text_contains": [
+    "{number}. Xem"
+   ],
+   "kind": "context_verified",
+   "fact": "Từ baseline 399cda9d, hai nhánh (yêu cầu liên môi giới / yêu cầu thường) gộp thành một nhánh kind == 'response' (reminders/feat_remind_backlog.py:45-52). Nút vẫn mở các phản hồi chưa xem của yêu cầu (callback mresp:view), dòng chữ đi kèm: «Yêu cầu tìm nhà cho {name} có {n} phản hồi chưa xem.» Nghĩa nút không đổi."
   }
  ]
 }

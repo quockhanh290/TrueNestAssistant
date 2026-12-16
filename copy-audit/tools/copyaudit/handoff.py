@@ -16,7 +16,8 @@ SECRET = {
     "aws_key": r"AKIA[0-9A-Z]{16}",
     "google_key": r"AIza[0-9A-Za-z_-]{35}",
     "private_key": r"BEGIN (?:RSA |EC )?PRIVATE KEY",
-    "email": r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}",
+    # bắt đầu sau ký tự thoát JSON (\n \t \r) hoặc sau ký tự không thuộc địa chỉ; không bắt đầu ở chữ của ký tự thoát
+    "email": r"(?:(?<=\\[ntr])|(?<![A-Za-z0-9._%+\\-]))[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}",
     "phone_vn": r"(?<![0-9A-Za-z.])(?:\+?84|0)[ .]?(?:3|5|7|8|9)\d(?:[ .]?\d){7}(?![0-9A-Za-z])",
 }
 # Cho phép: địa chỉ hỗ trợ công khai, số mẫu rõ ràng (dãy 0, 123 456, 1234567, 000111…)

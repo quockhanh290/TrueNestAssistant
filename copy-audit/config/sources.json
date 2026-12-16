@@ -1,92 +1,96 @@
 {
-  "_note": "Nguồn câu chữ cần quét. Mẫu so bằng fnmatch trên đường dẫn POSIX tính từ gốc repo. Đổi tệp này thì tăng EXTRACTOR_VERSION hoặc ghi lý do: snapshot ghi lại cấu hình đã dùng.",
-  "include": {
-    "py": [
-      "*.py"
-    ],
-    "js": [
-      "webapp/static/*.js",
-      "landing/src/js/*.js",
-      "landing/functions/*.js",
-      "landing/lib/*.mjs",
-      "zalo_bridge/*.js"
-    ],
-    "html": [
-      "webapp/static/*.html",
-      "webapp/*.html",
-      "landing/src/pages/*.html",
-      "landing/src/partials/*.html"
-    ],
-    "json": [
-      "landing/src/strings.json",
-      "webapp/static/landing/demos.json"
-    ],
-    "md": [
-      "docs/legal/current/*.vi.md"
-    ],
-    "txt": [
-      "data/*_prompt.txt"
-    ]
-  },
-  "exclude": [
-    "tests/*",
-    "*/tests/*",
-    "*/test_*.py",
-    "test_*.py",
-    "*_test.py",
-    "*/test_*.js",
-    "*/conftest.py",
-    "conftest.py",
-    "ui/*",
-    "UI/*",
-    "docs/*",
-    "review*",
-    "shots/*",
-    "stitch_ui/*",
-    ".coord/*",
-    ".claude/*",
-    "copy-audit/*",
-    "*/node_modules/*",
-    "*/__pycache__/*",
-    "landing/dist/*",
-    "landing/tools/*",
-    "landing/build.py",
-    "landing/deploy.py",
-    "scripts/dev/*",
-    "scripts/e2e/*",
-    "tools/*",
-    "deploy/*",
-    "_spec*",
-    "_task*",
-    "_layout.py",
-    "core/bot_text_en_*",
-    "webapp/broker_text.py",
-    "webapp/static/v3/i18n-en.js",
-    "zalo_bridge/simulate.js",
-    "whatsapp_bridge/simulate.py"
+ "_note": "Nguồn câu chữ cần quét. Mẫu so bằng fnmatch trên đường dẫn POSIX tính từ gốc repo. Đổi tệp này thì tăng EXTRACTOR_VERSION hoặc ghi lý do: snapshot ghi lại cấu hình đã dùng.",
+ "include": {
+  "py": [
+   "*.py"
   ],
-  "_exclude_reasons": {
-    "core/bot_text_en_*": "bảng dịch Việt→Anh của bot: khoá là chính câu tiếng Việt ở nơi gốc; ghi vào bảng phụ thuộc, không đếm trùng",
-    "webapp/broker_text.py": "bảng dịch Việt→Anh của mini app (nguồn của i18n-en.js); ghi vào bảng phụ thuộc",
-    "webapp/static/v3/i18n-en.js": "tệp TỰ SINH từ webapp/broker_text.py",
-    "tests/*": "test không phải câu người dùng thấy; nhưng câu bị test khẳng định nguyên văn được ghi vào phụ thuộc",
-    "scripts/e2e/*": "fixture có dữ liệu tin thật (RID) — không đưa vào gói xuất",
-    "data/*.json": "dữ liệu địa danh/toà nhà, không phải câu chữ",
-    "zalo_bridge/simulate.js": "công cụ giả lập cho dev"
-  },
-  "dependency_tables": {
-    "bot_en_pairs": "core/bot_text_en_data.json",
-    "broker_en": "webapp/broker_text.py",
-    "test_roots": [
-      "tests",
-      "zalo_bridge"
-    ],
-    "translation_table_files": [
-      "core/highlight_i18n.py",
-      "core/bot_text_en.py",
-      "db/market/copy.py",
-      "webapp/static/kho/kho-i18n.js"
-    ],
-    "_translation_note": "Tệp mà chuỗi tiếng Việt là KHOÁ tra bảng dịch: trùng chữ ở đây là phụ thuộc dịch (không chặn biên tập, chặn vá tự động), không phải logic so khớp."
-  }
+  "js": [
+   "webapp/static/*.js",
+   "landing/src/js/*.js",
+   "landing/functions/*.js",
+   "landing/lib/*.mjs",
+   "zalo_bridge/*.js"
+  ],
+  "html": [
+   "webapp/static/*.html",
+   "webapp/*.html",
+   "landing/src/pages/*.html",
+   "landing/src/partials/*.html"
+  ],
+  "json": [
+   "landing/src/strings.json",
+   "webapp/static/landing/demos.json"
+  ],
+  "md": [
+   "docs/legal/current/*.vi.md"
+  ],
+  "txt": [
+   "data/*_prompt.txt"
+  ]
+ },
+ "exclude": [
+  "tests/*",
+  "*/tests/*",
+  "*/test_*.py",
+  "test_*.py",
+  "*_test.py",
+  "*/test_*.js",
+  "*/conftest.py",
+  "conftest.py",
+  "ui/*",
+  "UI/*",
+  "docs/*",
+  "review*",
+  "shots/*",
+  "stitch_ui/*",
+  ".coord/*",
+  ".claude/*",
+  "copy-audit/*",
+  "*/node_modules/*",
+  "*/__pycache__/*",
+  "landing/dist/*",
+  "landing/tools/*",
+  "landing/build.py",
+  "landing/deploy.py",
+  "scripts/dev/*",
+  "scripts/e2e/*",
+  "tools/*",
+  "deploy/*",
+  "_spec*",
+  "_task*",
+  "_layout.py",
+  "core/bot_text_en_*",
+  "webapp/broker_text.py",
+  "webapp/static/v3/i18n-en.js",
+  "zalo_bridge/simulate.js",
+  "whatsapp_bridge/simulate.py"
+ ],
+ "_exclude_reasons": {
+  "core/bot_text_en_*": "bảng dịch Việt→Anh của bot: khoá là chính câu tiếng Việt ở nơi gốc; ghi vào bảng phụ thuộc, không đếm trùng",
+  "webapp/broker_text.py": "bảng dịch Việt→Anh của mini app (nguồn của i18n-en.js); ghi vào bảng phụ thuộc",
+  "webapp/static/v3/i18n-en.js": "tệp TỰ SINH từ webapp/broker_text.py",
+  "tests/*": "test không phải câu người dùng thấy; nhưng câu bị test khẳng định nguyên văn được ghi vào phụ thuộc",
+  "scripts/e2e/*": "fixture có dữ liệu tin thật (RID) — không đưa vào gói xuất",
+  "data/*.json": "dữ liệu địa danh/toà nhà, không phải câu chữ",
+  "zalo_bridge/simulate.js": "công cụ giả lập cho dev"
+ },
+ "dependency_tables": {
+  "bot_en_pairs": "core/bot_text_en_data.json",
+  "broker_en": "webapp/broker_text.py",
+  "test_roots": [
+   "tests",
+   "zalo_bridge"
+  ],
+  "translation_table_files": [
+   "core/highlight_i18n.py",
+   "core/bot_text_en.py",
+   "db/market/copy.py",
+   "webapp/static/kho/kho-i18n.js"
+  ],
+  "_translation_note": "Tệp mà chuỗi tiếng Việt là KHOÁ tra bảng dịch: trùng chữ ở đây là phụ thuộc dịch (không chặn biên tập, chặn vá tự động), không phải logic so khớp."
+ },
+ "force_include": [
+  "docs/legal/current/*.vi.md"
+ ],
+ "_force_include_note": "Thắng luật exclude: điều khoản đang hiệu lực nằm trong docs/ (15/12: trước đây bị docs/* che, 0 câu được quét)."
 }

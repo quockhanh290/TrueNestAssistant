@@ -311,3 +311,53 @@ def test_patch_blocks_stale_file(env, tmp_path):
     (repo / "bot/handlers.py").write_text(BOT_V1, encoding="utf-8")   # tệp đã đổi sau snapshot
     res = patch.run(root, repo, "h", acc_file, "b2")
     assert res["ok"] == 0 and res["blocked"] == 1
+
+
+# ---------------- phạm vi biên tập (sửa 15/12) ----------------
+
+def test_force_include_beats_exclude():
+    paths = ["docs/legal/current/privacy.vi.md", "docs/notes.md", "bot/a.py"]
+    sel = S.select_sources(paths, CFG)
+    assert "docs/legal/current/privacy.vi.md" in sel and "docs/notes.md" not in sel
+
+
+def _rec(**kw):
+    r = {"copy_id": "Cx", "display_text": "", "usage": "display", "language": "vi", "copy_type": "message",
+         "technical_risk": [], "audience": "public", "audience_effective": "public", "component": "public",
+         "file_path": "landing/src/strings.json", "locale_key": "idx.001.vi", "placeholder_signature": "",
+         "component_basis": "landing", "protected": "approved_marketing", "symbol_name": None, "parent_symbol": None,
+         "line_start": 1}
+    r.update(kw)
+    return r
+
+
+def test_landing_split():
+    from copyaudit import landing_approved as LA
+    pieces = LA.load(TOOLS.parent)
+    recs = [_rec(copy_id="A", display_text="Bạn tập trung chốt khách. Vận hành để Daisy lo."),    # A01 đã duyệt
+            _rec(copy_id="D", file_path="webapp/static/landing/demo.js", display_text="Xong! Đã nhập 1 căn"),
+            _rec(copy_id="K", locale_key="dk.010.vi", display_text="Điều khoản sử dụng dịch vụ"),
+            _rec(copy_id="N", display_text="Một câu landing chưa ai duyệt cả")]
+    g = {c["copy_id"]: c for c in CL.classify_records(recs, {}, [], [], pieces)}
+    assert g["A"]["group"] == "P" and "A01" in g["A"]["reasons"][0]
+    assert g["D"]["group"] == "P" and "demo" in g["D"]["reasons"][0]
+    assert g["K"]["group"] == "P" and "Điều khoản" in g["K"]["reasons"][0]
+    assert g["N"]["group"] == "B"
+
+
+def test_vietnamese_without_diacritics_stays_in_scope():
+    recs = [_rec(copy_id="G", language="en", usage="button", display_text="Ghi deal", file_path="bot/x.py", protected=None,
+                 audience="broker", audience_effective="broker", component="daisy"),
+            _rec(copy_id="E", language="en", usage="button", display_text="Open dashboard", file_path="bot/x.py", protected=None,
+                 audience="broker", audience_effective="broker", component="daisy")]
+    g = {c["copy_id"]: c["group"] for c in CL.classify_records(recs, {}, [], [])}
+    assert g["G"] == "B" and g["E"] == "X_en"
+
+
+def test_handoff_email_scan_skips_json_escape():
+    import re
+    from copyaudit import handoff as H
+    pat = [v for v in vars(H).values() if isinstance(v, dict) and "email" in v][0]["email"]
+    bs = chr(92)
+    assert re.findall(pat, "a" + bs + "nhotro@truenest.vn") == ["hotro@truenest.vn"]
+    assert re.findall(pat, "gui lan@gmail.com") == ["lan@gmail.com"]

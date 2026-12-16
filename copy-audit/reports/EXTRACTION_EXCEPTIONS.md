@@ -1,6 +1,6 @@
 # Ngoại lệ trích xuất
 
-Snapshot `20261215-18cb10ce`. Ngoại lệ không bị bỏ qua: mỗi loại có cách xử lý.
+Snapshot `20261215-18cb10ce-r2`. Ngoại lệ không bị bỏ qua: mỗi loại có cách xử lý.
 
 | Loại | Số |
 |---|---|
