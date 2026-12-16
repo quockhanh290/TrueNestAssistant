@@ -35,10 +35,10 @@ FOLLOWUP = {"ok": True, "ask_renter": [{"request_id": "r1", "name": "Chị Lan"}
             "viewings_head_vi": "⚠️ Căn này còn 1 lịch xem sắp tới:", "viewings_ask_vi": "Căn đã cho thuê. Anh/chị có muốn hủy các lịch xem này không ạ? Em chưa hủy lịch hay thông báo cho khách."}
 
 
-def shot(scheme, name, status, lang="vi", refresh=False, tap=None):
+def shot(scheme, name, status, lang="vi", refresh=False, tap=None, width=390):
     d = detail(status=status, missing_required=[])["/api/listing/L1"]
     d = dict(d, id="L1", landlord_phone="0905123123", landlord_name="Anh Minh", phone="0905123123", needs_refresh=refresh)
-    ctx = br.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme=scheme)
+    ctx = br.new_context(viewport={"width": width, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme=scheme)
     ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript",
                                                              body=FAKE_TG.replace("colorScheme:'light'", "colorScheme:'%s'" % scheme)))
     ctx.route(re.compile(r"/api/listing/L1([?].*)?$"), lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d, ensure_ascii=False)))
@@ -58,6 +58,8 @@ def shot(scheme, name, status, lang="vi", refresh=False, tap=None):
     else:
         page.evaluate("document.querySelector('[data-status-chips]').scrollIntoView({block:'center'})")
         page.wait_for_timeout(300)
+    if width < 390:
+        print("overlap check", page.evaluate("(()=>{var r=document.querySelector('[data-status-chips]'),t=r.querySelector('.tn-r__t').getBoundingClientRect(),w=r.querySelector('.v3-sw').getBoundingClientRect();return {titleRight:Math.round(t.right),swLeft:Math.round(w.left),swW:Math.round(w.width),clipped:[].some.call(r.querySelectorAll('.v3-sw button'),b=>b.scrollWidth>b.clientWidth)}})()"))
     page.screenshot(path=str(out / ("%s-%s.png" % (name, scheme))))
     ctx.close()
 
@@ -68,4 +70,6 @@ for scheme in ("light", "dark"):
     shot(scheme, "3-da-thue", "rented")
     shot(scheme, "4-sau-cham-da-thue", "submitted", tap="rented")
     shot(scheme, "5-en", "submitted", lang="en")
+shot("light", "6-360-can-lam-moi-en", "submitted", lang="en", refresh=True, width=360)
+shot("light", "6-360-can-lam-moi-vi", "submitted", refresh=True, width=360)
 br.close(); pw.stop(); srv.shutdown()

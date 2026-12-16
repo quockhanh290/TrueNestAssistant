@@ -65,7 +65,8 @@ def test_needs_refresh_no_half_checked_and_no_extra_button(tmp_path):
     assert [c.attrs["data-st-chip"] for c in chips] == ["refresh", "rented"]
     assert not [c for c in chips if c.attrs.get("aria-checked") == "true"]
     assert [x for x in n2.tree(html).nodes if x.attrs.get("role") == "radiogroup"][0].attrs["data-pos"] == "none"
-    assert "Xác nhận còn trống" not in html.replace("Còn trống", "")
+    warn = [x for x in n2.tree(html).nodes if "data-st-warn" in x.attrs]
+    assert len(warn) == 1 and warn[0].text == "Cần xác nhận còn trống", warn
 
 
 @needs_node
@@ -94,3 +95,12 @@ def test_wiring_hero_label_kept_and_chip_not_sheet():
     assert SRC.count('data-act="status"') >= 1   # nhan tren anh van mo statusSheet
     i = SRC.index("var sc = e.target.closest('[data-st-chip]')")
     assert "statusChipTap(" in SRC[i:i + 200] and "statusSheet(" not in SRC[i:i + 200]
+
+
+@needs_node
+def test_sub_line_only_when_needs_refresh(tmp_path):
+    for status in ("submitted", "rented", "uncertain"):
+        html = _page(tmp_path, status=status)["html"]
+        assert not [x for x in n2.tree(html).nodes if "data-st-warn" in x.attrs], status
+    html = _page(tmp_path, status="submitted", needs_refresh=False)["html"]
+    assert "Cần xác nhận còn trống" not in html
