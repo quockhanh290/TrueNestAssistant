@@ -62,6 +62,11 @@
   }
   function wardOpts(values) {
     var district = values && values.district;
+    /* AREACHIPS 16/12: form Sua khach chon nhieu quan (accepted_areas): phuong chi hien khi dung 1 quan; nhieu quan thi khong co phuong (khop cach bot: khu danh sach thi district/ward rong). */
+    if (!district && values && Array.isArray(values.accepted_areas) && values.accepted_areas.length) {
+      if (values.accepted_areas.length > 1) return [];
+      district = values.accepted_areas[0];
+    }
     return AREA_OPTIONS.wards.filter(function (w) { return !district || (w.districts || []).indexOf(district) >= 0; })
       .map(function (w) { return [w.name, w.label || w.name]; });
   }

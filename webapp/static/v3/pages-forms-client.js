@@ -77,7 +77,7 @@
     secs.forEach(function (sec) {
       sec.title = T(sec.title);
       sec.fields.forEach(function (f) {
-        if (f.label) f.label = f.name === 'district' ? TK(f.label, f.label + '|client') : T(f.label);
+        if (f.label) f.label = (f.name === 'district' || f.name === 'accepted_areas') ? TK(f.label, f.label + '|client') : T(f.label);
         if (f.placeholder) f.placeholder = f.type === 'money' ? MONEY_EN(f.placeholder) : T(f.placeholder);
         if (f.hint) f.hint = T(f.hint);
         if (f.name === 'gender') f.options = f.options.map(function (o) { return [o[0], TK(o[1], o[1] + '|gender')]; });
@@ -87,13 +87,21 @@
     });
     return secs;
   }
+  /* Chip quận: danh sách quận chuẩn + các khu khách đang nhận mà không nằm trong danh sách (để không mất khu nào). */
+  function areaChipOptions(selected) {
+    var list = F3.districtOpts();
+    (selected || []).forEach(function (a) { if (a && !list.some(function (o) { return o[0] === a; })) list.push([a, a]); });
+    return list;
+  }
   function clientSections(edit) {
     var need = [
       { name: 'budget_min', label: 'Ngân sách tối thiểu', type: 'money', optional: true, placeholder: '10tr' },
       { name: 'budget_max', label: 'Ngân sách tối đa', type: 'money', optional: true, placeholder: '15tr' },
       { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, bedsMore: BEDS_MORE, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
-      { name: 'district', label: 'Khu vực (quận)', type: 'select', options: F3.districtOpts(), placeholder: 'Chọn quận…' },
-      { name: 'ward', label: 'Phường/xã', type: 'select', options: F3.wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
+      /* AREACHIPS (Khanh 16/12): form Sửa khách chọn NHIỀU quận bằng chip (accepted_areas); form Thêm khách giữ ô chọn một quận. */
+      edit ? { name: 'accepted_areas', label: 'Khu vực (quận)', type: 'chips', multi: true, optional: true, options: function (values) { return areaChipOptions(values && values.accepted_areas); } }
+        : { name: 'district', label: 'Khu vực (quận)', type: 'select', options: F3.districtOpts(), placeholder: 'Chọn quận…' },
+      { name: 'ward', label: 'Phường/xã', type: 'select', options: F3.wardOpts, keep: function () { return edit; }, dependsOn: edit ? 'accepted_areas' : 'district', optional: true, placeholder: 'Chọn phường/xã…' },
       { name: 'preferred_buildings', label: 'Tòa ưu tiên', type: 'textarea', optional: true, rows: 2, maxlength: 1000, placeholder: 'Sun Ponte\nThe Filmore', hint: 'Mỗi dòng một tòa.' },
       { name: 'excluded_buildings', label: 'Không nhận tòa', type: 'textarea', optional: true, rows: 2, maxlength: 1000, placeholder: 'Hiyori', hint: 'Căn trong các tòa này không được gợi ý cho khách.' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
@@ -127,6 +135,14 @@
     var out = {}, names = edit ? changed : Object.keys(values);
     names.forEach(function (n) {
       var v = values[n], empty = v === '' || v == null;
+      if (n === 'accepted_areas') {
+        /* AREACHIPS: gửi cả danh sách khu đầy đủ và district nhất quán (1 khu = khu đó, còn lại rỗng), y cách bot lưu. */
+        var order = F3.districtOpts().map(function (o) { return o[0]; }), list = (v || []).filter(Boolean);
+        function at(a) { var i = order.indexOf(a); return i < 0 ? 99 : i; }
+        out.accepted_areas = list.slice().sort(function (a, b) { return at(a) - at(b); });
+        out.district = list.length === 1 ? list[0] : '';
+        return;
+      }
       if (empty || (Array.isArray(v) && !v.length && CLIENT_WANT_LISTS[n])) { if (n === 'accepted_bedrooms') out.accepted_bedrooms = []; else if (CLIENT_WANT_LISTS[n]) out[n] = []; else if (CLIENT_WANT_FLAGS[n]) out[n] = false; else if (n === 'want_lease_type') out[n] = null; else if (edit && n !== 'lease_months' && n !== 'name' && n !== 'urgency' && n !== 'status') out[n] = ''; return; }
       if (n === 'budget_min' || n === 'budget_max') out[n] = money(v);
       else if (n === 'accepted_bedrooms') {
@@ -198,9 +214,7 @@
   /* ---------------------------------------------------------------- F5 /clients/:id/edit */
   App.route('/clients/:id/edit', T('Sửa khách'), function (ctx) {
     var m = F3.mount(ctx), id = ctx.params.id, notes = [], secs = clientSections(true), statusField = secs[secs.length - 1].fields[0];
-    var districtField = null, formApi = null;
-    secs.forEach(function (sec) { (sec.fields || []).forEach(function (f) { if (f.name === 'district') districtField = f; }); });
-    if (!districtField) districtField = {};
+    var formApi = null;
     function askDeal(res) {
       var c = res.client || {};
       F.open('/deals/new', { client_id: id, client_label: c.name || '' });
@@ -220,15 +234,15 @@
           var c = parts[1];
           notes = c.notes_list || [];
           /* Trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)". */
-          /* Khách nhận nhiều khu mà chưa có một quận: ô chỉ chọn một quận nên hiện các khu đang nhận thay vì "Chọn quận…". */
+          /* AREACHIPS: chip quận bắt đầu từ danh sách khu đang nhận; khách cũ chỉ có một quận thì từ quận đó. */
           var areas = (c.accepted_areas || []).filter(Boolean);
-          if (!c.district && areas.length) { districtField.placeholder = areas.join(', '); districtField.hint = T('Đang nhận các khu: {areas}. Chọn một quận ở đây sẽ thay cả danh sách; không chọn thì giữ nguyên.', { areas: areas.join(', ') }); }
+          if (!areas.length && c.district) areas = [c.district];
           statusField.options = (c.statuses || []).map(function (x) { return [x.status, T(x.label)]; });
           /* Đã hủy không có trong danh sách chọn: ô chỉ nhắc dùng nút Mở lại khách ở trang khách. */
           statusField.placeholder = c.closed ? T('Đã hủy. Dùng Mở lại khách ở trang khách') : T('Chọn…');
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, T('{status} (cũ)', { status: T(c.status_vi || c.status) })]);
           return { values: {
-            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',
+            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], accepted_areas: areas, ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',
             requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status),
             contacts: lines(c.contacts), preferred_buildings: lines(c.preferred_buildings), excluded_buildings: lines(c.excluded_buildings) } };
         });

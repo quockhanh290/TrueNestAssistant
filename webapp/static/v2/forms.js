@@ -770,7 +770,16 @@
           values[name] = selected;
         } else values[name] = (values[name] === v && !fields[name].noClear) ? '' : v;
         g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', fields[name].multi ? String((values[name] || []).map(String).indexOf(b.getAttribute('data-v')) >= 0) : String(b.getAttribute('data-v') === values[name])); });
-        PF.haptic.select(); clearOne(name); updateDirty(); if (name === 'property_type') paint(); return;
+        /* AREACHIPS 16/12: o phu thuoc (phuong) cua chip chon nhieu (quan): bo gia tri khong con hop le roi ve lai */
+        var chipChild = false;
+        Object.keys(fields).forEach(function (child) {
+          if (fields[child].dependsOn === name && typeof fields[child].options === 'function') {
+            chipChild = true;
+            var allowedNow = fields[child].options(values, values[child]) || [];
+            if (values[child] && !allowedNow.some(function (o) { return String(o[0]) === String(values[child]); })) values[child] = '';
+          }
+        });
+        PF.haptic.select(); clearOne(name); updateDirty(); if (name === 'property_type' || chipChild) paint(); return;
       }
       var tagAdd = t.closest && t.closest('[data-tag-add]');
       if (tagAdd) {

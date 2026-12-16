@@ -469,6 +469,9 @@ def client_area_label(client_or_area):
     from geo import locations
     area = client_or_area or {}
     district, ward = area.get("district"), area.get("ward")
+    areas = clients._json_list(area.get("accepted_areas"))
+    if not ward and len(areas) > 1:
+        return ", ".join(areas)    # AREACHIPS 16/12: a client with several areas shows all of them, not only the first
     if not district and not ward:
         return ", ".join(clients._json_list(area.get("accepted_areas")))
     if ward:
