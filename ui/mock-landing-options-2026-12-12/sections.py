@@ -266,6 +266,7 @@ H_EXTRA = [
  ("Tiếp nhận & Hoàn thiện tin đăng", [
   ("group", "Thêm Daisy vào nhóm Telegram của bạn để tự động tiếp nhận và xử lý tin đăng, không cần chuyển tiếp từng tin.", ""),
   ("sliders", "Tập hợp những tin đăng còn thiếu giá hoặc hình ảnh để bạn dễ dàng bổ sung thông tin.", ""),
+  ("star", "Chấm điểm chất lượng từng tin đăng theo thang điểm 100 và gợi ý thông tin cần bổ sung để tăng điểm.", ""),  # bạn 16/12
   ("note", "Thiết lập mức đặt cọc và thời hạn thuê mặc định cho các tin đăng mới.", "")]),
  ("Chăm sóc khách hàng & Tìm căn", [
   ("users", "Nhắc bạn chăm sóc những khách hàng có nhu cầu gấp hoặc đã lâu chưa liên hệ.", ""),
@@ -366,7 +367,9 @@ def botify(doc, start='<div data-page="moi-gioi">'):
                 if at_start and _lead[0]:
                     return mm.group(0)
                 return BI + mm.group(0)
-            tok = re.sub(r"\b(Daisy|Ember)\b", rep, tok)
+            new = re.sub(r"\b(Daisy|Ember)\b", rep, tok)
+            # bọc cả đoạn chữ trong <span>: cha là flex/grid (summary, .steps li) thì chữ + icon vẫn là một khối, không tách cột
+            tok = ("<span>%s</span>" % new) if new != tok else tok
         out.append(tok)
         prev = tok
     return "".join(out)
