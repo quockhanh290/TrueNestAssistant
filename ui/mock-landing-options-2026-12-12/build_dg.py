@@ -2492,7 +2492,7 @@ def build_h():
           '<h1>Chia sẻ nhu cầu một lần.<br><span class="c">Chỉ nhận những căn phù hợp.</span></h1>'
           '<p class="lead">Không cần liên hệ từng môi giới hay lặp lại nhu cầu tìm nhà. Cùng Ember, trợ lý AI của TrueNest, bạn dễ dàng nhận các đề xuất phù hợp, '
           'so sánh thông tin từng căn và chủ động đặt lịch xem nhà ngay trên Telegram.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="' + E_BOT + '">' + bi + '<span>Nhận thông báo ra mắt</span></a>'
+          '<div class="ctas"><a class="btn btn-p" href="' + E_BOT + '"><span>Nhận thông báo ra mắt</span></a>'
           '<a class="btn btn-g" href="#kh-thu">Trải nghiệm thử</a></div>'
           '<p class="pend fine">Ember đang trong giai đoạn hoàn thiện và thử nghiệm tại Đà Nẵng.</p>'
           '<a class="sw" href="#moi-gioi"><u>Bạn là môi giới?</u> <span class="go">Khám phá ' + bi + 'Daisy →</span></a>'
