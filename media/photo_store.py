@@ -124,11 +124,40 @@ async def store_new_photos(listing_id, bot_token, *, entry_ids=None,
     return result
 
 
+# DUPWAIT 16/12: the duplicate question waits until EVERY photo of the record is settled (hashed,
+# or failed and parked in photo_retry), so an album does not ask on 2 of 3 hashes ("+1 ảnh mới"
+# for three copies). Ceiling: a record older than this many seconds asks anyway.
+DUP_HASH_WAIT_SECONDS = 120
+
+
+def photos_unsettled(listing, now=None):
+    """Entry ids that still wait for their hash: Telegram file, no stored hash, no failure row.
+    A listing older than DUP_HASH_WAIT_SECONDS counts as settled (the ceiling)."""
+    try:
+        age = (time.time() if now is None else now) - float(listing.get("created_at") or 0)
+    except (TypeError, ValueError):
+        age = 0
+    if age > DUP_HASH_WAIT_SECONDS:
+        return []
+    hashed = set(listing.get("photo_hashes") or {}) | set(listing.get("photo_phashes") or {})
+    failed = None
+    waiting = []
+    for entry in listing_photos.list_entries(listing):
+        if not entry.get("telegram_file_id") or entry.get("web_url") in hashed:
+            continue
+        if failed is None:
+            from db import photo_retry
+            failed = {r["entry_id"] for r in photo_retry.list_retries(listing["id"])}
+        if entry["id"] not in failed:
+            waiting.append(entry["id"])
+    return waiting
+
+
 async def _notice_duplicate_after_hashes(listing_id):
     try:
         from intake import review_queue
         listing = db.get_listing(listing_id)
-        if listing:
+        if listing and not photos_unsettled(listing):
             await review_queue.notice_and_notify(listing["broker_id"], listing_id)
     except Exception:
         log.warning("duplicate notice after hashes failed for %s", listing_id, exc_info=True)

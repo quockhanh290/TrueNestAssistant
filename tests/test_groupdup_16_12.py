@@ -13,14 +13,15 @@ from groupdup_env_16_12 import POST, POST_1WORD, POST_PRICE  # noqa: E402
 
 class GroupDupQuestionTest(env.GroupDupBase):
     async def test_a_one_word_edit_same_photos_other_group_asks(self):
+        # DUPWAIT 16/12: asked only once all 3 photo hashes are in, so the identical album + a
+        # one-emoji edit is the same post (before: asked on 2 of 3 hashes as a plain duplicate).
         uid = self.broker(phone="0905123456")
         await self.two_posts(uid, POST_1WORD)
         rows = self.listings_of(uid)
         self.assertEqual([r[1] for r in rows], ["submitted", "draft"], rows)
-        self.assertEqual(self.holds_of(uid), [("open", "duplicate")])
-        asked = self.dup_questions(uid)
+        self.assertEqual(self.holds_of(uid), [("open", "duplicate")])   # the notice then words it as same post
+        asked = [m["text"] or "" for m in self.sends_to(uid) if "giống hệt tin" in (m["text"] or "")]
         self.assertEqual(len(asked), 1, asked)
-        self.assertIn("Bạn chọn giúp em nhé", asked[0])
 
     async def test_b_price_edit_question_shows_the_price_line(self):
         uid = self.broker(phone="0905123456")

@@ -32,7 +32,7 @@ class GroupDupOwnerTest(env.GroupDupBase):
         adder = self.broker(phone="0905000001")
         poster = self.broker(phone="0905123456")
         group_intake._remember_group(adder, env.G1, "Nhom 1")      # the adder put the bot in group 1
-        await self.two_posts(poster, POST_1WORD)
+        await self.two_posts(poster, env.POST_PRICE)
         self.assertEqual(len(self.listings_of(poster)), 2)
         self.assertEqual(self.listings_of(adder), [])
         self.assertEqual(self.holds_of(adder), [])
