@@ -2271,6 +2271,7 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
   .info{order:4}.box{gap:12px}.chips .gl{display:none}.chips .grp+.grp{padding-left:8px;margin-left:0}
   .top .wrap{gap:8px}.top .lg{display:none}.pgsw a{padding:8px 10px}.top .btn-sm{padding-left:12px;padding-right:12px}}
 .top .sm{display:none}
+@media (max-width:400px){.top .btn-sm .bi{display:none}}  /* icon robot trong nút đầu trang chỉ hiện từ 401px (16/12) */
 @media (max-width:340px){.top .wrap{gap:6px}.pgsw a{padding:8px 7px;font-size:12px}.top .btn-sm{padding-left:10px;padding-right:10px}}  /* 320px: nút đầu trang dài hơn (15/12) */
 @media (max-width:767px){.top .lnk{display:none}.top .btn-sm .lg{display:none}.top .sm{display:inline}}
 @media (max-width:439px){.top .brand{font-size:0;gap:0}}

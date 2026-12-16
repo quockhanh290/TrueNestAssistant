@@ -330,6 +330,48 @@ BLOCKS = {
           + "\n" + all_list(KH, SHOWN["c"], "Và phía người thuê.", "{n} tính năng nữa cho người thuê.").replace('class="sec allf"', 'class="sec allf" style="padding-top:0"')},
 }
 
+# Icon robot trước mọi chữ Daisy/Ember trên landing H (bạn 16/12), như <i class="bot-i"> của landing thật.
+# Chỉ chữ của trang landing: bỏ qua màn hình app minh họa (khung chat .tgw, giao diện app .tmk), script, style, thuộc tính.
+BI = ('<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5M9 13v1M15 13v1M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r="1.5"/></svg>')
+BOT_SKIP = {"tgw", "tmk"}
+VOID = {"br", "img", "input", "meta", "link", "use", "path", "rect", "circle", "source", "wbr", "hr", "line", "polyline", "polygon", "ellipse"}
+
+
+def botify(doc, start='<div data-page="moi-gioi">'):
+    i0 = doc.index(start)
+    out, stack, prev = [doc[:i0]], [], ""
+    for m in re.finditer(r"<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->|<[^>]+>|[^<]+", doc[i0:], re.S):
+        tok = m.group(0)
+        if tok.startswith("<"):
+            t = re.match(r"</?([a-zA-Z0-9]+)", tok)
+            if t and not tok.startswith(("<script", "<style", "<!--")):
+                name = t.group(1).lower()
+                if tok.startswith("</"):
+                    for k in range(len(stack) - 1, -1, -1):
+                        if stack[k][0] == name:
+                            del stack[k:]
+                            break
+                elif name not in VOID and not tok.endswith("/>"):
+                    c = re.search(r'class="([^"]*)"', tok)
+                    stack.append((name, set(c.group(1).split()) if c else set()))
+            out.append(tok)
+            prev = tok
+            continue
+        skip = any(cl & BOT_SKIP for _, cl in stack)
+        if not skip:
+            lead = prev.endswith("</svg>")  # đã có icon ngay trước (Khám phá ⟨icon⟩Ember →, nút Chat với ⟨icon⟩Daisy)
+            def rep(mm, _lead=[lead]):
+                at_start = not tok[:mm.start()].strip()
+                if at_start and _lead[0]:
+                    return mm.group(0)
+                return BI + mm.group(0)
+            tok = re.sub(r"\b(Daisy|Ember)\b", rep, tok)
+        out.append(tok)
+        prev = tok
+    return "".join(out)
+
+
 for f, blocks in BLOCKS.items():
     p = ROOT / f
     s = p.read_text(encoding="utf-8")
@@ -337,5 +379,7 @@ for f, blocks in BLOCKS.items():
         pat = re.compile(rf"<!-- gen:{name} -->.*?<!-- /gen:{name} -->", re.S)
         assert pat.search(s), (f, name)
         s = pat.sub(lambda m: f"<!-- gen:{name} -->\n{frag}\n<!-- /gen:{name} -->", s)
+    if f == "h-chot/index.html":
+        s = botify(s)
     p.write_text(s, encoding="utf-8")
     print(f, {k: v.count("<li>") for k, v in blocks.items()})
