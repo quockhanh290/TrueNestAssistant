@@ -900,6 +900,7 @@ window.TrueNestI18nEN = {
  "Khoảng thời gian": "Time range",
  "Khu": "Location",
  "Khu BBQ": "BBQ area",
+ "Khu nào cũng được": "Any area",
  "Khu vực": "Area",
  "Khu vực (quận)": "District",
  "Khu vực (quận)|client": "Area (district)",

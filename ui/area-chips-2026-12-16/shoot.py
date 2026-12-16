@@ -60,7 +60,30 @@ def shot(scheme, name, client, lang="vi", remove=None):
     ctx.close()
 
 
+def shot_new(scheme, name, pick):
+    """AREACHIPS2: form «Them khach» (code that), bam cac chip quan trong `pick` roi chup o Khu vuc."""
+    ctx = br.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme=scheme)
+    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript",
+                                                             body=FAKE_TG.replace("colorScheme:'light'", "colorScheme:'%s'" % scheme)))
+    page = ctx.new_page()
+    page.on("console", lambda m: print("CONSOLE", m.text[:200]) if m.type == "error" else None)
+    page.goto(base + "/v3/clients/new?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % BROKER)
+    page.wait_for_selector("[data-row=accepted_areas]", timeout=15000)
+    page.wait_for_timeout(1000)
+    for d in pick:
+        page.click("[data-row=accepted_areas] button[data-v='%s']" % d)
+        page.wait_for_timeout(200)
+    page.evaluate("var r=document.querySelector('[data-row=accepted_areas]');r&&r.scrollIntoView({block:'center'})")
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(out / ("%s-%s.png" % (name, scheme))))
+    print(name, scheme, "pressed:", page.evaluate("[].map.call(document.querySelectorAll('[data-row=accepted_areas] button[aria-pressed=true]'), b=>b.dataset.v)"))
+    ctx.close()
+
+
 for scheme in ("light", "dark"):
+    shot(scheme, "6-khu-nao-cung-duoc", CASES["4-chua-co-khu"])
+    shot(scheme, "8-en-any-area", CASES["4-chua-co-khu"], lang="en")
+    shot_new(scheme, "7-them-khach-hai-khu", ["Hải Châu", "Sơn Trà"])
     shot(scheme, "1-ba-khu", CASES["1-ba-khu"])
     shot(scheme, "2-bo-mot-chip", CASES["1-ba-khu"], remove="Sơn Trà")
     shot(scheme, "3-mot-quan", CASES["3-mot-quan"])

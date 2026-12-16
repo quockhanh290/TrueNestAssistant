@@ -56,6 +56,7 @@
     var table = LISTING_CODES[field] || {};
     return Object.keys(table).map(function (code) { return [code, (table[code] && table[code].vi) || code]; });
   }
+  var ANY_AREA = '__any_area';   // AREACHIPS2: giá trị chip loại trừ «Khu nào cũng được»; không bao giờ gửi lên máy chủ
   function districtOpts(extra) {
     var l = DISTRICTS.slice(); if (extra && l.indexOf(extra) < 0) l.push(extra);
     return l.map(function (d) { return [d, d]; });
@@ -64,7 +65,8 @@
     var district = values && values.district;
     /* AREACHIPS 16/12: form Sua khach chon nhieu quan (accepted_areas): phuong chi hien khi dung 1 quan; nhieu quan thi khong co phuong (khop cach bot: khu danh sach thi district/ward rong). */
     if (!district && values && Array.isArray(values.accepted_areas) && values.accepted_areas.length) {
-      if (values.accepted_areas.length > 1) return [];
+      /* AREACHIPS2: «Khu nào cũng được» (ANY_AREA) = không giới hạn quận, cũng không có phường. */
+      if (values.accepted_areas.length > 1 || values.accepted_areas[0] === ANY_AREA) return [];
       district = values.accepted_areas[0];
     }
     return AREA_OPTIONS.wards.filter(function (w) { return !district || (w.districts || []).indexOf(district) >= 0; })
@@ -305,7 +307,7 @@
     mount: mount, create: create, DIRTY_LINE: DIRTY_LINE,
     DISTRICTS: DISTRICTS, CLIENT_BEDS: CLIENT_BEDS,
     loadListingCodes: loadListingCodes, loadAreaOptionsForForm: loadAreaOptionsForForm, codeOptions: codeOptions,
-    districtOpts: districtOpts, wardOpts: wardOpts,
+    districtOpts: districtOpts, wardOpts: wardOpts, ANY_AREA: ANY_AREA,
     today: today, s: s, num: num, money: money, preLabels: preLabels, validateRoutePrefill: validateRoutePrefill,
     noticeBox: noticeBox, goLink: goLink
   };

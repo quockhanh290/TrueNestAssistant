@@ -84,9 +84,9 @@ def test_down_to_one_area_keeps_district_consistent(tmp_path):
 
 
 @needs_node
-def test_client_without_area_opens_with_no_chip_pressed(tmp_path):
+def test_client_without_area_opens_with_only_the_any_area_chip_pressed(tmp_path):
     html = v3(tmp_path, "/clients/c1/edit", replies=rep(district="", accepted_areas=[]))["html"]
-    assert pressed(html, "accepted_areas") == set()
+    assert pressed(html, "accepted_areas") == {"__any_area"}   # AREACHIPS2: «Khu nào cũng được»
 
 
 @needs_node

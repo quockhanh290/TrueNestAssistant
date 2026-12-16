@@ -1802,6 +1802,7 @@ G4B_EN = {
     "Ngân sách tối thiểu": "Minimum budget",
     "Ngân sách tối đa": "Maximum budget",
     "Khu vực (quận)|client": "Area (district)",   # form can giu «District»
+    "Khu nào cũng được": "Any area",   # AREACHIPS2: chip loại trừ ô Quận form khách
     "Loại thuê": "Rental term",
     "Thuê bao lâu (tháng)": "Lease length (months)",
     "{n}PN+": "{n}+ beds",              # muc 16: «4PN+» -> «4+ beds»; hang phu 5+/6+/7+ cung khuon
