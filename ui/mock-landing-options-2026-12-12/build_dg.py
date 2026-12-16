@@ -2435,7 +2435,7 @@ def build_h():
           '<h1>Bạn tập trung chốt khách.<br><span class="c">Vận hành để Daisy lo.</span></h1>'
           '<p class="lead">TrueNest là ứng dụng quản lý dành riêng cho môi giới cho thuê bất động sản, tích hợp trợ lý AI Daisy trên Telegram. '
           'Từ tạo tin đăng, quản lý khách hàng, kết nối nhu cầu đến theo dõi giao dịch — tất cả trong một hệ thống.</p>'
-          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '">' + bi + '<span>Chat với Daisy</span></a>'
+          '<div class="ctas"><a class="btn btn-p" href="' + D_BOT + '"><span>Chat với Daisy</span></a>'
           '<a class="btn btn-g" href="#mg-thu">Trải nghiệm thử</a></div>'
           '<p class="pend fine">Hiện đang thử nghiệm tại Đà Nẵng, dành cho môi giới được mời tham gia.</p>'
           '<a class="sw" href="#nguoi-thue"><u>Bạn đang tìm thuê nhà?</u> <span class="go">Khám phá ' + bi + 'Ember →</span></a>'
