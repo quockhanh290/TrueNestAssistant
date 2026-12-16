@@ -105,7 +105,9 @@ class WaFix4Test(tf.LinhFlowTest):
         await self.text(typed, NEW_VNG)
         await self.settle(typed)
         typed_out = " ".join(self.since(n0))
-        self.assertFalse(any(k in typed_out for k in DUP_Q), typed_out)   # Telegram: no duplicate question
+        # NOPHOTODUP 16/12 (Khanh): a typed text-only post that matches a home on the field rule IS asked now;
+        # the bridge (below) keeps WAFIX4 and is not.
+        self.assertTrue(any(k in typed_out for k in DUP_Q), typed_out)
 
         wa = self.broker()
         self.old_listing(wa, OLD_VNG, 3600)

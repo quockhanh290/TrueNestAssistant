@@ -1,7 +1,9 @@
-"""GROUPNOPHOTO 16/12: a group post WITHOUT photos, edited slightly and posted again in another group.
+"""GROUPNOPHOTO 16/12 + NOPHOTODUP 16/12: a group post WITHOUT photos, edited slightly and posted again in another group.
 
-PINS THE BEHAVIOUR THAT EXISTS TODAY; it is not a statement that it is right.  Khanh has not decided whether
-a text-only repost should be asked about.  Real flow, real photo hashes for the first post (album of 3 pictures
+NOPHOTODUP 16/12 (Khanh): a text-only post that matches a home the broker already has on the existing field rule
+(bedrooms, price, building or street) is ASKED with the existing question even if the photo that follows is
+different; the broker decides.  Cases a, b: asked.  Case c (first card still open) and d (no building, no street:
+the field rule has nothing to match) still pin "no question".  Below is the older text.  Real flow, real photo hashes for the first post (album of 3 pictures
 from data/demo/img, as groupdup_env_16_12), AI off.
 
 What the tests show (see each assertion):
@@ -82,9 +84,23 @@ class NoPhotoBase(env.GroupDupBase):
                              "asked": self.dup_questions(uid)}
         return out
 
+    def pin_asks_once(self, out, *, first_card_open=False):
+        """NOPHOTODUP 16/12 (Khanh): the text-only repost of a home the broker already has is asked at once, with
+        the existing question ("Tin này có vẻ giống tin ..."), one hold, no new listing yet; a picture that comes
+        later joins the held post and asks nothing more; the broker decides."""
+        self.assertEqual((out["listings"], out["holds"], out["drafts"], out["asked"]),
+                         (1, [("open", "duplicate")], [None], []), out)
+        asked = [t for t in out["bot"] if "có vẻ giống tin" in t]
+        self.assertEqual(len(asked), 1, out)
+        self.assertEqual(out["after_photo"],
+                         {"listings": 1, "holds": [("open", "duplicate")], "asked": [], "drafts": [None]}, out)
+        self.assertEqual(out["after_save"],
+                         {"listings": 1, "holds": [("open", "duplicate")], "asked": []}, out)
+
     def pin_no_question(self, out, *, first_card_open=False):
-        """The text-only repost: one more kept draft, no hold, no question; a different photo later makes a
-        second listing, and saving it asks nothing either."""
+        """Cases that stay unasked (NOPHOTODUP 16/12): the field rule has nothing to match on (no building and
+        no street), or the first post's card is still open (route_intake skips a post while a card is pending).
+        One more kept draft, no hold; a different photo later makes a second listing, saving asks nothing."""
         self.assertEqual((out["listings"], out["holds"], out["drafts"], out["asked"]), (1, [], [None], []), out)
         self.assertEqual(out["after_photo"],
                          {"listings": 2, "holds": [], "asked": [], "drafts": []}, out)
@@ -97,5 +113,5 @@ class NoPhotoBase(env.GroupDupBase):
 
 class GroupNoPhotoTest(NoPhotoBase):
     async def test_a_one_word_edit(self):
-        self.pin_no_question(await self.case(BLD, BLD_1WORD))
+        self.pin_asks_once(await self.case(BLD, BLD_1WORD))
 

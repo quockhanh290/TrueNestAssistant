@@ -8,4 +8,4 @@ from test_groupnophoto_16_12 import (NoPhotoBase, BLD, BLD_1WORD, BLD_PRICE, NOB
 
 class GroupNoPhotoPriceTest(NoPhotoBase):
     async def test_b_price_edit(self):
-        self.pin_no_question(await self.case(BLD, BLD_PRICE))
+        self.pin_asks_once(await self.case(BLD, BLD_PRICE))

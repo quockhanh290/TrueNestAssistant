@@ -4488,7 +4488,8 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     action, reason = paste_drafts.route_intake(
         clean, uid,
         {"allow_search": False, "accept_context": False,
-         "photo_file_ids": []},
+         "photo_file_ids": [],
+         "skip_field_dup": fwd_source in ("Zalo", "WhatsApp")},
         forwarded=fwd_source not in ("Zalo", "WhatsApp"), has_photos=False)
     if action == "repeat":
         await send_repeat_received(update, ctx, uid)

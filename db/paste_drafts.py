@@ -834,7 +834,11 @@ def route_intake(text, broker_id, context=None, forwarded=False,
                 if open_hold:
                     return "same_post_waiting", {**same, "hold": open_hold}
                 return "same_post", same
-        if forwarded:
+        # NOPHOTODUP 16/12 (Khanh): a post with NO photo yet (hand-pasted, group) is judged by the same field
+        # rule as a forward, so a text-only repost with another photo later is still asked, never merged.
+        # Posts with photos keep the photo tier (already asked at the photo step); the Zalo/WA bridge keeps
+        # WAFIX4 (only the exact same post is asked).
+        if forwarded or (not has_photos and not context.get("skip_field_dup")):
             parsed = listing_parser.stated_fields(listing_parser.parse_listing(text))
             duplicate = find_duplicate_listing(
                 broker_id, parsed=parsed, raw_text=text,
