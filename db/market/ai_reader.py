@@ -199,31 +199,36 @@ def _finish(con, run_id, now, status, read_n, skipped_cached, reason):
 
 
 def _source_posts(supply_path, sweep_path, supply_from, data_day):
+    """MKOOM 16/12: stream (post_id, first_seen_date, text) in chunks of 500 instead of holding every message text
+    (93k tin / 46 MB text -> RSS 254 MB before any candidate was built, 400 MB oom cap)."""
     supply = build._ro(supply_path)
+    sweep = build._ro(sweep_path)
     try:
-        rows = supply.execute(
+        cursor = supply.execute(
             "SELECT post_id,first_seen_date FROM supply_items "
             "WHERE kind='rent' AND dup_of IS NULL AND first_seen_date BETWEEN ? AND ? "
             "ORDER BY first_seen_date DESC, CAST(post_id AS TEXT) DESC",
             (supply_from.isoformat(), data_day.isoformat()),
-        ).fetchall()
+        )
+        while True:
+            rows = cursor.fetchmany(500)
+            if not rows:
+                break
+            texts = _texts(sweep, [str(row["post_id"]) for row in rows])
+            for row in rows:
+                yield str(row["post_id"]), row["first_seen_date"], texts.get(str(row["post_id"]))
     finally:
         supply.close()
-    ids = [str(row["post_id"]) for row in rows]
-    texts = {}
-    sweep = build._ro(sweep_path)
-    try:
-        for offset in range(0, len(ids), 500):
-            chunk = ids[offset:offset + 500]
-            if not chunk:
-                continue
-            marks = ",".join("?" for _ in chunk)
-            texts.update({str(row["post_id"]): row["message_text"] for row in sweep.execute(
-                f"SELECT post_id,message_text FROM stories WHERE post_id IN ({marks})", chunk
-            )})
-    finally:
         sweep.close()
-    return [(str(row["post_id"]), row["first_seen_date"], texts.get(str(row["post_id"]))) for row in rows]
+
+
+def _texts(sweep, ids):
+    if not ids:
+        return {}
+    marks = ",".join("?" for _ in ids)
+    return {str(row["post_id"]): row["message_text"] for row in sweep.execute(
+        f"SELECT post_id,message_text FROM stories WHERE post_id IN ({marks})", ids
+    )}
 
 
 def run(snapshot_dir, out, now=None, limit=None) -> int:
@@ -238,6 +243,7 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
     ).lastrowid
     con.commit()
     read_n = skipped_cached = 0
+    sweep_ro = None
     try:
         today, data_day = now.date(), now.date() - timedelta(days=1)
         cutoff = now - timedelta(seconds=300)
@@ -247,6 +253,7 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
             _finish(con, run_id, now, "error", 0, 0, None)
             return 3
         rows = _source_posts(supply_path, sweep_path, data_day - timedelta(days=34), data_day)
+        sweep_ro = build._ro(sweep_path)
         # Only rows read with the current prompt count as read; older rows stay in ai_fields (build keeps using
         # them) until INSERT OR REPLACE overwrites them with a fresh read.
         cached = {row[0] for row in con.execute(
@@ -269,7 +276,8 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
                 continue
             if max_new is not None and len(order) >= max_new:
                 continue
-            candidates[text_hash] = {"hash": text_hash, "text": cleaned, "posts": [post]}
+            # Keep only the id of the first post carrying this text; the text is re-read when its batch is sent.
+            candidates[text_hash] = {"hash": text_hash, "pid": post_id, "posts": [post]}
             order.append(text_hash)
         con.commit()
 
@@ -278,6 +286,9 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
         consecutive_errors = 0
         for offset in range(0, len(order), 20):
             batch = [candidates[key] for key in order[offset:offset + 20]]
+            fetched = _texts(sweep_ro, [item["pid"] for item in batch])
+            for item in batch:
+                item["text"] = mask((fetched.get(item["pid"]) or "")[:2500])
             cap = _cap(con, now, daily_cap, monthly_cap)
             if cap:
                 reason, spent, cap_value = cap
@@ -336,6 +347,8 @@ def run(snapshot_dir, out, now=None, limit=None) -> int:
         _finish(con, run_id, now, "error", read_n, skipped_cached, None)
         return 4
     finally:
+        if sweep_ro is not None:
+            sweep_ro.close()
         con.close()
 
 
