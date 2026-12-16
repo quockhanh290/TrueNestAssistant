@@ -830,6 +830,8 @@ ROUTES = [
     Route("POST", "/api/listing/{listing}/refresh",
           lambda r: api.refresh_listing(r.broker, r.p["listing"],
                                         r.body.get("status"))),
+    Route("POST", "/api/listings/bulk_status",   # BULKCONFIRM 16/12
+          lambda r: api.bulk_listing_status(r.broker, (r.body or {}).get("ids"), (r.body or {}).get("action"))),
     Route("GET", "/api/post/preview",
           lambda r: api2.post_preview_api(r.broker)),
     Route("GET", "/api/post/{listing}",

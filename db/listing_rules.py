@@ -1190,7 +1190,7 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
 
 
 def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
-                    check_velocity=True, log_source=None, batch=None):
+                    check_velocity=True, log_source=None, batch=None, velocity=None):
     """Confirm availability (or rental) and audit it without moving created_at. batch: a db.listings.RefreshBatch for
     the plain «still available» write of a live listing (the caller flushes it)."""
     listing = usable_listing(broker_id, listing_id)
@@ -1217,13 +1217,14 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
             return {**refusal, "velocity_warning": False}
     # check_velocity=False: the XBROKER2 "còn trống?" step before a proposal send
     # (Khanh 17/11) has no speed warning; the refresh is still logged.
-    warning = db.check_refresh_velocity(broker_id) if check_velocity else False
+    # BULKCONFIRM: velocity = verdict precomputed ONCE for a whole bulk batch (the batch is one counted claim).
+    warning = velocity if velocity is not None else (db.check_refresh_velocity(broker_id) if check_velocity else False)
     recent = db.count_recent_refreshes(broker_id)
     # the send flow's claims stay in the log (false-claim penalty) but are tagged
     # 'send' so they never count into the speed window of the old refresh flow.
     db.refresh_listing(listing_id, broker_id=broker_id, claimed_status="available",
                        velocity_flag=warning,
-                       source=log_source or (None if check_velocity else "send"),
+                       source=log_source or (None if (check_velocity or velocity is not None) else "send"),
                        **({"batch": batch} if batch is not None else {}))
     if warning:
         db.queue_notification("velocity_warning", None, {

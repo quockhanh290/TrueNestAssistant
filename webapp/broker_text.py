@@ -3046,3 +3046,20 @@ SECSCREEN_EN = {
     "Dùng câu mặc định": "Use the default greeting",
 }
 EN.update({k: v for k, v in SECSCREEN_EN.items() if k not in EN})
+
+
+# --- BULKCONFIRM 16/12 (Khanh duyệt câu vi + en): xác nhận / đánh dấu đã thuê nhiều căn ở Quản lý căn.
+BULKCONFIRM_EN = {
+    "Chọn tất cả {n}": "Select all {n}",
+    "Xác nhận còn trống ({n})": "Confirm available ({n})",
+    "Đã thuê ({n})": "Rented ({n})",
+    "Đã xác nhận {n} căn còn trống": "Confirmed {n} listings available",
+    "Đã xác nhận {n} căn còn trống|one": "Confirmed {n} listing available",
+    "Đánh dấu {n} căn là đã thuê?": "Mark {n} listings as rented?",
+    "Đánh dấu {n} căn là đã thuê?|one": "Mark {n} listing as rented?",
+    "Đã đánh dấu {n} căn đã thuê": "Marked {n} listings as rented",
+    "Đã đánh dấu {n} căn đã thuê|one": "Marked {n} listing as rented",
+    "{ok}/{n} căn đã cập nhật; {fail} căn lỗi, thử lại": "{ok} of {n} updated; {fail} failed, try again",
+    "Căn {i}/{m}: {name}": "Listing {i} of {m}: {name}",
+}
+EN.update(BULKCONFIRM_EN)

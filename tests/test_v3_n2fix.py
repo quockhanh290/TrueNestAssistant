@@ -35,7 +35,7 @@ HỢP ĐỒNG (người code theo đúng tên class / thuộc tính dưới đâ
  D. DÒNG CĂN (mọi kiểu): .v3-lr__l1 = đường (cleanLabel(street)); không có đường thì title. .v3-lr__l2 =
     "<bedroom_label> · <diện tích> m² · <UI.areaLabel>" (bỏ mục thiếu, không WC, không icon cụt).
     .v3-lr__l3 = "<trạng thái> · <tên môi giới từ GET /api/profile name>" với trạng thái = "Sắp trống" nếu item.soon,
-    "Cần chú ý" nếu item.attn, ngược lại UI.listingStatus(l).label. .v3-lr__side = giá + <span class="v3-age">
+    "Cần xác nhận" nếu item.attn, ngược lại UI.listingStatus(l).label. .v3-lr__side = giá + <span class="v3-age">
     "<age_days> ngày"</span> (thêm class is-late khi item.attn); KHÔNG có .v3-st trong cột phải (giá một dòng ở
     kiểu lưới). Chấm trạng thái <i class="v3-dot v3-dot--(open|soon|attn|rented)"> nằm TRONG .v3-lr__ph (góc ảnh).
     CSS: .v3-lr__pr có white-space:nowrap; có luật `.v3-lr__ph .v3-dot` với position:absolute.
@@ -467,7 +467,8 @@ def test_c_source_reuses_availability_and_freshness_no_new_14():
     code = "\n".join(l.split("#", 1)[0] for l in src.splitlines())
     assert re.search(r"\bavailability\(", body) or re.search(r"availability\(", code), "phải dùng listing_codes.availability"
     assert re.search(r"\bfreshness\(", code) and re.search(r"matching", code), "phải dùng db.matching.freshness"
-    assert "FRESHNESS_TIERS" in code, "ngưỡng Cần chú ý lấy từ db.matching.FRESHNESS_TIERS"
+    # BULKCONFIRM 16/12 (Khanh): cờ attn = db.today.listing_needs_refresh (ngưỡng 14 ngày nằm ở db/today.py), không còn FRESHNESS_TIERS trong api.py.
+    assert "listing_needs_refresh" in code, "cờ attn lấy từ db.today.listing_needs_refresh"
     body_code = "\n".join(l.split("#", 1)[0] for l in body.splitlines())
     assert not re.search(r"(?<![\w.])14(?![\w.])", body_code), "get_listings không được viết hằng 14"
     assert not re.search(r"(?<![\w.])(14|1209600)(?![\w.])\s*\*?\s*(86400|DAY)?", "\n".join(
@@ -502,16 +503,16 @@ def test_c_no_extra_heavy_queries(apidb):
 def test_c_v3_chips_order_and_counts(tmp_path):
     r = v3(tmp_path, "/listings", replies=FLAG_REPLY)
     texts = [c.text for c in chips(r["html"])]
-    labels = ["Tất cả", "Còn trống", "Sắp trống", "Cần chú ý"]
+    labels = ["Tất cả", "Còn trống", "Sắp trống", "Cần xác nhận"]   # BULKCONFIRM 16/12: đổi tên chip «Cần chú ý»
     first = [next((lab for lab in labels + ["Đã thuê", "Nuôi thú cưng"] if t.startswith(lab)), t) for t in texts]
     assert first[:4] == labels, "4 chip đầu phải đúng thứ tự mẫu: %s" % texts
     assert any(t.startswith("Sắp trống") and re.search(r"\b2\b", t) for t in texts), texts
-    assert any(t.startswith("Cần chú ý") and re.search(r"\b2\b", t) for t in texts), texts
+    assert any(t.startswith("Cần xác nhận") and re.search(r"\b2\b", t) for t in texts), texts
     assert any(t.startswith("Đã thuê") for t in texts) and any(t.startswith("Nuôi thú cưng") for t in texts), texts
 
 
 @needs_node
-@pytest.mark.parametrize("label,flag", [("Sắp trống", "soon"), ("Cần chú ý", "attn")])
+@pytest.mark.parametrize("label,flag", [("Sắp trống", "soon"), ("Cần xác nhận", "attn")])
 def test_c_v3_chip_filters_client_side(tmp_path, label, flag):
     r = v3(tmp_path, "/listings", replies=FLAG_REPLY, steps=[{"click": "text:" + label}, {"click": "text:Tất cả"}])
     on, back = r["afters"]
@@ -538,7 +539,7 @@ def test_d_row_lines_match_mock(tmp_path, kind):
         l2 = part(row, "v3-lr__l2")
         assert l2.text == "2PN1WC70 m²", "hàng 2 = icon giường + WC + m² (Khanh 23/11): %r" % l2.text
         assert len([k for k in l2.walk() if k.tag == "svg"]) == 3, "hàng 2 phải có 3 icon"
-        st = ("Sắp trống" if it["soon"] else "Cần chú ý" if it["attn"] else
+        st = ("Sắp trống" if it["soon"] else "Cần xác nhận" if it["attn"] else
               {"submitted": "Còn trống", "rented": "Đã thuê", "draft": "Bổ sung"}[it["status"]])
         assert part(row, "v3-lr__l3").text == "%s · Sơn Trà" % st, "hàng 3 = tình trạng · khu, KHÔNG tên môi giới của chính mình: %r" % part(row, "v3-lr__l3").text
         sidep = part(row, "v3-lr__side")
@@ -747,18 +748,19 @@ def test_f_canxem_page_uses_those_classes(tmp_path):
         assert any(cls in k.cls for k in kids), "trang Cần xem thiếu ." + cls
 
 
-def test_c_attn_excludes_soon_listings(apidb):
-    """Khanh 23/11: căn Sắp trống không tính vào Cần chú ý, dù tuổi tin >= 14 ngày; chip khớp số dòng cờ attn."""
+def test_c_attn_includes_soon_listings(apidb):
+    """BULKCONFIRM 16/12 (Khanh đổi luật 23/11): cờ attn = db.today.listing_needs_refresh, KỂ CẢ căn Sắp trống quá 14 ngày;
+    chip khớp số dòng cờ attn."""
     db, api, path = apidb
     old_soon = _seed(db, path, available_from=_day(10), age=20.1)
     old_plain = _seed(db, path, age=20.1)
     fresh_soon = _seed(db, path, available_from=_day(10), age=2.1)
     body, _ = api.get_listings(A_ID, limit=100)
     by = {it["id"]: it for it in body["items"]}
-    assert (by[old_soon]["soon"], by[old_soon]["attn"]) == (True, False)
+    assert (by[old_soon]["soon"], by[old_soon]["attn"]) == (True, True)
     assert (by[old_plain]["soon"], by[old_plain]["attn"]) == (False, True)
     assert by[fresh_soon]["attn"] is False
-    assert body["chip_counts"] == {"soon": 2, "attn": 1}
+    assert body["chip_counts"] == {"soon": 2, "attn": 2}
     assert body["chip_counts"]["attn"] == sum(1 for it in body["items"] if it.get("attn"))
 
 

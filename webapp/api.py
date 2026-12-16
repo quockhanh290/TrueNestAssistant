@@ -83,17 +83,17 @@ def _title(parsed):
 def listing_chip_flags(row):
     """N2-fix: {soon, attn, age_days} for the list chips (same rules as availability/freshness elsewhere).
 
-    soon = shared availability state is "dated" (free from a future date); attn = still-available status and
-    the post is as old as the second freshness tier (db.matching.FRESHNESS_TIERS)."""
+    soon = shared availability state is "dated" (free from a future date); attn = needs confirming
+    (db.today.listing_needs_refresh is not None)."""
     status = row.get("status")
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     fresh = matching.freshness(row)
     # BWFIX3 (Khanh 28/11): trống / sắp trống chỉ cho căn đã đăng; nháp mang nhãn listing_rules.draft_label.
     soon = (status in listing_rules.AVAILABLE_LISTING_STATUSES
             and listing_codes.availability(p, status)["state"] == "dated")
-    # Khanh 23/11: căn đang Sắp trống KHÔNG tính vào Cần chú ý (chip đếm đúng số dòng ghi chữ đỏ).
-    attn = (status in listing_rules.AVAILABLE_LISTING_STATUSES
-            and fresh["age_days"] >= matching.FRESHNESS_TIERS[1][0] and not soon)
+    # BULKCONFIRM (Khanh 16/12): cờ attn = chip «Cần xác nhận» = ĐÚNG luật db.today.listing_needs_refresh
+    # (đang đăng submitted/uncertain, chưa xác nhận > 14 ngày), KỂ CẢ căn Sắp trống (thay luật 23/11 «not soon»).
+    attn = today.listing_needs_refresh(row) is not None
     return {"soon": bool(soon), "attn": bool(attn), "age_days": fresh["age_days"]}
 
 
@@ -1320,7 +1320,7 @@ def _rented_followup(broker_id, listing_id, status, result_kind):
         broker_id, listing_id, result_kind if status == "rented" else None)
 
 
-def refresh_listing(broker_id, listing_id, claimed_status):
+def refresh_listing(broker_id, listing_id, claimed_status, *, _bulk=None):
     """POST /api/listing/<id>/refresh — broker verifies listing status.
 
     Body: {"status": "available" | "rented"} (Khanh 2026-10-16, revised:
@@ -1330,8 +1330,14 @@ def refresh_listing(broker_id, listing_id, claimed_status):
     False "available" claims are penalized (-10 profile points each;
     3 strikes -> 7-day propose cooldown).
     """
+    # _bulk (BULKCONFIRM): None = normal; {"velocity": bool} = first claim of a batch (counted, carries the one flag);
+    # {"velocity": None} = the rest of the batch (logged with source 'bulk', not counted, no velocity check).
+    extra = {}
+    if _bulk is not None:
+        extra = ({"velocity": _bulk["velocity"]} if _bulk["velocity"] is not None
+                 else {"check_velocity": False, "log_source": "bulk"})
     result = listing_rules.refresh_listing(broker_id, listing_id, claimed_status,
-                                           source="webapp")
+                                           source="webapp", **extra)
     if not result["ok"]:
         if result["kind"] == "not_found":
             return {"error": "not_found"}, 404
@@ -1351,6 +1357,62 @@ def refresh_listing(broker_id, listing_id, claimed_status):
             "freshness_emoji": "🟢", "freshness_label": "Mới",
             "velocity_flagged": result["velocity_warning"],
             "warning_vi": listing_rules.REFRESH_VELOCITY_WARNING}, 200
+
+
+BULK_STATUS_MAX = 200
+
+
+def bulk_listing_status(broker_id, ids, action):
+    """POST /api/listings/bulk_status {ids, action: available|rented} (BULKCONFIRM 16/12).
+
+    Per id the SAME logic as one listing: available -> refresh_listing (POST /refresh), rented -> set_status
+    (PUT /status, followup = _rented_followup). Ownership is checked per id by those functions (usable_listing).
+    Returns {"results": [{id, ok, error?, followup?}]}; ids deduplicated, at most BULK_STATUS_MAX."""
+    if action not in ("available", "rented"):
+        return {"error": "invalid_action"}, 400
+    if not isinstance(ids, list) or not ids:
+        return {"error": "ids_required"}, 400
+    seen, clean = set(), []
+    for raw in ids:
+        if isinstance(raw, bool) or not isinstance(raw, (str, int)) or not str(raw).strip():
+            return {"error": "invalid_ids"}, 400
+        lid = str(raw).strip()
+        if lid not in seen:
+            seen.add(lid)
+            clean.append(lid)
+    if len(clean) > BULK_STATUS_MAX:
+        return {"error": "too_many_ids", "max": BULK_STATUS_MAX}, 400
+    results = []
+    # «Một lần bấm = một lần đếm»: velocity kiểm MỘT lần trước vòng lặp; claim đầu thành công mang cờ + một thông báo, các căn
+    # sau ghi log source 'bulk' (vẫn phạt báo sai, không vào count_recent_refreshes).
+    batch_warning = db.check_refresh_velocity(broker_id) if action == "available" else False
+    counted = False
+    for lid in clean:
+        try:
+            if action == "available":
+                body, code = refresh_listing(broker_id, lid, "available",
+                                             _bulk={"velocity": None if counted else bool(batch_warning)})
+                if code == 200:
+                    counted = True
+            else:
+                body, code = set_status(broker_id, lid, "rented")
+        except Exception:  # one bad row must not sink the rest
+            results.append({"id": lid, "ok": False, "error": "server_error"})
+            continue
+        if code != 200:
+            results.append({"id": lid, "ok": False, "error": (body or {}).get("error") or "error", "status": code})
+            continue
+        item = {"id": lid, "ok": True}
+        if action == "rented":
+            fu = {k: body.get(k) for k in ("ask_renter", "open_viewings", "ask_renter_text_vi",
+                                           "viewings_head_vi", "viewings_ask_vi")}
+            if fu["ask_renter"] or fu["open_viewings"]:
+                item["followup"] = fu
+        results.append(item)
+    out = {"results": results}
+    if batch_warning and counted:
+        out["warning_vi"] = listing_rules.REFRESH_VELOCITY_WARNING
+    return out, 200
 
 
 def get_post(broker_id, listing_id, lang="vi"):

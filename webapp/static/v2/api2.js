@@ -697,6 +697,8 @@
   reopenListing: function (id, choice, key) { return request('POST', '/api/listing/' + seg(id) + '/reopen', null, { choice: choice }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/listing/<id>/refresh { status:'available'|'rented' } -> { ok, status, velocity_flagged?, warning_vi?, message_vi? }. */
     refreshListing: function (id, status) { return request('POST', '/api/listing/' + seg(id) + '/refresh', null, { status: status }); },
+    /** BULKCONFIRM 16/12: POST /api/listings/bulk_status { ids, action:'available'|'rented' } -> { results:[{ id, ok, error?, followup? }] }. */
+    bulkListingStatus: function (ids, action) { return request('POST', '/api/listings/bulk_status', null, { ids: ids, action: action }); },
     /** POST /api/post/<id>/generate { lang } -> { lang, text, langs }. Idempotency-Key bắt buộc; gọi lại trả bài đã có.
      *  Lỗi: 404 not_found, 400 bad_lang | generation_failed | tier_required (+ required_tier, feature); đều có error_vi. */
     generatePost: function (id, lang, key) { return request('POST', '/api/post/' + seg(id) + '/generate', null, { lang: lang || 'vi' }, { 'Idempotency-Key': key || newKey() }); },

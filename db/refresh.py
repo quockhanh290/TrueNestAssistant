@@ -48,7 +48,7 @@ def count_recent_refreshes(broker_id, window_min=VELOCITY_WINDOW_MIN,
         row = conn.execute(
             "SELECT COUNT(*) AS c FROM listing_refresh_log"
             " WHERE broker_id = ? AND created_at >= ?"
-            " AND COALESCE(source, '') != 'send'",
+            " AND COALESCE(source, '') NOT IN ('send', 'bulk')",
             (broker_id, cutoff),
         ).fetchone()
         conn.close()

@@ -234,7 +234,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--t-input);color:var(--b-ink)}
 .v3-sq{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:var(--r-field);background:var(--b-surface);color:var(--b-ink);display:grid;place-items:center}
 .v3-sq__n{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--b-primary);color:var(--b-on-primary);font:600 11px/18px var(--f-body);text-align:center}
-.v3-chips{display:flex;gap:8px;overflow-x:auto;padding:var(--gap-ctl) 0 0;margin-bottom:var(--gap-sec);scrollbar-width:none}
+.v3-chips{display:flex;gap:8px;overflow-x:auto;scroll-padding-inline:16px;padding:var(--gap-ctl) 0 0;margin-bottom:var(--gap-sec);scrollbar-width:none}
 .v3-llist [data-lnav]{margin-bottom:var(--s-3)}
 .v3-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
 .v3-chip.is-on{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary)}
@@ -1575,3 +1575,8 @@ html.tg-windowed .tn-page-header[data-lt] .tn-page-header__lt{opacity:1;visibili
 .v3-sw>button[aria-checked="true"]{color:var(--b-on-primary);font-weight:600}
 .v3-sw__div{position:absolute;z-index:1;left:50%;top:20%;height:60%;width:1px;background:var(--b-line);pointer-events:none}
 @media (max-width:380px){.v3-sw>button{padding:0 6px;font-size:13px}.v3-strow .tn-r__t small{font-size:12px}}
+
+/* BULKCONFIRM 16/12: chọn để xác nhận. Dòng «Chọn tất cả», nút đáy: phụ «Đã thuê (n)» 38% trái, chính «Xác nhận còn trống (n)» một dòng (Khanh duyệt nới luật chia đều cho màn này) */
+.v3-selhead--all{justify-content:flex-start}
+.view:has(.v3-llist[data-confirm]) .actionbar__btn--secondary{flex:0 0 38%;padding:0 8px;white-space:nowrap;background:var(--b-surface-2);color:var(--b-ink)}
+.view:has(.v3-llist[data-confirm]) .actionbar__btn--main{white-space:nowrap;padding:0 8px}
