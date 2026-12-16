@@ -62,6 +62,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-h1{font:600 28px/34px var(--f-body);letter-spacing:-.02em;margin:0;color:var(--b-ink)}
 .v3-center{text-align:center}
 .v3-gap{margin-top:12px}
+.v3-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .v3-page{padding-top:8px}
 .v3-page > .v3-h1{margin:8px 4px var(--gap-ctl)}
 .v3-sub{margin:0 4px 12px}

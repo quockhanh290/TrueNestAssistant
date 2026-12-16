@@ -401,6 +401,10 @@ def test_rented_followup_boxes_in_order_only_for_listings_with_question(web):
         t1 = p.page.get_attribute("[role=dialog]", "aria-label")
         assert t1.startswith("Căn 1/2: "), t1
         assert "Chị Lan" in p.page.inner_text("[role=dialog]")
+        # Khanh 16/12: hai nút «Đúng, khách …» / «Không, khách khác» không được dính nhau (khoảng cách >= 8px)
+        gap = p.page.evaluate("""()=>{var b=[].map.call(document.querySelectorAll('[role=dialog] [data-rb]'),function(x){return x.getBoundingClientRect()});
+            var g=[];for(var i=1;i<b.length;i++){g.push(b[i].top>=b[i-1].bottom-1?b[i].top-b[i-1].bottom:b[i].left-b[i-1].right)}return g}""")
+        assert gap and min(gap) >= 7.5, gap
         p.page.click("[role=dialog] [data-rb='9']")
         p.page.wait_for_function("(()=>{var d=document.querySelector('[role=dialog]');return d&&d.getAttribute('aria-label').indexOf('Căn 2/2')===0})()")
         assert p.page.get_attribute("[role=dialog]", "aria-label").startswith("Căn 2/2: ")

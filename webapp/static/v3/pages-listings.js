@@ -77,9 +77,9 @@
     }
     var who = r.ask_renter || [];
     if (who.length) {
-      h += '<div class="tn-card"><p>' + esc(EN_ ? T('Có phải khách {names} thuê căn này không ạ?', { names: who.map(function (c) { return c.name || T('khách'); }).join(', ') }) : r.ask_renter_text_vi) + '</p>' + who.map(function (c) {
+      h += '<div class="tn-card"><p>' + esc(EN_ ? T('Có phải khách {names} thuê căn này không ạ?', { names: who.map(function (c) { return c.name || T('khách'); }).join(', ') }) : r.ask_renter_text_vi) + '</p><div class="v3-btns">' + who.map(function (c) {
         return '<button type="button" class="tn-btn tn-btn--soft" data-rb="' + esc(c.request_id) + '">' + esc(c.name ? T('Đúng, khách {name}', { name: c.name }) : T('Đúng, khách')) + '</button>';
-      }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-rb="">' + esc(T('Không, khách khác')) + '</button></div>';
+      }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-rb="">' + esc(T('Không, khách khác')) + '</button></div></div>';
     }
     if (r.offer_deal) h += '<button type="button" class="tn-btn tn-btn--primary" data-deal-offer>' + esc(T('Ghi nhận giao dịch')) + '</button>';
     return h;
