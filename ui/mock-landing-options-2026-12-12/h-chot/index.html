@@ -604,8 +604,15 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
   .info{order:4}.box{gap:12px}.chips .gl{display:none}.chips .grp+.grp{padding-left:8px;margin-left:0}
   .top .wrap{gap:8px}.top .lg{display:none}.pgsw a{padding:8px 10px}.top .btn-sm{padding-left:12px;padding-right:12px}}
 .top .sm{display:none}
+/* header bớt chật (bạn 16/12): logo không co; liên kết không xuống dòng, chỉ hiện từ 1024px; máy tính giãn khoảng cách */
+.top .brand,.top .brand img{flex:none}.top .lnk{white-space:nowrap}
+@media (max-width:1023px){.top .lnk{display:none}}
+@media (min-width:1024px){.top .wrap{gap:22px}.top .pgsw{margin-left:6px}}
+@media (max-width:380px){.top .wrap{gap:8px}.pgsw a{padding:8px 9px;font-size:12.5px}.top .btn-sm{padding-left:11px;padding-right:11px}}
+@media (max-width:767px){.top .sp{display:none}.top .pgsw{margin-left:auto}}
+@media (max-width:340px){.top .wrap{gap:6px;padding-left:14px;padding-right:14px}.pgsw a{padding:8px 5px;font-size:12px}.top .btn-sm{padding-left:8px;padding-right:8px}}
 @media (max-width:400px){.top .btn-sm .bi{display:none}}  /* icon robot trong nút đầu trang chỉ hiện từ 401px (16/12) */
-@media (max-width:340px){.top .wrap{gap:6px}.pgsw a{padding:8px 7px;font-size:12px}.top .btn-sm{padding-left:10px;padding-right:10px}}  /* 320px: nút đầu trang dài hơn (15/12) */
+/* 320px: nút đầu trang dài hơn (15/12) */
 @media (max-width:767px){.top .lnk{display:none}.top .btn-sm .lg{display:none}.top .sm{display:inline}}
 @media (max-width:439px){.top .brand{font-size:0;gap:0}}
 .hh h1{text-wrap:balance}
