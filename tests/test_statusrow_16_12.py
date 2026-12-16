@@ -58,12 +58,23 @@ def test_draft_and_pending_have_no_block(tmp_path):
 
 
 @needs_node
-def test_needs_refresh_shows_small_button_and_switch_text_unchanged(tmp_path):
+def test_needs_refresh_no_half_checked_and_no_extra_button(tmp_path):
     html = _page(tmp_path, status="submitted", needs_refresh=True)["html"]
-    ref = _refresh(html)
-    assert len(ref) == 1 and ref[0].text == "Xác nhận còn trống"
-    assert [c.text for c in _chips(html)] == ["Còn trống", "Đã thuê"]
-    assert not _refresh(_page(tmp_path, status="submitted")["html"])
+    chips = [x for x in n2.tree(html).nodes if "data-st-chip" in x.attrs]
+    assert [c.text for c in chips] == ["Còn trống", "Đã thuê"], [c.text for c in chips]
+    assert [c.attrs["data-st-chip"] for c in chips] == ["refresh", "rented"]
+    assert not [c for c in chips if c.attrs.get("aria-checked") == "true"]
+    assert [x for x in n2.tree(html).nodes if x.attrs.get("role") == "radiogroup"][0].attrs["data-pos"] == "none"
+    assert "Xác nhận còn trống" not in html.replace("Còn trống", "")
+
+
+@needs_node
+def test_switch_taps_use_selection_haptic(tmp_path):
+    for which, over in (("rented", {}), ("refresh", {"needs_refresh": True})):
+        r = n2.v3(tmp_path, "/listings/L1", replies=detail(status="submitted", missing_required=[], **over),
+                  steps=[{"click": '@[data-st-chip="%s"]' % which}])
+        hp = r["afters"][0]["haptics"]
+        assert "select" in hp and "tap" not in hp, (which, hp)
 
 
 @needs_node
