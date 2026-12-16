@@ -662,3 +662,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - 16/12: hero chừa thêm 24px dưới máy điện thoại (nền không còn cắt sát đáy mock: điện thoại 54px, máy tính ≥38px). Dòng chấm điểm tin bỏ «để tăng điểm».
 - 16/12: bỏ icon robot ở nút «Nhận thông báo ra mắt» (hero nhánh khách). Ảnh 4 phương án nút đổi vai trò ở header (A hiện tại, B một nút «vai trò kia ⇄», C ẩn nút chính ≤360px, D chuyển xuống đầu hero) trong `header-doi-vai-tro-phuong-an-2026-12-16.png`, chờ bạn chọn.
 - 16/12: nút đổi vai trò theo phương án B. Từ 400px trở xuống chỉ hiện vai trò kia thành một nút viền «Người thuê ⇄» / «Môi giới ⇄»; từ 401px giữ công tắc 2 nút. Ở 320px nút chính cách mép phải 14–20px. Ảnh `hdr-doi-vai-tro-b-2026-12-16.png`.
+- 16/12: nút đổi vai trò bỏ viền pill (bạn: 2 pill cạnh nhau không đẹp). Ở màn dưới 768px là chữ «Người thuê ⇄» / «Môi giới ⇄» màu chữ phụ, vùng chạm cao 44px; header chỉ còn một pill là nút chính. Từ 768px giữ công tắc 2 nút.
