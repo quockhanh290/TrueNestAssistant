@@ -320,7 +320,7 @@ en: <a href="#moi-gioi">TrueNest &amp; Daisy for brokers</a> · <a href="#nguoi-
 vi: <a href="#">Câu hỏi thường gặp</a> · <a href="#">Điều khoản sử dụng</a> · <a href="#">Chính sách bảo mật</a> · <a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>
 en: <a href="#">FAQ</a> · <a href="#">Terms of use</a> · <a href="#">Privacy policy</a> · <a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>
 vi: <i>Giao diện ứng dụng sử dụng dữ liệu minh họa. Nội dung hội thoại được trích từ tương tác thực tế với Daisy và Ember.</i>
-en: <i>App screens use sample data. Conversations are taken from real interactions with Daisy and Ember. Demos are shown in Vietnamese.</i>
+en: <i>App screens use sample data. Conversations are taken from real interactions with Daisy and Ember.</i>
 
 ## Người thuê — hero (B01–B03)
 vi: Chia sẻ nhu cầu một lần.<br/><span class="c">Chỉ nhận những căn phù hợp.</span>

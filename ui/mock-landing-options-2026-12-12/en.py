@@ -98,9 +98,9 @@ def build(path, M, A, dump=None):
         for d in u.find_all(True):
             inside.add(id(d))
     for e in soup.find_all(True):
-        if id(e) in inside or e.sourceline is None or skipped(e) and e.name not in ("svg",):
+        if id(e) in inside or e.sourceline is None:
             continue
-        if skipped(e):
+        if any(a.name in ("script", "style", "head", "template") for a in [e] + list(e.parents)):
             continue
         a = {k: A[e[k]] for k in ATTRS if e.has_attr(k) and e[k] in A}
         miss += ["@" + e[k] for k in ATTRS if e.has_attr(k) and re.search("[À-ỹ]", e[k]) and e[k] not in A]
@@ -115,6 +115,34 @@ def build(path, M, A, dump=None):
     for pos, s in sorted(ins, reverse=True):
         doc = doc[:pos] + s + doc[pos:]
     return doc, miss
+
+
+KEEP_VI = re.compile(r"^(Cho thuê 3PN Sông Hàn Residence.*|🏡 CHO THUÊ.*|💰 Giá: 28 triệu/tháng · cọc 2 tháng|📐 112 m² · 3PN 2WC · An Hải|📞 Hải Yến · 0905 ••• 286)$")
+PLACE = re.compile(r"^[A-ZÀ-ỸĐ][^\s·,]*(?:[ ·,]+[A-ZÀ-ỸĐ0-9][^\s·,]*)*$")  # tên riêng, địa danh: chữ hoa đầu mỗi từ
+
+
+def demo_nodes(soup):
+    out = []
+    for e in soup.select(".tgw,.tmk"):
+        for t in e.find_all(string=True):
+            if isinstance(t, Comment) or t.parent.name in ("script", "style"):
+                continue
+            if any("tmh" in (a.get("class") or []) for a in [t.parent] + list(t.parents)):
+                continue
+            v = t.strip()
+            if re.search("[À-ỹđĐ]", v) and v not in out:
+                out.append(v)
+    return out
+
+
+def load_demo(path="demo_en.txt"):
+    D, vi = {}, None
+    for line in Path(path).read_text(encoding="utf-8").split("\n"):
+        if line.startswith("vi: "):
+            vi = line[4:].replace("⏎", "\n")
+        elif line.startswith("en: ") and vi is not None:
+            D[vi] = line[4:].replace("⏎", "\n"); vi = None
+    return D
 
 
 def load(path="en_map.txt"):
@@ -133,12 +161,16 @@ def load(path="en_map.txt"):
 
 TITLE_EN = "TrueNest · Option H · Proposed"
 RUNTIME = """<script>(function(){var D=document,R=D.documentElement,TV=D.title,TE=%s;
-window.TNL=function(v,e){return R.lang==='en'?e:v};
+window.TNL=function(v,e){return R.lang==='en'?e:v};var TND=%s;
+function demo(l){each('.tgw,.tmk',function(root){var w=D.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(n.parentNode.closest('[data-en],script,style'))continue;
+  if(n._vi==null){var k=n.nodeValue.trim();if(!TND[k])continue;n._vi=n.nodeValue;n._en=(/^[.,;:!?]/.test(TND[k])?'':n.nodeValue.match(/^\\s*/)[0])+TND[k]+n.nodeValue.match(/\\s*$/)[0]}
+  var v=l==='en'?n._en:n._vi;if(n.nodeValue!==v)n.nodeValue=v}})}
 function each(q,f){[].forEach.call(D.querySelectorAll(q),f)}
 function set(l){l=l==='en'?'en':'vi';
  each('[data-en]',function(e){if(e._vi==null)e._vi=e.innerHTML;var h=l==='en'?e.getAttribute('data-en'):e._vi;if(e.innerHTML!==h)e.innerHTML=h});
  each('[data-en-a]',function(e){var a=JSON.parse(e.getAttribute('data-en-a'));if(!e._va){e._va={};for(var k in a)e._va[k]=e.getAttribute(k)}for(var k in a)e.setAttribute(k,l==='en'?a[k]:e._va[k])});
- R.lang=l;D.title=l==='en'?TE:TV;
+ each('[data-en-src],[data-en-k]',function(e){var u=e.getAttribute('data-en-src')||(window.TNI&&TNI[e.getAttribute('data-en-k')]);if(!u)return;if(e._vs==null)e._vs=e.getAttribute('src');var v=l==='en'?u:e._vs;if(e.getAttribute('src')!==v)e.setAttribute('src',v)});
+ demo(l);R.lang=l;D.title=l==='en'?TE:TV;
  each('[data-lang-toggle]',function(b){b.textContent=l==='en'?'VI':'EN';b.setAttribute('aria-label',l==='en'?'Chuyển sang tiếng Việt':'Switch to English')});
  try{localStorage.setItem('tn-lang',l)}catch(e){}
  D.dispatchEvent(new CustomEvent('tn-lang',{detail:l}))}
@@ -164,6 +196,18 @@ if __name__ == "__main__":
     print("thiếu bản dịch:", len(set(miss)))
     if miss and "--force" not in sys.argv:
         sys.exit(1)
-    doc = doc.replace("</head>", RUNTIME % json.dumps(TITLE_EN) + "</head>", 1)
+    TD = load_demo()
+    left = [v for v in demo_nodes(BeautifulSoup(src, "html.parser")) if v not in TD and not KEEP_VI.match(v) and not PLACE.match(v)]
+    print("demo: %d câu dịch, còn tiếng Việt (không phải tên riêng/tin gốc): %d" % (len(TD), len(left)))
+    for v in left: print("   ", v[:90])
+    if left and "--force" not in sys.argv:
+        sys.exit(1)
+    # ảnh màn app có bản chụp tiếng Anh ở shared/img/en/ (cùng đường dẫn con): gắn data-en-src, runtime đổi src
+    def _ensrc(m):
+        x = m.group(2)
+        return m.group(0) + (' data-en-src="../shared/img/en/%s"' % x if (Path("shared/img/en") / x).exists() else "")
+    doc = re.sub(r'(<img\b[^>]*?\bsrc="\.\./shared/img/)([^"]+)"', _ensrc, doc)
+    print("ảnh tiếng Anh:", doc.count(" data-en-src="), "thẻ,", len(set(re.findall(r'data-en-src="([^"]+)"', doc))), "ảnh")
+    doc = doc.replace("</head>", RUNTIME % (json.dumps(TITLE_EN), json.dumps(TD, ensure_ascii=False).replace("</", "<\\/")) + "</head>", 1)
     Path(p).write_text(doc, encoding="utf-8")
     print(p, "data-en:", doc.count(" data-en="), "data-en-a:", doc.count(" data-en-a="))

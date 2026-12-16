@@ -1,0 +1,530 @@
+# Chữ trong demo (khung chat .tgw, màn app dựng HTML .tmk) bản tiếng Anh (16/12). Đổi theo TỪNG ĐOẠN CHỮ (text node), giữ nguyên cấu trúc thẻ.
+# Phần «tự động» lấy từ core.bot_text_en.to_en() (bảng câu bot tiếng Anh của chính bot). Tin môi giới/chủ nhà gửi vào (Zalo, bài Facebook tiếng Việt) và địa danh giữ tiếng Việt.
+
+## Tự động (core.bot_text_en)
+vi: Đã nhận ảnh, em đang đọc tin của chị…
+en: Got the photos, I'm reading your listing…
+vi: Em tóm tắt lại tin này nhé:
+en: Here's a summary of this listing:
+vi: 💰 Giá: 28tr/tháng
+en: 💰 Price: 28M/month
+vi: 💵 Cọc: 2 tháng (mặc định)
+en: 💵 Deposit: 2 months (default)
+vi: 📆 Thuê tối thiểu: 12 tháng (mặc định)
+en: 📆 Minimum lease: 12 months (default)
+vi: 📐 Diện tích: 112m²
+en: 📐 Area: 112m²
+vi: 🛋️ Nội thất: Full
+en: 🛋️ Furnishing: Full
+vi: 📱 SĐT: 0900000101
+en: 📱 Phone: 0900000101
+vi: • View sông
+en: • River view
+vi: • Gần cầu Rồng
+en: • Near Dragon Bridge
+vi: • Phòng gym
+en: • Gym
+vi: • Chỗ đậu ô tô
+en: • Car parking
+vi: Đúng hết chưa chị? Chỗ nào chưa đúng chị gõ lại luôn (vd: 2PN, giá 13tr).
+en: Is everything right? If anything's off, just type the fix (e.g. 2BR, price 13M).
+vi: ✅ Đúng rồi, lưu tin
+en: ✅ Yes, save the listing
+vi: ✏️ Sửa
+en: ✏️ Edit
+vi: 📱 Sửa trong app
+en: 📱 Edit in the app
+vi: ➕ Nhập tiếp
+en: ➕ Enter another
+vi: 🏠 Căn vừa đăng 3PN · Sông Hàn Residence phù hợp với 1 khách của chị:
+en: 🏠 Your new listing 3BR · Sông Hàn Residence matches 1 of your clients:
+vi: 1. Gửi cho Ivan Petrov
+en: 1. Send to Ivan Petrov
+vi: Tắt thông báo này
+en: Turn off this alert
+vi: 📋 Copy tin nhắn
+en: 📋 Copy message
+vi: 📝 Đổi mẫu
+en: 📝 Change template
+vi: ✅ Đã gửi cho khách
+en: ✅ Sent to client
+vi: 🌐 Đổi ngôn ngữ
+en: 🌐 Change language
+vi: ⬅️ Chọn lại
+en: ⬅️ Pick again
+vi: 📱 0905 ••• 209 · Khách chọn WhatsApp
+en: 📱 0905 ••• 209 · Client chose WhatsApp
+vi: 📅 Muốn xem: Chủ nhật, 13/12 · buổi sáng
+en: 📅 Wants to view: Sunday, 13/12 · morning
+vi: 🕙 Giờ khác
+en: 🕙 Other time
+vi: 🚫 Từ chối
+en: 🚫 Decline
+vi: 👀 Xem chi tiết
+en: 👀 View details
+vi: Đã xác nhận lịch xem ✓
+en: Viewing confirmed ✓
+vi: 🕙 Chủ nhật, 13/12 lúc 10:00
+en: 🕙 Sunday, 13/12 at 10:00
+vi: ☰ Trang chính
+en: ☰ Home
+vi: ⏰ Chị ơi, còn 30 phút nữa là lịch xem nhà.
+en: ⏰ Your viewing starts in 30 min.
+vi: Khách: Ivan Petrov
+en: Client: Ivan Petrov
+vi: Thời gian: 10:00, 13/12/2026
+en: Time: 10:00, 13/12/2026
+vi: Căn xem:
+en: Listings to view:
+vi: • 3PN · Sông Hàn Residence
+en: • 3BR · Sông Hàn Residence
+vi: Xem lịch trong app
+en: View in app
+vi: Khách phản ứng thế nào ạ?
+en: How did the client react?
+vi: ✅ Đã xem
+en: ✅ Viewed
+vi: 👍 Khách thích
+en: 👍 Client liked it
+vi: 🚫 Không đến
+en: 🚫 No-show
+vi: ❌ Hủy lịch
+en: ❌ Cancel viewing
+vi: 📱 Mở buổi xem trong app
+en: 📱 Open the viewing in the app
+vi: tr/tháng
+en: M/month
+vi: Bài đăng
+en: Post
+vi: Xem trước · Facebook
+en: Preview · Facebook
+vi: Sao chép bài đăng
+en: Copy post
+vi: Tất cả
+en: All
+vi: Còn trống
+en: Available
+vi: Sắp trống
+en: Available soon
+vi: Đã thuê
+en: Rented
+vi: Hồ bơi
+en: Pool
+vi: Thang máy
+en: Elevator
+vi: 1 ngày
+en: 1 day
+vi: Trống ngay
+en: Available now
+vi: 2 ngày
+en: 2 days
+vi: Liên hệ
+en: Contact
+vi: Môi giới · Đà Nẵng
+en: Broker · Đà Nẵng
+vi: Danh sách
+en: List
+vi: Tìm theo tên, khu vực…
+en: Search by name or area…
+vi: Đã gửi
+en: Sent
+vi: Lượt xem
+en: Views
+vi: Lịch xem
+en: Viewings
+vi: Đã liên hệ
+en: Contacted
+vi: lượt xem
+en: views
+vi: 🏠 The Monarchy · 11 triệu · Còn trống
+en: 🏠 The Monarchy · 11M · Available
+vi: Không xem được
+en: Can't view
+vi: Yên tĩnh
+en: Quiet
+vi: Bỏ qua
+en: Skip
+vi: Đang thương lượng
+en: In negotiation
+vi: Đang mở
+en: Open
+vi: 14 triệu
+en: 14M
+vi: Lưu
+en: Save
+vi: 15 triệu
+en: 15M
+vi: Giá/tháng
+en: Price/month
+vi: Diện tích
+en: Area
+vi: Cọc
+en: Deposit
+vi: 1 tháng
+en: 1 month
+vi: 2 tháng
+en: 2 months
+vi: Thú cưng
+en: Pets
+vi: Cho nuôi
+en: Pets allowed
+
+## Dịch tay
+vi: Daisy · Trợ lý ảo TrueNest
+en: Daisy · TrueNest assistant
+vi: Bot này có thể làm gì?
+en: What can this bot do?
+vi: 🌼 Em là Daisy – trợ lý ảo môi giới cho thuê Đà Nẵng.
+en: 🌼 I'm Daisy, the assistant for rental brokers in Da Nang.
+vi: 📥 Lưu tin đăng vào danh mục cho thuê – Chuyển tiếp tin, em tự lưu.
+en: 📥 Save listings to your portfolio: forward a post and I'll save it.
+vi: 🏡 Gửi căn chuyên nghiệp – Trang riêng từng căn, đủ ảnh, thông tin.
+en: 🏡 Send homes professionally: a page for each home, with all photos and details.
+vi: 📅 Đặt lịch xem – Khách tự đặt, em chốt lịch.
+en: 📅 Viewings: clients book themselves, I lock in the time.
+vi: 👥 Quản lý khách – Ghi nhu cầu, em lọc căn phù hợp.
+en: 👥 Clients: note their needs, I find matching homes.
+vi: 🤝 Kết nối môi giới – Danh mục chưa có căn, em tìm môi giới có căn.
+en: 🤝 Broker network: no match in your portfolio? I find a broker who has one.
+vi: 🔒 Bảo mật – Liên hệ khách mở khi chốt lịch.
+en: 🔒 Privacy: client contacts are revealed once a viewing is confirmed.
+vi: 📱 Gọn trong Mini App.
+en: 📱 All in a Mini App.
+vi: ✨ Bớt việc thủ công, thêm thời gian chốt khách.
+en: ✨ Less manual work, more time to close deals.
+vi: 11 tháng 12
+en: December 11
+vi: 12 tháng 12
+en: December 12
+vi: 13 tháng 12
+en: December 13
+vi: 3 tháng 11
+en: November 3
+vi: 4 tháng 11
+en: November 4
+vi: Chuyển tiếp từ
+en: Forwarded from
+vi: Zalo · Chủ nhà Sông Hàn
+en: Zalo · Sông Hàn landlord
+vi: ↗️ (chuyển tiếp từ Zalo · Chủ nhà Sông Hàn)
+en: ↗️ (forwarded from Zalo · Sông Hàn landlord)
+vi: 🏠 Loại: Căn hộ 3PN
+en: 🏠 Type: 3BR apartment
+vi: 📍 Địa chỉ: Sông Hàn Residence, Trần Hưng Đạo, Sơn Trà, An Hải (An Hải Bắc), tầng 24, căn C2402
+en: 📍 Address: Sông Hàn Residence, Trần Hưng Đạo, Sơn Trà, An Hải (An Hải Bắc), floor 24, unit C2402
+vi: 🛏️ Phòng ngủ: 3 | 🛁 Phòng tắm: 2
+en: 🛏️ Bedrooms: 3 | 🛁 Bathrooms: 2
+vi: 📸 Ảnh: 7 ảnh
+en: 📸 Photos: 7 photos
+vi: ✨ Điểm nổi bật:
+en: ✨ Highlights:
+vi: ✨ Thêm điểm nổi bật
+en: ✨ Add highlights
+vi: Đã lưu ✅ (🏠 3PN · Sông Hàn Residence, 28tr/tháng 🟢 mới)
+en: Saved ✅ (🏠 3BR · Sông Hàn Residence, 28M/month 🟢 new)
+vi: Nhập tiếp căn nữa không?
+en: Add another listing?
+vi: 1. Ivan Petrov — Sơn Trà, 3PN, tối đa 48.000.000đ
+en: 1. Ivan Petrov — Sơn Trà, 3BR, up to 48,000,000 VND
+vi: ✅ Khớp: nhận khách nước ngoài, hợp thời hạn thuê
+en: ✅ Match: accepts foreign tenants, lease term fits
+vi: 👆 Tin nhắn đã soạn xong (🇬🇧 English)
+en: 👆 Message ready (🇬🇧 English)
+vi: đã sửa 09:41
+en: edited 09:41
+vi: đã sửa 10:00
+en: edited 10:00
+vi: đã sửa 10:01
+en: edited 10:01
+vi: Em đã ghi gửi 1 căn cho
+en: I've logged 1 home sent to
+vi: ✓. Anh ấy mở link đặt lịch xem là em báo chị ngay. Nếu anh ấy trả lời qua Zalo hay WhatsApp, chị bấm [Khách đã chọn căn] để ghi lại.
+en: ✓. When he opens the link to book a viewing, I'll let you know right away. If he replies on Zalo or WhatsApp, tap [Client picked a home] to log it.
+vi: Khách vừa đặt lịch xem!
+en: A client just booked a viewing!
+vi: 🏠 3PN · Sông Hàn Residence · 28tr
+en: 🏠 3BR · Sông Hàn Residence · 28M
+vi: 📍 Trần Hưng Đạo, An Hải
+en: 📍 Trần Hưng Đạo, An Hải
+vi: Nhắn WhatsApp
+en: Message on WhatsApp
+vi: 👤 Ivan Petrov · 📱 0905 ••• 209 · Khách chọn WhatsApp
+en: 👤 Ivan Petrov · 📱 0905 ••• 209 · Client chose WhatsApp
+vi: Điện thoại: 0905 ••• 209
+en: Phone: 0905 ••• 209
+vi: 💬 Sáng nay chị dẫn Ivan Petrov đi xem:
+en: 💬 This morning you're showing Ivan Petrov:
+vi: Căn hộ 3PN · Sông Hàn Residence
+en: 3BR apartment · Sông Hàn Residence
+vi: An Hải, Sơn Trà · 112 m² · Cọc 2 tháng
+en: An Hải, Sơn Trà · 112 m² · 2-month deposit
+vi: Trống 20/12
+en: Free 20/12
+vi: 22 căn · 4 khu vực · 9 căn đã cho thuê
+en: 22 homes · 4 areas · 9 rented
+vi: Bản đồ
+en: Map
+vi: Căn nổi bật
+en: Featured homes
+vi: Căn hộ 3PN
+en: 3BR apartment
+vi: triệu / tháng
+en: M / month
+vi: triệu/tháng
+en: M/month
+vi: Xác nhận 2 ngày trước
+en: Confirmed 2 days ago
+vi: Xác nhận hôm nay
+en: Confirmed today
+vi: Xác nhận hôm qua
+en: Confirmed yesterday
+vi: Xác nhận 3 ngày trước
+en: Confirmed 3 days ago
+vi: 2PN · An Thượng
+en: 2BR · An Thượng
+vi: Biệt thự hồ bơi 4PN
+en: 4BR pool villa
+vi: Chưa ưng căn nào?
+en: Nothing you like yet?
+vi: Nhắn
+en: Message
+vi: Vuốt để xem toàn trang ↓
+en: Swipe to see the full page ↓
+vi: 5 việc nên làm tuần này cho 3 căn của bạn.
+en: 5 things to do this week for 3 of your homes.
+vi: Cập nhật 07:00 sáng nay · chỉ bạn thấy
+en: Updated 07:00 this morning · only you can see this
+vi: Xem lại giá căn 2PN · Sơn Trà (22 tr)
+en: Review the price of 2BR · Sơn Trà (22M)
+vi: Chỉ 28,8% khách tìm 2 phòng ngủ ở Sơn Trà có ngân sách từ 22 tr; 62,0% tin cùng loại tuần này chào bằng hoặc thấp hơn.
+en: Only 28.8% of clients looking for 2 bedrooms in Sơn Trà have a budget of 22M or more; 62.0% of similar listings this week ask the same or less.
+vi: 52 khách có ngân sách, 90 ngày qua
+en: 52 clients with a budget, last 90 days
+vi: Sửa giá ›
+en: Edit price ›
+vi: Giá chào
+en: Asking price
+vi: Khách chịu trả
+en: Clients will pay
+vi: Khách đủ ngân sách nếu đặt giá
+en: Clients within budget at this price
+vi: Từng khách
+en: By client
+vi: 2 / 5 khách đã mở link
+en: 2 / 5 clients opened the link
+vi: Anh Tuấn
+en: Mr Tuấn
+vi: Gửi 12/12 · xem 9 lần · Zalo
+en: Sent 12/12 · viewed 9 times · Zalo
+vi: Gửi 13/12 · xem 4 lần · Facebook
+en: Sent 13/12 · viewed 4 times · Facebook
+vi: Chưa liên hệ
+en: Not contacted
+vi: Chưa ai liên hệ
+en: No contact yet
+vi: 3 liên hệ · 1 lịch xem
+en: 3 contacts · 1 viewing
+vi: Ember · Trợ lý thuê nhà TrueNest
+en: Ember · TrueNest rental assistant
+vi: Chào bạn, mình là Ember, trợ lý thuê nhà ở Đà Nẵng (bản thử).
+en: Hi, I'm Ember, your rental assistant in Da Nang (beta).
+vi: 😩 Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý?
+en: 😩 Posted in a group and got buried in comments, broker messages and homes that don't fit?
+vi: 📝 Bạn chỉ cần nói nhu cầu một lần.
+en: 📝 Just tell me what you need, once.
+vi: 🏠 Chỉ nhận căn khớp khu vực, ngân sách, số phòng, mỗi lượt tối đa 5 môi giới.
+en: 🏠 Get only homes that match your area, budget and rooms, from up to 5 brokers per round.
+vi: 🖼️ Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng.
+en: 🖼️ Photos and a comparison table in one place. Keep the ones you like, skip the rest.
+vi: 📅 Đặt lịch xem ngay trong app, môi giới chốt giờ.
+en: 📅 Book viewings right in the app; the broker confirms the time.
+vi: 🔒 Thông tin liên hệ hai bên chỉ hiện khi đã chốt lịch.
+en: 🔒 Contact details are shared only once a viewing is confirmed.
+vi: ✏️ Xem và cập nhật nhu cầu trong mini app.
+en: ✏️ View and update your request in the mini app.
+vi: Miễn phí cho người thuê.
+en: Free for renters.
+vi: Đã gửi nhu cầu thuê của bạn ✅
+en: Your rental request has been sent ✅
+vi: 🏠 2PN · Sơn Trà · tối đa 15 triệu · vào ở 13/11
+en: 🏠 2BR · Sơn Trà · up to 15M · move in 13/11
+vi: Chưa đủ dữ liệu giá khu này.
+en: Not enough price data for this area yet.
+vi: Mình đã gửi nhu cầu này tới các môi giới có căn khớp. Có đề xuất là mình nhắn bạn tại đây; nếu sau 2 giờ chưa có, mình sẽ báo lại và gợi ý các căn đang có sẵn. Nhu cầu này có hiệu lực 7 ngày, tới 10/11.
+en: I've sent your request to brokers with matching homes. I'll message you here when offers come in; if there's nothing after 2 hours, I'll let you know and suggest homes that are available. This request is valid for 7 days, until 10/11.
+vi: Bạn có thể xem và sửa nhu cầu trong mini app (tối đa 3 lần, trước khi bạn gửi giờ rảnh): bấm
+en: You can view and edit your request in the mini app (up to 3 times, before you send your free times): tap
+vi: Xem / sửa nhu cầu
+en: View / edit request
+vi: bên dưới.
+en: below.
+vi: Mã nhu cầu (đọc cho hỗ trợ khi cần):
+en: Request code (give this to support if needed):
+vi: Đóng nhu cầu
+en: Close request
+vi: Chào bạn 👋 Có
+en: Hi 👋 There are
+vi: 5 căn mới
+en: 5 new homes
+vi: hợp nhu cầu của bạn (2PN · Sơn Trà · tối đa 15 triệu), do
+en: matching your request (2BR · Sơn Trà · up to 15M), from
+vi: 4 môi giới
+en: 4 brokers
+vi: gửi.
+en: .
+vi: Bấm
+en: Tap
+vi: So sánh đề xuất
+en: Compare offers
+vi: để xem ảnh, giá, vị trí từng căn. Ưng căn nào thì lưu lại rồi chọn giờ rảnh để đặt lịch xem.
+en: to see each home's photos, price and location. Save the ones you like, then pick your free times to book a viewing.
+vi: 4 giờ rảnh
+en: 4 free times
+vi: của bạn tới
+en: sent to
+vi: 1 môi giới
+en: 1 broker
+vi: (1 căn bạn chọn) ✅
+en: (1 home you picked) ✅
+vi: Môi giới sẽ chọn một giờ trong số đó. Có lịch xem là mình nhắn bạn ngay.
+en: The broker will pick one of them. I'll message you as soon as the viewing is set.
+vi: Muốn đổi giờ: bấm
+en: To change the times, tap
+vi: Sửa giờ rảnh
+en: Edit free times
+vi: Môi giới Linh Trần đã xác nhận lịch xem 🎉
+en: Linh Trần, the broker, confirmed your viewing 🎉
+vi: Mình sẽ nhắc bạn tối hôm trước và 30 phút trước giờ xem. Không đi được? Bấm
+en: I'll remind you the evening before and 30 minutes before. Can't make it? Tap
+vi: Xem lịch
+en: View viewing
+vi: để báo lại.
+en: to let them know.
+vi: Ngày mai (04/11) bạn có 1 buổi xem:
+en: Tomorrow (04/11) you have 1 viewing:
+vi: • 09:00 — The Monarchy · môi giới Linh Trần
+en: • 09:00 — The Monarchy · broker Linh Trần
+vi: Vài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:
+en: A few questions to ask the landlord or broker on the spot:
+vi: Vài câu nên hỏi chủ nhà/môi giới ngay tại chỗ
+en: A few questions to ask the landlord or broker on the spot
+vi: 1. Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?
+en: 1. What does the rent include (management fee, internet, cleaning, parking)?
+vi: 2. Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?
+en: 2. Are electricity and water billed at the state (EVN) rate or a service rate? How much per kWh/m³?
+vi: 3. Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?
+en: 3. How many months' deposit? What are the conditions to get it back when you move out?
+vi: 4. Hợp đồng có bản tiếng Anh/song ngữ không?
+en: 4. Is there an English or bilingual contract?
+vi: 5. Chủ nhà có đăng ký tạm trú cho bạn không?
+en: 5. Will the landlord register your temporary residence?
+vi: 6. Có cho nuôi thú cưng, có khách ở qua đêm được không?
+en: 6. Are pets and overnight guests allowed?
+vi: 7. Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?
+en: 7. If something breaks during your stay, who fixes it and who pays?
+vi: Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?
+en: What does the rent include (management fee, internet, cleaning, parking)?
+vi: Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?
+en: Are electricity and water billed at the state (EVN) rate or a service rate? How much per kWh/m³?
+vi: Mở lại danh sách câu hỏi
+en: Reopen the question list
+vi: Còn 30 phút nữa là tới buổi xem lúc 09:00 với Linh Trần. Nhớ 4 điều này:
+en: Your 09:00 viewing with Linh Trần is in 30 minutes. Keep these 4 things in mind:
+vi: ✅ Xem sổ hồng hoặc giấy uỷ quyền của người cho thuê.
+en: ✅ Check the landlord's ownership certificate (pink book) or power of attorney.
+vi: ✅ Không đặt cọc giữ chỗ cho căn mình chưa xem tận mắt.
+en: ✅ Don't pay a holding deposit for a home you haven't seen in person.
+vi: ✅ Mọi khoản tiền đã thoả thuận phải ghi vào hợp đồng.
+en: ✅ Every agreed payment must be written into the contract.
+vi: ✅ Khi nhận nhà, chụp ảnh hiện trạng từng phòng.
+en: ✅ When you move in, photograph the condition of every room.
+vi: Buổi xem lúc 09:00 04/11 với Linh Trần: bạn thấy căn này thế nào? Mỗi căn một chạm.
+en: Your viewing at 09:00 04/11 with Linh Trần: what did you think of this home? One tap per home.
+vi: Ưng
+en: Like
+vi: Không ưng
+en: Don't like
+vi: Có thể chốt
+en: Might take it
+vi: Đã ghi: Có thể chốt. Thêm vài điểm nếu muốn (bỏ qua cũng được):
+en: Noted: Might take it. Add a few points if you like (or skip):
+vi: Đúng như ảnh
+en: As pictured
+vi: Sáng
+en: Bright
+vi: Môi giới nhiệt tình
+en: Helpful broker
+vi: Ồn
+en: Noisy
+vi: Mùi/ẩm
+en: Smell/damp
+vi: Giá chưa xứng
+en: Not worth the price
+vi: Gõ thêm ghi chú
+en: Type a note
+vi: Cảm ơn bạn, mình đã ghi lại buổi xem này.
+en: Thanks, I've saved this viewing.
+vi: Linh Trần hỗ trợ buổi xem lúc 09:00 04/11 thế nào? Nếu bạn thuê căn qua môi giới này, số sao bạn chấm sẽ được gộp ẩn danh vào điểm công khai của họ.
+en: How did Linh Trần handle the 09:00 04/11 viewing? If you rent through this broker, your star rating is pooled anonymously into their public score.
+vi: Căn The Monarchy: bạn đang ở bước nào rồi?
+en: The Monarchy: where are you at?
+vi: Đã đặt cọc / ký
+en: Paid deposit / signed
+vi: Chưa, còn nghĩ
+en: Not yet, still thinking
+vi: Chúc mừng bạn với The Monarchy! Mình dừng gửi căn mới cho bạn nhé?
+en: Congrats on The Monarchy! Shall I stop sending you new homes?
+vi: Ừ, mình xong rồi
+en: Yes, I'm done
+vi: Chưa, tìm tiếp
+en: No, keep looking
+vi: Môi giới đang tìm theo nhu cầu này
+en: Brokers searching for this request
+vi: Tôi có thú cưng
+en: I have a pet
+vi: Còn 3 lượt sửa
+en: 3 edits left
+vi: · Còn 7 ngày
+en: · 7 days left
+vi: Căn hộ 2PN An Thượng
+en: 2BR apartment An Thượng
+vi: Sơn Trà · Hải Yến
+en: Sơn Trà · Hải Yến
+vi: Khớp 5/5
+en: Match 5/5
+vi: Khớp 4/5
+en: Match 4/5
+vi: Rẻ nhất
+en: Cheapest
+vi: Hợp nhất
+en: Best match
+vi: Khớp
+en: Match
+vi: Cả buổi 3/3
+en: All slots 3/3
+vi: Chiều
+en: Afternoon
+vi: Cả buổi 1/4
+en: All slots 1/4
+vi: Ngày mai (20/12) bạn có 2 buổi xem:
+en: Tomorrow (20/12) you have 2 viewings:
+vi: • 09:00 — Căn hộ 2PN An Thượng · môi giới Hải Yến
+en: • 09:00 — 2BR apartment An Thượng · broker Hải Yến
+vi: • 14:00 — Sea Breeze Tower · môi giới Minh Quân
+en: • 14:00 — Sea Breeze Tower · broker Minh Quân
+vi: Xem cả 7
+en: See all 7
+vi: Căn 1 trên 2 · Đã xem 20/12, 09:00 · Hải Yến
+en: Home 1 of 2 · Viewed 20/12, 09:00 · Hải Yến
+vi: Bạn thấy căn này thế nào?
+en: What did you think of this home?
+vi: Điểm cộng
+en: Pluses
+vi: Hải Yến hỗ trợ buổi xem lúc 09:00 thế nào?
+en: How did Hải Yến handle the 09:00 viewing?
+vi: Đúng giờ
+en: On time
+vi: Căn đúng như mô tả
+en: Home as described
+vi: Không ép
+en: No pressure

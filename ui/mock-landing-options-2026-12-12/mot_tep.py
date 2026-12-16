@@ -16,11 +16,12 @@ h = re.sub(r'<script src="\.\./shared/([^"]+)"></script>', lambda m: '<script>' 
 # ảnh/poster dùng nhiều lần (ảnh đại diện bot, poster video, ảnh màn app lặp ở nhiều chuỗi): nhúng MỘT lần vào window.TNI,
 # thẻ giữ khoá data-k / data-pk và nhận src ngay trước khi các script của trang chạy (tệp nhẹ hơn, không lặp base64)
 cnt = {}
-for m in re.finditer(r'(?:src|poster)="\.\./shared/([^"]+\.(?:webp|svg|png))"', h): cnt[m.group(1)] = cnt.get(m.group(1), 0) + 1
+for m in re.finditer(r'(?:src|poster|data-en-src)="\.\./shared/([^"]+\.(?:webp|svg|png))"', h): cnt[m.group(1)] = cnt.get(m.group(1), 0) + 1
 rep = {k for k, n in cnt.items() if n > 1}
 keys = {k: 'i%d' % j for j, k in enumerate(sorted(rep))}
 PIX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
-h = re.sub(r'src="\.\./shared/([^"]+)"', lambda m: ('src="%s" data-k="%s"' % (PIX, keys[m.group(1)])) if m.group(1) in keys else m.group(0), h)
+h = re.sub(r'(?<![-\w])src="\.\./shared/([^"]+)"', lambda m: ('src="%s" data-k="%s"' % (PIX, keys[m.group(1)])) if m.group(1) in keys else m.group(0), h)
+h = re.sub(r'data-en-src="\.\./shared/([^"]+)"', lambda m: ('data-en-k="%s"' % keys[m.group(1)]) if m.group(1) in keys else m.group(0), h)
 h = re.sub(r'poster="\.\./shared/([^"]+)"', lambda m: ('data-pk="%s"' % keys[m.group(1)]) if m.group(1) in keys else m.group(0), h)
 if keys:
     h = h.replace('</head>', '<script>window.TNI={%s}</script></head>' % ",".join('"%s":"%s"' % (v, b64('shared/' + k)) for k, v in keys.items()), 1)

@@ -1978,7 +1978,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
    busy=true;var k1=++tok,pd=hold;hold=0;if(reduce)play(i);else requestAnimationFrame(function(){setTimeout(function(){if(k1===tok)play(i)},pd)});
    var nn=zw.querySelector(':scope>[data-i="'+(i+1)+'"]');if(nn&&nn.tagName==='IMG')tnReady(nn).then(function(){nn._ok=1});}
  // đổi góc nhìn (bạn 14/12): màu quầng sáng theo người đang dùng; đổi vai thì máy lật ngang, nhãn nổi ~1 giây
- var role=caps[0].dataset.r,ftok=0,TO={web:'Chuyển sang màn hình của khách Ivan…',mg:'Quay lại màn hình của bạn (môi giới)…',kh:'Chuyển sang màn hình người thuê…'};
+ var role=caps[0].dataset.r,ftok=0,TOV={web:'Chuyển sang màn hình của khách Ivan…',mg:'Quay lại màn hình của bạn (môi giới)…',kh:'Chuyển sang màn hình người thuê…'},TOE={web:'Switching to Ivan’s screen…',mg:'Back to your screen (broker)…',kh:'Switching to the renter’s screen…'};
  var fn=document.createElement('p');fn.className='fnote';fn.setAttribute('aria-hidden','true');t.appendChild(fn);
  function setRole(r){role=r;t.classList.toggle('r-kh',r!=='mg');t.classList.toggle('r-mg',r==='mg');t.classList.toggle('web',r==='web')}
  var hold=0;
@@ -1987,7 +1987,7 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  function show(i){var r=caps[i].dataset.r,kf=++ftok;if(r===role||reduce||!started){fn.classList.remove('on');t.classList.remove('fl');dev.style.removeProperty('--fy');dev.style.transition='';setRole(r);show0(i);return}
    var tl=t.classList.contains('tilt'),a=tl?108:90,b=tl?-72:-90,nx=zw.querySelector(':scope>[data-i="'+i+'"]');go.disabled=true;
    Promise.resolve(nx&&nx.tagName==='IMG'?tnReady(nx).then(function(){nx._ok=1}):0).then(function(){if(kf!==ftok)return;
-   fn.textContent=TO[r];fn.style.background=r==='mg'?'var(--primary)':'var(--role-kh)';
+   fn.textContent=window.TNL?TNL(TOV[r],TOE[r]):TOV[r];fn.style.background=r==='mg'?'var(--primary)':'var(--role-kh)';
    var tp=t.querySelector('.trypos').getBoundingClientRect();fn.style.top=(tp.top+tp.height/2-t.getBoundingClientRect().top)+'px';t.classList.add('fl');fn.classList.add('on');
    dev.style.transition='transform .55s cubic-bezier(.55,0,.75,.2)';dev.style.setProperty('--fy',a+'deg');
    setTimeout(function(){if(kf!==ftok)return;setRole(r);hold=700;show0(i);dev.style.transition='none';dev.style.setProperty('--fy',b+'deg');
