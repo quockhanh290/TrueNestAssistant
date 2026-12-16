@@ -665,3 +665,4 @@ Hai lỗi chữ app ở mục A.4 không có trong code: app đang ghi «Căn qu
 - 16/12: nút đổi vai trò bỏ viền pill (bạn: 2 pill cạnh nhau không đẹp). Ở màn dưới 768px là chữ «Người thuê ⇄» / «Môi giới ⇄» màu chữ phụ, vùng chạm cao 44px; header chỉ còn một pill là nút chính. Từ 768px giữ công tắc 2 nút.
 - 16/12: icon robot trong nút nằm cao hơn đáy chữ vì `.btn svg{20px}` của base.css ghi đè cỡ .95em; nay `.btn .bi` giữ .95em, đáy icon ngang đáy chữ như trong đoạn văn. Nút «Tiếp theo» của demo: span chữ bên trong bị `display:flex` kéo icon lệch, nay là block.
 - 16/12: dòng tiện ích đổi thành «Gợi ý thông tin cần bổ sung cho từng tin đăng.» (bỏ «thang điểm 100», tránh trùng thẻ «Danh mục chính xác»).
+- 16/12: ảnh 6 phương án nút đổi vai trò trên điện thoại (A hiện tại, B nhãn + menu, C nút tròn icon, D công tắc 2 icon, E câu hỏi 2 dòng, F dải dưới header) trong `doi-vai-tro-6-phuong-an-2026-12-16.png`; chỉ là ảnh, chưa đổi trang.
