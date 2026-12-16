@@ -117,7 +117,7 @@ def build(path, M, A, dump=None):
     return doc, miss
 
 
-KEEP_VI = re.compile(r"^(Cho thuê 3PN Sông Hàn Residence.*|🏡 CHO THUÊ.*|💰 Giá: 28 triệu/tháng · cọc 2 tháng|📐 112 m² · 3PN 2WC · An Hải|📞 Hải Yến · 0905 ••• 286)$")
+KEEP_VI = re.compile(r"^(Cho thuê 3PN Sông Hàn Residence.*|📞 Hải Yến · 0905 ••• 286)$")  # tin gốc chủ nhà gửi qua Zalo giữ tiếng Việt; bài Facebook bản EN chọn tiếng Anh (bạn 16/12)
 PLACE = re.compile(r"^[A-ZÀ-ỸĐ][^\s·,]*(?:[ ·,]+[A-ZÀ-ỸĐ0-9][^\s·,]*)*$")  # tên riêng, địa danh: chữ hoa đầu mỗi từ
 
 

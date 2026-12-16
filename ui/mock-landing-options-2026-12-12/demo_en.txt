@@ -121,7 +121,7 @@ en: 2 days
 vi: Liên hệ
 en: Contact
 vi: Môi giới · Đà Nẵng
-en: Broker · Đà Nẵng
+en: Broker · Da Nang
 vi: Danh sách
 en: List
 vi: Tìm theo tên, khu vực…
@@ -528,3 +528,53 @@ vi: Căn đúng như mô tả
 en: Home as described
 vi: Không ép
 en: No pressure
+
+## Bài Facebook trong khung «Tạo bài đăng 5 ngôn ngữ» (16/12, bạn hỏi «Bài Facebook… mắc gì tiếng Việt»): bản EN chọn ô EN, câu theo mẫu bài tiếng Anh của app (listings/post_template)
+vi: 🏡 CHO THUÊ 3PN SÔNG HÀN RESIDENCE – SƠN TRÀ
+en: 🏡 FOR RENT – 3BR at Sông Hàn Residence, Sơn Trà
+vi: 💰 Giá: 28 triệu/tháng · cọc 2 tháng
+en: 💰 28M VND/month · 2-month deposit
+vi: 📐 112 m² · 3PN 2WC · An Hải
+en: 📐 112 m² · 3BR 2BA · An Hải
+
+## Viết tắt số phòng/giá trong màn app dựng HTML (16/12, bộ lọc tên riêng bỏ sót): PN→BR, WC→BA, tr→M
+vi: 3PN
+en: 3BR
+vi: 2PN
+en: 2BR
+vi: 4PN
+en: 4BR
+vi: 1PN
+en: 1BR
+vi: 2WC
+en: 2BA
+vi: 5WC
+en: 5BA
+vi: 1WC
+en: 1BA
+vi: 28tr
+en: 28M
+vi: 16,5tr
+en: 16.5M
+vi: 2PN · Sea Breeze
+en: 2BR · Sea Breeze
+vi: 1PN · Lotus Garden
+en: 1BR · Lotus Garden
+vi: 3PN · Sea Breeze Tower
+en: 3BR · Sea Breeze Tower
+vi: 20 tr
+en: 20M
+vi: 16 tr
+en: 16M
+vi: 18 tr:
+en: 18M:
+vi: · 16 tr:
+en: · 16M:
+vi: 2 PN
+en: 2BR
+vi: 2 PN · 2 WC · 78 m²
+en: 2BR · 2BA · 78 m²
+vi: 2 PN · 2 WC · 86 m²
+en: 2BR · 2BA · 86 m²
+vi: 2PN · 78 m²
+en: 2BR · 78 m²

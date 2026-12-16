@@ -2056,7 +2056,7 @@ def _tool_mock(k):
                 '<div class="tli"><div><b>Căn hộ 3PN · Sông Hàn Residence</b><small>An Hải, Sơn Trà · 112 m² · Cọc 2 tháng</small></div>'
                 '<p class="num">28<small> tr/tháng</small></p></div>'
                 '<p class="tmh tmh2"><svg class="ic"><use href="#i-globe"/></svg>Tạo bài đăng chuyên nghiệp bằng 5 ngôn ngữ</p>'
-                '<div class="tlang"><small>Bài đăng</small><span class="on">VI</span><span>EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
+                '<div class="tlang"><small>Bài đăng</small><span class="on" data-en-a=\'{"class":""}\'>VI</span><span class="" data-en-a=\'{"class":"on"}\'>EN</span><span>KR</span><span>CN</span><span>RU</span></div>'
                 '<div class="tpv"><p class="tpvh"><span>Xem trước · Facebook</span><i>Sao chép bài đăng</i></p>'
                 '<p>🏡 CHO THUÊ 3PN SÔNG HÀN RESIDENCE – SƠN TRÀ</p><p>💰 Giá: 28 triệu/tháng · cọc 2 tháng</p>'
                 '<p>📐 112 m² · 3PN 2WC · An Hải</p><p>📞 Hải Yến · 0905 ••• 286</p></div>'
