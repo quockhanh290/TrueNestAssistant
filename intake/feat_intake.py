@@ -882,7 +882,7 @@ async def _undo_adopted_photos(q, ctx, uid, payload):
     for entry_id in ids:
         entries, _ = listing_photos.delete_entry(entries, entry_id)
     listing_history.update_as_broker(listing_id, photos=entries)
-    await q.edit_message_text("Em đã bỏ ảnh vừa thêm rồi ạ ✓")
+    await q.edit_message_text("Em đã bỏ những ảnh vừa thêm. ✓")
 
 
 def _form_button(listing_id):
@@ -1457,7 +1457,7 @@ async def kept_paste_callback(update, ctx):
             await _attach_held_to_listing(q, uid, listing_id, hold_id, approved=True)
             return
         if hold_id and db.take_held_photos(uid, hold_id):
-            await q.edit_message_text("Dạ, em bỏ ảnh này rồi ạ.")
+            await q.edit_message_text("Em đã bỏ ảnh này.")
         else:
             await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
         return
@@ -2520,7 +2520,7 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
     chat_id = q.message.chat_id
     card = db.latest_summary_card_link(uid, listing_id, chat_id=chat_id)
     if not db.discard_unsubmitted_draft(listing_id, uid):
-        await q.edit_message_text("Bài này đã được xử lý rồi ạ.")
+        await q.edit_message_text("Tin này đã được xử lý.")
         return
     _cc.drop_listing(ctx.user_data, listing_id)   # CHANNELQ: whichever channel held it
     deleter = getattr(ctx.bot, "delete_message", None)
@@ -4128,7 +4128,7 @@ async def buf_confirm_done(update, ctx):
         # guided photo step done — keep photos, move to description step
         gd["answers"]["photos"] = buf["photos"]
         gd["step"] = GUIDED_STEPS.index("description")
-        await q.edit_message_text("Nhận đủ ảnh rồi ✓")
+        await q.edit_message_text("Đã nhận đủ ảnh. ✓")
         await _guided_show(update, ctx, edit=False)
         return
     await q.edit_message_text("Ok, em đang xử lý... ⏳")
@@ -6416,7 +6416,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     done = await asyncio.to_thread(review_queue.dup_new, uid, token, source="bot")
     if notice and done.get("ok"):
         # CXDRAFT: the listing was already saved; keeping it only closes the question.
-        await q.edit_message_text("Vâng, em giữ tin mới như cũ nhé ✅",
+        await q.edit_message_text("✅ Em đã giữ nguyên tin đăng mới.",
                                   reply_markup=menu_button_keyboard())
         return
     _finish_duplicate_decision(ctx, dc)
@@ -9115,7 +9115,7 @@ def _guided_step_content(gd, broker_id=None):
         for i, name in enumerate(opts):
             kb.append([InlineKeyboardButton(
                 name[:40], callback_data=f"guided:set:landmark:{i}")])
-        kb.append([InlineKeyboardButton("✏️ Gõ tay",
+        kb.append([InlineKeyboardButton("✏️ Nhập thủ công",
                                         callback_data="guided:set:landmark:custom")])
         kb.append([InlineKeyboardButton("Bỏ qua",
                                         callback_data="guided:skip")])
@@ -9227,7 +9227,7 @@ def _guided_step_content(gd, broker_id=None):
                 _guided_back_kb())
 
     if step == "description":
-        kb = [[InlineKeyboardButton("Xong ⏭️", callback_data="guided:skip")]]
+        kb = [[InlineKeyboardButton("Hoàn tất ⏭️", callback_data="guided:skip")]]
         return ("Còn thông tin gì thêm không? "
                 f"(mô tả, tiện ích, nội quy...) {tag}",
                 _guided_back_kb(kb))
@@ -9645,7 +9645,7 @@ async def _guided_arm_photos(update, uid, ctx, chat_id, edit=False):
 async def _guided_cancel(uid, ctx, chat_id):
     ctx.user_data.pop("guided", None)
     _buffers.pop(uid, None)
-    await ctx.bot.send_message(chat_id, "Đã hủy, không lưu tin nào nhé.",
+    await ctx.bot.send_message(chat_id, "Đã hủy thao tác. Em chưa lưu bất kỳ tin đăng nào.",
                                reply_markup=menu_button_keyboard())
 
 

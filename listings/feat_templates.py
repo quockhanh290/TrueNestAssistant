@@ -185,7 +185,7 @@ async def _handle_add_template(update, ctx, at, text):
     t = text.strip()
     if t.lower() in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_template", None)
-        await update.message.reply_text("Đã hủy ạ.", reply_markup=menu_button_keyboard())
+        await update.message.reply_text("Đã hủy thao tác.", reply_markup=menu_button_keyboard())
         return
     if at["step"] == "name":
         errors = [reason for field, reason in templates_core.validate(t, "x", 0)
