@@ -24,7 +24,7 @@ MARKET_TEXT = {
     "mk2.day.computed": "Tính lúc {time} sáng nay.",
     "mk2.btn.todo": "Xem việc nên làm",
     "mk2.week.title": "📈 Tuần {week}: {n} việc nên làm",
-    "mk2.week.market": "Thị trường: {ask_pct}% khách hỏi thời hạn thuê, chỉ {field_pct}% tin ghi.",
+    "mk2.week.market": "Thị trường: {ask_pct}% khách hỏi thời hạn thuê, chỉ khoảng {field_pct}% tin ghi.",
     "mk2.btn.week": "Bản tin thị trường tuần",
     "mk2.todo.lead": "{n} việc nên làm tuần này cho {listing_n} căn của bạn.",
     "mk2.todo.stamp": "Cập nhật 07:00 sáng nay · chỉ bạn thấy",
@@ -36,7 +36,7 @@ MARKET_TEXT = {
     "mk2.act.threshold.why": "{new_price} tr là mốc khách {bed_label} hay đặt: {share_new}% khách có ngân sách từ {new_price} tr, chỉ {share_old}% từ {price} tr. Giá chào trung vị của {week_n} tin {bed_area} tuần này là {week_median} tr.",
     "mk2.act.threshold.btn": "Sửa giá",
     "mk2.act.fields.title": "Ghi {topics_label} cho {listing_n} căn",
-    "mk2.act.fields.why": "Tuần này {foreign_n} khách viết tiếng nước ngoài: {ask1}% hỏi wifi, {ask2}% hỏi yên tĩnh. Chỉ {field_pct}% tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.",
+    "mk2.act.fields.why": "Tuần này {foreign_n} khách viết tiếng nước ngoài: {ask1}% hỏi wifi, {ask2}% hỏi yên tĩnh. Chỉ khoảng {field_pct}% tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.",
     "mk2.act.fields.btn": "Bổ sung",
     "mk2.act.send.title": "Gửi {title} ({price} tr) cho khách của bạn",
     "mk2.act.send.why": "Căn rẻ hơn {cheaper_pct}% tin {bed_area} tuần này (trung vị {week_median} tr). Khách tự tìm {bed_area_with_at} ít ({week_demand_n} bài tuần này), nên gửi cho khách bạn đang có thay vì chờ.",
@@ -50,13 +50,13 @@ MARKET_TEXT = {
     "mk2.card.fine": "Gợi ý phụ thuộc vào độ đầy đủ của dữ liệu thị trường; nhãn độ chắc ở trên cho biết số đủ tới đâu.",
     "mk2.mk.lead": "Tuần {week}: {n} điều đáng biết về thị trường cho thuê Đà Nẵng.",
     "mk2.ins.lease.title": "Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi",
-    "mk2.ins.lease.why": "{ask_pct}% khách nhắc thời hạn thuê, chỉ {field_pct}% tin ghi. Khách viết tiếng nước ngoài: {foreign_pct}%.",
+    "mk2.ins.lease.why": "{ask_pct}% khách nhắc thời hạn thuê, chỉ khoảng {field_pct}% tin ghi. Khách viết tiếng nước ngoài: {foreign_pct}%.",
     "mk2.ins.gap.title": "Căn {bed_label}: khách trả thấp hơn giá chào khoảng {gap} tr",
     "mk2.ins.gap.why": "Khách tìm {bed_label} chịu trả trung vị {budget_median} tr; căn hộ {bed_label} chào {supply_median} tr. Chỉ {share_ge}% khách {bed_label} có ngân sách từ {supply_median} tr.",
     "mk2.ins.area.title": "{district}: nhiều khách, ít tin",
     "mk2.ins.area.why": "Nhiều khách tìm mà ít tin, căn ở đây dễ cho thuê hơn.",
     "mk2.ins.foreign.title": "Khách nước ngoài hỏi những thứ tin đăng ít ghi",
-    "mk2.ins.foreign.why": "{foreign_pct}% bài khách viết tiếng nước ngoài. Trong đó {wifi}% hỏi wifi, {quiet}% hỏi yên tĩnh, {workspace}% hỏi chỗ làm việc; chỉ {field_wifi}% tin ghi wifi.",
+    "mk2.ins.foreign.why": "{foreign_pct}% bài khách viết tiếng nước ngoài. Trong đó {wifi}% hỏi wifi, {quiet}% hỏi yên tĩnh, {workspace}% hỏi chỗ làm việc; chỉ khoảng {field_wifi}% tin ghi wifi.",
     "mk2.ins.trend.title": "Khách hỏi về {topic} nhiều hơn",
     "mk2.ins.trend.why": "Khách nhắc tới {topic} tăng từ {prev_pct}% lên {pct}% so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.",
     "mk2.ins.link": "→ Việc số {n} cho căn của bạn",
@@ -141,7 +141,7 @@ MARKET_TEXT_EN = {
     "mk2.day.computed": "Calculated at {time} this morning.",
     "mk2.btn.todo": "See what to do",
     "mk2.week.title": "📈 Week {week}: {n} things to do",
-    "mk2.week.market": "Market: {ask_pct}% of renters ask about the lease term, only {field_pct}% of listings mention it.",
+    "mk2.week.market": "Market: {ask_pct}% of renters ask about the lease term, only about {field_pct}% of listings mention it.",
     "mk2.btn.week": "Weekly market bulletin",
     "mk2.todo.lead": "{n} things to do this week for your {listing_n} listings.",
     "mk2.todo.stamp": "Updated 07:00 this morning · only you can see this",
@@ -153,7 +153,7 @@ MARKET_TEXT_EN = {
     "mk2.act.threshold.why": "{new_price}M is a common budget mark for {bed_label} renters: {share_new}% have a budget of {new_price}M or more, only {share_old}% have {price}M or more. The median asking price of the {week_n} listings for {bed_area} this week is {week_median}M.",
     "mk2.act.threshold.btn": "Edit price",
     "mk2.act.fields.title": "Add {topics_label} to {listing_n} listings",
-    "mk2.act.fields.why": "This week {foreign_n} renters wrote in a foreign language: {ask1}% asked about wifi, {ask2}% about quiet. Only {field_pct}% of listings on the market mention wifi, so a listing that states it answers a common question up front.",
+    "mk2.act.fields.why": "This week {foreign_n} renters wrote in a foreign language: {ask1}% asked about wifi, {ask2}% about quiet. Only about {field_pct}% of listings on the market mention wifi, so a listing that states it answers a common question up front.",
     "mk2.act.fields.btn": "Add details",
     "mk2.act.send.title": "Send {title} ({price}M) to your clients",
     "mk2.act.send.why": "This listing is cheaper than {cheaper_pct}% of listings for {bed_area} this week (median {week_median}M). Few renters are searching for {bed_area_with_at} on their own ({week_demand_n} posts this week), so send it to the clients you already have instead of waiting.",
@@ -167,13 +167,13 @@ MARKET_TEXT_EN = {
     "mk2.card.fine": "Suggestions depend on how complete the market data is; the confidence label above shows how solid the numbers are.",
     "mk2.mk.lead": "Week {week}: {n} things worth knowing about the Da Nang rental market.",
     "mk2.ins.lease.title": "Renters ask most about the lease term, yet listings rarely mention it",
-    "mk2.ins.lease.why": "{ask_pct}% of renters mention the lease term, only {field_pct}% of listings do. Renters writing in a foreign language: {foreign_pct}%.",
+    "mk2.ins.lease.why": "{ask_pct}% of renters mention the lease term, only about {field_pct}% of listings do. Renters writing in a foreign language: {foreign_pct}%.",
     "mk2.ins.gap.title": "{bed_label} homes: renters pay about {gap}M less than asking prices",
     "mk2.ins.gap.why": "Renters looking for {bed_label} pay a median {budget_median}M; {bed_label} apartments ask {supply_median}M. Only {share_ge}% of {bed_label} renters have a budget of {supply_median}M or more.",
     "mk2.ins.area.title": "{district}: many renters, few listings",
     "mk2.ins.area.why": "More clients than listings here, so homes rent faster.",
     "mk2.ins.foreign.title": "Foreign renters ask about things listings rarely mention",
-    "mk2.ins.foreign.why": "{foreign_pct}% of renter posts are in a foreign language. Of those, {wifi}% ask about wifi, {quiet}% about quiet, {workspace}% about a workspace; only {field_wifi}% of listings mention wifi.",
+    "mk2.ins.foreign.why": "{foreign_pct}% of renter posts are in a foreign language. Of those, {wifi}% ask about wifi, {quiet}% about quiet, {workspace}% about a workspace; only about {field_wifi}% of listings mention wifi.",
     "mk2.ins.trend.title": "More renters ask about {topic}",
     "mk2.ins.trend.why": "Renters mentioning {topic} rose from {prev_pct}% to {pct}% compared with last week, more than random variation.",
     "mk2.ins.link": "→ Task {n} for your listings",
@@ -258,7 +258,7 @@ MK3_TEXT = {
     "mk3.week.days": "{label} · 7 ngày",
     "mk3.ins.lease.lead": "Cứ 10 khách thì {ask10} người hỏi thời hạn thuê, nhưng {field10} trong 10 tin có ghi.",
     "mk3.x10.under1": "chưa tới 1",
-    "mk3.ins.lease.src": "Khách nhắc {ask_pct} · tin ghi {field_pct} · {n} bài khách tuần này",
+    "mk3.ins.lease.src": "Khách nhắc {ask_pct} · tin ghi khoảng {field_pct} · {n} bài khách tuần này",
     "mk3.ins.gap.label": "Căn {bed_label}",
     "mk3.ins.gap.lead": "Khách trả khoảng {budget_median} tr, tin chào {supply_median} tr: lệch {gap} tr.",
     "mk3.ins.gap.src": "Trung vị · chỉ {share_ge} khách đủ {supply_median} tr · {n} khách ghi ngân sách",
@@ -300,7 +300,7 @@ MK3_TEXT_EN = {
     "mk3.week.days": "{label} · 7 days",
     "mk3.ins.lease.lead": "Of every 10 renters, {ask10} ask about the lease term, but {field10} in 10 listings mention it.",
     "mk3.x10.under1": "fewer than 1",
-    "mk3.ins.lease.src": "Renters mention {ask_pct} · listings {field_pct} · {n} renter posts this week",
+    "mk3.ins.lease.src": "Renters mention {ask_pct} · listings about {field_pct} · {n} renter posts this week",
     "mk3.ins.gap.label": "{bed_label} homes",
     "mk3.ins.gap.lead": "Renters pay about {budget_median}M, listings ask {supply_median}M: a {gap}M gap.",
     "mk3.ins.gap.src": "Medians · only {share_ge} of renters can pay {supply_median}M · {n} renters gave a budget",
@@ -449,6 +449,12 @@ def fmt_pct1(value: float, lang: str = "vi") -> str:
     # Khanh 11/12 (doi lan 2, nhan thang): mot so le moi cho - 71,2% · 57,0% · 5,8% («đáng tin cậy hơn»); Anh: 71.2%.
     out = f"{float(value):.1f}"
     return out if is_en(lang) else out.replace(".", ",")
+
+
+def fmt_pct_about(value: float, lang: str = "vi") -> str:
+    """MKROUND 16/12 (Khanh): % «tin ghi» do AI đọc (đúng ~90%) → số nguyên, làm tròn nửa lên (< 0,5 ra 0).
+    Chữ «khoảng»/«about» nằm trong câu, ngay trước số; hàm này không kèm dấu %."""
+    return str(int(float(value) + 0.5))
 
 
 def render_js() -> str:

@@ -176,7 +176,7 @@ def monday_block(broker_id, now, market=None, listings=None, lang=None):
         if lease:
             params = lease.get("params") or {}
             lines.append(_text("mk2.week.market", lang, ask_pct=fmt_pct1_(params.get("ask_pct") or 0),
-                               field_pct=fmt_pct1_(params.get("field_pct") or 0)))
+                               field_pct=_copy.fmt_pct_about(params.get("field_pct") or 0, lang)))
         logged = shown
     log_cards(broker_id, logged, meta.get("data_day"), "bot", now)
     return {

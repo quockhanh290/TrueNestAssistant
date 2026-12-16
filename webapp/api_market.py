@@ -79,7 +79,7 @@ def _insight_text(item, lang="vi"):
     if kind == "lease":
         return (_txt("mk2.ins.lease.title", lang),
                 _txt("mk2.ins.lease.why", lang, ask_pct=fmt_pct1(p.get("ask_pct", 0), lang),
-                     field_pct=fmt_pct1(p.get("field_pct", 0), lang),
+                     field_pct=_copy.fmt_pct_about(p.get("field_pct", 0), lang),
                      foreign_pct=fmt_pct1(p.get("foreign_pct", 0), lang)))
     if kind == "gap":
         bed = _bed_label(p.get("bed"), lang)
@@ -92,7 +92,7 @@ def _insight_text(item, lang="vi"):
                      demand_pct=fmt_pct1(p.get("demand_pct", 0), lang), supply_pct=fmt_pct1(p.get("supply_pct", 0), lang)))
     if kind == "foreign":
         return (_copy.text("mk2.ins.foreign.title", lang),
-                _txt("mk2.ins.foreign.why", lang, **{key: fmt_pct1(p.get(key, 0), lang)
+                _txt("mk2.ins.foreign.why", lang, **{key: (_copy.fmt_pct_about if key == "field_wifi" else fmt_pct1)(p.get(key, 0), lang)
                                                for key in ("foreign_pct", "wifi", "quiet", "workspace", "field_wifi")}))
     if kind == "trend":
         label = _copy.text_get(f"mk2.topic.{p.get('topic')}", lang)

@@ -148,11 +148,11 @@ def test_bulletin_week_block_en_and_vi(market):
     m = market(data_day="2026-11-29")
     en = bulletin.monday_block(7001, MON, market=m, listings=F.broker_listings(), lang="en")
     assert en["lines"][0] == "📈 Week 23–29 Nov: 5 things to do"
-    assert en["lines"][-1] == "Market: 57.0% of renters ask about the lease term, only 7.9% of listings mention it."
+    assert en["lines"][-1] == "Market: 57.0% of renters ask about the lease term, only about 8% of listings mention it."
     assert en["button"]["text"] == "Weekly market bulletin"
     vi = bulletin.monday_block(7001, MON, market=m, listings=F.broker_listings())
     assert vi["lines"][0] == "📈 Tuần 23/11–29/11: 5 việc nên làm"
-    assert vi["lines"][-1] == "Thị trường: 57,0% khách hỏi thời hạn thuê, chỉ 7,9% tin ghi."
+    assert vi["lines"][-1] == "Thị trường: 57,0% khách hỏi thời hạn thuê, chỉ khoảng 8% tin ghi."
 
 
 def test_bulletin_lang_defaults_to_broker_lang(market, monkeypatch):

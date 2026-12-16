@@ -154,7 +154,7 @@ def _lease(p, week, lang):
                   {"type": "bars", "max": 100, "rows": [
                       {"label": _t("mk3.bars.ask", lang), "v": ask, "text": _x10_bar(ask), "tone": "o"},
                       {"label": _t("mk3.bars.has", lang), "v": field, "text": _x10_bar(field), "tone": "b"}]},
-                  fill(_t("mk3.ins.lease.src", lang), ask_pct=_pct(ask, lang), field_pct=_pct(field, lang),
+                  fill(_t("mk3.ins.lease.src", lang), ask_pct=_pct(ask, lang), field_pct=_copy.fmt_pct_about(field, lang) + "%",
                        n=fmt_n(_val(week, "demand_n") or 0, lang)))
 
 

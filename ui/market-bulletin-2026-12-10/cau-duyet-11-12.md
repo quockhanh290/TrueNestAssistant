@@ -59,7 +59,7 @@ Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ 
 ## Tin bot sáng Thứ Hai — ảnh 05
 5. 📈 Tuần {22–28/11}: {5} việc nên làm
    (mỗi dòng dưới = tiêu đề ngắn của thẻ việc + số chính)
-6. Thị trường: {57}% khách hỏi thời hạn thuê, chỉ {8}% tin ghi.
+6. Thị trường: {57}% khách hỏi thời hạn thuê, chỉ khoảng {8}% tin ghi.
 7. Nút: Bản tin thị trường tuần
 
 ## Tab «Nên làm» — ảnh 02, 03, 04
@@ -72,7 +72,7 @@ Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ 
     Lý do: {8} tr là mốc khách {studio} hay đặt: {49}% khách có ngân sách từ {8} tr, chỉ {41}% từ {8,5} tr. Giá chào trung vị của {594} tin {studio Ngũ Hành Sơn} tuần này là {8} tr.
     Nút: Sửa giá
 12. Thẻ bổ sung — tiêu đề: Ghi {wifi và độ yên tĩnh} cho {5} căn
-    Lý do: Tuần này {242} khách viết tiếng nước ngoài: {26}% hỏi wifi, {22}% hỏi yên tĩnh. Chỉ {5,8}% tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.
+    Lý do: Tuần này {242} khách viết tiếng nước ngoài: {26}% hỏi wifi, {22}% hỏi yên tĩnh. Chỉ khoảng {5,8}% tin trên thị trường ghi wifi, nên căn ghi rõ sẽ trả lời trước câu khách hay hỏi.
     Nút: Bổ sung
 13. Thẻ gửi khách — tiêu đề: Gửi {Sông Hàn Residence 1PN} ({10} tr) cho khách của bạn
     Lý do: Căn rẻ hơn {62}% tin {1 phòng ngủ Hải Châu} tuần này (trung vị {11,2} tr). Khách tự tìm {1 phòng ngủ ở Hải Châu} ít ({4} bài tuần này), nên gửi cho khách bạn đang có thay vì chờ.
@@ -86,13 +86,13 @@ Trả lời kiểu «duyệt hết», «duyệt hết trừ 7, 12», hoặc gõ 
 ## Tab «Thị trường» — ảnh 06, 07, 15
 17. Đầu tab: Tuần {22–28/11}: {5} điều đáng biết về thị trường cho thuê Đà Nẵng.
 18. Khách hỏi thời hạn thuê nhiều nhất, tin đăng hầu như không ghi
-    {57}% khách nhắc thời hạn thuê, chỉ {7,9}% tin ghi. Khách viết tiếng nước ngoài: {63}%.
+    {57}% khách nhắc thời hạn thuê, chỉ khoảng {7,9}% tin ghi. Khách viết tiếng nước ngoài: {63}%.
 19. Căn {2 phòng ngủ}: khách trả thấp hơn giá chào khoảng {4} tr
     Khách tìm {2 phòng ngủ} chịu trả trung vị {16} tr; căn hộ {2 phòng ngủ} chào {20} tr. Chỉ {39}% khách {2 phòng ngủ} có ngân sách từ {20} tr.
 20. {Sơn Trà}: nhiều khách, ít tin
     {63}% khách có nêu khu nhắc tới {Sơn Trà}, nhưng {Sơn Trà} chỉ chiếm {29}% tin đăng.
 21. Khách nước ngoài hỏi những thứ tin đăng ít ghi
-    {59}% bài khách viết tiếng nước ngoài. Trong đó {26}% hỏi wifi, {22}% hỏi yên tĩnh, {14}% hỏi chỗ làm việc; chỉ {5,8}% tin ghi wifi.
+    {59}% bài khách viết tiếng nước ngoài. Trong đó {26}% hỏi wifi, {22}% hỏi yên tĩnh, {14}% hỏi chỗ làm việc; chỉ khoảng {5,8}% tin ghi wifi.
 22. Khách hỏi về {cọc} nhiều hơn
     Khách nhắc tới {cọc} tăng từ {6,0}% lên {10,5}% so với tuần trước, mức tăng vượt ngưỡng ngẫu nhiên.
 23. Dòng nối (chỉ khi phát hiện đã sinh thẻ việc): → Việc số {N} cho căn của bạn

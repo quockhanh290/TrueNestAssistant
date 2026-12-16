@@ -169,7 +169,7 @@ def cards(listings, market, params=None, lang="vi"):
         fields_cards.append(_base(
             "fields", ids, _txt("mk2.act.fields.title", lang, topics_label=labels, listing_n=_n(len(ids))),
             _txt("mk2.act.fields.why", lang, foreign_n=_n(foreign_n), ask1=_p(ask_pct[topic1]),
-                 ask2=_p(ask_pct[topic2]), field_pct=_p(first_field)),
+                 ask2=_p(ask_pct[topic2]), field_pct=_copy.fmt_pct_about(first_field, lang)),
             _copy.text("mk2.act.fields.btn", lang), sure, target, None, nums, low))
 
     posts = []
