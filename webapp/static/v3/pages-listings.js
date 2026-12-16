@@ -969,8 +969,8 @@
     var pos = refresh ? 'none' : d.status === 'submitted' || d.status === 'active' ? '0' : d.status === 'rented' ? '1' : 'none';   /* cần làm mới = đang hỏi lại: không nửa nào nhô; chạm «Còn trống» = xác nhận còn trống */
     function half(code, label, i) { return '<button type="button" role="radio" aria-checked="' + (pos === String(i)) + '" data-st-chip="' + code + '" data-i="' + i + '">' + esc(label) + '</button>'; }
     return '<div class="tn-r v3-strow" data-status-chips>' + I.refresh(22) + '<span class="tn-r__t"><b>' + esc(T('Tình trạng')) + '</b>' +
-      (refresh ? '<small class="v3-strow__warn" data-st-warn>' + esc(T('Cần xác nhận còn trống')) + '</small>' : '') + '</span>' +
-      '<div class="v3-sw" role="radiogroup" aria-label="' + esc(T('Tình trạng')) + '" data-pos="' + pos + '">' + half(refresh ? 'refresh' : 'submitted', T('Còn trống'), 0) + half('rented', T('Đã thuê'), 1) + '</div></div>';
+      (refresh ? '<small class="v3-strow__warn" data-st-warn>' + esc(T('Cần xác nhận')) + '</small>' : '') + '</span>' +
+      '<div class="v3-sw" role="radiogroup" aria-label="' + esc(T('Tình trạng')) + '" data-pos="' + pos + '">' + half(refresh ? 'refresh' : 'submitted', T('Còn trống'), 0) + (pos === 'none' ? '<span class="v3-sw__div" aria-hidden="true"></span>' : '') + half('rented', T('Đã thuê'), 1) + '</div></div>';
   }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };

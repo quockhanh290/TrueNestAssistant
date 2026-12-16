@@ -592,6 +592,7 @@ window.TrueNestI18nEN = {
  "Cần nâng cấp gói": "Upgrade required",
  "Cần thêm": "Also wants",
  "Cần xem": "To review",
+ "Cần xác nhận": "Needs confirming",
  "Cần xác nhận còn trống": "Confirm availability first",
  "Cần xác nhận căn còn trống trước khi gửi ạ.": "Confirm availability before sending.",
  "Cầu": "Bridge",

@@ -59,7 +59,7 @@ def shot(scheme, name, status, lang="vi", refresh=False, tap=None, width=390):
         page.evaluate("document.querySelector('[data-status-chips]').scrollIntoView({block:'center'})")
         page.wait_for_timeout(300)
     if width < 390:
-        print("overlap check", page.evaluate("(()=>{var r=document.querySelector('[data-status-chips]'),t=r.querySelector('.tn-r__t').getBoundingClientRect(),w=r.querySelector('.v3-sw').getBoundingClientRect();return {titleRight:Math.round(t.right),swLeft:Math.round(w.left),swW:Math.round(w.width),clipped:[].some.call(r.querySelectorAll('.v3-sw button'),b=>b.scrollWidth>b.clientWidth)}})()"))
+        print("overlap check", page.evaluate("(()=>{var r=document.querySelector('[data-status-chips]'),t=r.querySelector('.tn-r__t').getBoundingClientRect(),w=r.querySelector('.v3-sw').getBoundingClientRect();return {titleRight:Math.round(t.right),swLeft:Math.round(w.left),swW:Math.round(w.width),warnH:Math.round(r.querySelector('[data-st-warn]').getBoundingClientRect().height),clipped:[].some.call(r.querySelectorAll('.v3-sw button'),b=>b.scrollWidth>b.clientWidth)}})()"))
     page.screenshot(path=str(out / ("%s-%s.png" % (name, scheme))))
     ctx.close()
 

@@ -130,6 +130,7 @@ EN = {
     "Đang thương lượng": "Negotiating",
     "Đã cọc": "Deposit paid",
     "Chưa xác nhận": "Unconfirmed",
+    "Cần xác nhận": "Needs confirming",
     "Bổ sung": "Needs info",
     "Chưa đăng": "Not posted",
     "Chưa rõ": "Unknown",

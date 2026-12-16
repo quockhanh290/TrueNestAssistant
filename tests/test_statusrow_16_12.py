@@ -66,7 +66,7 @@ def test_needs_refresh_no_half_checked_and_no_extra_button(tmp_path):
     assert not [c for c in chips if c.attrs.get("aria-checked") == "true"]
     assert [x for x in n2.tree(html).nodes if x.attrs.get("role") == "radiogroup"][0].attrs["data-pos"] == "none"
     warn = [x for x in n2.tree(html).nodes if "data-st-warn" in x.attrs]
-    assert len(warn) == 1 and warn[0].text == "Cần xác nhận còn trống", warn
+    assert len(warn) == 1 and warn[0].text == "Cần xác nhận", warn
 
 
 @needs_node
@@ -103,4 +103,12 @@ def test_sub_line_only_when_needs_refresh(tmp_path):
         html = _page(tmp_path, status=status)["html"]
         assert not [x for x in n2.tree(html).nodes if "data-st-warn" in x.attrs], status
     html = _page(tmp_path, status="submitted", needs_refresh=False)["html"]
-    assert "Cần xác nhận còn trống" not in html
+    assert "Cần xác nhận" not in html
+
+
+@needs_node
+def test_divider_only_when_no_half_is_selected(tmp_path):
+    def divs(**kw):
+        return [x for x in n2.tree(_page(tmp_path, **kw)["html"]).nodes if "v3-sw__div" in x.cls]
+    assert len(divs(status="submitted", needs_refresh=True)) == 1
+    assert not divs(status="submitted") and not divs(status="rented")
