@@ -85,8 +85,31 @@
     return h;
   }
 
+  /** STATUSROW 16/12: chạm chip «Tình trạng» ở chi tiết căn: cùng API với statusSheet (PUT status / POST refresh); «Đã thuê» có câu hỏi tiếp thì mở hộp với rentedFollowup. Không hộp xác nhận. */
+  function statusChipTap(btn, id, listing, reload) {
+    var which = btn.getAttribute('data-st-chip'), wrap = btn.closest('[data-status-chips]'), all = wrap ? [].slice.call(wrap.querySelectorAll('[data-st-chip]')) : [btn];
+    if (wrap && wrap.getAttribute('aria-busy') === 'true') { UI.toast(T('Đang xử lý…')); return; }
+    if (which !== 'refresh' && btn.getAttribute('aria-checked') === 'true') return;   /* nửa đang nhô: không đổi gì */
+    var sw = wrap && wrap.querySelector('.v3-sw'), prevPos = sw ? sw.getAttribute('data-pos') : null;
+    if (which === 'refresh') PF.haptic.tap(); else PF.haptic.select();
+    if (sw && which !== 'refresh') { sw.setAttribute('data-pos', btn.getAttribute('data-i')); [].forEach.call(sw.querySelectorAll('[role=radio]'), function (x) { x.setAttribute('aria-checked', String(x === btn)); }); }
+    if (wrap) wrap.setAttribute('aria-busy', 'true'); all.forEach(function (x) { x.disabled = true; });
+    function free() { if (wrap) wrap.removeAttribute('aria-busy'); all.forEach(function (x) { x.disabled = false; }); }
+    function bad(e) {
+      free(); PF.haptic.error();
+      if (sw && prevPos != null) { sw.setAttribute('data-pos', prevPos); [].forEach.call(sw.querySelectorAll('[role=radio]'), function (x) { x.setAttribute('aria-checked', String(x.getAttribute('data-i') === prevPos)); }); } UI.toast(mutateError(e)); }
+    if (which === 'refresh') {
+      API.refreshListing(id, 'available').then(function (r) { PF.haptic.success(); UI.toast(r && r.warning_vi && r.velocity_flagged ? T(r.warning_vi) : T('Đã xác nhận còn trống')); reload(); }, bad);
+      return;
+    }
+    API.setListingStatus(id, which).then(function (r) {
+      PF.haptic.success();
+      if (r && (r.offer_deal || (r.ask_renter || []).length || (r.open_viewings || []).length)) { free(); reload(); statusSheet({ id: id, status: which }, reload, r); return; }
+      UI.toast(T('Đã đổi trạng thái')); reload();
+    }, bad);
+  }
   /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */
-  function statusSheet(l, onDone) {
+  function statusSheet(l, onDone, pre) {
     var cur = l.status, busy = false;
     UI.sheet(T('Trạng thái tin'), function (body, sh) {
       var list = [];
@@ -96,7 +119,7 @@
         list.push(UI.row({ btn: 'data-do="status" data-s="' + c.s + '"', icon: c.icon, label: T(c.label) }));
       });
       list.push(UI.row({ btn: 'data-do="status" data-s="deleted"', icon: 'close', danger: true, label: T('Xóa tin'), sub: T('Tin biến khỏi danh sách') }));
-      body.innerHTML = '<p class="form-error" role="alert" data-err hidden></p>' + UI.rows(list);
+      body.innerHTML = '<p class="form-error" role="alert" data-err hidden></p>' + (pre ? rentedFollowup(pre) : UI.rows(list));
       var err = body.querySelector('[data-err]');
       var pending = [], rbKey = API.newKey();   /* rbKey: một khoá cho cả lượt trả lời "khách nào thuê" */
       function hold(els) { pending = els; els.forEach(function (x) { x.disabled = true; x.setAttribute('aria-busy', 'true'); }); }
@@ -938,6 +961,17 @@
     if (['not_allowed', 'no', 'none', 'no_pets'].indexOf(policy) >= 0) return T('Không');
     return tl(d.labels && d.labels.pet_policy);
   }
+  /* STATUSROW 16/12: khối «Tình trạng» ở chi tiết căn (broker): công tắc phân đoạn «Còn trống | Đã thuê» (nửa nhô = tình trạng hiện tại, tình trạng khác thì không nửa nào nhô).
+   * Căn cần làm mới (needs_refresh): nút phụ nhỏ «Xác nhận còn trống» cạnh tiêu đề, chữ trong công tắc không đổi. Nháp / chờ bổ sung: không có khối. */
+  function statusChipsRow(d, st) {
+    if (WAITING.indexOf(d.status) >= 0) return '';
+    var refresh = AVAILABLE.indexOf(d.status) >= 0 && d.needs_refresh === true;
+    var pos = d.status === 'submitted' || d.status === 'active' ? '0' : d.status === 'rented' ? '1' : 'none';
+    function half(code, label, i) { return '<button type="button" role="radio" aria-checked="' + (pos === String(i)) + '" data-st-chip="' + code + '" data-i="' + i + '">' + esc(label) + '</button>'; }
+    return '<div class="tn-r v3-strow" data-status-chips><span class="tn-r__t"><b>' + esc(T('Tình trạng')) + '</b></span>' +
+      (refresh ? '<button type="button" class="tn-btn tn-btn--soft v3-strow__ref" data-st-chip="refresh">' + esc(T('Xác nhận còn trống')) + '</button>' : '') +
+      '<div class="v3-sw" role="radiogroup" aria-label="' + esc(T('Tình trạng')) + '" data-pos="' + pos + '">' + half('submitted', T('Còn trống'), 0) + half('rented', T('Đã thuê'), 1) + '</div></div>';
+  }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };
     var marks = options.marks || {};   /* mode 'preview' (admin danh mục): chấm 'bạn chọn' / 'bổ sung' của từng trường */
@@ -969,7 +1003,8 @@
       h += whoCard + factsHtml + '<div class="tn-grp tn-detail-contact">' + postRow + '</div>'; factsDone = true;
       var firstMissing = missing[0], lack = firstMissing ? '<span class="tn-lack" data-edit-field="' + esc(firstMissing.field) + '">' + I.alert(14) + esc(TN('Thiếu {n} mục', missing.length)) + '</span>' : '';
       var langs = { vi:'Tiếng Việt', en:'English', ko:'한국어', zh:'中文', ru:'Русский' };
-      h += '<div class="tn-grp tn-detail-work"><a class="tn-r" href="' + U3.href('/listings/' + id + '/clients') + '" data-go="/listings/' + id + '/clients">' + I.users(22) + '<span class="tn-r__t"><b>' + esc(T('Khách phù hợp với căn này')) + '</b><small data-match-names></small></span><span class="tn-r__v" data-match-count>…</span>' + I.chevron(16) + '</a>' +
+      /* STATUSROW 16/12 (Khanh duyệt): khối «Tình trạng» 2 chip [Còn trống] [Đã thuê] là dòng ĐẦU của nhóm bo góc (khoảng cách khối do nhóm lo); chạm chip đổi ngay (statusChips). Nháp / chờ bổ sung: không có khối. */
+      h += '<div class="tn-grp tn-detail-work">' + statusChipsRow(d, st) + '<a class="tn-r" href="' + U3.href('/listings/' + id + '/clients') + '" data-go="/listings/' + id + '/clients">' + I.users(22) + '<span class="tn-r__t"><b>' + esc(T('Khách phù hợp với căn này')) + '</b><small data-match-names></small></span><span class="tn-r__v" data-match-count>…</span>' + I.chevron(16) + '</a>' +
         '<a class="tn-r" href="' + U3.href('/listings/' + id + '/edit') + '" data-go="/listings/' + id + '/edit">' + I.pencil(22) + '<span class="tn-r__t"><b>' + esc(T('Sửa thông tin')) + '</b></span>' + lack + I.chevron(16) + '</a>' +
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">' + esc(T('Thêm ảnh qua bot')) + '</a>' : '') +
         '<a class="tn-r" href="' + U3.href('/listings/' + id + '/post') + '" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>' + esc(T('Bài đăng')) + '</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a>' +
@@ -1267,6 +1302,8 @@
       var tip = e.target.closest('[data-tip]');
       if (tip) { openTip(tip); return; }
       if (listing && e.target.closest('[data-gallery]') && (listing.photos || []).some(function (entry) { return entry && entry.web_url; })) { openViewer(); return; }
+      var sc = e.target.closest('[data-st-chip]');
+      if (sc && listing && !sc.disabled) { statusChipTap(sc, id, listing, function () { handle.reload(); }); return; }
       var sb = e.target.closest('[data-act="status"]');
       if (sb && listing) {
         PF.haptic.tap();

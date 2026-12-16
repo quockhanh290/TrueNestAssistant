@@ -1564,3 +1564,11 @@ html.tg-windowed .tn-page-header[data-lt] .tn-page-header__brand{display:none}
 html.tg-windowed .tn-page-header[data-lt] .tn-page-header__lt{opacity:1;visibility:visible}
 @media (prefers-reduced-motion:reduce){.tn-page-header[data-lt],.tn-page-header__brand,.tn-page-header__lt{transition:none}}
 .v3-h1.tn-lt-h1{margin:8px 4px var(--gap-ctl)}
+
+/* STATUSROW 16/12: khối «Tình trạng» = công tắc phân đoạn 2 nửa trong nhóm bo góc của chi tiết căn (màu qua token, nền nhô trượt theo data-pos) */
+.v3-strow{flex-wrap:wrap;gap:var(--gap-ctl);padding-block:var(--gap-ctl);align-items:center}.v3-strow>.tn-r__t{flex:1 1 0;min-width:0}.v3-strow__ref{flex:none;min-height:36px;padding:0 14px}
+.v3-sw{position:relative;display:grid;grid-template-columns:1fr 1fr;flex:1 0 100%;min-height:44px;padding:3px;border-radius:var(--r-pill);background:var(--b-surface-2);user-select:none;-webkit-user-select:none}
+.v3-sw::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:var(--r-pill);background:var(--b-primary);transition:transform var(--motion) ease,opacity var(--motion) ease}
+.v3-sw[data-pos="0"]::before{transform:translateX(0)}.v3-sw[data-pos="1"]::before{transform:translateX(100%)}.v3-sw[data-pos="none"]::before{opacity:0}
+.v3-sw>button{position:relative;z-index:1;min-height:38px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--b-ink);font:500 15px/20px var(--f-body);transition:color var(--motion) ease}
+.v3-sw>button[aria-checked="true"]{color:var(--b-on-primary);font-weight:600}
