@@ -1858,7 +1858,9 @@ function tnReady(im){if(im._rd)return im._rd;var ps=[];im.loading='eager';
  // nút gợi ý nằm DƯỚI máy, cùng hàng «Tự chạy | Từ đầu» (đặc tả 14/12 C.4): không còn viên chữ đè lên ô Message và tin cuối
  go.addEventListener('click',function(){A(false);tap()});
  // nút phụ: ▶ Tự chạy ↔ ⏸ Tạm dừng (bạn 14/12)
- function A(v){auto=v;t.classList.toggle('auto',v);ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');ab.querySelector('span').textContent=v?'Tạm dừng':'Tự chạy';ab.title=v?'Tạm dừng':'Tự chạy';ab.setAttribute('aria-pressed',v?'true':'false')}
+ // bản tiếng Anh (16/12): L() của en.py; đổi ngôn ngữ thì vẽ lại nút theo trạng thái
+ var L=window.TNL||function(v){return v};document.addEventListener('tn-lang',function(){A(auto)});
+ function A(v){auto=v;t.classList.toggle('auto',v);ab.querySelector('use').setAttribute('href',v?'#i-pause':'#i-play');var T=v?L('Tạm dừng','Pause'):L('Tự chạy','Autoplay');ab.querySelector('span').textContent=T;ab.title=T;ab.setAttribute('aria-pressed',v?'true':'false')}
  function wait(ms,k){return new Promise(function(r){setTimeout(function(){r(k===tok)},reduce?0:ms)})}
  function unlift(keep){pop._wh=0;if(!keep)t.classList.remove('dim');if(pop.classList.contains('on'))pop.classList.add('dn');pop.classList.remove('on');pop.style.transform='none';
    // khối nổi hạ xong thì hiện tin thật đúng chỗ và tắt khối nổi gần như cùng khung (không lúc nào thấy hai bản chồng nhau)
@@ -2287,10 +2289,14 @@ html:not([data-show=nguoi-thue]) [data-page=nguoi-thue],html[data-show=nguoi-thu
 @media (max-width:767px){.top .sp{display:none}.top .pgsw{margin-left:auto}}
 @media (max-width:340px){.top .wrap{gap:6px;padding-left:14px;padding-right:14px}.pgsw a{padding:8px 5px;font-size:12px}.top .btn-sm{padding-left:8px;padding-right:8px}}
 @media (max-width:400px){.top .btn-sm .bi{display:none}}
+.top .lng{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:44px;padding:0 6px;margin:0 -4px;border:0;border-radius:8px;background:none;font:600 13px/1 'Be Vietnam Pro',sans-serif;letter-spacing:.05em;color:var(--ink-2);cursor:pointer;user-select:none}
+.top .lng:hover{color:var(--ink)}
+a.sw .go,a.sub .go{white-space:nowrap}  /* «Meet Ember →» không để mũi tên rơi một mình xuống dòng (bản tiếng Anh 16/12) */
 /* nút đổi vai trò phương án B (bạn chọn 16/12): ≤767px (cả điện thoại lớn) chỉ hiện vai trò kia «Người thuê ⇄» dạng chữ, không viền (bạn: 2 pill cạnh nhau không đẹp); từ 768px giữ công tắc 2 nút */
 @media (max-width:767px){.top .wrap{gap:8px;padding-left:20px;padding-right:20px}.pgsw{padding:0;box-shadow:none}.pgsw a[aria-current]{display:none}
   .pgsw a{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 4px!important;font-size:13.5px!important;font-weight:600;color:var(--ink-2);border-radius:8px}
-  .pgsw a::after{content:"⇄";font-size:14px;line-height:1;color:var(--ink-2)}.pgsw a:active{color:var(--ink)}.top .btn-sm{padding-left:14px;padding-right:14px}}  /* icon robot trong nút đầu trang chỉ hiện từ 401px (16/12) */
+  .pgsw a::after{content:"⇄";font-size:14px;line-height:1;color:var(--ink-2)}.pgsw a:active{color:var(--ink)}.top .btn-sm{padding-left:14px;padding-right:14px}}
+@media (max-width:340px){.top .wrap{padding-left:16px;padding-right:16px}.top .lng{min-width:30px;padding:0 3px}}  /* 320px có thêm nút EN (16/12) */  /* icon robot trong nút đầu trang chỉ hiện từ 401px (16/12) */
 /* 320px: nút đầu trang dài hơn (15/12) */
 @media (max-width:767px){.top .lnk{display:none}.top .btn-sm .lg{display:none}.top .sm{display:inline}}
 @media (max-width:439px){.top .brand{font-size:0;gap:0}}
@@ -2345,6 +2351,10 @@ D_BOT = "https://t.me/truenest_assistant_stagingbot"
 E_BOT = "https://t.me/truenest_sale_stagingbot"
 
 
+# nút đổi ngôn ngữ (bản tiếng Anh 16/12, en.py): ghi ngôn ngữ kia
+LNG = '<button type="button" class="lng" data-lang-toggle aria-label="Switch to English">EN</button>'
+
+
 def h_top(pg):
     mg = pg == "mg"
     # điện thoại < 768px: chỉ logo + công tắc + «Dùng thử» (đặc tả C.6)
@@ -2355,7 +2365,7 @@ def h_top(pg):
     btn = ('<a class="btn btn-p btn-sm" href="%s"><span class="lg">Chat với Daisy</span><span class="sm">Chat với Daisy</span></a>' % D_BOT if mg
            else '<a class="btn btn-p btn-sm" href="%s"><span class="lg">Nhận thông báo ra mắt</span><span class="sm">Nhận thông báo</span></a>' % E_BOT)
     return ('<header class="top"><div class="wrap"><a class="brand" href="#%s"><img src="../shared/logo.svg" alt="">TrueNest</a>'
-            '<span class="sp"></span>%s%s%s</div></header>\n') % ("moi-gioi" if mg else "nguoi-thue", links, sw, btn)
+            '<span class="sp"></span>%s%s%s%s</div></header>\n') % ("moi-gioi" if mg else "nguoi-thue", links, LNG, sw, btn)
 
 
 def h_foot(pg):

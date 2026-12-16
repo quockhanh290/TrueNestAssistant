@@ -375,14 +375,15 @@ def botify(doc, start='<div data-page="moi-gioi">'):
     return "".join(out)
 
 
-for f, blocks in BLOCKS.items():
-    p = ROOT / f
-    s = p.read_text(encoding="utf-8")
-    for name, frag in blocks.items():
-        pat = re.compile(rf"<!-- gen:{name} -->.*?<!-- /gen:{name} -->", re.S)
-        assert pat.search(s), (f, name)
-        s = pat.sub(lambda m: f"<!-- gen:{name} -->\n{frag}\n<!-- /gen:{name} -->", s)
-    if f == "h-chot/index.html":
-        s = botify(s)
-    p.write_text(s, encoding="utf-8")
-    print(f, {k: v.count("<li>") for k, v in blocks.items()})
+if __name__ == "__main__":
+    for f, blocks in BLOCKS.items():
+        p = ROOT / f
+        s = p.read_text(encoding="utf-8")
+        for name, frag in blocks.items():
+            pat = re.compile(rf"<!-- gen:{name} -->.*?<!-- /gen:{name} -->", re.S)
+            assert pat.search(s), (f, name)
+            s = pat.sub(lambda m: f"<!-- gen:{name} -->\n{frag}\n<!-- /gen:{name} -->", s)
+        if f == "h-chot/index.html":
+            s = botify(s)
+        p.write_text(s, encoding="utf-8")
+        print(f, {k: v.count("<li>") for k, v in blocks.items()})

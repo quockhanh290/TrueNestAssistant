@@ -1,0 +1,619 @@
+# Bản tiếng Anh landing H (16/12). Mỗi cặp: dòng «vi:» là khoá (HTML tiếng Việt, đã bỏ icon robot, svg khác là ⟦n⟧), dòng «en:» là bản dịch.
+# Giữ nguyên thẻ và thuộc tính trong khoá; icon robot trước Daisy/Ember được gắn lại tự động. «@» là thuộc tính (aria-label, title, alt).
+# 22 mục đã duyệt (A01–A11, B01–B10, C01) lấy từ noi-dung-duyet-2026-12-15-en.md.
+
+## Header
+vi: Cách hoạt động
+en: How it works
+vi: Tính năng
+en: Features
+vi: Gói dịch vụ
+en: Plans
+vi: Quyền riêng tư
+en: Privacy
+vi: <a aria-current="page" href="#moi-gioi">Môi giới</a><a href="#nguoi-thue">Người thuê</a>
+en: <a aria-current="page" href="#moi-gioi">Brokers</a><a href="#nguoi-thue">Renters</a>
+vi: <a href="#moi-gioi">Môi giới</a><a aria-current="page" href="#nguoi-thue">Người thuê</a>
+en: <a href="#moi-gioi">Brokers</a><a aria-current="page" href="#nguoi-thue">Renters</a>
+vi: <span class="lg">Chat với Daisy</span><span class="sm">Chat với Daisy</span>
+en: <span class="lg">Chat with Daisy</span><span class="sm">Chat with Daisy</span>
+vi: <span class="lg">Nhận thông báo ra mắt</span><span class="sm">Nhận thông báo</span>
+en: <span class="lg">Get notified at launch</span><span class="sm">Get notified</span>
+
+## Môi giới — hero, A04
+vi: Nền tảng cho thuê nhà tại Đà Nẵng
+en: The rental platform for Da Nang
+vi: Bạn tập trung chốt khách.<br/><span class="c">Vận hành để Daisy lo.</span>
+en: You focus on closing.<br/><span class="c">Let Daisy run the rest.</span>
+vi: TrueNest là ứng dụng quản lý dành riêng cho môi giới cho thuê bất động sản, tích hợp trợ lý AI Daisy trên Telegram. Từ tạo tin đăng, quản lý khách hàng, kết nối nhu cầu đến theo dõi giao dịch — tất cả trong một hệ thống.
+en: TrueNest is a management app built for rental property brokers, with Daisy, an AI assistant on Telegram, built in. From creating listings and managing clients to matching needs and tracking deals, everything lives in one system.
+vi: <a class="btn btn-p" href="https://t.me/truenest_assistant_stagingbot"><span>Chat với Daisy</span></a><a class="btn btn-g" href="#mg-thu">Trải nghiệm thử</a>
+en: <a class="btn btn-p" href="https://t.me/truenest_assistant_stagingbot"><span>Chat with Daisy</span></a><a class="btn btn-g" href="#mg-thu">Try it out</a>
+vi: Hiện đang thử nghiệm tại Đà Nẵng, dành cho môi giới được mời tham gia.
+en: Currently in pilot in Da Nang, open to invited brokers.
+vi: <u>Bạn đang tìm thuê nhà?</u> <span class="go">Khám phá Ember →</span>
+en: <u>Looking for a place to rent?</u> <span class="go">Meet Ember →</span>
+vi: ⟦0⟧<b class="num">5</b><span>ngôn ngữ gửi khách</span>
+en: ⟦0⟧<b class="num">5</b><span>languages for clients</span>
+vi: ⟦0⟧<b class="num">≤ 2</b><span>chạm tới việc chính</span>
+en: ⟦0⟧<b class="num">≤ 2</b><span>taps to any key task</span>
+vi: ⟦0⟧<b class="num">0 đ</b><span>gói Miễn phí</span>
+en: ⟦0⟧<b class="num">0 ₫</b><span>Free plan</span>
+vi: Một ứng dụng quản lý. Một trợ lý AI đồng hành.
+en: One management app. One AI assistant by your side.
+vi: TrueNest — Ứng dụng quản lý của bạn.
+en: TrueNest — your management app.
+vi: Quản lý danh mục cho thuê, hồ sơ khách hàng, lịch xem nhà, giao dịch và theo dõi hiệu quả kinh doanh trên một ứng dụng duy nhất.
+en: Manage your rental listings, client profiles, viewings and deals, and track business performance, all in a single app.
+vi: Daisy — Trợ lý AI của riêng bạn.
+en: Daisy — your own AI assistant.
+vi: Chỉ cần nhắn tin hoặc chuyển tiếp thông tin trên Telegram, Daisy giúp bạn tạo tin đăng, cập nhật dữ liệu, tìm căn phù hợp cho khách hàng và chủ động nhắc nhở những công việc cần thực hiện.
+en: Just message or forward details on Telegram. Daisy creates listings, updates your data, finds the right homes for your clients, and reminds you of what needs doing.
+
+## Môi giới — demo 3 giai đoạn (chữ quanh demo; hội thoại và màn app giữ tiếng Việt)
+vi: Trải nghiệm tương tác · Giao diện ứng dụng thực tế
+en: Interactive demo · Real app screens
+vi: Từ một tin nhắn đến lúc chốt cọc.
+en: From one message to a signed deposit.
+vi: Giai đoạn 1 · Tạo tin đăng &amp; Tìm khách phù hợp
+en: Stage 1 · Create listings &amp; Find matching clients
+vi: <i>1</i>Chuyển tiếp tin từ Zalo, WhatsApp hoặc Telegram. Daisy tự động trích xuất thông tin và tạo tin đăng trong ứng dụng quản lý TrueNest.
+en: <i>1</i>Forward a listing from Zalo, WhatsApp or Telegram. Daisy extracts the details and creates the listing in your TrueNest app.
+vi: <i>2</i>Ngay khi tin đăng được lưu, Daisy thông báo những khách hàng có nhu cầu phù hợp và soạn sẵn tin nhắn giới thiệu bằng ngôn ngữ của khách.
+en: <i>2</i>As soon as the listing is saved, Daisy tells you which clients it matches and drafts an introduction in each client's language.
+vi: <i>3</i>Khách hàng xem hình ảnh, thông tin chi tiết của căn qua trang giới thiệu và chủ động đặt lịch xem nhà.
+en: <i>3</i>Clients browse the photos and details on the listing page and book a viewing themselves.
+vi: Giai đoạn 2 · Đặt lịch &amp; Nhắc hẹn
+en: Stage 2 · Booking &amp; Reminders
+vi: <i>1</i>Khi khách đặt lịch xem nhà, Daisy gửi thông báo ngay trên Telegram để bạn xác nhận thời gian phù hợp.
+en: <i>1</i>When a client books a viewing, Daisy notifies you on Telegram so you can confirm a time that works.
+vi: <i>2</i>Trước giờ hẹn 30 phút, Daisy gửi lời nhắc kèm thông tin căn và thông tin liên hệ của khách hàng.
+en: <i>2</i>30 minutes before the viewing, Daisy sends a reminder with the listing details and the client's contact information.
+vi: Giai đoạn 3 · Theo dõi &amp; Ghi nhận giao dịch
+en: Stage 3 · Follow-up &amp; Deal recording
+vi: <i>1</i>Sau buổi xem nhà, Daisy nhắc bạn cập nhật kết quả và lưu lại phản hồi của khách hàng trên TrueNest.
+en: <i>1</i>After the viewing, Daisy reminds you to update the outcome and save the client's feedback in TrueNest.
+vi: <i>2</i>Khi khách đặt cọc, bạn có thể ghi nhận giao dịch với thông tin khách hàng và căn đã được điền sẵn. Chỉ cần nhập hoa hồng, trạng thái căn sẽ tự động chuyển sang Đã cho thuê.
+en: <i>2</i>When the client pays a deposit, you can record the deal with the client and listing already filled in. Just enter your commission, and the listing switches to Rented automatically.
+vi: <i>1</i><span>Tạo tin đăng &amp; Tìm khách phù hợp</span>
+en: <i>1</i><span>Create listings &amp; Find matching clients</span>
+vi: <i>2</i><span>Đặt lịch &amp; Nhắc hẹn</span>
+en: <i>2</i><span>Booking &amp; Reminders</span>
+vi: <i>3</i><span>Theo dõi &amp; Ghi nhận giao dịch</span>
+en: <i>3</i><span>Follow-up &amp; Deal recording</span>
+vi: <small>Tiếp theo · Giai đoạn 2: Đặt lịch &amp; Nhắc hẹn</small><span>Xem Daisy giúp bạn quản lý lịch xem như thế nào⟦0⟧</span>
+en: <small>Next · Stage 2: Booking &amp; Reminders</small><span>See how Daisy manages your viewings⟦0⟧</span>
+vi: <small>Tiếp theo · Giai đoạn 3: Theo dõi &amp; Ghi nhận giao dịch</small><span>Xem Daisy theo khách từ lúc xem nhà tới chốt cọc⟦0⟧</span>
+en: <small>Next · Stage 3: Follow-up &amp; Deal recording</small><span>See Daisy follow a client from viewing to deposit⟦0⟧</span>
+vi: <small>Bạn đã xem hết 3 giai đoạn</small><span>Xem lại từ đầu⟦0⟧</span>
+en: <small>You've seen all 3 stages</small><span>Watch again from the start⟦0⟧</span>
+vi: ⟦0⟧<span class="vh">Tự chạy</span>
+en: ⟦0⟧<span class="vh">Autoplay</span>
+vi: ⟦0⟧<span class="vh">Bước tiếp theo</span>
+en: ⟦0⟧<span class="vh">Next step</span>
+vi: <b class="mg">Môi giới</b>Chuyển tiếp tin Zalo, Daisy đọc ra thẻ căn.
+en: <b class="mg">Broker</b>Forward a Zalo post; Daisy turns it into a listing card.
+vi: <b class="mg">Môi giới</b>Daisy báo: căn hợp với Ivan.
+en: <b class="mg">Broker</b>Daisy flags it: this home fits Ivan.
+vi: <b class="mg">Môi giới</b>Lời nhắn tiếng Anh soạn sẵn; Ivan mở link.
+en: <b class="mg">Broker</b>An English message, ready to send; Ivan opens the link.
+vi: <b class="kh">Người thuê</b>Trang căn bằng tiếng Anh.
+en: <b class="kh">Renter</b>The listing page, in English.
+vi: <b class="kh">Người thuê</b>Ivan chọn ngày và buổi xem.
+en: <b class="kh">Renter</b>Ivan picks a day and a time slot.
+vi: <b class="mg">Môi giới</b>Ivan vừa đặt lịch; bạn chốt giờ.
+en: <b class="mg">Broker</b>Ivan just booked; you confirm the time.
+vi: <b class="mg">Môi giới</b>Đã chốt lịch xem 10:00.
+en: <b class="mg">Broker</b>Viewing confirmed for 10:00.
+vi: <b class="mg">Môi giới</b>Chủ nhật 09:30: nhắc 30 phút trước giờ xem.
+en: <b class="mg">Broker</b>Sunday 09:30: a reminder 30 minutes before the viewing.
+vi: <b class="mg">Môi giới</b>Xem xong, Daisy hỏi khách phản ứng thế nào.
+en: <b class="mg">Broker</b>After the viewing, Daisy asks how the client reacted.
+vi: <b class="mg">Môi giới</b>Mở buổi xem: ghi kết quả một chạm.
+en: <b class="mg">Broker</b>Open the viewing: log the outcome in one tap.
+vi: <b class="mg">Môi giới</b>Khách chốt thì ghi giao dịch luôn.
+en: <b class="mg">Broker</b>Client says yes? Record the deal right away.
+vi: <b class="mg">Môi giới</b>Khách, căn đã điền sẵn; gõ hoa hồng.
+en: <b class="mg">Broker</b>Client and home pre-filled; type the commission.
+vi: <b class="mg">Môi giới</b>Căn tự chuyển sang Đã cho thuê.
+en: <b class="mg">Broker</b>The home switches to Rented by itself.
+
+## Môi giới — vì sao chọn (A06)
+vi: Vì sao môi giới chọn TrueNest
+en: Why brokers choose TrueNest
+vi: Quản lý hiệu quả hơn. Làm việc chuyên nghiệp hơn.
+en: Manage more efficiently. Work more professionally.
+vi: Làm việc ngay trên Telegram
+en: Work right inside Telegram
+vi: Không cần cài đặt thêm ứng dụng. Chỉ cần chuyển tiếp tin từ Zalo, WhatsApp hoặc các nhóm chat Telegram, Daisy sẽ xử lý thông tin và tạo tin đăng trên TrueNest.
+en: No extra app to install. Forward listings from Zalo, WhatsApp or your Telegram groups, and Daisy processes the details and creates the listing in TrueNest.
+vi: Danh mục chính xác, thông tin cập nhật
+en: Accurate listings, up-to-date information
+vi: Daisy tự động phát hiện tin đăng trùng lặp, đánh giá chất lượng tin theo thang điểm 100 và tạm ẩn những căn chưa được xác nhận lại đúng hạn khỏi danh sách đề xuất cho khách hàng.
+en: Daisy detects duplicate listings, scores each listing's quality out of 100, and temporarily hides homes that haven't been reconfirmed on time from client recommendations.
+vi: Hệ thống quản lý chuyên nghiệp
+en: A professional management system
+vi: Mỗi sáng, TrueNest tổng hợp tối đa 3 công việc cần ưu tiên: lịch xem nhà, khách hàng cần chăm sóc và tin đăng cần xác nhận. Bạn có thể xử lý ngay mà không bỏ sót những công việc quan trọng.
+en: Every morning, TrueNest pulls together up to 3 priority tasks: viewings, clients to follow up and listings to confirm. You can act on them right away and never miss what matters.
+vi: Xây dựng thương hiệu cá nhân
+en: Build your personal brand
+vi: Chuyên nghiệp hóa hình ảnh, bài đăng, trang giới thiệu căn và trang cá nhân với thông tin thương hiệu của riêng bạn. Nội dung giới thiệu được hiển thị bằng ngôn ngữ phù hợp với khách hàng.
+en: Give your photos, posts, listing pages and profile page a professional look carrying your own brand. Listing pages are shown in each client's language.
+vi: Mở rộng nguồn khách và cơ hội hợp tác
+en: More clients and more partnerships
+vi: Tiếp cận thêm khách thuê từ TrueNest và hợp tác cùng các môi giới khác mà vẫn đảm bảo quyền riêng tư của khách hàng. TrueNest không thu phí đối với khách hàng do bạn tự tìm.
+en: Reach more renters through TrueNest and partner with other brokers, while keeping your clients' details private. TrueNest charges no fee on clients you find yourself.
+vi: Sử dụng miễn phí, không giới hạn thời gian
+en: Free to use, with no time limit
+vi: Quản lý không giới hạn số lượng tin đăng và hồ sơ khách hàng với gói Miễn phí. Bạn có thể nâng cấp bất cứ lúc nào khi cần thêm công cụ hỗ trợ công việc kinh doanh.
+en: Manage unlimited listings and client profiles on the Free plan. Upgrade whenever you need more tools for your business.
+
+## Môi giới — bộ công cụ (A07)
+vi: Bộ công cụ chuyên nghiệp
+en: Professional toolkit
+vi: Không chỉ quản lý. TrueNest giúp bạn phát triển công việc kinh doanh.
+en: More than management. TrueNest helps your business grow.
+vi: Từ xây dựng thương hiệu cá nhân, quản lý danh mục cho thuê đến phân tích thị trường và theo dõi hiệu quả tin đăng — tất cả trong một ứng dụng.
+en: From building your personal brand and managing your rental portfolio to market analysis and listing performance, all in one app.
+vi: Đăng tin &amp; quản lý
+en: Listings &amp; management
+vi: Danh mục &amp; Trang cá nhân
+en: Portfolio &amp; Profile page
+vi: Thống kê &amp; Thị trường
+en: Stats &amp; Market
+vi: ⟦0⟧Cá nhân hóa hình ảnh tin đăng với thương hiệu riêng
+en: ⟦0⟧Brand your listing photos with your own identity
+vi: ⟦0⟧Tạo bài đăng chuyên nghiệp bằng 5 ngôn ngữ
+en: ⟦0⟧Create professional posts in 5 languages
+vi: ⟦0⟧Quản lý danh mục cho thuê chuyên nghiệp
+en: ⟦0⟧Manage your rental portfolio professionally
+vi: ⟦0⟧Trang cá nhân mang thương hiệu của bạn
+en: ⟦0⟧A profile page carrying your brand
+vi: ⟦0⟧Đề xuất công việc và cải thiện hiệu quả tin đăng hằng tuần
+en: ⟦0⟧Weekly task suggestions to improve listing performance
+vi: ⟦0⟧Phân tích mặt bằng giá thuê theo khu vực<small class="tmr">Sơn Trà · 2PN</small>
+en: ⟦0⟧Rental price analysis by area<small class="tmr">Sơn Trà · 2BR</small>
+vi: ⟦0⟧Theo dõi hiệu quả từng tin đăng<small class="tmr">3PN Sông Hàn<span class="tmo"> · 30 ngày</span></small>
+en: ⟦0⟧Track the performance of every listing<small class="tmr">3BR Sông Hàn<span class="tmo"> · 30 days</span></small>
+vi: ⟦0⟧Nắm bắt những căn được khách hàng quan tâm nhất<small class="tmr tmo">30 ngày</small>
+en: ⟦0⟧See which homes clients are most interested in<small class="tmr tmo">30 days</small>
+
+## Môi giới — tiện ích bổ sung (A08)
+vi: Tiện ích bổ sung
+en: More handy tools
+vi: Hỗ trợ bạn trong từng công việc hằng ngày.
+en: Support for every part of your day.
+vi: Những tiện ích giúp bạn tiết kiệm thời gian và quản lý công việc thuận tiện hơn.
+en: Extra tools that save you time and make managing your work easier.
+vi: Tiếp nhận &amp; Hoàn thiện tin đăng <b class="num">4</b>
+en: Intake &amp; Listing completion <b class="num">4</b>
+vi: ⟦0⟧<span>Thêm Daisy vào nhóm Telegram của bạn để tự động tiếp nhận và xử lý tin đăng, không cần chuyển tiếp từng tin.</span>
+en: ⟦0⟧<span>Add Daisy to your Telegram groups to receive and process listings automatically, without forwarding them one by one.</span>
+vi: ⟦0⟧<span>Tập hợp những tin đăng còn thiếu giá hoặc hình ảnh để bạn dễ dàng bổ sung thông tin.</span>
+en: ⟦0⟧<span>Gather listings that are missing a price or photos so you can fill in the details easily.</span>
+vi: ⟦0⟧<span>Gợi ý thông tin cần bổ sung cho từng tin đăng.</span>
+en: ⟦0⟧<span>Suggestions on what to add to each listing.</span>
+vi: ⟦0⟧<span>Thiết lập mức đặt cọc và thời hạn thuê mặc định cho các tin đăng mới.</span>
+en: ⟦0⟧<span>Set a default deposit and lease term for new listings.</span>
+vi: Chăm sóc khách hàng &amp; Tìm căn <b class="num">5</b>
+en: Client care &amp; Home search <b class="num">5</b>
+vi: ⟦0⟧<span>Nhắc bạn chăm sóc những khách hàng có nhu cầu gấp hoặc đã lâu chưa liên hệ.</span>
+en: ⟦0⟧<span>Reminders to follow up with urgent clients or those you haven't contacted in a while.</span>
+vi: ⟦0⟧<span>Gợi ý những căn tương tự cho khách hàng chưa xác định rõ nhu cầu.</span>
+en: ⟦0⟧<span>Suggestions of similar homes for clients who haven't settled on what they want.</span>
+vi: ⟦0⟧<span>Lưu sẵn các mẫu tin nhắn chào hỏi và báo giá để sử dụng nhanh khi tư vấn khách hàng.</span>
+en: ⟦0⟧<span>Saved greeting and quote templates for quick replies when advising clients.</span>
+vi: ⟦0⟧<span>Tập hợp hình ảnh đang chờ gắn vào tin đăng và các tin đăng chưa được xác nhận tại mục Cần xem.</span>
+en: ⟦0⟧<span>Photos waiting to be attached to listings and unconfirmed listings, gathered in To review.</span>
+vi: ⟦0⟧<span>Quảng bá tin đăng đến khách hàng đang tìm thuê với mức phí 25.000 đ/căn, chỉ tính phí khi khách mở xem.</span>
+en: ⟦0⟧<span>Promote listings to renters who are actively searching for 25,000 VND per listing, charged only when the renter opens it.</span>
+vi: Nhắc việc &amp; Cá nhân hóa <b class="num">4</b>
+en: Reminders &amp; Personalisation <b class="num">4</b>
+vi: ⟦0⟧<span>Tổng hợp công việc vào buổi sáng, trưa và tối. Nhắc bạn hoàn thành những công việc còn lại lúc 21 giờ.</span>
+en: ⟦0⟧<span>Task summaries in the morning, at noon and in the evening, plus a 9 pm reminder to wrap up what's left.</span>
+vi: ⟦0⟧<span>Nhắc ghi nhận những giao dịch khách đã đặt cọc nhưng chưa được cập nhật trên hệ thống.</span>
+en: ⟦0⟧<span>Reminders to record deals where the client has paid a deposit but the deal isn't in the system yet.</span>
+vi: ⟦0⟧<span>Giao diện phù hợp với điện thoại, iPad và máy tính.</span>
+en: ⟦0⟧<span>An interface that fits your phone, iPad and computer.</span>
+vi: ⟦0⟧<span>Tùy chọn 4 màu giao diện và tự động chuyển chế độ sáng, tối theo thiết bị.</span>
+en: ⟦0⟧<span>A choice of 4 colour themes, with light and dark mode following your device.</span>
+
+## Môi giới — gói (A09)
+vi: Gói dịch vụ TrueNest
+en: TrueNest plans
+vi: Quản lý miễn phí. Nâng cấp để mở rộng cơ hội kinh doanh.
+en: Manage for free. Upgrade to grow your business.
+vi: Miễn phí
+en: Free
+vi: 0 đ
+en: 0 VND
+vi: Đầy đủ công cụ quản lý công việc môi giới hằng ngày.
+en: Everything you need to manage your brokerage work day to day.
+vi: ⟦0⟧Lưu trữ tin đăng không giới hạn, tối đa 500 ảnh/ngày và chia sẻ tối đa 5 căn mỗi lần.
+en: ⟦0⟧Unlimited listings, up to 500 photos a day, and share up to 5 homes at a time.
+vi: ⟦0⟧Tự động tạo tin đăng từ tin nhắn chuyển tiếp qua Telegram, Zalo và WhatsApp.
+en: ⟦0⟧Listings created automatically from messages forwarded via Telegram, Zalo and WhatsApp.
+vi: ⟦0⟧Quản lý nhu cầu khách hàng và tự động thông báo khi có căn phù hợp.
+en: ⟦0⟧Manage client needs and get notified automatically when a matching home comes up.
+vi: ⟦0⟧Trang giới thiệu căn hỗ trợ 5 ngôn ngữ, tích hợp bản đồ và đặt lịch xem nhà.
+en: ⟦0⟧Listing pages in 5 languages, with a map and viewing booking.
+vi: ⟦0⟧Quản lý lịch xem nhà, nhắc hẹn, ghi nhận giao dịch và hoa hồng.
+en: ⟦0⟧Manage viewings, reminders, deals and commissions.
+vi: ⟦0⟧Nhận thêm khách thuê từ TrueNest.*
+en: ⟦0⟧Get more renters from TrueNest.*
+vi: Premium <span class="tag prem">Dùng thử 14 ngày</span>
+en: Premium <span class="tag prem">14-day free trial</span>
+vi: 299.000 đ<small>/tháng</small>
+en: 299,000 VND<small>/month</small>
+vi: Toàn bộ quyền lợi của gói Miễn phí, cùng các công cụ phát triển thương hiệu và mở rộng cơ hội kinh doanh.
+en: Everything in Free, plus tools to build your brand and grow your business.
+vi: ⟦0⟧Ưu tiên tiếp nhận khách thuê từ TrueNest.
+en: ⟦0⟧Priority access to renters from TrueNest.
+vi: ⟦0⟧Trang cá nhân mang thương hiệu riêng, tích hợp báo cáo lượt xem.
+en: ⟦0⟧A branded profile page with view reports.
+vi: ⟦0⟧Tạo bài đăng Facebook bằng 5 ngôn ngữ và lưu mẫu tin nhắn cá nhân.
+en: ⟦0⟧Facebook posts in 5 languages and your own saved message templates.
+vi: ⟦0⟧Tìm kiếm căn từ mạng lưới môi giới không giới hạn.
+en: ⟦0⟧Unlimited search across the broker network.
+vi: ⟦0⟧Tải hình ảnh mang thương hiệu cá nhân, không kèm logo TrueNest.
+en: ⟦0⟧Download photos with your personal branding, without the TrueNest logo.
+vi: ⟦0⟧Thống kê hiệu quả từng tin đăng và phân tích mặt bằng giá thuê tại Đà Nẵng.
+en: ⟦0⟧Performance stats for every listing and rental price analysis for Da Nang.
+vi: * Phí dịch vụ bằng 25% hoa hồng thực nhận, chỉ áp dụng đối với giao dịch thành công trong vòng 90 ngày với khách hàng do TrueNest giới thiệu. Không thu phí đối với khách hàng do bạn tự tìm.<br/>Gói Premium được thanh toán trước cho 30 ngày sử dụng và không tự động gia hạn.<br/>Phí quảng bá tin đăng là 25.000 đ/căn, chỉ tính phí khi khách mở xem. Phí được thanh toán bằng credit riêng, không bao gồm trong gói dịch vụ.
+en: * The service fee is 25% of the commission you actually receive, and applies only to successful deals closed within 90 days with clients introduced by TrueNest. No fee applies to clients you find yourself.<br/>Premium is paid in advance for 30 days of use and does not renew automatically.<br/>Listing promotion costs 25,000 VND per listing, charged only when the renter opens it. It is paid with separate credit and is not included in any plan.
+
+## Môi giới — hỏi đáp (A10)
+vi: Câu hỏi thường gặp
+en: Frequently asked questions
+vi: Nếu Daisy đọc sai thông tin tin đăng thì sao?
+en: What if Daisy reads a listing wrong?
+vi: Daisy sẽ tóm tắt thông tin để bạn kiểm tra và hỏi tối đa 2 câu về những thông tin còn thiếu. Bạn có thể chỉnh sửa thông tin trực tiếp bằng tin nhắn.
+en: Daisy summarises the details for you to check and asks at most 2 questions about anything missing. You can correct any detail directly by message.
+vi: Khách hàng do tôi tự tìm có bị tính phí không?
+en: Do I pay a fee on clients I find myself?
+vi: Không. TrueNest chỉ thu phí dịch vụ đối với giao dịch thành công trong vòng 90 ngày với khách hàng do TrueNest giới thiệu, bằng 25% hoa hồng thực nhận.
+en: No. TrueNest only charges a service fee on successful deals closed within 90 days with clients introduced by TrueNest, equal to 25% of the commission you actually receive.
+vi: Tôi có thể gửi thông tin căn cho khách hàng như thế nào?
+en: How do I send homes to a client?
+vi: Chọn tối đa 5 căn, Daisy sẽ tạo trang giới thiệu bằng ngôn ngữ của khách hàng, kèm thông tin liên hệ của bạn. Đường dẫn có hiệu lực trong 30 ngày.
+en: Pick up to 5 homes, and Daisy creates a listing page in the client's language with your contact details. The link stays valid for 30 days.
+vi: Ai có thể sử dụng TrueNest?
+en: Who can use TrueNest?
+vi: TrueNest hiện đang được triển khai thử nghiệm tại Đà Nẵng, dành cho môi giới cho thuê được mời tham gia.
+en: TrueNest is currently in pilot in Da Nang, open to invited rental brokers.
+vi: Tôi có thể sử dụng TrueNest trên máy tính hoặc iPad không?
+en: Can I use TrueNest on a computer or iPad?
+vi: Có. Giao diện TrueNest tự động điều chỉnh theo kích thước màn hình, giúp bạn xem, nhập và quản lý thông tin thuận tiện hơn trên điện thoại, iPad và máy tính.
+en: Yes. The TrueNest interface adapts to your screen size, so viewing, entering and managing information is easy on your phone, iPad and computer.
+vi: TrueNest và Daisy khác nhau như thế nào?
+en: What's the difference between TrueNest and Daisy?
+vi: TrueNest là ứng dụng quản lý công việc dành cho môi giới cho thuê bất động sản. Daisy là trợ lý AI trên Telegram, giúp bạn xử lý thông tin, cập nhật dữ liệu và quản lý công việc trên TrueNest.
+en: TrueNest is a work management app for rental property brokers. Daisy is the AI assistant on Telegram that helps you process information, update data and manage your work in TrueNest.
+vi: Tôi có cần cài đặt thêm ứng dụng không?
+en: Do I need to install another app?
+vi: Không. Bạn có thể sử dụng TrueNest và tương tác với Daisy ngay trên Telegram.
+en: No. You can use TrueNest and talk to Daisy right inside Telegram.
+vi: Tôi có thể sử dụng TrueNest miễn phí trong bao lâu?
+en: How long can I use TrueNest for free?
+vi: Gói Miễn phí không giới hạn thời gian sử dụng. Bạn có thể nâng cấp lên Premium bất cứ lúc nào khi cần thêm các công cụ chuyên sâu.
+en: The Free plan has no time limit. You can upgrade to Premium whenever you need more advanced tools.
+vi: Gói Premium có tự động gia hạn không?
+en: Does Premium renew automatically?
+vi: Không. Gói Premium có mức giá 299.000 đ cho 30 ngày sử dụng, được thanh toán trước và không tự động gia hạn.
+en: No. Premium costs 299,000 VND for 30 days of use, is paid in advance and does not renew automatically.
+vi: TrueNest hỗ trợ những ngôn ngữ nào?
+en: Which languages does TrueNest support?
+vi: TrueNest hỗ trợ giới thiệu căn bằng 5 ngôn ngữ: tiếng Việt, Anh, Nga, Trung và Hàn, giúp bạn thuận tiện hơn khi tư vấn khách hàng quốc tế.
+en: TrueNest presents homes in 5 languages (Vietnamese, English, Russian, Chinese and Korean), making it easier to advise international clients.
+
+## Môi giới — cuối trang (A11) và chân trang (C01)
+vi: Quản lý chuyên nghiệp hơn. Kinh doanh hiệu quả hơn.
+en: More professional management. A more successful business.
+vi: Trải nghiệm ứng dụng quản lý TrueNest cùng trợ lý AI Daisy. Bắt đầu miễn phí ngay hôm nay.
+en: Try the TrueNest management app with Daisy, your AI assistant. Start free today.
+vi: <a class="btn btn-w" href="https://t.me/truenest_assistant_stagingbot">⟦0⟧Chat với Daisy</a><a class="sub" href="#nguoi-thue"><u>Bạn đang tìm thuê nhà?</u> <span class="go">Khám phá Ember →</span></a>
+en: <a class="btn btn-w" href="https://t.me/truenest_assistant_stagingbot">⟦0⟧Chat with Daisy</a><a class="sub" href="#nguoi-thue"><u>Looking for a place to rent?</u> <span class="go">Meet Ember →</span></a>
+vi: Nền tảng cho thuê nhà tại Đà Nẵng · 2026
+en: The rental platform for Da Nang · 2026
+vi: <a href="#moi-gioi">TrueNest &amp; Daisy dành cho môi giới</a> · <a href="#nguoi-thue">Ember dành cho người thuê</a>
+en: <a href="#moi-gioi">TrueNest &amp; Daisy for brokers</a> · <a href="#nguoi-thue">Ember for renters</a>
+vi: <a href="#">Câu hỏi thường gặp</a> · <a href="#">Điều khoản sử dụng</a> · <a href="#">Chính sách bảo mật</a> · <a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>
+en: <a href="#">FAQ</a> · <a href="#">Terms of use</a> · <a href="#">Privacy policy</a> · <a href="mailto:hotro@truenest.vn">hotro@truenest.vn</a>
+vi: <i>Giao diện ứng dụng sử dụng dữ liệu minh họa. Nội dung hội thoại được trích từ tương tác thực tế với Daisy và Ember.</i>
+en: <i>App screens use sample data. Conversations are taken from real interactions with Daisy and Ember. Demos are shown in Vietnamese.</i>
+
+## Người thuê — hero (B01–B03)
+vi: Chia sẻ nhu cầu một lần.<br/><span class="c">Chỉ nhận những căn phù hợp.</span>
+en: Share what you need once.<br/><span class="c">Get only the homes that fit.</span>
+vi: Không cần liên hệ từng môi giới hay lặp lại nhu cầu tìm nhà. Cùng Ember, trợ lý AI của TrueNest, bạn dễ dàng nhận các đề xuất phù hợp, so sánh thông tin từng căn và chủ động đặt lịch xem nhà ngay trên Telegram.
+en: No need to contact broker after broker or repeat what you're looking for. With Ember, TrueNest's AI assistant, you get recommendations that fit, compare each home's details and book viewings yourself, right on Telegram.
+vi: <a class="btn btn-p" href="https://t.me/truenest_sale_stagingbot"><span>Nhận thông báo ra mắt</span></a><a class="btn btn-g" href="#kh-thu">Trải nghiệm thử</a>
+en: <a class="btn btn-p" href="https://t.me/truenest_sale_stagingbot"><span>Get notified at launch</span></a><a class="btn btn-g" href="#kh-thu">Try it out</a>
+vi: Ember đang trong giai đoạn hoàn thiện và thử nghiệm tại Đà Nẵng.
+en: Ember is being finalised and piloted in Da Nang.
+vi: <u>Bạn là môi giới?</u> <span class="go">Khám phá Daisy →</span>
+en: <u>Are you a broker?</u> <span class="go">Meet Daisy →</span>
+vi: ⟦0⟧<b class="num">1 lần</b><span>nhắn nhu cầu</span>
+en: ⟦0⟧<b class="num">Once</b><span>to share your needs</span>
+vi: ⟦0⟧<b class="num">5</b><span>ngôn ngữ</span>
+en: ⟦0⟧<b class="num">5</b><span>languages</span>
+vi: ⟦0⟧<b class="num">0 đ</b><span>cho người đi thuê</span>
+en: ⟦0⟧<b class="num">0 ₫</b><span>for renters</span>
+
+## Người thuê — demo 3 giai đoạn (B04)
+vi: Từ nhu cầu tìm nhà đến lựa chọn phù hợp.
+en: From what you need to the home that fits.
+vi: Giai đoạn 1 · Nhận đề xuất &amp; So sánh
+en: Stage 1 · Recommendations &amp; Comparison
+vi: <i>1</i>Ember thông báo ngay khi có căn mới phù hợp với nhu cầu của bạn từ các môi giới khác nhau. Trong ví dụ này, bạn nhận được 5 căn từ 4 môi giới.
+en: <i>1</i>Ember lets you know as soon as a new home matching your needs comes in from any broker. In this example, you get 5 homes from 4 brokers.
+vi: <i>2</i>Dễ dàng so sánh giá thuê và mức độ phù hợp với từng tiêu chí, xem thông tin chi tiết và lưu lại những căn bạn quan tâm.
+en: <i>2</i>Compare rents and how well each home meets your criteria, see the full details and save the ones you like.
+vi: <i>1</i>Chọn những khung giờ thuận tiện để gửi yêu cầu đặt lịch xem nhà. Số điện thoại của bạn chỉ được chia sẻ khi môi giới xác nhận lịch hẹn trong quy trình tìm nhà qua Ember.
+en: <i>1</i>Choose the times that suit you and send a viewing request. When you search through Ember, your phone number is shared only once the broker confirms the viewing.
+vi: <i>2</i>Khi môi giới xác nhận lịch xem, Ember gửi thông báo ngay trên Telegram.
+en: <i>2</i>When the broker confirms, Ember lets you know right away on Telegram.
+vi: <i>3</i>Vào 20 giờ tối hôm trước, Ember nhắc lịch hẹn kèm 7 câu hỏi hữu ích dành cho chủ nhà. Trước giờ xem 30 phút, Ember gửi thêm 4 lưu ý và thông tin để bạn dễ dàng liên hệ với môi giới.
+en: <i>3</i>At 8 pm the evening before, Ember reminds you of the viewing along with 7 useful questions to ask the landlord. 30 minutes before the viewing, Ember sends 4 more tips and the details you need to reach the broker.
+vi: Giai đoạn 3 · Đánh giá &amp; Hoàn tất tìm kiếm
+en: Stage 3 · Feedback &amp; Wrapping up
+vi: <i>1</i>Sau mỗi buổi xem nhà, bạn có thể nhanh chóng đánh giá từng căn và lưu lại cảm nhận của mình.
+en: <i>1</i>After each viewing, you can quickly rate each home and note your impressions.
+vi: <i>2</i>Đánh giá trải nghiệm làm việc với môi giới. Điểm đánh giá công khai được tổng hợp ẩn danh theo chính sách của TrueNest.
+en: <i>2</i>Rate your experience with the broker. Public ratings are aggregated anonymously under TrueNest's policy.
+vi: <i>3</i>Chiều cùng ngày, Ember hỏi thăm tiến độ tìm nhà. Khi bạn thông báo đã thuê được nhà, Ember sẽ tự động dừng gửi đề xuất mới.
+en: <i>3</i>Later that afternoon, Ember checks in on how your search is going. Once you tell Ember you've found a place, it stops sending new recommendations.
+vi: <i>1</i><span>Nhận đề xuất &amp; So sánh</span>
+en: <i>1</i><span>Recommendations &amp; Comparison</span>
+vi: <i>3</i><span>Đánh giá &amp; Hoàn tất tìm kiếm</span>
+en: <i>3</i><span>Feedback &amp; Wrapping up</span>
+vi: <small>Tiếp theo · Giai đoạn 2: Đặt lịch &amp; Nhắc hẹn</small><span>Xem Ember giúp bạn đặt lịch và nhắc giờ xem nhà⟦0⟧</span>
+en: <small>Next · Stage 2: Booking &amp; Reminders</small><span>See how Ember books and reminds you of viewings⟦0⟧</span>
+vi: <small>Tiếp theo · Giai đoạn 3: Đánh giá &amp; Hoàn tất tìm kiếm</small><span>Xem Ember giúp bạn đánh giá căn và kết thúc tìm nhà⟦0⟧</span>
+en: <small>Next · Stage 3: Feedback &amp; Wrapping up</small><span>See how Ember helps you rate homes and wrap up your search⟦0⟧</span>
+vi: <b class="kh">Người thuê</b>Ember báo: có 5 căn mới hợp nhu cầu.
+en: <b class="kh">Renter</b>Ember says: 5 new homes match your needs.
+vi: <b class="kh">Người thuê</b>5 căn từ 4 môi giới, một danh sách.
+en: <b class="kh">Renter</b>5 homes from 4 brokers, in one list.
+vi: <b class="kh">Người thuê</b>So sánh giá, độ khớp cạnh nhau.
+en: <b class="kh">Renter</b>Prices and fit, side by side.
+vi: <b class="kh">Người thuê</b>Xem kỹ căn, chọn căn ưng.
+en: <b class="kh">Renter</b>Look closer and pick the one you like.
+vi: <b class="kh">Người thuê</b>Chọn giờ rảnh, gửi một chạm.
+en: <b class="kh">Renter</b>Pick your free times, send in one tap.
+vi: <b class="kh">Người thuê</b>Môi giới xác nhận, Ember báo ngay.
+en: <b class="kh">Renter</b>The broker confirms; Ember tells you right away.
+vi: <b class="kh">Người thuê</b>20:00 tối hôm trước: nhắc giờ, kèm câu nên hỏi.
+en: <b class="kh">Renter</b>8 pm the evening before: a reminder plus questions to ask.
+vi: <b class="kh">Người thuê</b>30 phút trước giờ xem: 4 điều nên nhớ.
+en: <b class="kh">Renter</b>30 minutes before: 4 things to keep in mind.
+vi: <b class="kh">Người thuê</b>Lịch đã đặt; tới nơi gọi môi giới một chạm.
+en: <b class="kh">Renter</b>Viewing booked; call the broker in one tap when you arrive.
+vi: <b class="kh">Người thuê</b>Xem xong, mỗi căn một chạm.
+en: <b class="kh">Renter</b>After the viewing, one tap per home.
+vi: <b class="kh">Người thuê</b>Thêm vài ý nếu muốn, bỏ qua cũng được.
+en: <b class="kh">Renter</b>Add a few notes if you like, or skip.
+vi: <b class="kh">Người thuê</b>Chấm sao môi giới, gộp ẩn danh vào điểm công khai.
+en: <b class="kh">Renter</b>Rate the broker; it's pooled anonymously into the public score.
+vi: <b class="kh">Người thuê</b>Chiều hôm đó: Ember hỏi bạn tới bước nào.
+en: <b class="kh">Renter</b>That afternoon: Ember asks how far along you are.
+vi: <b class="kh">Người thuê</b>Thuê xong, Ember hỏi có dừng gửi căn mới không.
+en: <b class="kh">Renter</b>Found a place? Ember asks whether to stop sending new homes.
+
+## Người thuê — vì sao (B05)
+vi: Vì sao tìm nhà cùng Ember
+en: Why search with Ember
+vi: Tìm nhà dễ dàng hơn. Chủ động trong từng lựa chọn.
+en: An easier search. Every choice in your hands.
+vi: Chỉ cần chia sẻ nhu cầu một lần
+en: Share what you need just once
+vi: Ember kết nối bạn với những môi giới đang có căn phù hợp. Bạn không cần mất thời gian liên hệ từng người hay lặp lại nhu cầu tìm nhà.
+en: Ember connects you with brokers who have homes that fit. No more contacting each one or repeating your needs.
+vi: Thông tin căn được cập nhật thường xuyên
+en: Listings kept up to date
+vi: Những tin đăng chưa được xác nhận lại đúng hạn sẽ tự động tạm ẩn. Ember thông báo ngay khi căn bạn quan tâm thay đổi giá hoặc đã được cho thuê.
+en: Listings that aren't reconfirmed on time are hidden automatically. Ember lets you know as soon as a home you're interested in changes price or is rented.
+vi: Bảo vệ quyền riêng tư của bạn
+en: Your privacy, protected
+vi: Tìm nhà và xem các đề xuất mà không cần công khai số điện thoại. Thông tin liên hệ của bạn chỉ được chia sẻ với môi giới theo chính sách quyền riêng tư của TrueNest.
+en: Search and browse recommendations without making your phone number public. Your contact details are shared with brokers only under TrueNest's privacy policy.
+vi: Tìm nhà bằng ngôn ngữ của bạn
+en: Search in your own language
+vi: Hỗ trợ 5 ngôn ngữ: tiếng Việt, Anh, Nga, Trung và Hàn, từ khi chia sẻ nhu cầu tìm nhà đến khi xem thông tin chi tiết từng căn.
+en: Support for 5 languages (Vietnamese, English, Russian, Chinese and Korean), from sharing your needs to reading each home's details.
+vi: Hoàn toàn miễn phí cho người thuê
+en: Completely free for renters
+vi: Tìm kiếm, so sánh các căn và đặt lịch xem nhà cùng Ember hoàn toàn miễn phí. TrueNest kết nối bạn với môi giới, không trực tiếp tham gia ký kết hợp đồng thuê nhà.
+en: Searching, comparing homes and booking viewings with Ember is completely free. TrueNest connects you with brokers and is not a party to your lease.
+
+## Người thuê — công cụ (B06)
+vi: Công cụ hỗ trợ tìm nhà
+en: Home search tools
+vi: Dễ dàng tìm kiếm, so sánh và lựa chọn nơi bạn muốn sống.
+en: Search, compare and choose where you want to live, with ease.
+vi: Từ xác định khu vực muốn thuê, nhận đề xuất phù hợp đến so sánh thông tin, đặt lịch và đánh giá từng căn — tất cả trong một ứng dụng.
+en: From choosing your area and getting the right recommendations to comparing details, booking viewings and rating each home, all in one app.
+vi: Nhu cầu &amp; Đề xuất
+en: Needs &amp; Recommendations
+vi: So sánh &amp; Đặt lịch
+en: Compare &amp; Book
+vi: Sau buổi xem
+en: After the viewing
+vi: ⟦0⟧Chia sẻ nhu cầu tìm nhà bằng ngôn ngữ của bạn
+en: ⟦0⟧Share what you're looking for in your own language
+vi: ⟦0⟧Chọn vị trí và bán kính khu vực muốn thuê<small class="tmr">Sơn Trà · 2 km</small>
+en: ⟦0⟧Pick a location and a radius for the area you want<small class="tmr">Sơn Trà · 2 km</small>
+vi: ⟦0⟧Nhận đề xuất được sắp xếp theo mức độ phù hợp<small class="tmr">4 môi giới · 5 căn</small>
+en: ⟦0⟧Get recommendations ranked by how well they fit<small class="tmr">4 brokers · 5 homes</small>
+vi: ⟦0⟧So sánh chi tiết các căn trên cùng một giao diện
+en: ⟦0⟧Compare homes side by side on one screen
+vi: ⟦0⟧Chủ động chọn khung giờ xem nhà phù hợp với lịch của bạn<small class="tmr">Thứ Bảy, 20/12</small>
+en: ⟦0⟧Choose viewing times that fit your schedule<small class="tmr">Sat, 20/12</small>
+vi: ⟦0⟧Nhắc lịch hẹn kèm những câu hỏi hữu ích khi xem nhà<small class="tmr">20:00</small>
+en: ⟦0⟧Viewing reminders with useful questions to ask<small class="tmr">8 pm</small>
+vi: ⟦0⟧Đánh giá và lưu lại cảm nhận về từng căn
+en: ⟦0⟧Rate each home and note your impressions
+vi: ⟦0⟧Đánh giá trải nghiệm làm việc với môi giới<small class="tmr">gộp ẩn danh</small>
+en: ⟦0⟧Rate your experience with the broker<small class="tmr">pooled anonymously</small>
+vi: ⟦0⟧Lưu lại những căn bạn quan tâm để xem lại khi cần<small class="tmr">Lưu tới 20/12/2027</small>
+en: ⟦0⟧Save the homes you like to revisit any time<small class="tmr">Saved until 20/12/2027</small>
+
+## Người thuê — tiện ích (B07)
+vi: Thuận tiện hơn trong từng bước tìm nhà.
+en: Easier at every step of your search.
+vi: Những tiện ích giúp bạn chủ động quản lý nhu cầu, lịch xem nhà và thông tin cá nhân.
+en: Extra tools that put you in control of your needs, viewings and personal information.
+vi: Tìm kiếm &amp; Tìm hiểu thông tin <b class="num">3</b>
+en: Search &amp; Ask <b class="num">3</b>
+vi: ⟦0⟧<span>Sử dụng các câu hỏi gợi ý để tìm hiểu thêm về căn bạn quan tâm. Ember trả lời ngay nếu thông tin đã có trên hệ thống.</span>
+en: ⟦0⟧<span>Use suggested questions to learn more about a home you like. Ember answers right away if the information is already in the system.</span>
+vi: ⟦0⟧<span>Khám phá danh mục cho thuê công khai và gửi yêu cầu đặt lịch xem những căn bạn quan tâm.</span>
+en: ⟦0⟧<span>Browse the public rental catalogue and request viewings for the homes you like.</span>
+vi: ⟦0⟧<span>Lưu căn yêu thích và đặt lịch xem nhà trực tiếp từ trang giới thiệu của môi giới.</span>
+en: ⟦0⟧<span>Save favourites and book viewings straight from a broker's listing page.</span>
+vi: Nhu cầu &amp; Lịch xem nhà <b class="num">2</b>
+en: Needs &amp; Viewings <b class="num">2</b>
+vi: ⟦0⟧<span>Cập nhật nhu cầu tìm nhà ngay trong ứng dụng.</span>
+en: ⟦0⟧<span>Update what you're looking for right in the app.</span>
+vi: ⟦0⟧<span>Chủ động thay đổi lịch xem nhà và lựa chọn khung giờ khác khi kế hoạch thay đổi.</span>
+en: ⟦0⟧<span>Reschedule viewings and pick another time when your plans change.</span>
+vi: Hồ sơ &amp; Quyền riêng tư <b class="num">3</b>
+en: Profile &amp; Privacy <b class="num">3</b>
+vi: ⟦0⟧<span>Kiểm tra danh sách những môi giới đã được chia sẻ số điện thoại của bạn tại mục Quyền riêng tư.</span>
+en: ⟦0⟧<span>See which brokers your phone number has been shared with under Privacy.</span>
+vi: ⟦0⟧<span>Chủ động xóa hồ sơ cá nhân, bao gồm họ tên, số điện thoại, tin nhắn và nhu cầu tìm nhà.</span>
+en: ⟦0⟧<span>Delete your profile yourself, including your name, phone number, messages and search needs.</span>
+vi: ⟦0⟧<span>Xem lại những căn đã lưu và lịch sử xem nhà, ngay cả khi bạn đã kết thúc quá trình tìm kiếm.</span>
+en: ⟦0⟧<span>Revisit saved homes and your viewing history, even after you've finished searching.</span>
+
+## Người thuê — quyền riêng tư (B08)
+vi: Khi nào số điện thoại của bạn được chia sẻ với môi giới?
+en: When is your phone number shared with a broker?
+vi: Khi tìm nhà qua Ember hoặc danh mục cho thuê công khai
+en: When you search via Ember or the public rental catalogue
+vi: Số điện thoại của bạn được giữ kín trong quá trình tìm kiếm và xem các đề xuất. Môi giới chỉ nhận được số điện thoại của bạn sau khi xác nhận lịch xem nhà mà bạn đã đặt.
+en: Your phone number stays private while you search and browse recommendations. A broker receives it only after confirming a viewing you've booked.
+vi: Khi đặt lịch từ đường dẫn do môi giới gửi riêng
+en: When you book from a link a broker sent you
+vi: Nếu đây là môi giới bạn chưa từng làm việc cùng, số điện thoại của bạn chỉ được chia sẻ sau khi môi giới xác nhận lịch hẹn.
+en: If it's a broker you haven't worked with before, your phone number is shared only after they confirm the viewing.
+vi: Đối với môi giới bạn đã từng làm việc cùng, số điện thoại của bạn sẽ được hiển thị ngay khi bạn đặt lịch xem nhà.
+en: If it's a broker you've worked with before, your phone number is shown as soon as you book.
+vi: Chủ động quản lý thông tin cá nhân
+en: Stay in control of your personal information
+vi: Bạn có thể kiểm tra danh sách những môi giới đã được chia sẻ số điện thoại của mình tại mục Quyền riêng tư trong ứng dụng.
+en: You can see which brokers your phone number has been shared with under Privacy in the app.
+
+## Người thuê — hỏi đáp (B09)
+vi: Sử dụng Ember có mất phí không?
+en: Does Ember cost anything?
+vi: Không. Bạn có thể sử dụng Ember để tìm nhà, nhận đề xuất, so sánh các căn và đặt lịch xem nhà hoàn toàn miễn phí.
+en: No. You can use Ember to search, get recommendations, compare homes and book viewings completely free.
+vi: TrueNest có phải là đơn vị cho thuê nhà không?
+en: Is TrueNest a landlord or letting agency?
+vi: Không. TrueNest là nền tảng kết nối người thuê với môi giới bất động sản, không trực tiếp tham gia ký kết hợp đồng thuê nhà và không thu phí trung gian từ người thuê.
+en: No. TrueNest is a platform connecting renters with property brokers. It is not a party to lease agreements and charges renters no intermediary fees.
+vi: Không. Bạn có thể trò chuyện với Ember và sử dụng các công cụ hỗ trợ tìm nhà ngay trên Telegram.
+en: No. You can chat with Ember and use all the search tools right inside Telegram.
+vi: Tôi cần làm gì khi đã tìm được nhà?
+en: What do I do once I've found a place?
+vi: Chỉ cần thông báo với Ember rằng bạn đã thuê được nhà, Ember sẽ tự động dừng gửi đề xuất mới. Những căn bạn đã lưu và lịch sử xem nhà vẫn được giữ lại.
+en: Just tell Ember you've found a place, and it stops sending new recommendations. Your saved homes and viewing history are kept.
+vi: Khi nào tôi có thể sử dụng Ember?
+en: When can I use Ember?
+vi: Ember đang trong giai đoạn hoàn thiện và thử nghiệm tại Đà Nẵng. Bạn có thể đăng ký nhận thông báo khi Ember chính thức ra mắt.
+en: Ember is being finalised and piloted in Da Nang. Sign up to be notified when Ember officially launches.
+vi: Ember hỗ trợ tìm nhà ở những khu vực nào?
+en: Which areas does Ember cover?
+vi: Hiện tại, TrueNest tập trung phát triển mạng lưới môi giới và hỗ trợ người thuê tìm nhà tại Đà Nẵng.
+en: For now, TrueNest is focused on building its broker network and helping renters find homes in Da Nang.
+vi: Tôi cần cung cấp những thông tin gì để tìm nhà?
+en: What information do I need to provide?
+vi: Bạn chỉ cần chia sẻ khu vực muốn thuê, ngân sách, số phòng ngủ, thời điểm dự kiến chuyển vào và các yêu cầu khác nếu có, chẳng hạn như cho phép nuôi thú cưng. Ember sẽ dựa trên những thông tin này để tìm các căn phù hợp.
+en: Just share the area you want, your budget, number of bedrooms, expected move-in date and any other requirements, such as whether pets are allowed. Ember uses this to find homes that fit.
+vi: Nếu nhu cầu tìm nhà của tôi thay đổi thì sao?
+en: What if my needs change?
+vi: Bạn có thể cập nhật nhu cầu tìm nhà ngay trong ứng dụng để nhận những đề xuất phù hợp với yêu cầu mới.
+en: You can update what you're looking for in the app to get recommendations that match your new requirements.
+vi: Môi giới có nhận được số điện thoại của tôi ngay khi tôi gửi nhu cầu tìm nhà không?
+en: Do brokers get my phone number as soon as I send my request?
+vi: Không. Khi tìm nhà qua Ember, số điện thoại của bạn chỉ được chia sẻ với môi giới sau khi họ xác nhận lịch xem nhà mà bạn đã đặt.
+en: No. When you search through Ember, your phone number is shared with a broker only after they confirm a viewing you've booked.
+vi: Tôi có thể tìm nhà bằng tiếng Anh hoặc các ngôn ngữ khác không?
+en: Can I search in English or other languages?
+vi: Có. Ember hỗ trợ 5 ngôn ngữ: tiếng Việt, Anh, Nga, Trung và Hàn, từ khi chia sẻ nhu cầu đến khi xem thông tin chi tiết từng căn.
+en: Yes. Ember supports 5 languages (Vietnamese, English, Russian, Chinese and Korean), from sharing your needs to reading each home's details.
+vi: Nếu chưa có căn phù hợp với nhu cầu của tôi thì sao?
+en: What if there are no homes that fit my needs yet?
+vi: Ember sẽ thông báo cho bạn khi chưa nhận được đề xuất phù hợp và có thể gợi ý những căn đang có sẵn để bạn tham khảo. Khi có căn mới phù hợp với nhu cầu, Ember sẽ gửi thông báo cho bạn.
+en: Ember will let you know when there are no matching recommendations yet and may suggest available homes for you to consider. When a new home that fits comes in, Ember will notify you.
+
+## Người thuê — cuối trang (B10)
+vi: Tìm nhà dễ dàng hơn cùng Ember.
+en: Find your home more easily with Ember.
+vi: Trải nghiệm cách tìm nhà thuận tiện hơn cùng Ember, trợ lý AI của TrueNest. Đăng ký nhận thông báo khi Ember chính thức ra mắt tại Đà Nẵng.
+en: Discover an easier way to find a home with Ember, TrueNest's AI assistant. Sign up to be notified when Ember officially launches in Da Nang.
+vi: <a class="btn btn-w" href="https://t.me/truenest_sale_stagingbot">⟦0⟧Nhận thông báo ra mắt</a><a class="sub" href="#moi-gioi"><u>Bạn là môi giới?</u> <span class="go">Khám phá Daisy →</span></a>
+en: <a class="btn btn-w" href="https://t.me/truenest_sale_stagingbot">⟦0⟧Get notified at launch</a><a class="sub" href="#moi-gioi"><u>Are you a broker?</u> <span class="go">Meet Daisy →</span></a>
+
+## Thuộc tính
+@vi: Chọn trang
+@en: Choose a page
+@vi: Giai đoạn
+@en: Stages
+@vi: Giai đoạn 1: Tạo tin đăng & Tìm khách phù hợp
+@en: Stage 1: Create listings & Find matching clients
+@vi: Tạo tin đăng & Tìm khách phù hợp
+@en: Create listings & Find matching clients
+@vi: Giai đoạn 2: Đặt lịch & Nhắc hẹn
+@en: Stage 2: Booking & Reminders
+@vi: Đặt lịch & Nhắc hẹn
+@en: Booking & Reminders
+@vi: Giai đoạn 3: Theo dõi & Ghi nhận giao dịch
+@en: Stage 3: Follow-up & Deal recording
+@vi: Theo dõi & Ghi nhận giao dịch
+@en: Follow-up & Deal recording
+@vi: Giai đoạn 1: Nhận đề xuất & So sánh
+@en: Stage 1: Recommendations & Comparison
+@vi: Nhận đề xuất & So sánh
+@en: Recommendations & Comparison
+@vi: Giai đoạn 3: Đánh giá & Hoàn tất tìm kiếm
+@en: Stage 3: Feedback & Wrapping up
+@vi: Đánh giá & Hoàn tất tìm kiếm
+@en: Feedback & Wrapping up
+@vi: Chạm để sang bước sau
+@en: Tap for the next step
+@vi: Tự chạy
+@en: Autoplay
+@vi: Tạm dừng
+@en: Pause
+@vi: Bước tiếp theo
+@en: Next step
+@vi: Làm lại từ đầu
+@en: Start over
+@vi: Nhóm công cụ
+@en: Tool groups
+@vi: Chọn gói
+@en: Choose a plan
+@vi: Trang căn bằng tiếng Anh.
+@en: The listing page, in English.
+@vi: Ivan chọn ngày và buổi xem.
+@en: Ivan picks a day and a time slot.
+@vi: Mở buổi xem: ghi kết quả một chạm.
+@en: Open the viewing: log the outcome in one tap.
+@vi: Khách chốt thì ghi giao dịch luôn.
+@en: Client says yes? Record the deal right away.
+@vi: Khách, căn đã điền sẵn; gõ hoa hồng.
+@en: Client and home pre-filled; type the commission.
+@vi: Căn tự chuyển sang Đã cho thuê.
+@en: The home switches to Rented by itself.
+@vi: 5 căn từ 4 môi giới, một danh sách.
+@en: 5 homes from 4 brokers, in one list.
+@vi: So sánh giá, độ khớp cạnh nhau.
+@en: Prices and fit, side by side.
+@vi: Xem kỹ căn, chọn căn ưng.
+@en: Look closer and pick the one you like.
+@vi: Chọn giờ rảnh, gửi một chạm.
+@en: Pick your free times, send in one tap.
+@vi: Lịch đã đặt; tới nơi gọi môi giới một chạm.
+@en: Viewing booked; call the broker in one tap when you arrive.
