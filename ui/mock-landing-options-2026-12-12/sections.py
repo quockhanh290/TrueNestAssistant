@@ -266,7 +266,7 @@ H_EXTRA = [
  ("Tiếp nhận & Hoàn thiện tin đăng", [
   ("group", "Thêm Daisy vào nhóm Telegram của bạn để tự động tiếp nhận và xử lý tin đăng, không cần chuyển tiếp từng tin.", ""),
   ("sliders", "Tập hợp những tin đăng còn thiếu giá hoặc hình ảnh để bạn dễ dàng bổ sung thông tin.", ""),
-  ("star", "Chấm điểm chất lượng từng tin đăng theo thang điểm 100 và gợi ý thông tin cần bổ sung để tăng điểm.", ""),  # bạn 16/12
+  ("star", "Chấm điểm chất lượng từng tin đăng theo thang điểm 100 và gợi ý thông tin cần bổ sung.", ""),  # bạn 16/12
   ("note", "Thiết lập mức đặt cọc và thời hạn thuê mặc định cho các tin đăng mới.", "")]),
  ("Chăm sóc khách hàng & Tìm căn", [
   ("users", "Nhắc bạn chăm sóc những khách hàng có nhu cầu gấp hoặc đã lâu chưa liên hệ.", ""),

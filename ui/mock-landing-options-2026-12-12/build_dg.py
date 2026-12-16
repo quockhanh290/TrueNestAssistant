@@ -754,7 +754,7 @@ H_CSS = """
 .cnt .ic{width:22px;height:22px;color:var(--night-signal)}
 @media (max-width:389px){.hh .cnt{gap:12px}.hh .cnt span{font-size:11.5px}}
 /* vòng cung hero chạy như slideshow (Khanh 12/12): 5 vị trí cung giữ nguyên, các màn trượt qua; máy giữa to nhất, trên cùng */
-.wall{position:relative;height:calc(var(--pw)*2.11 + 28px);margin-top:30px;--pw:185px;--x1:-.75;--x2:-1.24;--y1:34px;--y2:78px;--s1:.865;--s2:.757}
+.wall{position:relative;height:calc(var(--pw)*2.11 + 52px);margin-top:30px;--pw:185px;--x1:-.75;--x2:-1.24;--y1:34px;--y2:78px;--s1:.865;--s2:.757}
 .wall .phone{position:absolute;left:50%;top:0;margin-left:calc(var(--pw)/-2);transform-origin:50% 0;box-shadow:0 30px 60px var(--scrim);
   transform:translate(calc(var(--pw)*var(--x,0)),var(--y,0px)) rotate(var(--r,0deg)) scale(var(--s,1));z-index:var(--z,3);opacity:var(--o,1);
   transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .7s ease}
