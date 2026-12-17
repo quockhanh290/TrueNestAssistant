@@ -111,7 +111,7 @@ async def cms_more(update, ctx):
     yyyymm = q.data[len("cms:more:"):]
     y, m = int(yyyymm[:4]), int(yyyymm[4:])
     pm = datetime.datetime(y, m - 1, 1) if m > 1 else datetime.datetime(y - 1, 12, 1)
-    await q.edit_message_text("Thao tác hoa hồng:", reply_markup=InlineKeyboardMarkup([
+    await q.edit_message_text("Thao tác quản lý hoa hồng:", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("Ghi giao dịch mới", callback_data="deal:new")],
         [InlineKeyboardButton("◀ Tháng trước", callback_data=f"cms:m:{pm.strftime('%Y%m')}")],
         [InlineKeyboardButton("Tháng này", callback_data="cms:cur")],
@@ -227,7 +227,7 @@ async def deal_edit_field(update, ctx):
         await _edit_or_reply(q, _NOT_FOUND, menu_button_keyboard())
         return
     ctx.user_data["editing_deal"] = {"deal_id": deal_id, "field": field}
-    prompt = {"commission_vnd": "Nhập số hoa hồng mới (vd: 15tr5):",
+    prompt = {"commission_vnd": "Nhập số tiền hoa hồng mới (ví dụ: 15tr5):",
               "closed_at": "Nhập ngày chốt mới (dd/mm/yyyy):",
               "notes": "Nhập ghi chú mới:"}[field]
     await _edit_or_reply(q, prompt, InlineKeyboardMarkup([[
@@ -437,7 +437,7 @@ async def deal_new(update, ctx):
         kb = [[InlineKeyboardButton(
             f"👤 {c.get('name') or '(chưa có tên)'}",
             callback_data=f"deal:mc:{c['id']}")] for c in clients]
-        kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new")))])
+        kb.append([InlineKeyboardButton("Xem thêm hoặc tạo trong ứng dụng", web_app=WebAppInfo(url=webapp_url("/deals/new")))])
         kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
         if sum(len(row) for row in kb) > 6:
             kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=1)
@@ -532,7 +532,7 @@ async def deal_pick_client(update, ctx):
         item_lines.append(f"{number}. {client_html(full)}")
         kb.append([InlineKeyboardButton(
             numbered_label(number, full), callback_data=f"deal:ml:{l['id']}")])
-    kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=client_id)))])
+    kb.append([InlineKeyboardButton("Xem thêm hoặc tạo trong ứng dụng", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=client_id)))])
     kb.append([InlineKeyboardButton("Không gắn căn", callback_data="deal:ml:none")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
     if sum(len(row) for row in kb) > 6:
