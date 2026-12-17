@@ -137,7 +137,7 @@ async def vw_from_listing(update, ctx):
     kb = [[InlineKeyboardButton(
         f"👤 {c.get('name') or '(chưa có tên)'}",
         callback_data=f"vw:cc:{c['id']}")] for c in clients]
-    kb.append([InlineKeyboardButton("Xem thêm / đặt trong app", web_app=WebAppInfo(url=webapp_url("/viewings/new", listing_id=listing_id)))])
+    kb.append([InlineKeyboardButton("Xem thêm / đặt lịch trong ứng dụng", web_app=WebAppInfo(url=webapp_url("/viewings/new", listing_id=listing_id)))])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/viewings"), keep_tail=1)
@@ -293,7 +293,7 @@ async def _send_listing_picker(q, ctx, uid, sched):
              f"đã chọn {len(sel)}/3):"]
     kb = []
     if len(cands) > 3:
-        kb.append([InlineKeyboardButton("Xem thêm / đặt trong app", web_app=WebAppInfo(url=webapp_url("/viewings/new", client_id=sched.get("client_id", ""))))])
+        kb.append([InlineKeyboardButton("Xem thêm / đặt lịch trong ứng dụng", web_app=WebAppInfo(url=webapp_url("/viewings/new", client_id=sched.get("client_id", ""))))])
     for i, l in enumerate(cands[:3], 1):
         mark = "✅" if l["id"] in sel else "⬜"
         lines.append(
@@ -1234,7 +1234,7 @@ def _viewings_list(uid, page=0):
                 InlineKeyboardButton("Từ chối", callback_data=f"vw:del:dc:{v['id']}")])
         elif kind == "feedback":
             rows.append([InlineKeyboardButton(
-                f"{i}. Nhập feedback", callback_data=f"vw:fb:{v['id']}")])
+                f"{i}. Nhập phản hồi", callback_data=f"vw:fb:{v['id']}")])
         else:
             rows.append([InlineKeyboardButton(
                 f"{i}. Hủy lịch", callback_data=f"vw:del:{v['id']}")])
@@ -1295,7 +1295,7 @@ async def _vw_card_readonly(q, v):
 async def vw_more(update, ctx):
     q = update.callback_query
     await q.answer()
-    await q.edit_message_text("Thêm thao tác lịch xem:", reply_markup=InlineKeyboardMarkup([
+    await q.edit_message_text("Thao tác khác với lịch xem:", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("Đặt lịch mới", callback_data="vw:c:new")],
         [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ]))
@@ -1324,7 +1324,7 @@ async def vw_outcome_happened(update, ctx):
         await q.edit_message_text(
             f"{get_pronoun(uid).capitalize()} đã xử lý mục này trước đó.")
         return
-    await q.edit_message_text("Đã ghi: buổi xem có diễn ra ✓")
+    await q.edit_message_text("Em đã ghi nhận buổi xem có diễn ra. ✓")
     viewing = db.get_viewing(vid) or {}
     count = len(viewing.get("listing_ids") or [])
     for index in deal_outcome.unanswered_homes(vid):
@@ -1349,7 +1349,7 @@ async def vw_outcome_home(update, ctx):
         listing_id = (viewing.get("listing_ids") or [])[index]
         info = deal_outcome.truenest_viewing_info(uid, vid)
         if info and info.get("happened") is False:
-            await q.edit_message_text("Buổi xem này đã ghi khách không đến rồi ạ.")
+            await q.edit_message_text("Đã ghi nhận khách không đến buổi xem này trước đó.")
             return
         had = ((info or {}).get("outcomes") or {}).get(listing_id)
         if had:

@@ -1596,7 +1596,7 @@ async def kept_paste_callback(update, ctx):
         label = draft_label(row)
         if action == "rentkeep":
             await q.edit_message_text(
-                f"Dạ, em giữ bài {label} chờ ảnh nhé.", reply_markup=InlineKeyboardMarkup([]))
+                f"Em sẽ tiếp tục giữ tin {label} để chờ bổ sung ảnh.", reply_markup=InlineKeyboardMarkup([]))
             return
         done = review_queue.cancel(uid, "hold", payload, source="bot")
         await q.edit_message_text(
@@ -1676,7 +1676,7 @@ async def kept_paste_callback(update, ctx):
         return
     if action == "cancelallno":
         ctx.user_data.pop("_cancel_held_questions", None)
-        await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")
+        await q.edit_message_text("Em sẽ giữ nguyên các tin đang chờ.")
         return
     if action == "dropph":
         # PHOTOFIX6 D: "Bỏ ảnh này": delete the held photos of this question, create nothing.
@@ -1737,7 +1737,7 @@ async def kept_paste_callback(update, ctx):
         buf["check_rental_relevance"] = False
         buf["deadline"] = time.time() + COLLECT_WINDOW  # ui-timer
         _wake_flush(uid, ctx, buf)
-        await q.edit_message_text("Em đã ghép câu sửa vào bài đang nhận rồi nhé ✓")
+        await q.edit_message_text("Em đã ghép nội dung chỉnh sửa vào tin đang tiếp nhận. ✓")
         return
     if action == "cur":
         listing_id, marker, hold_tail = payload.partition(":ph:")
@@ -1817,7 +1817,7 @@ async def kept_paste_callback(update, ctx):
                 reply_markup=_kept_markup(text_row))
             return
         await q.edit_message_text(
-            f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
+            f"⏳ Em đang ghép ảnh vào tin {get_pronoun(uid)} đã chọn…")
         completed = await _complete_kept_photo(
             uid, text_row, photo_row["photo_file_ids"], ctx)
         if completed:
@@ -1845,7 +1845,7 @@ async def kept_paste_callback(update, ctx):
     if not pending:
         await q.edit_message_text(_photo_hold_gone_text(uid, hold_id))
         return
-    await q.edit_message_text(f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
+    await q.edit_message_text(f"⏳ Em đang ghép ảnh vào tin {get_pronoun(uid)} đã chọn…")
     await _complete_kept_photo(uid, row, pending, ctx)
 
 
@@ -5067,7 +5067,7 @@ async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = q.from_user.id
     drafts = _unsaved_drafts(uid)
     if not drafts:
-        await q.edit_message_text("Không còn tin nháp nào chưa lưu ạ ✓",
+        await q.edit_message_text("Không còn tin nháp nào chờ xác nhận lưu. ✓",
                                   reply_markup=menu_button_keyboard())
         return
     cur = (ctx.user_data.get(_cc.CK()) or {}).get("listing_id")
@@ -6304,7 +6304,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                reply_markup=None)
             return
         _finish_duplicate_decision(ctx, dc)
-        await q.edit_message_text("Vâng, em đã bỏ bài mới và giữ nguyên căn cũ ✓")
+        await q.edit_message_text("Em đã bỏ tin đăng mới và giữ nguyên tin đăng cũ. ✓")
         return
 
     if act == "sibling" and token and old_id:
@@ -8965,7 +8965,7 @@ async def ldef_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     for val, lab in listing_defaults.choices(field)]
             rows.append([InlineKeyboardButton("Bỏ mặc định", callback_data=f"ldef:clear:{field}")])
             await q.edit_message_text(
-                f"Chọn mặc định cho «{listing_defaults.FIELD_LABELS[field]}»:",
+                f"Chọn giá trị mặc định cho «{listing_defaults.FIELD_LABELS[field]}»:",
                 reply_markup=InlineKeyboardMarkup(rows))
         else:
             await q.answer()
@@ -9317,7 +9317,7 @@ async def guided_set(update, ctx):
         gd["awaiting_free"] = step
         label = "phòng ngủ" if step == "bedrooms" else "phòng tắm"
         await q.edit_message_text(
-            f"Cụ thể mấy {label} ạ?",
+            f"Cụ thể là bao nhiêu {label} ạ?",
             reply_markup=_guided_back_kb())
         return
     if step == "availability" and value == "date":
@@ -9330,7 +9330,7 @@ async def guided_set(update, ctx):
         if value == "more":
             gd["awaiting_free"] = "ward"
             await q.edit_message_text(
-                f"{get_pronoun(q.from_user.id).capitalize()} gõ tên xã/phường giúp em (vd: hòa tiến) 🔍",
+                f"🔍 {get_pronoun(q.from_user.id).capitalize()} nhập tên xã/phường để em tìm kiếm nhé (ví dụ: Hòa Tiến).",
                 reply_markup=_guided_back_kb())
             return
         try:

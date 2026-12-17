@@ -232,4 +232,4 @@ async def callback(update, ctx):
         await q.edit_message_text(
             f"Em chưa lưu được thay đổi này, {pn} sửa trong ứng dụng giúp em nhé.", reply_markup=view)
         return
-    await q.edit_message_text("Đã lưu thay đổi ✓", reply_markup=view)
+    await q.edit_message_text("Đã lưu thay đổi. ✓", reply_markup=view)

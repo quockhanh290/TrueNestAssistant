@@ -405,7 +405,7 @@ def _paste_confirm_text(parsed, pronoun=None):
         # CLIENTREAD (Khanh 28/11): how the renter asks to be reached (Telegram/Facebook/Zalo...).
         lines.append(f"💬 Liên hệ: <b>{client_html(', '.join(req['contacts']))}</b>")
     lines.append(f"🚻 Giới tính: <b>{client_rules.gender_label(req.get('gender'))}</b>")
-    lines.append(f"🛏️ Phòng: <b>{_fmt_bedrooms(req)}</b>")
+    lines.append(f"🛏️ Phòng ngủ: <b>{_fmt_bedrooms(req)}</b>")
     lines.append(f"💰 Ngân sách: <b>{_fmt_budget(req)}</b>")
     if req.get("accepted_areas"):
         area_label = client_rules.client_area_label(req)
@@ -530,7 +530,7 @@ def _paste_fix_picker_kb(page=0):
         nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"clients:fixpage:{page + 1}"))
     if nav:
         rows.append(nav)
-    rows.append([InlineKeyboardButton("⬅️ Quay lại tóm tắt", callback_data="clients:fixback")])
+    rows.append([InlineKeyboardButton("⬅️ Về bản tóm tắt", callback_data="clients:fixback")])
     return InlineKeyboardMarkup(rows)
 
 
@@ -1969,7 +1969,7 @@ def _match_hidden_lines_kb(uid, client_id, result, pn=None):
                 "📝 Hoàn thiện tin nháp", callback_data="drafts:resume")])
         else:
             rows.append([InlineKeyboardButton(
-                f"📋 Mở tin của {pn}", callback_data="menu:list:0:s:t")])
+                f"📋 Mở danh sách tin của {pn}", callback_data="menu:list:0:s:t")])
     if stale:
         lines.append(
             f"🕰 Đang ẩn <b>{stale}</b> căn quá {matching.STALE_AFTER_DAYS}"
@@ -2741,7 +2741,7 @@ async def client_list_more(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     _, _, s, u_ = q.data.split(":", 3)
-    await q.edit_message_text("Thêm thao tác khách hàng:", reply_markup=InlineKeyboardMarkup([
+    await q.edit_message_text("Thao tác quản lý khách hàng:", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("Lọc", callback_data=f"clients:filter:menu:{s}:{u_}")],
         [InlineKeyboardButton("Thêm khách", callback_data="clients:new")],
         [InlineKeyboardButton("Hoa hồng", callback_data="cms:cur")],

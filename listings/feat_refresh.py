@@ -61,7 +61,7 @@ async def rf_action(update, ctx):
                                       reply_markup=menu_button_keyboard())
             return False
         await q.edit_message_text(
-            "Em đã xác nhận tin còn trống rồi ✓",
+            "Em đã xác nhận căn còn trống. ✓",
             reply_markup=menu_button_keyboard())
         return True
     elif act == "rented":
@@ -89,7 +89,7 @@ async def _handle_refresh_discount(update, ctx, rd, text):
     t = text.strip().lower()
     if t in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("refresh_discount", None)
-        await update.message.reply_text("Ok, giữ nguyên giá ạ.",
+        await update.message.reply_text("Em sẽ giữ nguyên giá thuê.",
                                         reply_markup=menu_button_keyboard())
         return
     val = money.parse_price_answer(text)

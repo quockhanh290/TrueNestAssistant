@@ -40,7 +40,7 @@ async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # A bot with no WhatsApp bridge on its DB (e.g. the Windows bot) would
         # hand out codes no bridge can ever redeem (WATEST 27/11).
         await update.message.reply_text(
-            f"Bot này chưa bật cầu WhatsApp nên chưa liên kết được, {pn} thông cảm nhé.")
+            f"Tính năng kết nối WhatsApp chưa được bật cho bot này nên em chưa thể liên kết tài khoản của {pn}.")
         return
     # Same function as the mini app (Cài đặt › Nối Zalo / WhatsApp).
     r = bl.issue_code(user.id, "whatsapp")

@@ -418,7 +418,7 @@ async def on_post_settings(update, ctx, screen="main"):
                 raise ValueError
             db.update_post_settings(uid, {"location_level": level})
     except (ValueError, KeyError):
-        await q.edit_message_text("Lựa chọn cài đặt không hợp lệ, tôi đã mở lại màn hình.")
+        await q.edit_message_text("Lựa chọn cài đặt không hợp lệ. Em đã mở lại màn hình.")
         data = "postset:main"
     if data == "postset:levels":
         screen = "levels"
@@ -488,7 +488,7 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
         if tab_row:
             kb.append(tab_row)
     kb.append([InlineKeyboardButton(
-        "📋 Copy bài đăng",
+        "📋 Sao chép bài đăng",
         callback_data=f"writecopy:{listing_id}:{lang}")])
     kb.append([InlineKeyboardButton(
         "✏️ Sửa bài đăng",
@@ -672,7 +672,7 @@ async def on_write_copy(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     post = db.get_saved_post(listing_id, lang)
     if not post:
-        await q.edit_message_text("Bài đăng không còn nữa.",
+        await q.edit_message_text("Bài đăng này không còn tồn tại.",
                                   reply_markup=menu_button_keyboard())
         return
     await q.message.reply_text(post)
@@ -819,7 +819,7 @@ async def on_write_gen_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     pn = get_pronoun(uid)
     await q.edit_message_text(
-        f"Đã viết thêm bản ({LANG_LABEL.get(lang, lang)}) rồi {pn} ✓",
+        f"Em đã tạo thêm bài đăng ({LANG_LABEL.get(lang, lang)}) cho {pn}. ✓",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "👀 Xem bài đăng",

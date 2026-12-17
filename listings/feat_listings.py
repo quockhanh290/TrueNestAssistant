@@ -285,7 +285,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                if total == 0 and not has_extra else
                f"Không có tin nào khớp bộ lọc ({desc}) {get_pronoun(uid)} ơi. "
                "Thử nới điều kiện ra nhé?")
-        kb = [[InlineKeyboardButton("❌ Xóa hết lọc",
+        kb = [[InlineKeyboardButton("❌ Xóa bộ lọc",
                                     callback_data="menu:list:0:s:a")]] \
             if has_extra else None
         await q.edit_message_text(
@@ -333,7 +333,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # clear-all row (only when extra filters active)
     if has_extra:
-        kb.append([InlineKeyboardButton("❌ Xóa hết lọc",
+        kb.append([InlineKeyboardButton("❌ Xóa bộ lọc",
                                         callback_data="menu:list:0:s:a")])
 
     nav = []
@@ -738,7 +738,7 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
     uid = update.effective_user.id
     if text.strip().lower() in ("bỏ qua", "bo qua", "skip"):
         ctx.user_data.pop("photo_delete", None)
-        await update.message.reply_text("Ok, giữ nguyên ảnh nhé ✓",
+        await update.message.reply_text("Em sẽ giữ nguyên danh sách ảnh. ✓",
                                         reply_markup=menu_button_keyboard())
         return
     listing = db.get_listing(pd["listing_id"])
@@ -776,7 +776,7 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
 async def photo_delete_keep_cb(update, ctx):
     q = update.callback_query
     await q.answer()
-    await q.edit_message_text("Ok, giữ nguyên ảnh nhé ✓", reply_markup=menu_button_keyboard())
+    await q.edit_message_text("Em sẽ giữ nguyên danh sách ảnh. ✓", reply_markup=menu_button_keyboard())
 
 
 async def photo_delete_confirm_cb(update, ctx):
@@ -809,7 +809,7 @@ async def photo_delete_confirm_cb(update, ctx):
 async def cmd_skip_photo_delete(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """/skip — cancel the photo-delete prompt."""
     if ctx.user_data.pop("photo_delete", None) is not None:
-        await update.message.reply_text("Ok, giữ nguyên ảnh nhé ✓",
+        await update.message.reply_text("Em sẽ giữ nguyên danh sách ảnh. ✓",
                                         reply_markup=menu_button_keyboard())
 
 
