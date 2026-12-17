@@ -1636,7 +1636,7 @@ async def kept_paste_callback(update, ctx):
         names = _held_group_names()
         items = _cancellable_held(uid, payload)
         if not items:
-            await q.edit_message_text("Không còn tin nào trong nhóm này ạ.")
+            await q.edit_message_text("Không còn tin nào trong nhóm này.")
             return
         if action == "cancelkind":
             question_key = payload
@@ -3159,7 +3159,7 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
         row = db.add_photos_to_draft(uid, state.get("draft_id"), file_ids)
         if row:
             _forward_state(ctx, msg, "photos", draft_id=row["id"], album=False)
-            await update.message.reply_text("Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+            await update.message.reply_text("📸 Em đã nhận thêm ảnh cho tin đăng này.")
             return
         action = "route"
     if action == "attach_open":
@@ -3791,7 +3791,7 @@ async def _quiet_photos_expired(uid, ctx, entry):
         return
     if route["kind"] == "join_photo_first":
         db.add_photos_to_draft(uid, route["row"]["id"], photos)
-        await ctx.bot.send_message(chat_id, "Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+        await ctx.bot.send_message(chat_id, "📸 Em đã nhận thêm ảnh cho tin đăng này.")
         return
     if route["kind"] == "ask":
         # L5-E (Khanh quyết 30/11): the kept-post question (no summary card) also gets "Căn mới", as the card case
@@ -7697,7 +7697,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], entry["photos"])
             await ctx.bot.send_message(entry["chat_id"],
-                                       "Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+                                       "📸 Em đã nhận thêm ảnh cho tin đăng này.")
             _log_album_route(entry, key, "join_photo_first")
             return
     buf = _buffers.get(uid)
@@ -8537,7 +8537,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], [file_id])
-            await update.message.reply_text("Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+            await update.message.reply_text("📸 Em đã nhận thêm ảnh cho tin đăng này.")
             return
         if route["kind"] == "ask":
             # Q11 (Khanh 20/11): loose photos in a row are ONE question; a photo that arrives while the question is
@@ -9872,7 +9872,7 @@ async def handle_guided_text(update, ctx, gd, text):
             m = re.search(r"(\d+)", t)
             if not m:
                 await update.message.reply_text(
-                    "Tầng mấy ạ? (vd: 5 — hoặc bấm Bỏ qua)")
+                    "Căn nằm ở tầng mấy ạ? (Ví dụ: 5 — hoặc bấm Bỏ qua)")
                 return True
             answers["floor"] = int(m.group(1))
     elif step == "availability":
@@ -9993,9 +9993,9 @@ async def _guided_finish(uid, ctx, chat_id, gd, q):
            "chat_id": chat_id}
     ctx.user_data.pop("guided", None)
     if q is not None:
-        await q.edit_message_text("Xong! Để em tổng hợp lại nhé ⏳")
+        await q.edit_message_text("Hoàn tất! Em sẽ tổng hợp lại thông tin nhé ⏳")
     else:
-        await ctx.bot.send_message(chat_id, "Xong! Để em tổng hợp lại nhé ⏳")
+        await ctx.bot.send_message(chat_id, "Hoàn tất! Em sẽ tổng hợp lại thông tin nhé ⏳")
     await _process_buffer(uid, buf, ctx,
                           field_overrides=overrides or None)
 

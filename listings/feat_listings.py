@@ -372,7 +372,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 f"{mark}{label}", callback_data=f"flt:{k}:{page}:{fstr}")])
         kb.append([InlineKeyboardButton(
             "⬅️ Quay lại", callback_data=f"menu:list:{page}:{fstr}")])
-        await q.edit_message_text("Lọc theo:", reply_markup=InlineKeyboardMarkup(kb))
+        await q.edit_message_text("Chọn tiêu chí lọc:", reply_markup=InlineKeyboardMarkup(kb))
         return
     if kind == "br":
         title = "Chọn số phòng ngủ:"
@@ -409,7 +409,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         nf = dict(f)
         nf.pop(kind, None)
         kb.append([InlineKeyboardButton(
-            "❌ Bỏ lọc này",
+            "❌ Bỏ điều kiện lọc này",
             callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf) or 's:a')}")])
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại", callback_data=f"menu:list:{page}:{fstr}")])
@@ -494,7 +494,7 @@ def _detail_content(l, page, filt):
         ])
         kb.append([
             InlineKeyboardButton(
-                "💰 Đã cọc",
+                "💰 Đã đặt cọc",
                 callback_data=f"setstatus:{l['id']}:deposited:{page}:{filt}"),
         ])
     elif l["status"] in ("rented", "negotiating", "deposited"):
@@ -649,7 +649,7 @@ async def delete_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not result["ok"]:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
-    await q.edit_message_text("Em đã xóa tin rồi ạ 🗑",
+    await q.edit_message_text("Em đã xóa tin đăng. 🗑",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",
@@ -1192,7 +1192,7 @@ async def on_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     try:
         listing_id, expected_hash = q.data.split(":", 1)[1].rsplit(":", 1)
     except ValueError:
-        await q.edit_message_text("Mô tả vừa đổi, mở lại màn sửa giúp em nhé.")
+        await q.edit_message_text("Mô tả vừa thay đổi, mở lại phần chỉnh sửa giúp em nhé.")
         return
     from db import descsrc
     result = await asyncio.to_thread(
@@ -1204,7 +1204,7 @@ async def on_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
         await q.edit_message_text("Đã cho khách thấy mô tả này."
                                   + ("\n\n" + warning if warning else ""))
     elif result.get("kind") == "conflict":
-        await q.edit_message_text("Mô tả vừa đổi, mở lại màn sửa giúp em nhé.")
+        await q.edit_message_text("Mô tả vừa thay đổi, mở lại phần chỉnh sửa giúp em nhé.")
     else:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
 
@@ -1523,7 +1523,7 @@ async def edit_field_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "Sửa trong ứng dụng",
             web_app=WebAppInfo(url=webapp_url(f"/listings/{c['lid']}/edit")))]]
         await q.edit_message_text(
-            "Số chủ nhà được sửa trong ứng dụng.",
+            "Có thể chỉnh sửa số điện thoại chủ nhà trong ứng dụng.",
             reply_markup=InlineKeyboardMarkup(kb))
         return
     await _prompt_edit_field(q, c["lid"], c["field"], c["page"], c["filt"], ctx)

@@ -181,7 +181,7 @@ async def callback(update, ctx):
     if action == "cancel":
         await q.answer()
         disarm(ctx)
-        await q.edit_message_text("Đã hủy, em không đổi gì ạ.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Đã hủy thao tác. Em chưa thay đổi thông tin.", reply_markup=menu_button_keyboard())
         return
     if action == "redo":
         await q.answer()

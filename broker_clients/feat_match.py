@@ -1807,7 +1807,7 @@ async def match_relay_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     ctx.user_data.pop("relaying", None)
-    await q.edit_message_text("Dạ ok, em hủy rồi nhé.")
+    await q.edit_message_text("Em đã hủy thao tác.")
 
 
 async def _handle_relay_message(update, ctx, rl, text):
@@ -1816,7 +1816,7 @@ async def _handle_relay_message(update, ctx, rl, text):
     t = (text or "").strip()
     if t.lower() in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("relaying", None)
-        await update.message.reply_text("Dạ ok, em hủy rồi nhé.")
+        await update.message.reply_text("Em đã hủy thao tác.")
         return
     if not t:
         return

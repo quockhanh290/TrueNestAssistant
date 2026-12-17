@@ -222,7 +222,7 @@ async def client_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     page = int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 0
     if kind == "menu":
         rows = [[InlineKeyboardButton("Lọc theo trạng thái", callback_data=f"clients:filter:status:{s}:{u_}"),
-                 InlineKeyboardButton("Lọc độ gấp", callback_data=f"clients:filter:urgency:{s}:{u_}")],
+                 InlineKeyboardButton("Lọc theo mức độ gấp", callback_data=f"clients:filter:urgency:{s}:{u_}")],
                 [InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:0:{s}:{u_}")]]
         await q.edit_message_text("Chọn loại bộ lọc:", reply_markup=InlineKeyboardMarkup(rows))
         return
@@ -1644,7 +1644,7 @@ async def _edit_field_prompt(q, ctx, uid, client_id, c, field):
         ]
         kb.append([InlineKeyboardButton(
             "⬅️ Quay lại", callback_data=f"client:edit:{client_id}")])
-        await q.edit_message_text("Chọn mức gấp:",
+        await q.edit_message_text("Chọn mức độ gấp:",
                                   reply_markup=InlineKeyboardMarkup(kb))
         return
     if field == "gender":
@@ -2345,7 +2345,7 @@ async def enrich_page_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def enrich_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    await q.edit_message_text("Thao tác với tin này:", reply_markup=InlineKeyboardMarkup([
+    await q.edit_message_text("Chọn thao tác với tin đăng này:", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Hoàn tất tin này →", callback_data="enrich:next")],
         [InlineKeyboardButton("⏭️ Bỏ qua tin này", callback_data="enrich:skip")],
         [InlineKeyboardButton("🏁 Kết thúc cập nhật", callback_data="enrich:done")],
