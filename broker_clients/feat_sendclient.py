@@ -921,7 +921,7 @@ async def s2c_followup(update, ctx):
     if (prior.get("followup_question_id") == question_id
             and prior.get("followup_answered")):
         await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
+            f"{get_pronoun(uid).capitalize()} đã xử lý mục này trước đó.")
         return
     c = await require_owned_client(q, ctx, uid, client_id, "send2client")
     if not c:
@@ -974,7 +974,7 @@ async def s2c_nochoice(update, ctx):
         return
     if s2c.get("followup_answered"):
         await q.edit_message_text(
-            f"{pn.capitalize()} đã xử lý câu này rồi ạ.")
+            f"{pn.capitalize()} đã xử lý mục này trước đó.")
         return
     # Close the session as before: a lingering "send2client" key routes later posts to
     # "other_flow" (bot.py:878).  A second tap then finds no session and writes nothing.
@@ -1017,7 +1017,7 @@ async def s2c_chose(update, ctx):
         return
     if s2c.get("followup_answered"):
         await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
+            f"{get_pronoun(uid).capitalize()} đã xử lý mục này trước đó.")
         return
     s2c["followup_answered"] = True
     l = db.get_listing(listing_id)

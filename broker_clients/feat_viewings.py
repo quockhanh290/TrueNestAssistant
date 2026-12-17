@@ -1322,7 +1322,7 @@ async def vw_outcome_happened(update, ctx):
         return
     if not result["changed"]:
         await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
+            f"{get_pronoun(uid).capitalize()} đã xử lý mục này trước đó.")
         return
     await q.edit_message_text("Đã ghi: buổi xem có diễn ra ✓")
     viewing = db.get_viewing(vid) or {}
