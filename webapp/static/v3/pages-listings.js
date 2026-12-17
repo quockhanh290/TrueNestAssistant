@@ -386,7 +386,7 @@
     function attnIds() { var out = []; view().forEach(function (l) { confirmMembers(l).forEach(function (m) { out.push(String(m.id)); }); }); return out; }
     function enterSelect(ids, purpose) {
       selectPurpose = purpose === 'confirm' ? 'confirm' : 'send';
-      pageEl.toggleAttribute('data-confirm', selectPurpose === 'confirm');
+      if (selectPurpose === 'confirm') pageEl.setAttribute('data-confirm', ''); else pageEl.removeAttribute('data-confirm');
       if (selectPurpose === 'send') { if (sendLoad === 'error') loadSendable(); loadHidden(); }
       /* RANUT 08/12: màn rộng tự mở chi tiết căn đầu bên phải; nút đáy là của trang trên cùng nên «Tiếp (n)» bị nút
        * «Gửi khách» của căn đó che, môi giới gửi 1 căn thay vì các căn đã chọn. Vào chế độ chọn thì đóng khung chi tiết. */
