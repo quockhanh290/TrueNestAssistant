@@ -693,7 +693,7 @@ async def s2c_lang(update, ctx):
             return
         rows = [[InlineKeyboardButton(label, callback_data=f"send2client:lang:{code}")]
                 for code, label in S2C_LANGS]
-        rows.append([InlineKeyboardButton("⬅️ Quay lại tin đã soạn",
+        rows.append([InlineKeyboardButton("⬅️ Về tin nhắn đã soạn",
                                           callback_data="send2client:back")])
         fallback_name = "khách"
         await q.edit_message_text(
@@ -1043,7 +1043,7 @@ async def s2c_chose(update, ctx):
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(
-                "🕓 Chưa có giờ, lưu căn đã chọn",
+                "🕓 Lưu căn đã chọn, chưa đặt giờ xem",
                 callback_data=f"send2client:chooselater:{listing_id}")],
             [InlineKeyboardButton(
                 "❌ Hủy",
