@@ -400,7 +400,7 @@ def _paste_confirm_text(parsed, pronoun=None):
     lines.append(
         f"👤 Tên: <b>{client_html(parsed.get('name') or '(chưa rõ)')}</b>")
     lines.append(
-        f"📱 SĐT: <b>{client_html(parsed.get('phone') or '(chưa có)')}</b>")
+        f"📱 Số điện thoại: <b>{client_html(parsed.get('phone') or '(chưa có)')}</b>")
     if req.get("contacts"):
         # CLIENTREAD (Khanh 28/11): how the renter asks to be reached (Telegram/Facebook/Zalo...).
         lines.append(f"💬 Liên hệ: <b>{client_html(', '.join(req['contacts']))}</b>")
@@ -413,7 +413,7 @@ def _paste_confirm_text(parsed, pronoun=None):
         area_label = req.get("district") or req.get("ward") or "(chưa rõ)"
     lines.append(f"📍 Khu vực: <b>{client_html(area_label)}</b>")
     if req.get("preferred_buildings"):
-        lines.append(f"🏢 Tòa ưu tiên: <b>{client_html(', '.join(req['preferred_buildings']))}</b>")
+        lines.append(f"🏢 Tòa nhà ưu tiên: <b>{client_html(', '.join(req['preferred_buildings']))}</b>")
     excluded = client_rules.excluded_labels(req.get("excluded_areas"))
     if excluded:
         lines.append(f"🚫 Không nhận: <b>{client_html(', '.join(excluded))}</b>")
@@ -424,7 +424,7 @@ def _paste_confirm_text(parsed, pronoun=None):
         lines.append(f"📆 Thuê: <b>{client_html(client_rules.lease_text(req))}</b>")
     wants = client_rules.client_wants_labels(req)
     if wants:
-        lines.append(f"✨ Cần thêm: <b>{client_html(' · '.join(wants))}</b>")
+        lines.append(f"✨ Yêu cầu thêm: <b>{client_html(' · '.join(wants))}</b>")
     if req.get("soft_needs"):
         lines.append(f"📝 Ghi chú: <b>{client_html(' · '.join(req['soft_needs']))}</b>")
     if parsed.get("area_outside"):
@@ -432,7 +432,7 @@ def _paste_confirm_text(parsed, pronoun=None):
             parsed["area_outside"], pronoun)))
     if parsed.get("area_unknown"):
         lines.append(client_html(client_rules.area_unknown_text(parsed["area_unknown"], pronoun)))
-    lines.append(f"{urg_e} Độ gấp: <b>{urg_l}</b>")
+    lines.append(f"{urg_e} Mức độ gấp: <b>{urg_l}</b>")
     return "\n".join(lines)
 
 
@@ -1399,7 +1399,7 @@ def _client_detail_text(c, pn):
     from db import viewings as viewing_rules
     n_viewed = len(viewing_rules.seen_listing_ids(c))
     if n_viewed:
-        lines.append(f"🏠 Đã gửi/xem: {n_viewed} tin")
+        lines.append(f"🏠 Đã gửi hoặc đã xem: {n_viewed} tin")
     viewings = db.client_viewings(c["id"], broker_id=c.get("broker_id"))
     upcoming = [(v, viewing_rules.viewing_state(v)) for v in viewings]
     upcoming = [(v, state) for v, state in upcoming

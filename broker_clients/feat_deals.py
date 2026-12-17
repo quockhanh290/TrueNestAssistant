@@ -241,7 +241,7 @@ async def _handle_edit_deal(update, ctx, state, text):
         result = write_core.preview_deal_edit(uid, state["deal_id"], state["field"], text)
     except db.FieldError as exc:
         prompts = {"commission_vnd": f"Số hoa hồng chưa đúng, {get_pronoun(uid)} nhập lại giúp em nhé.",
-                   "closed_at": f"Ngày chưa đúng hoặc ở tương lai, {get_pronoun(uid)} nhập lại dd/mm/yyyy nhé.",
+                   "closed_at": f"Ngày không hợp lệ hoặc nằm trong tương lai. {get_pronoun(uid)} nhập lại theo định dạng dd/mm/yyyy nhé.",
                    "notes": f"Ghi chú tối đa 500 ký tự, {get_pronoun(uid)} nhập lại giúp em nhé."}
         await update.message.reply_text(prompts.get(exc.field, "Dữ liệu chưa đúng."))
         return True

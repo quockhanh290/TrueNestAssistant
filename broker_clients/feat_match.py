@@ -1826,7 +1826,7 @@ async def _handle_relay_message(update, ctx, rl, text):
         return
     if not db.match.request_open(r):
         ctx.user_data.pop("relaying", None)
-        await update.message.reply_text("Yêu cầu này đã đóng, em không chuyển tin được nữa.")
+        await update.message.reply_text("Yêu cầu này đã đóng. Em không thể chuyển tin được nữa.")
         return
     if rl.get("to_id") in _group_gate.excluded_ids():     # REMINDGATE2: recipient left the test group meanwhile
         ctx.user_data.pop("relaying", None)
@@ -1868,7 +1868,7 @@ def _contact_card(broker):
     if b.get("username"):
         lines.append(f"📱 Telegram: @{b['username']}")
     if b.get("phone"):
-        lines.append(f"📞 SĐT: {b['phone']}")
+        lines.append(f"📞 Số điện thoại: {b['phone']}")
     if b.get("zalo"):
         lines.append(f"💬 Zalo: {b['zalo']}")
     return "\n".join(lines)

@@ -3077,7 +3077,7 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
         rows = [[InlineKeyboardButton(numbered_label(i + 1, t["label"] or "bài đang giữ"),
                                       callback_data=f"editval:bridgejoin:pick:{hold_id}:{i}")]
                 for i, t in enumerate(targets)]
-        rows.append([InlineKeyboardButton("Không bài nào", callback_data=f"editval:bridgejoin:no:{hold_id}")])
+        rows.append([InlineKeyboardButton("Không tin nào", callback_data=f"editval:bridgejoin:no:{hold_id}")])
         with relay_as("join_ask"):
             await ctx.bot.send_message(
                 chat_id, f"{len(file_ids)} ảnh này là của bài nào {pn}?",
@@ -8734,7 +8734,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             value = None
         maximum = 10 if field == "bedrooms" else 20
         if value is None or value < 0 or value > maximum:
-            await retry_missing(f"{get_pronoun(uid).capitalize()} nhập một con số hợp lệ giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} nhập một con số hợp lệ giúp em nhé.")
             return
         parsed[field] = value
         if field == "bedrooms" and value == 0:
@@ -8784,7 +8784,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             except ValueError:
                 value = None
         if value is None or (field == "min_lease_months" and not 1 <= value <= 60) or (field == "deposit_months" and not 0 <= value <= 12):
-            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn số tháng hợp lệ giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn số tháng hợp lệ giúp em nhé.")
             return
         parsed[field] = value
         success_message = "Đã nhận thời hạn/cọc ✓"

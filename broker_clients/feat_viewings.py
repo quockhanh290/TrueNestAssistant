@@ -671,7 +671,7 @@ def rented_listing_viewings_notice(uid, listing_id, limit=4):
                      f" ({v['status_label']})")
         rows.append([InlineKeyboardButton(numbered_label(i, "Hủy lịch " + name), callback_data=f"vw:del:{v['id']}")])
     if len(open_vws) > limit:
-        lines.append(f"Còn {len(open_vws) - limit} lịch khác trong app.")
+        lines.append(f"Còn {len(open_vws) - limit} lịch khác trong ứng dụng.")
     lines.append("\n" + deal_outcome.RENTED_VIEWINGS_ASK_VI.format(Pn=pn.capitalize()))
     rows.append([InlineKeyboardButton("Xem lịch trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
     return "\n".join(lines), InlineKeyboardMarkup(rows)

@@ -62,7 +62,7 @@ PAIRS = [
     ("Còn {len(deals) - 4} giao dịch khác — xem toàn bộ trong app web.", "{len(deals) - 4} more transactions — see them all in the web app."),
     ("Tháng này chưa có giao dịch nào. Khi khách chốt thuê, {pn} bấm <b>📝 Ghi giao dịch</b> bên dưới, chọn khách và căn rồi gõ số hoa hồng (vd: 8tr), em cộng tổng giúp {pn}. Báo em «căn … cho thuê rồi» thì em cũng hỏi ghi giao dịch luôn.",
      "No transactions this month yet. When a client signs, tap <b>📝 Record transaction</b> below, pick the client and listing, then type the commission (e.g. 8M) and I'll add up the total. If you tell me «listing … is rented», I'll ask to record the transaction too."),
-    ("Ngày chưa đúng hoặc ở tương lai, {get_pronoun(uid)} nhập lại dd/mm/yyyy nhé.", "That date isn't valid or is in the future. Please enter it again as dd/mm/yyyy."),
+    ("Ngày không hợp lệ hoặc nằm trong tương lai. {get_pronoun(uid)} nhập lại theo định dạng dd/mm/yyyy nhé.", "That date isn't valid or is in the future. Please enter it again as dd/mm/yyyy."),
     ("Ghi chú tối đa 500 ký tự, {get_pronoun(uid)} nhập lại giúp em nhé.", "Notes can be up to 500 characters. Please enter them again."),
     ("Lưu thay đổi này?", "Save this change?"),
     ("Bản xem trước này đã cũ, {get_pronoun(uid)} bấm Lưu ở bản mới nhất nhé.", "This preview is out of date. Please tap Save on the latest one."),

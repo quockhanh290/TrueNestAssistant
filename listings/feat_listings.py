@@ -295,7 +295,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     lines = [f"<b>📋 Tin của {get_pronoun(uid)} ({total}):</b>"]
     if has_extra or f.get("s", "a") != "a":
-        lines.append(f"🔍 Đang lọc: {desc}")
+        lines.append(f"🔍 Bộ lọc hiện tại: {desc}")
     kb = []
 
     # row 1: status quick filters
