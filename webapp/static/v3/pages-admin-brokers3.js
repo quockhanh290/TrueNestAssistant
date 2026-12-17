@@ -100,7 +100,7 @@
     return '<label class="adm-brokers__search">' + ic('search', 20) + '<input type="search" data-brokers-q value="' + esc(q) + '" placeholder="Tìm theo tên hoặc số điện thoại" autocomplete="off" aria-label="Tìm môi giới"></label>';
   }
   function noteHtml(ready) {
-    return '<p class="adm-brokers__note">Cột phải: số căn đang đăng. Nhãn «Cần chú ý»: nợ phí quá hạn, im quá số ngày đã đặt, có tin bị báo sai chưa xử lý, bỏ lỡ khách TrueNest, sót deal, lịch xem quá giờ chưa ghi kết quả, điểm khách chấm thấp, hoặc Premium sắp hết hạn.' +
+    return '<p class="adm-brokers__note">Cột phải: số căn đang đăng. Nhãn «Cần chú ý»: nợ phí quá hạn, không hoạt động quá số ngày đã đặt, có tin bị báo sai chưa xử lý, bỏ lỡ khách TrueNest, chưa ghi nhận giao dịch, lịch xem quá giờ chưa ghi kết quả, điểm đánh giá của khách thấp, hoặc Premium sắp hết hạn.' +
       (ready && ready.outside_group ? ' Nhãn «Ngoài nhóm» cho biết môi giới đã rời nhóm thử nghiệm.' : '') + '</p>';
   }
 
@@ -122,11 +122,11 @@
     }
     function listBlock() {
       var d = st.data;
-      if (!d.totals || !d.totals.all) return UI.msg('users', 'Chưa có môi giới nào', 'Khi có người mở bot và đăng ký, họ sẽ hiện ở đây cùng số căn và hoạt động.');
+      if (!d.totals || !d.totals.all) return UI.msg('users', 'Chưa có môi giới nào', 'Khi có môi giới mở bot và đăng ký, hồ sơ sẽ hiển thị tại đây cùng số căn và thông tin hoạt động.');
       if (!st.items.length) {
-        return UI.msg('search', 'Không tìm thấy', st.q ? 'Không có môi giới nào khớp «' + esc(st.q) + '». Thử gõ một phần tên hoặc vài số cuối.' : 'Không có môi giới nào khớp bộ lọc này.');
+        return UI.msg('search', 'Không tìm thấy', st.q ? 'Không có môi giới nào phù hợp với «' + esc(st.q) + '». Thử nhập một phần tên hoặc vài số cuối.' : 'Không có môi giới nào phù hợp với bộ lọc này.');
       }
-      return '<div class="adm-brokers__sec">' + num(d.total) + ' môi giới · hoạt động gần nhất trước</div><div class="adm-brokers__card">' + headRow() + st.items.map(rowHtml).join('') + '</div>' +
+      return '<div class="adm-brokers__sec">' + num(d.total) + ' môi giới · hoạt động gần nhất lên trước</div><div class="adm-brokers__card">' + headRow() + st.items.map(rowHtml).join('') + '</div>' +
         (st.items.length < d.total ? '<div class="adm-brokers__more" data-b-more></div>' : '') + noteHtml(d.flags_ready);
     }
     function full(d) {
@@ -203,7 +203,7 @@
   function dmy(ts) { var v = vnDate(ts); return v.d + '/' + v.m + '/' + v.y; }
   function dmOf(iso) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[2]) + '/' + Number(m[1]) : ''; }
   function lateTile(late) {
-    if (!late || (!late.share_total && !late.renter_total)) return dtile('Xác nhận trễ', 'clock', '—', 'chưa có buổi nào trong 30 ngày');
+    if (!late || (!late.share_total && !late.renter_total)) return dtile('Xác nhận trễ', 'clock', '—', 'chưa có buổi xem nào trong 30 ngày');
     return dtile('Xác nhận trễ', 'clock', num(late.share_late) + ' <small>/ ' + num(late.share_total) + ' khách riêng</small>',
       num(late.renter_late) + ' / ' + num(late.renter_total) + ' khách TrueNest · 30 ngày', late.share_hot || late.renter_hot ? 'hot' : '');
   }
@@ -232,15 +232,15 @@
     var chans = (b.channels || ['telegram']).map(function (c) { return CHANNEL[c] || c; }).join(' · ');
     var kv = '<div class="adm-brokers__card adm-brokers__o4">' +
       '<div class="adm-brokers__kv">' + ic('phone', 18) + '<span>Điện thoại</span><b>' + esc(b.phone || '—') + '</b></div>' +
-      '<div class="adm-brokers__kv">' + ic('messageCircle', 18) + '<span>Kênh dùng</span><b>' + esc(chans) + '</b></div>' +
-      '<div class="adm-brokers__kv">' + ic('clock', 18) + '<span>Hoạt động cuối</span><b>' + esc(ago(b.last_active_at)) + '</b></div></div>';
+      '<div class="adm-brokers__kv">' + ic('messageCircle', 18) + '<span>Kênh sử dụng</span><b>' + esc(chans) + '</b></div>' +
+      '<div class="adm-brokers__kv">' + ic('clock', 18) + '<span>Hoạt động gần nhất</span><b>' + esc(ago(b.last_active_at)) + '</b></div></div>';
     var debt = b.debt || {}, rate = b.rating || {};
     var tiles = '<div class="adm-brokers__o5"><div class="adm-brokers__sec">Số liệu</div><div class="adm-brokers__tiles adm-brokers__tiles--d">' +
       dtile('Căn đang đăng', 'home', num(b.listings_open), 'trên tổng ' + num(b.listings_total) + ' căn') +
       dtile('Căn mới 7 ngày', 'plus', num(b.listings_new_7d), num(b.listings_new_30d) + ' căn trong 30 ngày') +
       dtile('Gửi khách', 'send', num(b.sends_30d), 'lần gửi trong 30 ngày') +
       dtile('Khách', 'user', num(b.clients), 'đang theo dõi') +
-      dtile('Lịch xem', 'calendar', num(b.viewings_booked_30d) + ' <small>đặt</small>', num(b.viewings_done_30d) + ' đã xem · 30 ngày') +
+      dtile('Lịch xem', 'calendar', num(b.viewings_booked_30d) + ' <small>đã đặt</small>', num(b.viewings_done_30d) + ' đã xem · 30 ngày') +
       lateTile(data.late) +
       dtile('Deal đã chốt', 'check', num(b.deals), 'từ khi tham gia', b.deals ? 'ok' : '') +
       dtile('Nợ phí', 'circleDollar', debt.total_vnd ? money(debt.total_vnd) + ' <small>tr</small>' : '0', debt.total_vnd ? 'chưa thanh toán' : 'không nợ', debt.total_vnd ? 'hot' : '') +
@@ -248,7 +248,7 @@
     var links = data.links || {};
     var navs = '<div class="adm-brokers__o7"><div class="adm-brokers__sec">Xem tiếp</div><div class="adm-brokers__card">' +
       nav(links.timeline || '/admin/timeline/broker/' + b.broker_id, 'clock', 'Dòng thời gian', 'Các cặp khách và môi giới này', '') +
-      nav(links.reviews || '/admin/reviews/' + b.broker_id, 'star' in UI.ICON ? 'star' : 'users', 'Đánh giá', rate.n ? num(rate.n) + ' lượt khách chấm' : 'Chưa có lượt chấm nào',
+      nav(links.reviews || '/admin/reviews/' + b.broker_id, 'star' in UI.ICON ? 'star' : 'users', 'Đánh giá', rate.n ? num(rate.n) + ' lượt khách đánh giá' : 'Chưa có lượt đánh giá nào',
         rate.avg != null ? String(Number(rate.avg).toFixed(1)).replace('.', ',') + ' ★' : '—') + '</div></div>';
     return '<div class="adm-brokers__cols"><div class="adm-brokers__l">' + head + alert + kv + navs + '</div><div class="adm-brokers__r">' + tiles +
       '<div class="adm-brokers__o6" data-b-charts></div></div></div>';

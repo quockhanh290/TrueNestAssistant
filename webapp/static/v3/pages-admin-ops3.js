@@ -50,7 +50,7 @@
 
   /* ---------------------------------------------------------------- bon trang thai */
   function failHtml(e) {
-    if (e && e.status === 401) return UI.msg('lock', 'Phiên đã hết hạn', 'Đóng mini app rồi mở lại từ bot ops để đăng nhập lại.', '', 'alert');
+    if (e && e.status === 401) return UI.msg('lock', 'Phiên đã hết hạn', 'Đóng Mini App rồi mở lại từ bot ops để đăng nhập lại.', '', 'alert');
     if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
     if (e && e.status === 404) return UI.msg('search', 'Không còn sự kiện này', 'Sự kiện này không còn trong nhật ký.', '', 'alert');
     return UI.msg('wifi', 'Không tải được', 'Mất kết nối mạng. Kiểm tra mạng rồi thử lại.',
@@ -76,7 +76,7 @@
     var sys = !g.broker_id, name = sys ? SYS : (g.broker_name || 'Môi giới ' + g.broker_id);
     return '<button type="button" class="adm-ops__mgrow" data-mg="' + (sys ? 'none' : esc(g.broker_id)) + '" data-mg-name="' + esc(name) + '">' +
       '<span class="adm-ops__av adm-ops__av--' + (sys ? 'sys' : AV[i % 6]) + '">' + (sys ? ic('settings', 18) : esc(ini(name))) + '</span>' +
-      '<span class="adm-ops__mgb"><b>' + esc(name) + '</b><span>' + (sys ? 'Không gắn môi giới · ' : '') + nf.format(g.events) + ' sự kiện · ' + nf.format(g.errors) + ' lỗi</span>' +
+      '<span class="adm-ops__mgb"><b>' + esc(name) + '</b><span>' + (sys ? 'Không gắn với môi giới · ' : '') + nf.format(g.events) + ' sự kiện · ' + nf.format(g.errors) + ' lỗi</span>' +
       '<span>' + esc(g.last_title || '') + '</span></span>' +
       '<span class="adm-ops__mgr"><span class="n' + (g.open ? '' : ' z') + '">' + nf.format(g.open) + '</span><small>đang mở</small></span>' +
       '<span class="adm-ops__chev">' + ic('chevron', 18) + '</span></button>';
@@ -86,7 +86,7 @@
   function sentRow(m) {
     var path = '/admin/ops/' + encodeURIComponent(m.event_id);
     var icon = iconOf(m.text);
-    var where = m.topic ? 'Chủ đề ' + (TOPIC[m.topic] || m.topic) + ' · bot ops' : 'Không chủ đề · bot môi giới';
+    var where = m.topic ? 'Chủ đề ' + (TOPIC[m.topic] || m.topic) + ' · bot ops' : 'Không có chủ đề · bot môi giới';
     return '<a class="adm-ops__sentrow" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' +
       '<span class="adm-ops__ic">' + (icon ? esc(icon) : ic('send', 16)) + '</span>' +
       '<span class="adm-ops__b"><b>' + esc(m.title) + '</b><span>' + esc(where) + '</span>' +
@@ -253,9 +253,9 @@
       if (s.step === 'created') return stepHtml(d.level === 'crit' || d.level === 'error' ? 'bad' : '', 'alert', 'Tạo', 'Hệ thống ghi nhận sự kiện', s.at);
       if (s.step === 'notified') return stepHtml(s.delivered === 'ok' ? '' : 'bad', 'send', 'Báo',
         (s.topic ? 'Bot ops nhắn cho Khanh (chủ đề ' + (TOPIC[s.topic] || s.topic) + '), ' : 'Bot nhắn cho Khanh, ') + (s.delivered === 'ok' ? 'gửi được' : 'gửi lỗi'), s.at);
-      if (s.step === 'action') return stepHtml(s.ok ? '' : 'bad', 'user', 'Khanh bấm', 'Khanh bấm «' + (s.label || s.action) + '»' + (s.ok ? '' : ', không làm được (' + (s.result || '?') + ')'), s.at);
+      if (s.step === 'action') return stepHtml(s.ok ? '' : 'bad', 'user', 'Khanh bấm', 'Khanh bấm «' + (s.label || s.action) + '»' + (s.ok ? '' : ', thao tác thất bại (' + (s.result || '?') + ')'), s.at);
       if (s.step === 'closed') {
-        var sub = s.how === 'auto' ? 'Tự đóng: tín hiệu không còn' : s.how === 'dismissed' ? 'Khanh bấm «Bỏ qua»' : 'Đã xử lý bằng nút «' + (s.label || s.action || '?') + '»';
+        var sub = s.how === 'auto' ? 'Tự đóng: không còn tín hiệu' : s.how === 'dismissed' ? 'Khanh bấm «Bỏ qua»' : 'Đã xử lý bằng nút «' + (s.label || s.action || '?') + '»';
         return stepHtml('ok', 'check', 'Xử lý', sub, s.at);
       }
       return '';
@@ -277,7 +277,7 @@
     (d.messages || []).forEach(function (m) {
       pm += '<div class="adm-ops__sech"><span>Tin đã gửi cho Khanh</span><small>' + esc((m.topic ? 'Chủ đề ' + (TOPIC[m.topic] || m.topic) + ' · ' : '') + hm(m.at)) + '</small></div>' +
         '<div class="adm-ops__card"><p class="adm-ops__msg">' + esc(m.text) + '</p>' +
-        (m.delivered === 'fail' ? '<div class="adm-ops__mask" style="color:var(--b-urgent)">Gửi lỗi: ' + esc(m.send_error || '?') + '</div>' : '') +
+        (m.delivered === 'fail' ? '<div class="adm-ops__mask" style="color:var(--b-urgent)">Gửi thất bại: ' + esc(m.send_error || '?') + '</div>' : '') +
         '<div class="adm-ops__mask">' + EYEOFF + '<span>Đã che: token hiện ***, số điện thoại hiện 090***.</span></div></div>';
     });
     if ((d.tech || []).length) {
@@ -297,15 +297,15 @@
     if (d.broker_id) {
       var bp = '/admin/brokers/' + encodeURIComponent(d.broker_id);
       var tp = d.request_id ? '/admin/timeline/' + encodeURIComponent(d.request_id) + '/' + encodeURIComponent(d.broker_id) : '/admin/timeline/broker/' + encodeURIComponent(d.broker_id);
-      pl += '<div class="adm-ops__sech"><span>Mở thêm</span></div><div class="adm-ops__card">' +
+      pl += '<div class="adm-ops__sech"><span>Thông tin liên quan</span></div><div class="adm-ops__card">' +
         '<a class="adm-ops__link" href="' + U3.href(bp) + '" data-go="' + esc(bp) + '"><span class="adm-ops__ic">' + ic('users', 18) + '</span><span class="adm-ops__b"><b>Xem môi giới</b><span>' + esc(who(d)) + ' · hồ sơ, gói, lần cuối dùng bot</span></span><span class="adm-ops__chev">' + ic('chevron', 18) + '</span></a>' +
-        '<a class="adm-ops__link" href="' + U3.href(tp) + '" data-go="' + esc(tp) + '"><span class="adm-ops__ic">' + ic('clock', 18) + '</span><span class="adm-ops__b"><b>Dòng thời gian</b><span>Từng bước giữa môi giới này và khách</span></span><span class="adm-ops__chev">' + ic('chevron', 18) + '</span></a></div>';
+        '<a class="adm-ops__link" href="' + U3.href(tp) + '" data-go="' + esc(tp) + '"><span class="adm-ops__ic">' + ic('clock', 18) + '</span><span class="adm-ops__b"><b>Dòng thời gian</b><span>Các bước tương tác giữa môi giới này và khách</span></span><span class="adm-ops__chev">' + ic('chevron', 18) + '</span></a></div>';
     }
     /* ADMINWIDE 07/12: khung rộng chia hai cột theo mẫu 08 — trái: tin đã gửi + diễn biến; phải: chi tiết kỹ thuật + liên quan + mở thêm. Khung hẹp giữ thứ tự cũ. */
     if (document.documentElement.getAttribute('data-shell') === 'wide') {
       h += '<div class="adm-ops__col">' + pm + ps + '</div><div class="adm-ops__col">' + pt + pr + pl + '</div>';
     } else h += pm + pt + ps + pr + pl;
-    return h + '<p class="adm-ops__note">Chỉ đọc. Muốn xử lý, dùng nút trên tin của bot ops.</p>';
+    return h + '<p class="adm-ops__note">Chỉ xem. Để xử lý, dùng nút trên tin nhắn của bot ops.</p>';
   }
   var SK_DETAIL = UI.skWrap('<div style="margin:10px 4px">' + UI.sb('80%', 22) + UI.sb('50%', 12, 'margin-top:12px') + '</div><div class="adm-ops__card" style="margin-top:18px;padding:14px">' +
     UI.sb('95%', 12) + UI.sb('88%', 12, 'margin-top:8px') + UI.sb('60%', 12, 'margin-top:8px') + '</div><div class="adm-ops__card" style="margin-top:18px">' + SK_ROWS.split('</div>').slice(0, 3).join('</div>') + '</div>');

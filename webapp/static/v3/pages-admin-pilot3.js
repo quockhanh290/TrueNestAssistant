@@ -69,13 +69,13 @@
   function noteHtml(d) {
     var un = unmeasured(d.tasks).map(function (t) { return t.label; });
     return '<p class="adm-brokers__note">Danh sách gồm thành viên nhóm đã nhắn Daisy ít nhất một lần; người chưa từng nhắn bot thì không có dữ liệu. ' +
-      'Ngày hiện là lần đầu mở Daisy (Telegram không cho biết ngày vào nhóm). ' +
+      'Ngày hiển thị là ngày mở Daisy lần đầu (Telegram không cho biết ngày vào nhóm). ' +
       (un.length ? 'Không đo được tự động, không tính vào ' + num(d.measured_n) + ' việc: ' + esc(un.join(', ')) + '.' : '') + '</p>';
   }
   function stateNote(g) {
     if (!g || g.state === 'on') return '';
     return '<div class="adm-brokers__alert">' + ic('alert', 20) + '<div>' + (g.state === 'off'
-      ? 'Cổng nhóm thử nghiệm đang tắt: bot không hỏi Telegram ai trong nhóm, nên danh sách chỉ gồm người đã được kiểm khi cổng còn bật.'
+      ? 'Cổng nhóm thử nghiệm đang tắt: bot không kiểm tra thành viên nhóm trên Telegram, nên danh sách chỉ gồm người đã được kiểm tra khi cổng còn bật.'
       : 'Cổng nhóm đang bật nhưng chưa có mã nhóm: mọi môi giới đều bị chặn.') + '</div></div>';
   }
   /* Diem ket dau vao: khong phai viec cua moi gioi, chi la ai dung o cong nhom / cong Dieu khoan truoc viec dau tien. */
@@ -83,12 +83,12 @@
     if (!f) return '';
     var terms = f.terms_pending == null ? tile('Chưa đồng ý Điều khoản', 'lock', '<span class="adm-pilot__na">Không áp dụng</span>', 'cổng đồng ý đang tắt')
       : tile('Chưa đồng ý Điều khoản', 'lock', num(f.terms_pending), 'thành viên đã mở Daisy', f.terms_pending ? 'hot' : '');
-    return '<div class="adm-brokers__sec">Kẹt trước khi bắt đầu</div><div class="adm-brokers__tiles">' +
+    return '<div class="adm-brokers__sec">Chưa thể bắt đầu</div><div class="adm-brokers__tiles">' +
       tile('Kẹt ở cổng nhóm', 'alert', num(f.gate_out), 'bị chặn vì chưa vào nhóm, hoặc đã rời nhóm', f.gate_out ? 'hot' : '') + terms + '</div>';
   }
   function listHtml(d) {
     var t = d.totals || {}, n = d.measured_n || 0, all = (d.tasks || []).length;
-    var head = '<p class="adm-brokers__sub">' + num(all) + ' việc cần thử · ' + num(n) + ' việc đo được tự động</p>' + stateNote(d.group) +
+    var head = '<p class="adm-brokers__sub">' + num(all) + ' việc cần thử · ' + num(n) + ' việc có thể đo lường tự động</p>' + stateNote(d.group) +
       '<div class="adm-brokers__tiles">' + groupTile(d.group) +
       tile('Đã mở Daisy', 'messageCircle' in UI.ICON ? 'messageCircle' : 'users', num(t.opened), 'thành viên đã nhắn bot') +
       tile('Làm đủ ' + n + ' việc', 'check', num(t.all_done), 'trong ' + num(n) + ' việc đo được', t.all_done ? 'ok' : '') + '</div>' +
@@ -96,7 +96,7 @@
     var brokers = d.brokers || [], meta = {};
     (d.tasks || []).forEach(function (x) { meta[x.code] = x; });
     if (!brokers.length) {
-      return head + UI.msg('users', 'Chưa có thành viên nào mở Daisy', 'Khi một thành viên nhóm thử nghiệm nhắn bot lần đầu, họ hiện ở đây cùng số việc đã làm.') + noteHtml(d);
+      return head + UI.msg('users', 'Chưa có thành viên nào mở Daisy', 'Khi một thành viên nhóm thử nghiệm nhắn bot lần đầu, họ sẽ xuất hiện ở đây cùng số việc đã làm.') + noteHtml(d);
     }
     return head + '<div class="adm-brokers__sec">' + num(brokers.length) + ' thành viên · số việc đã làm trên ' + num(n) + '</div>' +
       '<div class="adm-brokers__card">' + brokers.map(function (b) { return rowHtml(b, n, meta); }).join('') + '</div>' + noteHtml(d);

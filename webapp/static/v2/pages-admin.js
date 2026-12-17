@@ -905,7 +905,7 @@
     var h = UI.load(box, function () { return API.adminKhoMetrics(days); }, function (m) {
       var f = m.funnel || [];
       if (!f.length || !f[0].count) return '';
-      var out = UI.sec('Phễu: từ xem danh mục tới chốt thuê') + '<div class="kr-chart">' + funnelHtml(f) + '</div>' +
+      var out = UI.sec('Phễu: từ xem danh mục đến chốt thuê') + '<div class="kr-chart">' + funnelHtml(f) + '</div>' +
         sub('Mỗi bước đếm khách (hoặc yêu cầu) trong ' + (m.days || days) + ' ngày; số nhỏ là tỷ lệ so với bước trước.');
       if ((m.daily || []).length) out += UI.sec('Lượt khách theo ngày') + '<div class="kr-chart">' + visitorBars(m.daily) + '</div>';
       var be = m.by_entry || [];
@@ -916,7 +916,7 @@
         }));
       }
       if ((m.by_district || []).length) out += UI.sec('Theo quận') + '<div class="kr-chart">' + barsTable(m.by_district, 'name', 'Số xem chi tiết → bấm liên hệ, tỷ lệ bên phải.') + '</div>';
-      if ((m.by_price || []).length) out += UI.sec('Theo mức giá') + '<div class="kr-chart">' + barsTable(m.by_price, 'band', 'Cận dưới thuộc bậc trên: 10tr tính vào 10–15tr.') + '</div>';
+      if ((m.by_price || []).length) out += UI.sec('Theo mức giá') + '<div class="kr-chart">' + barsTable(m.by_price, 'band', 'Mức giá đúng ranh giới được tính vào bậc trên: 10tr thuộc bậc 10–15tr.') + '</div>';
       var bs = m.by_source || [];
       if (bs.length) out += UI.sec('Theo nguồn vào') + krGrp(bs.map(function (r) {
         return krRow({ icon: 'share', cls: 'kr-cr--static', l1: [esc(r.label_vi || r.source), '<b>' + nf.format(r.visitors || 0) + '</b> khách'], l2: [nf.format(r.contact || 0) + ' bấm liên hệ · ' + pct(r.contact || 0, r.visitors || 0)] });

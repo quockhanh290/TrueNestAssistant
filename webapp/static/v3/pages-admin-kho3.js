@@ -115,7 +115,7 @@
   function ageChart(buckets, threshold) {
     var vals = [buckets.le7 || 0, buckets.d8_14 || 0, buckets.d15_30 || 0, buckets.gt30 || 0];
     return bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, null, 'Số tin theo tuổi tin') +
-      hint('Ngưỡng cũ ' + (threshold || 14) + ' ngày: tin quá ngưỡng thì bot hỏi lại môi giới.');
+      hint('Ngưỡng cũ ' + (threshold || 14) + ' ngày: bot hỏi lại môi giới về các tin quá ngưỡng.');
   }
   function dayLabels(n) {
     var now = Date.now() / 1000;
@@ -191,7 +191,7 @@
       var pairs = data.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0);
       return '<div class="v3-adm-cnt"><b>' + groups.length + ' nhóm · ' + pairs + ' cặp chờ chấm</b>' + dataLink('/admin/khoreview/labeled', 'đã chấm ' + (data.labeled || 0)) + '</div>' +
         '<div class="v3-adm-grp">' + groups.map(groupRow).join('') + '</div>' +
-        hint('Chạm cụm ảnh để xem ảnh cả nhóm. Chạm dòng để chấm cặp đầu của nhóm. Máy chỉ gộp khi chắc chắn; các cặp này máy không chắc nên nhờ bạn xem.', 'eye');
+        hint('Chạm cụm ảnh để xem ảnh cả nhóm. Chạm dòng để chấm cặp tin đầu tiên của nhóm. Hệ thống chỉ tự động gộp khi chắc chắn; các cặp tin này cần bạn rà soát.', 'eye');
     }, { what: 'danh sách cặp', skeleton: skeleton(5), errorHtml: failHtml('danh sách cặp'),
       empty: stateBlock('check', 'Không còn cặp nào chờ chấm', 'Bot sẽ nhắn khi đủ 5 nhóm.') + '<p class="v3-adm-cnt v3-adm-cnt--c">' + dataLink('/admin/khoreview/labeled', 'Xem các cặp đã chấm') + '</p>' });
     box.addEventListener('click', function (ev) {
@@ -224,7 +224,7 @@
         return U3.row({ btn: 'data-lab="' + i + '"', icon: it.label === 'same' ? 'check' : 'close', label: LBL_VI[it.label] || it.label,
           sub: [it.line || '', chg].filter(Boolean).join(' · '), val: UI.fmtDate(it.labeled_at),
           pill: it.changed_after ? '<span class="v3-bd">đổi sau khi chấm</span>' : '' });
-      })) + hint('Đổi sau khi chấm: tin nguồn đã đổi một trường bạn từng chọn, nên cặp quay lại đây để xem lại. Chạm một dòng để chấm lại hoặc Gỡ gộp.');
+      })) + hint('Đổi sau khi chấm: tin nguồn đã thay đổi một trường từng được chọn, nên cặp tin cần được xem lại. Chạm vào một dòng để đánh giá lại hoặc chọn Gỡ gộp.');
     }, { what: 'danh sách đã chấm', skeleton: skeleton(4), errorHtml: failHtml('danh sách đã chấm'),
       empty: stateBlock('doc', 'Chưa có cặp nào được chấm', 'Cặp bạn chấm Cùng căn hoặc Khác căn sẽ hiện ở đây.') });
     segEl.addEventListener('click', function (ev) {
@@ -270,7 +270,7 @@
         var lab = dayLabels(s.new_14d.length), lbls = s.new_14d.map(function (v, i) { return i === s.new_14d.length - 1 ? lab[2] : ''; });
         out += UI.sec('Tin mới vào danh mục (14 ngày)') + bars(s.new_14d, lbls, s.new_14d.length - 1, null, 'Số tin mới vào danh mục theo ngày');
       }
-      out += UI.sec('Bot ops') + U3.rows([U3.row({ icon: s.ops_ready ? 'check' : 'bell', label: s.ops_ready ? 'Bot ops đã sẵn sàng' : 'Chưa cấu hình bot ops', sub: s.ops_ready ? 'Báo cáo 08:00 giờ VN mỗi ngày' : '', val: tick })]);
+      out += UI.sec('Bot ops') + U3.rows([U3.row({ icon: s.ops_ready ? 'check' : 'bell', label: s.ops_ready ? 'Bot ops đã sẵn sàng' : 'Chưa cấu hình bot ops', sub: s.ops_ready ? 'Báo cáo lúc 08:00 giờ Việt Nam mỗi ngày' : '', val: tick })]);
       if (!s.ops_ready) out += hint('Thiếu OPS_BOT_TOKEN nên bot chưa nhắn bạn khi đủ 5 nhóm; vẫn chấm được ở mini app này.');
       return out;
     }, { what: 'tình hình danh mục', skeleton: skeleton(4), errorHtml: failHtml('tình hình danh mục') });
@@ -340,7 +340,7 @@
     var h = UI.load(box, function () { return API.adminKhoMetrics(days); }, function (m) {
       var f = m.funnel || [];
       if (!f.length || !f[0].count) return '';
-      var out = UI.sec('Phễu: từ xem danh mục tới chốt thuê') + funnelHtml(f) + hint('Mỗi bước đếm khách (hoặc yêu cầu) trong ' + (m.days || days) + ' ngày; số nhỏ là tỷ lệ so với bước trước.');
+      var out = UI.sec('Phễu: từ xem danh mục đến chốt thuê') + funnelHtml(f) + hint('Mỗi bước đếm khách (hoặc yêu cầu) trong ' + (m.days || days) + ' ngày; số nhỏ là tỷ lệ so với bước trước.');
       if ((m.daily || []).length) out += UI.sec('Lượt khách theo ngày') + visitorBars(m.daily);
       var be = m.by_entry || [];
       if (be.length) {
@@ -349,12 +349,12 @@
         }));
       }
       if ((m.by_district || []).length) out += UI.sec('Theo quận') + hbars(m.by_district, 'name', 'Số xem chi tiết → bấm liên hệ, tỷ lệ bên phải.');
-      if ((m.by_price || []).length) out += UI.sec('Theo mức giá') + hbars(m.by_price, 'band', 'Cận dưới thuộc bậc trên: 10tr tính vào 10–15tr.');
+      if ((m.by_price || []).length) out += UI.sec('Theo mức giá') + hbars(m.by_price, 'band', 'Mức giá đúng ranh giới được tính vào bậc trên: 10tr thuộc bậc 10–15tr.');
       var bs = m.by_source || [];
       if (bs.length) out += UI.sec('Theo nguồn vào') + U3.rows(bs.map(function (r) {
         return U3.row({ icon: 'share', label: r.label_vi || r.source, sub: nf.format(r.contact || 0) + ' bấm liên hệ · ' + pct(r.contact || 0, r.visitors || 0), val: nf.format(r.visitors || 0) + ' khách' });
       }));
-      return out + hint('Không lưu IP thật, không cookie theo dõi. Khách nhận diện bằng mã băm đổi mỗi ngày.', 'lock');
+      return out + hint('Không lưu IP thật, không dùng cookie theo dõi. Khách được nhận diện bằng mã băm thay đổi mỗi ngày.', 'lock');
     }, { what: 'số liệu danh mục', skeleton: skeleton(4), errorHtml: failHtml('số liệu danh mục'),
       empty: stateBlock('chart', 'Chưa có số liệu', 'Khi khách bắt đầu xem trang danh mục, phễu và biểu đồ sẽ hiện ở đây.') });
     segEl.addEventListener('click', function (ev) {
@@ -430,7 +430,7 @@
       var d = all.filter(function (r) { return r.state === 'diff'; }).length, e = all.filter(function (r) { return r.state === 'a_empty' || r.state === 'b_empty'; }).length;
       out += '<div class="v3-adm-cmp__h"><span>' + GROUP_VI[g] + ' <em>' + (d || e ? [d ? d + ' lệch' : '', e ? e + ' thiếu' : ''].filter(Boolean).join(' · ') : 'khớp hết') + '</em></span></div>' + inG.map(function (r) { return crowHtml(r, st); }).join('');
     });
-    return out || '<p class="v3-adm-cap">Hai tin khớp hết các trường so sánh.</p>';
+    return out || '<p class="v3-adm-cap">Hai tin trùng khớp ở tất cả các trường được so sánh.</p>';
   }
   /* ADMINWIDE 07/12 (Khanh chon cho iPad doc): dai «Nhom n/N ‹ ›» thay cot nhom o khung < 1100px; o >= 1100px an bang CSS. */
   function stripHtml(a, b) {
@@ -445,11 +445,11 @@
     var counts = data.counts || {}, nPh = (data.a.photos || []).length + (data.b.photos || []).length;
     return '<div class="v3-adm-qs" data-qs>' + stripHtml(data.a.id, data.b.id) + '</div><div class="v3-adm-step"><b>Cặp ' + data.pair.position + '/' + data.pair.total + ' · nhóm</b><span>Chạm ảnh để xem lớn</span></div>' +
       '<div class="v3-adm-pcs">' + pcol(data, 'a') + pcol(data, 'b') + '</div>' +
-      (data.reason_vi ? '<div class="v3-adm-why">' + ic('help', 18) + '<span><b>Máy nghi vì</b> ' + esc(data.reason_vi) + '</span></div>' : '') +
+      (data.reason_vi ? '<div class="v3-adm-why">' + ic('help', 18) + '<span><b>Lý do nghi trùng</b> ' + esc(data.reason_vi) + '</span></div>' : '') +
       '<div class="v3-adm-shown"><span>Tin hiện trên danh mục: <b>' + sideName(shownSide) + '</b>' + (data.shown_reason_vi ? '<small>' + esc(data.shown_reason_vi) + '</small>' : '') + '</span>' +
       '<button type="button" class="v3-adm-pill" data-flip="' + flipTo + '">Hiện ' + sideName(flipTo) + '</button></div>' +
       '<div class="v3-adm-sech"><h2>So sánh từng trường</h2><button type="button" class="v3-adm-lk" data-gal="1">Xem ảnh cả nhóm (' + nPh + ') ' + ic('chevron', 16) + '</button></div>' +
-      '<div class="v3-adm-bar2"><span>Chỉ hiện dòng lệch</span><button type="button" class="switch" role="switch" data-dif aria-label="Chỉ hiện dòng lệch" aria-checked="' + (st.onlyDiff ? 'true' : 'false') + '"><i></i></button></div>' +
+      '<div class="v3-adm-bar2"><span>Chỉ hiện dòng khác nhau</span><button type="button" class="switch" role="switch" data-dif aria-label="Chỉ hiện dòng khác nhau" aria-checked="' + (st.onlyDiff ? 'true' : 'false') + '"><i></i></button></div>' +
       '<p class="v3-adm-lgd"><span class="is-d">Lệch (' + (counts.diff || 0) + ')</span><span class="is-g">Một bên trống (' + (counts.one_empty || 0) + ')</span><span>' + ic('lock', 13) + ' Luôn theo tin hiện</span></p>' +
       (picked ? '<div class="v3-adm-sum"><span>Bạn đã chọn <b>' + picked + '</b> trường khác tin hiện</span><button type="button" class="v3-adm-pill" data-reset>Đặt lại theo tin hiện</button></div>' : '') +
       '<div class="v3-adm-cmp"><div class="v3-adm-cmp__cols"><span></span>' + colHead(data, 'a') + colHead(data, 'b') + '<span></span></div>' + cmpTable(data, st) + '</div>' +
@@ -553,7 +553,7 @@
         return U3.row({ icon: 'lock', label: x.label_vi, sub: sideName(shownSide), val: dash(fval(x.key, x[shownSide])) });
       });
       var ph = sum.photos || {}, total = (ph.shown || 0) + (ph.other || 0);
-      var html = '<div class="v3-adm-note">' + ic('lock', 18) + '<span><b>Chưa ghi, chưa đăng.</b> Danh mục vẫn hiện hai tin riêng. Tin gốc của hai môi giới không bị sửa.</span></div>' +
+      var html = '<div class="v3-adm-note">' + ic('lock', 18) + '<span><b>Chưa lưu, chưa đăng.</b> Danh mục vẫn hiển thị hai tin riêng. Tin gốc của hai môi giới không bị sửa.</span></div>' +
         '<div class="tn-sec"><span>Tin gộp · bước 1/2</span></div>' +
         '<div class="v3-adm-card"><span class="v3-num v3-adm-card__p">' + (e.price_vnd ? esc(UI.fmtPrice(e.price_vnd)) : '—') + '</span>' +
         '<p>' + esc(entryLine(e) || '—') + '</p><p>' + esc([e.building_name, e.ward, e.district].filter(Boolean).join(' · ') || '—') + '</p>' +
@@ -596,7 +596,7 @@
     var detail = Det ? Det.render(entryToDetail(e), { mode: 'preview', marks: e.marks || {} }) : '';
     return '<div class="v3-adm-step"><b>Xem trước · bước 2/2</b><span>Chưa đăng</span></div>' + detail +
       '<p class="v3-adm-cap">' + (e.copies || 2) + ' bản sao gộp thành một tin trên danh mục' + (ph.length ? '' : ' · Tin này chưa có ảnh công khai') + '.</p>' +
-      hint('Dựng đúng như trang danh mục khách thấy sau khi đăng (' + nPh + ' ảnh). Chấm nhỏ chỉ admin thấy. Đăng lên danh mục ghi nhãn Cùng căn và gộp hai tin; gỡ lại được ở Đã chấm gần đây.', 'eye');
+      hint('Bản xem trước hiển thị đúng như trang danh mục khách thấy sau khi đăng (' + nPh + ' ảnh). Chấm nhỏ chỉ admin thấy. Đăng lên danh mục ghi nhãn Cùng căn và gộp hai tin; gỡ lại được ở Đã chấm gần đây.', 'eye');
   }
   function postedHtml(res, left) {
     return '<div class="v3-adm-ok">' + ic('check', 44) + '<h3>Đã đăng lên danh mục</h3><p>Hai tin giờ hiện thành một căn trên trang danh mục cho thuê công khai.</p></div>' +
