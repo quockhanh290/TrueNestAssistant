@@ -497,7 +497,7 @@ async def match_xnudge(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if act == "close":
         db.xbroker_confirm.close_by_owner(request_id, uid)
         await q.edit_message_text(
-            "Em đã đóng yêu cầu ✓",
+            "Em đã đóng yêu cầu. ✓",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("✓ Đã đóng", callback_data="noop:done")]]))
 

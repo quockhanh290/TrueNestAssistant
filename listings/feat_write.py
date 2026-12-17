@@ -500,7 +500,7 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
     missing = [lg for lg in LANG_ORDER if lg not in langs]
     if missing:
         kb.append([InlineKeyboardButton(
-            "🌐 Viết thêm ngôn ngữ khác",
+            "🌐 Thêm ngôn ngữ",
             callback_data=f"writeaddlang:{listing_id}")])
     kb.append([InlineKeyboardButton("⬅️ Chọn căn khác",
                                     callback_data="menu:write")])
@@ -787,7 +787,7 @@ async def on_write_add_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         callback_data=f"writeview:{listing_id}:vi")])
     if not existing or len(kb) == 1:  # only the back button
         await q.edit_message_text(
-            "Căn này đã có đủ các ngôn ngữ rồi!",
+            "Căn này đã có bài đăng bằng tất cả ngôn ngữ được hỗ trợ.",
             reply_markup=InlineKeyboardMarkup(kb))
         return
     await natural_delay(update)
@@ -885,7 +885,7 @@ async def on_write_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         rows.append(nav)
     rows.append([InlineKeyboardButton("⬅️ Chọn căn khác", callback_data="menu:write")])
     await natural_delay(update)
-    await q.edit_message_text(f"Căn {html.escape(listing_line(l))} này viết tiếng nào {get_pronoun(q.from_user.id)}? 😊",
+    await q.edit_message_text(f"Căn {html.escape(listing_line(l))} này, {get_pronoun(q.from_user.id)} muốn viết bài bằng ngôn ngữ nào? 😊",
                               parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
 
@@ -950,7 +950,7 @@ async def _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
     if l:
         await ctx.bot.send_message(
             chat_id,
-            f"Nhận tin xong! Căn {listing_line(l)} này viết tiếng nào {get_pronoun(uid)}? 😊",
+            f"Em đã nhận tin! Căn {listing_line(l)} này, {get_pronoun(uid)} muốn viết bài bằng ngôn ngữ nào? 😊",
             reply_markup=kb)
     else:
         await ctx.bot.send_message(chat_id, f"Có lỗi rồi, {get_pronoun(uid)} thử lại nhé.",
