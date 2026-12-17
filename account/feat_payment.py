@@ -357,7 +357,7 @@ async def receipt_no_cb(update, ctx):
     # Re-run the normal single-photo path with the stashed file_id.
     from intake.feat_intake import _handle_single_photo  # lazy: avoid cycle
     fake_msg = q.message  # has .chat for chat_id
-    await q.edit_message_text("Ok, em xử lý như ảnh tin đăng nhé 📸")
+    await q.edit_message_text("Em sẽ xử lý ảnh này như ảnh tin đăng nhé. 📸")
     # Callback updates have no ``message``.  Re-entry needs the callback's
     # message as the reply surface used by the normal photo pipeline.
     from types import SimpleNamespace

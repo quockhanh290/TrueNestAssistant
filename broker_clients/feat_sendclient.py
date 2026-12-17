@@ -970,7 +970,7 @@ async def s2c_nochoice(update, ctx):
     pn = get_pronoun(uid)
     s2c = ctx.user_data.get("send2client")
     if not s2c:
-        await q.edit_message_text("Phiên hết hạn.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Phiên này đã hết hạn.", reply_markup=menu_button_keyboard())
         return
     if s2c.get("followup_answered"):
         await q.edit_message_text(
@@ -1119,7 +1119,7 @@ async def s2c_choose_cancel(update, ctx):
         return
     ctx.user_data.pop("send2client", None)
     await q.edit_message_text(
-        "Đã hủy, chưa ghi gì ạ.",
+        "Đã hủy thao tác. Chưa ghi nhận thông tin.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("👀 Xem khách",
                                  callback_data=f"client:{client_id}:0:a:a")]]))

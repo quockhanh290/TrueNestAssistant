@@ -890,7 +890,7 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             rows = [[InlineKeyboardButton(label, callback_data=f"clients:reqarea:{code}")]
                     for label, code in areas]
             rows.append([InlineKeyboardButton("Bất kỳ khu nào", callback_data="clients:reqarea:any")])
-            await q.edit_message_text("Đã chọn phòng. Khách muốn ở khu vực nào ạ?",
+            await q.edit_message_text("Đã chọn số phòng ngủ. Khách muốn ở khu vực nào ạ?",
                                       reply_markup=InlineKeyboardMarkup(rows))
         return
     if data.startswith("clients:reqarea:"):
@@ -1284,7 +1284,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
              InlineKeyboardButton("Dưới 20tr", callback_data="clients:fixval:budget:20")],
             [InlineKeyboardButton("Dưới 30tr", callback_data="clients:fixval:budget:30"),
              InlineKeyboardButton("Trên 30tr", callback_data="clients:fixval:budget:min30")],
-            [InlineKeyboardButton("✏️ Tự gõ (vd: 8-12tr)",
+            [InlineKeyboardButton("✏️ Tự nhập (ví dụ: 8-12tr)",
                                   callback_data="clients:fixval:budget:custom")],
             [InlineKeyboardButton("❌ Bỏ chọn", callback_data="clients:fixval:budget:none")],
             [InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")],
@@ -2346,9 +2346,9 @@ async def enrich_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     await q.edit_message_text("Thao tác với tin này:", reply_markup=InlineKeyboardMarkup([
-        [InlineKeyboardButton("✅ Xong tin này →", callback_data="enrich:next")],
+        [InlineKeyboardButton("✅ Hoàn tất tin này →", callback_data="enrich:next")],
         [InlineKeyboardButton("⏭️ Bỏ qua tin này", callback_data="enrich:skip")],
-        [InlineKeyboardButton("🏁 Xong luôn", callback_data="enrich:done")],
+        [InlineKeyboardButton("🏁 Kết thúc cập nhật", callback_data="enrich:done")],
         [InlineKeyboardButton("⬅️ Về lựa chọn", callback_data="enrich:back")],
     ]))
 
@@ -2707,7 +2707,7 @@ async def client_paste_fix_page(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     page = int(q.data.rsplit(":", 1)[-1])
-    await q.edit_message_text("Chọn phần cần sửa:", reply_markup=_paste_fix_picker_kb(page))
+    await q.edit_message_text("Chọn thông tin cần chỉnh sửa:", reply_markup=_paste_fix_picker_kb(page))
 
 
 async def _send_client_list(msg_or_q, uid, page, s, u_, edit):

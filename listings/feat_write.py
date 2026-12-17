@@ -609,7 +609,7 @@ async def on_post_use_as_description_confirm(update: Update, ctx: ContextTypes.D
     result = await asyncio.to_thread(
         rawdesc.use_draft, q.from_user.id, listing_id, source="bot")
     back = InlineKeyboardMarkup([[InlineKeyboardButton(
-        "↩️ Về màn sửa", callback_data=f"editfield:{listing_id}:description:0:s:a")]])
+        "↩️ Về phần chỉnh sửa", callback_data=f"editfield:{listing_id}:description:0:s:a")]])
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"] or "Chưa viết lại được mô tả.",
                                   reply_markup=back if result["kind"] != "not_found" else menu_button_keyboard())
@@ -914,7 +914,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     # RANUT 08/12 (Khanh: «Bỏ chờ giả»): the old 4-6 s of fake typing after the post was ready is gone; the "writing"
     # line now goes out BEFORE the real work, so the broker sees it while the post is actually being written.
-    await q.message.reply_text("Để em viết nhé... ✍️")
+    await q.message.reply_text("Em đang tạo bài đăng… ✍️")
     await send_soft_signal("typing", q.message.chat)
     post = await asyncio.to_thread(generate_post, l, lang)
     await maybe_send_hint(q.message)
