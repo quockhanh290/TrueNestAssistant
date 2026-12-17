@@ -74,7 +74,7 @@ PAIRS = [
     ("Thông tin giao dịch không còn hợp lệ.", "This transaction information is no longer valid."),
     ("Xem thêm / tạo trong app", "More / create in the app"),
     (" — Không gắn căn", " — No listing"),
-    ("Ok, em không lưu giao dịch này ạ.", "OK, I won't save this transaction."),
+    ("Em sẽ không lưu giao dịch này.", "OK, I won't save this transaction."),
     ("Em chưa hiểu số tiền, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 15tr)", "I didn't get that amount. Could you enter it again? (e.g. 15M)"),
     ("Em chưa hiểu số tiền, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 15tr, 15tr5, 500k, 1,5 tỷ)",
      "I didn't get that amount. Could you enter it again? (e.g. 15M, 15.5M, 500K, 1.5B)"),

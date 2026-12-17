@@ -747,7 +747,7 @@ async def _handle_add_deal(update, ctx, ad, text):
         return True
     if t in ("bỏ qua", "bo qua", "skip", "hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_deal", None)
-        await update.message.reply_text("Ok, em không lưu giao dịch này ạ.",
+        await update.message.reply_text("Em sẽ không lưu giao dịch này.",
                                         reply_markup=menu_button_keyboard())
         return True
     if not _looks_like_amount(text) and not plain_number:
@@ -797,7 +797,7 @@ async def _handle_rent_text(update, ctx, ad, text):
     t = text.strip().lower()
     if t in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_deal", None)
-        await update.message.reply_text("Ok, em không lưu giao dịch này ạ.", reply_markup=menu_button_keyboard())
+        await update.message.reply_text("Em sẽ không lưu giao dịch này.", reply_markup=menu_button_keyboard())
         return True
     if t in ("bỏ qua", "bo qua", "skip"):
         if ad.get("rent_optional"):                 # free trial: no rent, the deal is still saved - on to the months
@@ -906,7 +906,7 @@ async def _handle_lease_text(update, ctx, ad, text):
     t = text.strip().lower()
     if t in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_deal", None)
-        await update.message.reply_text("Ok, em không lưu giao dịch này ạ.", reply_markup=menu_button_keyboard())
+        await update.message.reply_text("Em sẽ không lưu giao dịch này.", reply_markup=menu_button_keyboard())
         return True
     value = _lease_value(text)
     if value is None:
