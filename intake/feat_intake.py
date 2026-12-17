@@ -2036,7 +2036,7 @@ async def send_repeat_received(update, ctx, uid):
     """Acknowledge a bot intake repeat without the old duplicate punishment."""
     await ctx.bot.send_message(
         update.message.chat.id,
-        f"{get_pronoun(uid).capitalize()} đã gửi nội dung này rồi, em đã nhận nhé ✓",
+        f"{get_pronoun(uid).capitalize()} đã gửi nội dung này trước đó. Em đã nhận được nội dung. ✓",
         **({"reply_to_message_id": target}
            if (target := _incoming_reply_target(update, uid)) else {}))
 
@@ -3271,7 +3271,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data.pop("guided", None)
     await natural_delay(update)
     await q.edit_message_text(
-        f"{get_pronoun(uid).capitalize()} muốn nhập căn mới kiểu nào ạ?",
+        f"{get_pronoun(uid).capitalize()} muốn tạo tin đăng theo cách nào ạ?",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("✍️ Nhập từ đầu (em hỏi từng bước)",
                                   callback_data="guided:mode:guided")],
@@ -4148,7 +4148,7 @@ async def buf_confirm_more(update, ctx):
         return
     buf["deadline"] = time.time() + 30
     await q.edit_message_text(
-        f"Ok {get_pronoun(uid)} cứ gửi tiếp nhé, em chờ thêm 30s 📥")
+        f"{get_pronoun(uid)} cứ gửi tiếp nhé, em sẽ chờ thêm 30s 📥")
     asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
@@ -4274,7 +4274,7 @@ async def stray_confirm_new(update, ctx, listing_id=None):
            "check_rental_relevance": bool(sp.get("caption"))}
     _buffers[uid] = buf
     await q.edit_message_text(
-        f"Ok, tin mới nhé! {get_pronoun(uid).capitalize()} gửi thêm text/ảnh giúp em 📥 (em chờ 5s)")
+        f"Tin đăng mới nhé! {get_pronoun(uid).capitalize()} gửi thêm nội dung hoặc ảnh giúp em 📥 (em chờ 5s)")
     asyncio.create_task(_flush_after(uid, ctx, buf))
     if (not old_buf or old_buf.get("guided")
             or old_buf.get("web_photo_target")):
@@ -5078,7 +5078,7 @@ async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if (l["id"] != cur and l["id"] not in queued
                 and _cc.channel_holding(ctx.user_data, l["id"]) in (None, _cc.current())):
             queue.append({"listing_id": l["id"], "resumed": True})
-    await q.edit_message_text(f"Em mở lại {len(drafts)} tin nháp nhé 📝")
+    await q.edit_message_text(f"📝 Em đã mở lại {len(drafts)} tin nháp để tiếp tục xử lý.")
     if not cur:
         await _promote_next_confirming(ctx, q.message.chat_id, uid)
 
@@ -5492,7 +5492,7 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     batch = ctx.user_data.pop("batch_import", [])
     n = len(batch)
     if n == 0:
-        await q.edit_message_text(f"Xong! Hẹn gặp lại {get_pronoun(q.from_user.id)} nhé 👋",
+        await q.edit_message_text(f"Hoàn tất! Hẹn gặp lại {get_pronoun(q.from_user.id)} nhé 👋",
                                   reply_markup=menu_button_keyboard())
         return
     if n == 1:
@@ -5828,7 +5828,7 @@ async def handle_same_post_sibling_answer(update, ctx, state, text):
         else:
             ctx.user_data.pop("same_post_sibling", None)
             await update.message.reply_text(
-                "Em chưa đọc được số căn hoặc tầng nên vẫn giữ bài chờ xử lý nhé.")
+                "Em chưa xác định được số căn hoặc tầng nên sẽ tiếp tục giữ tin đăng này ở trạng thái chờ xử lý.")
         return True
     ctx.user_data.pop("same_post_sibling", None)
     if not done.get("ok"):
@@ -9558,7 +9558,7 @@ async def guided_back(update, ctx):
     if gd["step"] == 0:
         ctx.user_data.pop("guided", None)
         await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} muốn nhập căn mới kiểu nào ạ?",
+            f"{get_pronoun(uid).capitalize()} muốn tạo tin đăng theo cách nào ạ?",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✍️ Nhập từ đầu (em hỏi từng bước)",
                                       callback_data="guided:mode:guided")],
@@ -9731,7 +9731,7 @@ async def handle_guided_text(update, ctx, gd, text):
     if awaiting == "landmark":
         # typed building name -> fuzzy search the catalog
         if not t:
-            await update.message.reply_text(f"{get_pronoun(uid).capitalize()} gõ lại giúp em nhé 🤔")
+            await update.message.reply_text(f"{get_pronoun(uid).capitalize()} nhập lại giúp em nhé 🤔")
             gd["awaiting_free"] = awaiting
             return True
         if len(t) < 3:
@@ -9763,7 +9763,7 @@ async def handle_guided_text(update, ctx, gd, text):
         # typed street -> search the 3682-street catalog
         if not t:
             await update.message.reply_text(
-                f"{get_pronoun(uid).capitalize()} gõ lại giúp em nhé 🤔")
+                f"{get_pronoun(uid).capitalize()} nhập lại giúp em nhé 🤔")
             gd["awaiting_free"] = awaiting
             return True
         if len(t) < 2:
@@ -9795,7 +9795,7 @@ async def handle_guided_text(update, ctx, gd, text):
         # typed ward/commune -> search all 94 units + legacy names
         if not t:
             await update.message.reply_text(
-                f"{get_pronoun(uid).capitalize()} gõ lại giúp em nhé 🤔")
+                f"{get_pronoun(uid).capitalize()} nhập lại giúp em nhé 🤔")
             gd["awaiting_free"] = awaiting
             return True
         results = _loc().search_wards(t, limit=5)

@@ -957,7 +957,7 @@ async def vw_noshow(update, ctx):
         if viewing_rules.result_too_early(v.get("scheduled_at")):
             await q.edit_message_text(viewing_rules.RESULT_TOO_EARLY_TEXT, reply_markup=menu_button_keyboard())
             return
-        await q.edit_message_text("Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚫 Ghi khách không đến", callback_data=f"vw:noshow:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:noshow:n:{vid}")]]))
+        await q.edit_message_text("Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚫 Ghi nhận khách không đến", callback_data=f"vw:noshow:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:noshow:n:{vid}")]]))
         return
     _, vid = _parse_vw_cb(q.data)
     result = write_core.close_viewing(uid, vid, "no_show")
@@ -1226,7 +1226,7 @@ def _viewings_list(uid, page=0):
         lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {name}{homes}{pending}")
         if not use_direct_actions:
             rows.append([InlineKeyboardButton(
-                f"{i}. Mở thẻ lịch xem", callback_data=f"vw:card:{v['id']}")])
+                f"{i}. Xem chi tiết lịch xem", callback_data=f"vw:card:{v['id']}")])
         elif v.get("status") == "pending":
             rows.append([
                 InlineKeyboardButton("Xác nhận", callback_data=f"vw:del:cf:{v['id']}"),

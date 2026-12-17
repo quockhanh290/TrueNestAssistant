@@ -221,7 +221,7 @@ async def client_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _, _, kind, s, u_ = parts[:5]
     page = int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 0
     if kind == "menu":
-        rows = [[InlineKeyboardButton("Lọc trạng thái", callback_data=f"clients:filter:status:{s}:{u_}"),
+        rows = [[InlineKeyboardButton("Lọc theo trạng thái", callback_data=f"clients:filter:status:{s}:{u_}"),
                  InlineKeyboardButton("Lọc độ gấp", callback_data=f"clients:filter:urgency:{s}:{u_}")],
                 [InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:0:{s}:{u_}")]]
         await q.edit_message_text("Chọn loại bộ lọc:", reply_markup=InlineKeyboardMarkup(rows))
@@ -586,7 +586,7 @@ async def client_add_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     ctx.user_data.pop("adding_client", None)
     pn = get_pronoun(q.from_user.id)
-    await q.edit_message_text(f"Ok, {pn} đổi ý thì thêm sau nhé 😊",
+    await q.edit_message_text(f"Nếu đổi ý, {pn} có thể thêm sau nhé 😊",
                               reply_markup=menu_button_keyboard())
 
 
@@ -1304,7 +1304,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   callback_data="clients:fixval:urgency:low")],
             [InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")],
         ])
-        await q.edit_message_text("Mức độ gấp của khách này thế nào ạ? ⏰",
+        await q.edit_message_text("Khách cần tìm nhà gấp đến mức nào ạ? ⏰",
                                   reply_markup=kb)
         return
     if field == "gender":
@@ -1437,7 +1437,7 @@ def _client_more_kb(c, page=0, s="a", u_="a"):
     cid = c["id"]
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("📢 Yêu cầu đã đăng", callback_data=f"client:reqs:{cid}")],
-        [InlineKeyboardButton("🔄 Đổi trạng thái", callback_data=f"client:status:{cid}")],
+        [InlineKeyboardButton("🔄 Cập nhật trạng thái", callback_data=f"client:status:{cid}")],
         [InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data=f"tpl:list:{cid}")],
         [InlineKeyboardButton("🗑 Xóa khách", callback_data=f"client:delete:{cid}")],
         [InlineKeyboardButton("📝 Thêm ghi chú", callback_data=f"client:note:{cid}")],
