@@ -186,6 +186,6 @@ def test_confirm_card_lines(broker):
     assert "📍 Khu vực: <b>Hải Châu, Sơn Trà, Ngũ Hành Sơn</b>" in card
     assert "🚫 Không nhận: <b>Sam Towers, Hiyori</b>" in card
     assert "📆 Thuê: <b>2–3 tháng</b>" in card
-    assert "🏢 Tòa ưu tiên:" in card and "Monarchy" in card and "Masteri Rivera" in card
+    assert "🏢 Tòa nhà ưu tiên:" in card and "Monarchy" in card and "Masteri Rivera" in card
     assert "📝 Ghi chú:" in card
     assert "bạn" not in card.lower()

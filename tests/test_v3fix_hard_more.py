@@ -102,7 +102,7 @@ def test_deals_list_and_detail_use_giao_dich(world):
     page = open_page(world, "/deals/d1", mocks=[(r"/api/deals", 200, paid)])
     try:
         t = page_text(page)
-        assert "Giao dịch này đã trả phí giới thiệu" in t and not re.findall(r"\bdeal\b", t, re.I), t[:800]
+        assert "Giao dịch này đã thanh toán phí giới thiệu" in t and not re.findall(r"\bdeal\b", t, re.I), t[:800]
     finally:
         close(page)
 

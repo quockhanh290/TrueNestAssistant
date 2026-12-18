@@ -199,7 +199,7 @@ def test_link_command_refuses_on_a_bot_without_whatsapp_bridge(monkeypatch, tmp_
 
     monkeypatch.delenv("WA_PHONE_NUMBER_ID", raising=False)
     asyncio.run(feat_whatsapp.cmd_linkwhatsapp(upd, None))
-    assert "chưa bật cầu WhatsApp" in replies[-1] and "WA-" not in replies[-1]
+    assert "kết nối WhatsApp chưa được bật" in replies[-1] and "WA-" not in replies[-1]
 
     monkeypatch.setenv("WA_PHONE_NUMBER_ID", "1234567890123")
     asyncio.run(feat_whatsapp.cmd_linkwhatsapp(upd, None))

@@ -137,7 +137,7 @@ def test_whatsapp_off_gives_no_code_on_web_or_bot(env, monkeypatch):
     code, r = call("POST", "/api/bridges/code", {"channel": "whatsapp"})
     assert code == 409 and r["error"] == "not_enabled"
     assert call("GET", "/api/bridges")[1]["whatsapp"]["enabled"] is False
-    assert "chưa bật cầu WhatsApp" in bot("cmd_linkwhatsapp") and code_in(bot("cmd_linkwhatsapp")) is None
+    assert "kết nối WhatsApp chưa được bật" in bot("cmd_linkwhatsapp") and code_in(bot("cmd_linkwhatsapp")) is None
     conn = db.connect()
     try:
         # Đường đọc không tạo bảng (test_api_reads), nên bảng có thể chưa có; có thì phải rỗng.
@@ -181,7 +181,7 @@ def test_web_unlink_is_seen_by_bridge_and_bot(env):
     wam.redeem_wa_pairing_code(bl.issue_code(A, "whatsapp")["code"], "84905222555", "x")
     call("POST", "/api/bridges/unlink", {"channel": "whatsapp"})
     assert wam.get_telegram_id_by_phone("84905222555") is None
-    assert "chưa liên kết WhatsApp" in bot("cmd_unlinkwhatsapp")
+    assert "chưa liên kết với tài khoản WhatsApp" in bot("cmd_unlinkwhatsapp")
 
 
 def test_bot_unlink_is_seen_by_web(env):

@@ -573,7 +573,7 @@ def test_deal_detail_delete_confirms_then_cancels(tmp_path):
 def test_deal_detail_locked_has_no_save_or_delete(tmp_path):
     r = v3(tmp_path, "/deals/d1", replies=DEALS_LOCKED)
     assert not (r["buttons"] or {}).get("main") and "data-delete" not in r["html"]
-    assert "không sửa" in text_of(r["html"])
+    assert "không thể sửa" in text_of(r["html"])
 
 
 # ==========================================================================

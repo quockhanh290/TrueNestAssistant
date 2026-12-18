@@ -288,7 +288,7 @@
   var STEPS = [
     ['Gửi tin cho thuê đầu tiên', 'Chuyển tiếp tin Zalo hoặc Facebook cho bot'],
     ['Thêm khách có nhu cầu thuê', 'Ngân sách, khu vực, số phòng'],
-    ['Gửi căn phù hợp cho khách', 'Bot gợi ý căn, anh/chị chọn rồi gửi']
+    ['Gửi căn phù hợp cho khách', 'Bot gợi ý căn, chọn rồi gửi']
   ];
   function welcomeBody(d) {
     var steps = STEPS.map(function (s, i) {

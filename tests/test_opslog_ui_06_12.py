@@ -143,7 +143,7 @@ def test_mg_tab_system_first_and_tap_filters_all_tab(tmp_path):
     rep = va.merged(ALL, {"/api/admin/ops": dict(OPS, tab="mg", items=MG)})
     r = v3(tmp_path, "/admin/ops", replies=rep, steps=[{"click": '@[data-tab="mg"]'}])
     t = text_of(r["html"])
-    assert t.index("Hệ thống") < t.index("Trần Quang Vinh") and "Không gắn môi giới" in t and "đang mở" in t
+    assert t.index("Hệ thống") < t.index("Trần Quang Vinh") and "Không gắn với môi giới" in t and "đang mở" in t
     r2 = v3(tmp_path, "/admin/ops", replies=rep, steps=[{"click": '@[data-tab="mg"]'}, {"click": '@[data-mg="9101"]'}])
     q = ops_queries(r2)[-1]
     assert q.get("tab") == ["all"] and q.get("broker") == ["9101"] and "Môi giới: Trần Quang Vinh" in text_of(r2["html"])
@@ -170,8 +170,8 @@ def test_detail_sections(tmp_path):
     for must in ("Môi giới Trần Quang Vinh đã chặn bot", "Đã xử lý", "Cảnh báo · Trần Quang Vinh", "Tin đã gửi cho Khanh",
                  "Chủ đề Cần xử lý", "Đã che: token hiện ***, số điện thoại hiện 090***.", "Chi tiết kỹ thuật", "Tín hiệu",
                  "Diễn biến", "Tạo", "Báo", "Khanh bấm «Xem môi giới»", "Tự đóng", "Sự kiện liên quan", "Cùng loại",
-                 "Cùng môi giới, ±10 phút", "Tin nhắc lịch xem gửi lỗi (403)", "Mở thêm", "Xem môi giới", "Dòng thời gian",
-                 "Chỉ đọc. Muốn xử lý, dùng nút trên tin của bot ops."):
+                 "Cùng môi giới, ±10 phút", "Tin nhắc lịch xem gửi lỗi (403)", "Thông tin liên quan", "Xem môi giới", "Dòng thời gian",
+                 "Chỉ xem. Để xử lý, dùng nút trên tin nhắn của bot ops."):
         assert must in t, (must, t[:1200])
     go = attr_vals(r["html"], "data-go")
     assert "/admin/brokers/9101" in go and "/admin/timeline/r55/9101" in go and "/admin/ops/a2" in go

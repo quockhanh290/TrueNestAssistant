@@ -939,7 +939,7 @@ def test_group6_vietnamese_unchanged(tmp_path, en_table):
                          "từ môi giới khác", "cần trả lời sớm", "Còn chỗ:", "3 yêu cầu", "Giữ chỗ", "Đang giữ chỗ · còn 12 phút", "Đã gửi căn", "3 căn đề xuất", "còn 5 ngày",
                          "Đã đóng", "Hết hạn", "2PN · Hai Chau", "Đã hết lượt thử trả lời yêu cầu. Cần gói cao hơn để trả lời tiếp.", "Xem các gói ›"),
             "/xbroker/p1": ("Đề xuất căn", "Còn 20 phút giữ chỗ", "Đang giữ chỗ", "2PN", "3PN", "10 – 15tr/tháng", "Trừ Hoa Hai", "Căn hộ", "căn khớp", "đã chọn", "phút giữ chỗ",
-                            "Nhả chỗ đã giữ", "Chọn tối đa 3 căn", "4 căn khớp", "2WC", "1WC", "Khớp 88", "Mới", "Cần cập nhật", "Rất cũ", "Quá cũ", "20 ngày trước", "hôm nay",
+                            "Nhả chỗ đã giữ", "Chọn tối đa 3 căn", "4 căn khớp", "2WC", "1WC", "Phù hợp 88", "Mới", "Cần cập nhật", "Rất cũ", "Quá cũ", "20 ngày trước", "hôm nay",
                             "Chọn Nhà 3PN · Hoa Xuan", "Chưa có giá", "Không có căn hợp",
                             "Đã ẩn các căn không khớp tiêu chí cứng: số phòng ngủ, ngân sách, khu vực, loại nhà.", "2 căn không còn trống bị ẩn.", "2 căn quá cũ (trên 60 ngày) bị ẩn.",
                             "Trong 30 phút ưu tiên, chỉ gửi tin đạt từ 60 điểm: Nhà 3PN · Hoa Xuan, Căn hộ · My An."),
@@ -2200,7 +2200,7 @@ L2B_SHARE_CASES = [
     ("full", "tok1", _SH_DETAIL,
      ["Sent " + _dtime_sh(1796000000), "expires " + _dshort(1796900000), "page opens", "viewing booking", "listings", "Open page", "Copy", "Cancel page", "Sent listings · 3",
       "Viewing booked", "2 beds", "2 baths", "1 bed", "No price", "Clients who booked a viewing", "wants to view 12/12", "booked " + _dshort(1796050000), "Open"],
-     ["Gửi ", "hạn ", "lần mở trang", "đặt xem", "căn", "Mở trang", "Sao chép", "Hủy trang", "Căn đã gửi · 3", "Đặt xem", "2PN", "2WC", "Chưa có giá", "Khách đặt xem", "muốn xem 12/12"]),
+     ["Đã gửi ", "hạn ", "lần mở trang", "đặt xem", "căn", "Mở trang", "Sao chép", "Hủy trang", "Căn đã gửi · 3", "Đặt xem", "2PN", "2WC", "Chưa có giá", "Khách đặt xem", "muốn xem 12/12"]),
     ("expired", "tok2", dict(_SH_DETAIL, listings=_SH_LISTINGS[:1], bookings=[]),
      ["expired " + _dshort(1795900000), "Not opened", "Sent listings · 1", "Client", "Expired"], ["hết hạn ", "Chưa mở", "Căn đã gửi · 1", "Khách", "Hết hạn"]),
     ("not-booked-and-fallback-title", "tok3", dict(_SH_DETAIL, listings=_SH_LISTINGS[1:], bookings=[]),
@@ -2450,6 +2450,31 @@ def test_l2c_settings_sub_screens_english_in_every_state(tmp_path, path, mode):
             assert want in text, "%s thieu %r trong: %s" % (path, want, text[:2500])
 
 
+# UXCOPY K-JSK3 (chu du an duyet b1757834): cap truoc->sau da duyet cua pages-settings.js, chep nguyen van manifest-K-JSK3
+_JSK3_SETTINGS_PAIRS = (
+    ("Xem thử kiểu danh sách", "Xem trước kiểu danh sách"),
+    ("Căn mới nhất, hiện theo kiểu đang chọn.", "Căn mới nhất được hiển thị theo kiểu danh sách đang chọn."),
+    ("Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.", "Chế độ sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ màu mặc định."),
+    ("Cọc, thuê tối thiểu, thú cưng, ngày trống", "Tiền cọc, thời hạn thuê tối thiểu, thú cưng, ngày có thể vào ở"),
+    ("Máy chủ chưa trả về kênh Zalo hay WhatsApp.", "Chưa nhận được thông tin kênh Zalo hoặc WhatsApp từ hệ thống."),
+    ("Không sao chép được, anh/chị chép tay giúp em nhé.", "Chưa sao chép được. Anh/chị sao chép thủ công giúp em nhé."),
+    ("Không chép được mã, anh/chị nhớ mã {code} rồi dán vào Zalo nhé.", "Chưa sao chép được mã. Anh/chị nhập mã {code} vào Zalo rồi gửi nhé."),
+    ("Đang dựng bài xem thử…", "Đang tạo bản xem trước…"),
+    ("Chưa có căn nào để xem thử. Thêm căn đầu tiên để thấy bài đăng mẫu.", "Chưa có căn nào để xem trước. Thêm căn đầu tiên để xem bài đăng mẫu."),
+    ("Không tải được bài xem thử", "Chưa tải được bản xem trước"),
+    ("Không tải được mặc định", "Chưa tải được cài đặt mặc định"),
+    ("Kiểm tra mạng rồi thử lại. Mặc định đã lưu chưa mất.", "Kiểm tra kết nối mạng rồi thử lại. Cài đặt mặc định đã lưu vẫn được giữ nguyên."),
+    ("Điểm uy tín chưa có", "Chưa có điểm uy tín"),
+    ("Tin đầy đủ (60%)", "Độ đầy đủ của tin đăng (60%)"),
+    ("Lượt thử của __ADDRESS__", "Lượt dùng thử của __ADDRESS__"),
+    ("Chạm một lệnh để chép, rồi dán vào khung chat. Cột phải ghi nơi gõ lệnh.", "Chạm vào một lệnh để sao chép, rồi dán vào khung chat. Cột bên phải cho biết nơi sử dụng lệnh."),
+    ("Gõ /hotro trong chat bot, hoặc gửi ở đây", "Gõ /hotro trong cuộc trò chuyện với bot hoặc gửi yêu cầu tại đây"),
+    ("Máy chủ chưa trả về nội dung hướng dẫn.", "Chưa nhận được nội dung hướng dẫn từ hệ thống."),
+    ("Không chép được, hãy gõ tay lệnh này.", "Chưa sao chép được. Hãy nhập lệnh này thủ công."),
+    ("Máy chủ chưa trả về lệnh của bot.", "Chưa nhận được danh sách lệnh của bot từ hệ thống."),
+)
+
+
 @n1.needs_node
 @pytest.mark.timeout(120)
 @pytest.mark.parametrize("path", L2C_SCREENS + L2_LOCKED + ["/settings"])
@@ -2477,6 +2502,9 @@ def test_l2c_vietnamese_unchanged_by_english_work(tmp_path, path, mode):
         viewfix = "Nhắc lại khi khách đặt lịch qua trang giới thiệu căn mà "
         old_parts = [next((y for y in new_parts if y.startswith(viewfix)), x)
                      if x == "Khi khách đặt lịch qua trang giới thiệu căn" else x for x in old_parts]
+    # UXCOPY K-JSK3: ban cu doi theo cac cap da duyet (__ADDRESS__ hien la «bạn» vi prefs={}) roi so phan con lai
+    for b_, a_ in _JSK3_SETTINGS_PAIRS:
+        old_parts = [x.replace(b_.replace("__ADDRESS__", "bạn"), a_.replace("__ADDRESS__", "bạn")) for x in old_parts]
     assert old_parts == new_parts, path
 
 

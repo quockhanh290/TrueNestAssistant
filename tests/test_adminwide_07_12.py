@@ -103,7 +103,7 @@ def test_second_level_menu_on_every_admin_screen(world, width, path):
     assert r, "khong co menu trai ở " + path
     assert r["brand"] == "Quản trị"
     assert [(i["to"], i["label"]) for i in r["items"]] == MENU  # dung 19 muc, dung thu tu, dung chu
-    assert r["back"] and r["back"]["label"] == "Về app" and r["back"]["go"] == "/" and r["back"]["vis"]
+    assert r["back"] and r["back"]["label"] == "Về trang chính" and r["back"]["go"] == "/" and r["back"]["vis"]
     assert r["curTo"] == [path], r["curTo"]  # dung 1 muc hien hanh = trang dang mo
     assert r["curBg"] != r["otherBg"] and r["curBg"] not in ("rgba(0, 0, 0, 0)", "transparent")  # muc hien hanh duoc to nen
     if width >= 1200:

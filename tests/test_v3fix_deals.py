@@ -129,9 +129,9 @@ def test_deal_detail_steps_above_form_keep_save(world):
 @pytest.mark.parametrize("data,did,want,done", [
     (DEALS, "d1", "được miễn", False),
     (DEALS_OWN, "d9", "Không có phí giới thiệu", True),
-    (DEALS_OWE, "d2", "Chưa trả", False),
+    (DEALS_OWE, "d2", "Chưa thanh toán", False),
     (dict(DEALS_OWE, negotiating=[dict(OWE, can_edit=False, bill_pending=True)]), "d2", "Chờ admin duyệt", False),
-    (DEALS_OWE, "d1", "Đã trả", True),
+    (DEALS_OWE, "d1", "Đã thanh toán", True),
 ], ids=["hidden", "zero", "owed", "bill-pending", "paid"])
 def test_deal_detail_fee_step_text(world, data, did, want, done):
     r = detail(world, data, did)

@@ -250,9 +250,9 @@ def check_screen_full(page, lid):
     assert page.locator("[data-lr-client] svg.lr-logo").first.get_attribute("aria-label") == "Khách TrueNest giới thiệu"
     assert page.eval_on_selector("svg.lr-logo", "e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]") == [16, 16]
     rows = texts(page, "[data-lr-client]")
-    assert rows[0].endswith("Đã chốt") and "xem 4 lần" in rows[0] and "Gọi, Zalo" in rows[0], rows[0]
+    assert rows[0].endswith("Đã chốt") and "mở 4 lần" in rows[0] and "Gọi, Zalo" in rows[0], rows[0]
     assert re.search(r"Xem \d\d/\d\d$", rows[1]), rows[1]
-    assert rows[4].endswith("Chưa xem") and "xem 0 lần" not in rows[4]
+    assert rows[4].endswith("Chưa xem") and "mở 0 lần" not in rows[4]
     # end-of-screen notes: only the second half of the approved sentence; no «tính cho mọi căn»
     assert page.inner_text("[data-lr-note]") == "Nguồn «Không rõ»: khách mở link mà không biết từ ứng dụng nào."
     assert "mọi căn" not in body and "Link gửi nhiều căn" not in body
@@ -287,7 +287,7 @@ def edit_path(lid):
 
 
 def cold_a_buttons(lid):
-    return [["Sửa giá ›", edit_path(lid), None], ["Thêm ảnh ›", edit_path(lid), None], ["Gửi 3 khách ›", "/listings/%s/clients" % lid, None]]
+    return [["Sửa giá ›", edit_path(lid), None], ["Thêm ảnh ›", edit_path(lid), None], ["Gửi cho 3 khách ›", "/listings/%s/clients" % lid, None]]
 
 
 # ------------------------------------------------------------------------------------------------ card A
@@ -419,7 +419,7 @@ def test_cold_section_buttons_go_to_the_right_screens(world):
         body = page.inner_text("[data-lr-cold]")
         assert "Giá 18,5tr cao hơn thị trường 19%" in body and "Giá giữa của 12 căn 1PN tương tự ở Sơn Trà là 15,5tr." in body
         assert "Mới có 2 ảnh" in body and "Thêm ảnh phòng ngủ, bếp, view để khách thấy rõ căn." in body
-        assert "3 khách của bạn hợp căn này nhưng chưa được gửi" in body and "Ngân sách và khu vực khớp với căn." in body, repr(body)
+        assert "3 khách của bạn có nhu cầu phù hợp nhưng chưa được gửi căn này" in body and "Ngân sách và khu vực khớp với căn." in body, repr(body)
         assert page.locator("[data-lr-tile]").count() == 6 and set(texts(page, "[data-lr-tile] b")) == {"0"}     # six zero tiles
         page.click("[data-lr-fix=send]")
         page.wait_for_url(re.compile(r"/clients(\?|$)"), timeout=8000)

@@ -675,7 +675,7 @@ class TestForwardHandling(LinhFlowTest):
 class TestGuidedIntake(LinhFlowTest):
     async def _start_guided(self, uid):
         await self.cb(uid, "menu:new")
-        self.assertIn("muốn nhập căn mới kiểu nào", self.last_text("edit"))
+        self.assertIn("muốn tạo tin đăng theo cách nào", self.last_text("edit"))
         await self.cb(uid, "guided:mode:guided")
         gd = self.ctx(uid).user_data.get("guided")
         self.assertIsNotNone(gd)
