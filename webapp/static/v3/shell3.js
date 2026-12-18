@@ -44,7 +44,7 @@
     var cur = adminActive(state.active);
     return '<div class="dk-brand">' + LOGO + '<span class="dk-brand__t"><b>Quản trị</b><small>Chỉ Khanh thấy</small></span></div>' +
       '<nav class="dk-nav dk-nav--adm" aria-label="Menu Quản trị">' +
-      '<a class="dk-rail__item dk-rail__item--back" data-go="/" data-adm-back href="#"><span class="dk-rail__icon" aria-hidden="true">' + icon('chevron', 18) + '</span><span class="dk-rail__label">Về app</span></a>' +
+      '<a class="dk-rail__item dk-rail__item--back" data-go="/" data-adm-back href="#"><span class="dk-rail__icon" aria-hidden="true">' + icon('chevron', 18) + '</span><span class="dk-rail__label">Về trang chính</span></a>' +
       ADMIN_NAV.map(function (item) {
         return '<a class="dk-rail__item" data-go="' + UI.esc(item.to) + '" data-adm href="#"' + (item.to === cur ? ' aria-current="page"' : '') + '>' +
           '<span class="dk-rail__icon" aria-hidden="true">' + icon(item.icon, 20) + '</span><span class="dk-rail__label">' + UI.esc(item.label) + '</span>' +

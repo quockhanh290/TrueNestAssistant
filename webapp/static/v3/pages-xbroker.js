@@ -204,7 +204,7 @@
       '<a class="v3-ml__go" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + photoOf(l) +
       '<span class="v3-ml__b"><span class="v3-ml__l1">' + esc(plain) + '</span><span class="v3-ml__l2"><span class="v3-ell">' + esc(bits) + '</span></span><span class="v3-ml__l3">' + l3 + '</span></span>' +
       '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || T('Chưa có giá')) + '</span>' +
-      (sent ? UI.pill(T('Đã gửi'), 'open', 'check') : (isFinite(score) && l.freshness_label !== 'Quá cũ' ? '<span class="v3-bd">' + esc(TK('Khớp {score}', 'Hợp {score}', { score: Math.max(0, Math.min(100, Math.round(score))) })) + '</span>' : '')) + '</span></a></div>';
+      (sent ? UI.pill(T('Đã gửi'), 'open', 'check') : (isFinite(score) && l.freshness_label !== 'Quá cũ' ? '<span class="v3-bd">' + esc(TK('Phù hợp {score}', 'Hợp {score}', { score: Math.max(0, Math.min(100, Math.round(score))) })) + '</span>' : '')) + '</span></a></div>';
   }
   function pickSkeleton() {
     var one = '<div class="v3-ml v3-ml--sk"><span class="v3-ml__ph tn-skb"></span><span class="v3-ml__b">' + UI.sb('58%', 16) + UI.sb('82%', 12, 'margin-top:4px') + UI.sb('68%', 12, 'margin-top:4px') + '</span></div>';

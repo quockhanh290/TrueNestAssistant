@@ -497,7 +497,7 @@
         return;
       }
       var count = state.flag ? view().reduce(function (n, l) { return n + members(l).filter(function (m) { return m[state.flag] === true; }).length; }, 0) : shownTotal();
-      sum.innerHTML = count ? (anyFilter() ? (EN_ ? '<b>' + esc(TN('{n} căn khớp bộ lọc', count)) + '</b>' : '<b>' + count + ' căn</b> khớp bộ lọc') : '<b>' + esc(TN('{n} căn', count)) + '</b>') : '';
+      sum.innerHTML = count ? (anyFilter() ? (EN_ ? '<b>' + esc(TN('{n} căn khớp bộ lọc', count)) + '</b>' : '<b>' + count + ' căn</b> phù hợp với bộ lọc') : '<b>' + esc(TN('{n} căn', count)) + '</b>') : '';
       footEl.innerHTML = items.length && !state.flag ? esc(T('Hiển thị {a} / {b} căn', { a: flat().length, b: shownTotal() })) : '';
     }
     function clearKey(k) {
