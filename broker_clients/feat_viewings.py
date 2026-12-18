@@ -432,7 +432,7 @@ def _contact_keyboard(contact, notice_text=None, *, lang="vi"):
         from db.share import CONTACT_CHANNEL_LABEL
         channel = (contact or {}).get("contact_channel") or "call"
         label = CONTACT_CHANNEL_LABEL.get(channel, "Gọi")
-        copy_label = (("📋 Chép tin gửi SMS" if channel == "call" else f"📋 Chép tin gửi {label}")
+        copy_label = (("📋 Sao chép tin gửi SMS" if channel == "call" else f"📋 Chép tin gửi {label}")
                       if lang == "vi" else
                       ("📋 Copy message for SMS" if channel == "call" else f"📋 Copy message for {label}"))
         rows.append([InlineKeyboardButton(copy_label, copy_text=CopyTextButton(notice_text))])
