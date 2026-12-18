@@ -1463,7 +1463,7 @@
           var row = body.querySelector('[data-match-count]');
           if (row) row.textContent = TN('{n} khách', matches.count == null ? (matches.items || []).length : matches.count);
           var names = body.querySelector('[data-match-names]');
-          if (names) names.textContent = (matches.items || []).slice(0, 2).map(function (x) { return x.match_score != null ? T('{name} hợp {score}', { name: x.name || T('Khách'), score: Math.round(Number(x.match_score)) }) : (x.name || T('Khách')); }).join(' · '); // display-only
+          if (names) names.textContent = (matches.items || []).slice(0, 2).map(function (x) { return x.match_score != null ? T('{name} phù hợp {score}', { name: x.name || T('Khách'), score: Math.round(Number(x.match_score)) }) : (x.name || T('Khách')); }).join(' · '); // display-only
         }, function () {
           /* Không giữ dấu chờ khi endpoint bị từ chối gói hoặc lỗi mạng. */
           var row = body.querySelector('[data-match-count]');

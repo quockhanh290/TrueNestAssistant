@@ -32,7 +32,7 @@
     var seen = [];
     String(text || '').replace(/\{([^{}]+)\}/g, function (m) { if (LABEL_OF[m] && seen.indexOf(m) < 0) seen.push(m); return m; });
     if (!seen.length) return '<p class="tn-hint v3-ins__h">' + esc(T('Mã trong ngoặc nhọn như {client_name} là chỗ bot tự điền khi gửi: {client_name} = tên khách.')) + '</p>';
-    return '<p class="tn-hint v3-ins__h">' + T('Mã trong ngoặc nhọn là chỗ bot tự điền khi gửi: {list}.', { list:
+    return '<p class="tn-hint v3-ins__h">' + T('Các mã trong ngoặc nhọn sẽ được bot tự điền thông tin khi gửi: {list}.', { list:
       seen.map(function (m) { return '<b>' + esc(m) + '</b> = ' + esc(LABEL_OF[m].charAt(0).toLowerCase() + LABEL_OF[m].slice(1)); }).join(' · ') }) + '</p>';
   }
   function counter(len, max) { var loc = EN ? 'en-US' : 'vi-VN'; return len.toLocaleString(loc) + '/' + max.toLocaleString(loc); }

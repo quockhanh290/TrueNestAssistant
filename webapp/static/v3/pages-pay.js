@@ -77,8 +77,8 @@
     }
     function preview() {
       var tail = mode === 'checking' ? '<span class="v3-pay__pill">' + esc(T('Đang gửi ảnh…')) + '</span>' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm v3-pay__swap" data-pick>' + esc(T('Đổi ảnh')) + '</button>';
-      return '<div class="v3-pay__pv"><span class="v3-pay__img">' + (previewUrl ? '<img src="' + esc(previewUrl) + '" alt="' + esc(T('Ảnh bill đã chọn')) + '">' : '') + '</span>' +
-        '<div class="v3-pay__pb"><b>' + esc(file.name || 'bill') + '</b><span>' + esc(TN('1 ảnh · trả cả {n} khoản, {amount}', n(), { amount: money(data.total_vnd) })) + '</span>' + tail + '</div></div>';
+      return '<div class="v3-pay__pv"><span class="v3-pay__img">' + (previewUrl ? '<img src="' + esc(previewUrl) + '" alt="' + esc(T('Ảnh chứng từ đã chọn')) + '">' : '') + '</span>' +
+        '<div class="v3-pay__pb"><b>' + esc(file.name || 'bill') + '</b><span>' + esc(TN('1 ảnh chứng từ · {n} khoản, {amount}', n(), { amount: money(data.total_vnd) })) + '</span>' + tail + '</div></div>';
     }
     /* May chu gui mot cau dai (error_vi); mau tach dong dam (cau dau) va phan giai thich. */
     function errHead() { var i = errText.indexOf('. '); return i > 0 ? errText.slice(0, i) : errText; }

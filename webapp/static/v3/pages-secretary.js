@@ -9,9 +9,9 @@
   if (!App || !U3) return;
   var CHIPS = [1, 3, 5, 10, 15, 30, 60, 120];
   var NOTIFY = {
-    each: ['Báo ngay từng lần', 'Mỗi lần có khách thư ký chưa trả lời được, bạn nhận một tin.'],
-    digest: ['Tóm tắt cuối ngày', 'Một tin gom các khách chưa được trả lời trong ngày.'],
-    errors: ['Chỉ báo lỗi', 'Chỉ báo khi thư ký gặp sự cố, không báo từng khách.'],
+    each: ['Báo ngay từng lần', 'Anh/chị nhận một thông báo mỗi khi thư ký không trả lời được khách.'],
+    digest: ['Tóm tắt cuối ngày', 'Một thông báo tổng hợp các khách chưa được trả lời trong ngày.'],
+    errors: ['Chỉ báo lỗi', 'Chỉ thông báo khi thư ký gặp sự cố, không báo riêng từng khách.'],
     off: ['Tắt', 'Không báo gì.']
   };
   function sw(on, name, key) {
@@ -30,13 +30,13 @@
     var pill = locked ? UI.pill(T('Cần gói Premium'), 'soon', 'lock') : on ? UI.pill(T('Đã kích hoạt'), 'open') : UI.pill(T('Chưa kích hoạt'), 'soon');
     var sub = locked ? T('Gói Miễn phí chưa dùng được chế độ thư ký.') : on ? T('Thư ký đang nhận tin nhắn riêng của khách giúp bạn.') : T('Thư ký chưa nhận được tin nhắn của khách.');
     var h = UI.sec(T('Kết nối')) + UI.rows([U3.row({ icon: 'user', label: T('Chế độ thư ký'), sub: sub, pill: pill })]);
-    if (on && !locked) h += '<p class="v3-note">' + I.building(16) + '<span>' + esc(T('Thư ký dựa vào danh mục cho thuê để gửi căn, giữ thông tin các căn chính xác và đầy đủ.')) + '</span></p>';
+    if (on && !locked) h += '<p class="v3-note">' + I.building(16) + '<span>' + esc(T('Thư ký dựa vào danh mục cho thuê để gửi căn. Hãy giữ thông tin các căn chính xác và đầy đủ.')) + '</span></p>';
     if (!on && !locked) {
       h += '<div class="tn-card v3-card sc-steps">' +
         '<div>' + UI.numTile(1, 'blue') + '<span>' + esc(T('Mở Hồ sơ › Sửa › Automation › Chatbot.')) + '</span></div>' +
         '<div>' + UI.numTile(2, 'blue') + '<span>' + esc(T('Dán tên bot TrueNest và cho phép bot trả lời tin nhắn.')) + '</span></div>' +
         '<div>' + UI.numTile(3, 'blue') + '<span>' + esc(T('Quay lại đây, trạng thái tự chuyển sang Đã kích hoạt.')) + '</span></div></div>' +
-        '<p class="v3-note">' + I.help(16) + '<span>' + esc(T('Bạn có thể chỉnh các mục bên dưới trước. Chúng có tác dụng sau khi kích hoạt chế độ thư ký.')) + '</span></p>' +
+        '<p class="v3-note">' + I.help(16) + '<span>' + esc(T('Anh/chị có thể chỉnh các mục bên dưới trước. Cài đặt sẽ có hiệu lực sau khi kích hoạt chế độ thư ký.')) + '</span></p>' +
         '<div class="sc-acts"><button type="button" class="tn-btn" data-tg-settings>' + esc(T('Mở cài đặt Telegram')) + '</button>' +
         '<button type="button" class="tn-btn tn-btn--soft" data-copy-bot>' + esc(T('Chép tên bot')) + '</button></div>';
     }
@@ -44,13 +44,13 @@
   }
   function upgradeHtml() {
     return '<div class="tn-card v3-card v3-brg"><div class="v3-brg__h">' + UI.tile('lock', 'orange', 36, 20) + '<b class="v3-brg__n">Premium</b></div>' +
-      '<p class="v3-brg__p">' + esc(T('Thư ký trả lời và hỏi nhu cầu khách giúp bạn khi bạn chưa kịp xem tin. Mở khoá bằng gói Premium.')) + '</p>' +
+      '<p class="v3-brg__p">' + esc(T('Thư ký hỗ trợ trả lời khách và hỏi nhu cầu thuê khi anh/chị chưa kịp xem tin nhắn. Tính năng dành cho gói Premium.')) + '</p>' +
       U3.fix('<div class="v3-brg__acts"><a class="tn-btn" href="" data-go="/profile/upgrade">' + esc(T('Nâng cấp Premium')) + '</a></div>') + '</div>';
   }
   function groupsHtml(d) {
     var sc = d.scope || {}, wait = T('{n} phút', { n: d.wait_minutes });
     var h = UI.sec(T('Tự hỏi khách')) + UI.rows([
-      U3.row({ icon: 'bell', label: T('Tự hỏi khách'), sub: T('Khách nhắn mà bạn chưa trả lời, thư ký hỏi giúp.'), pill: sw(d.enabled, T('Tự hỏi khách'), 'enabled') }),
+      U3.row({ icon: 'bell', label: T('Tự hỏi khách'), sub: T('Khi khách nhắn mà anh/chị chưa trả lời, thư ký sẽ hỏi giúp.'), pill: sw(d.enabled, T('Tự hỏi khách'), 'enabled') }),
       U3.row({ icon: 'clock', label: T('Chờ trước khi hỏi'), val: wait, btn: 'data-wait' }),
       U3.row({ icon: 'calendarClock', label: T('Khung giờ hỏi ngay'), val: hoursLabel(d.hours), btn: 'data-hours' })
     ]) + '<p class="v3-note">' + I.clock(16) + '<span>' + esc(d.hours ? T('Trong khung giờ này thư ký hỏi khách ngay. Ngoài khung giờ, thư ký chờ {n} phút rồi mới hỏi.', { n: d.wait_minutes }) :
@@ -59,7 +59,7 @@
       U3.row({ icon: 'search', label: T('Hỏi nhu cầu'), sub: T('Ngân sách, số phòng, khu vực, ngày vào ở.'), pill: sw(sc.ask, T('Hỏi nhu cầu'), 'scope.ask') }),
       U3.row({ icon: 'doc', label: T('Câu chào tự soạn'), sub: T('Thư ký chào khách trước khi hỏi.'), pill: sw(sc.greet, T('Câu chào tự soạn'), 'scope.greet') }),
       U3.row({ icon: 'pencil', label: T('Câu chào'), val: d.greet_text ? T('Tự soạn') : T('Mặc định'), btn: 'data-greet' }),
-      U3.row({ icon: 'send', label: T('Tự gửi căn hợp'), sub: T('Khách xác nhận nhu cầu xong, thư ký gửi tối đa 5 căn hợp nhất của bạn. Chỉ gửi căn đã xác nhận còn trống trong 7 ngày.'), pill: sw(sc.match, T('Tự gửi căn hợp'), 'scope.match') })
+      U3.row({ icon: 'send', label: T('Tự gửi căn hợp'), sub: T('Sau khi khách xác nhận nhu cầu, thư ký gửi tối đa 5 căn phù hợp nhất của anh/chị. Chỉ gửi những căn đã được xác nhận còn trống trong 7 ngày qua.'), pill: sw(sc.match, T('Tự gửi căn hợp'), 'scope.match') })
     ];
     if (sc.match && d.fresh_ui) auto.push(U3.row({ to: '/listings/fresh', icon: 'building', label: T('Xác nhận căn còn trống'),
       val: d.stale_count > 0 ? TN('{n} căn cần xác nhận', d.stale_count) : T('Không có căn cần xác nhận') }));

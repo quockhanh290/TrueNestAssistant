@@ -218,7 +218,7 @@
           return true;
         }
         if (e.status === 409 && e.code === 'duplicate_deal') {
-          api.banner('warn', T('Khoản này đã ghi trước đó'), T('Cùng khách và cùng căn đã có giao dịch trong 30 ngày qua nên không ghi thêm lần nữa.') + ' ', '<a href="' + U3.href('/deals') + '" data-go="/deals" class="v3-link">' + esc(T('Xem hoa hồng ›')) + '</a>');
+          api.banner('warn', T('Khoản này đã ghi trước đó'), T('Đã có giao dịch của cùng khách và cùng căn trong 30 ngày qua nên không thể ghi nhận thêm.') + ' ', '<a href="' + U3.href('/deals') + '" data-go="/deals" class="v3-link">' + esc(T('Xem hoa hồng ›')) + '</a>');
           return true;
         }
         return false;
@@ -228,7 +228,7 @@
         /* COMMREC 29/11: khong co khoi phi vi hai ly do khac nhau. Che do dung thu (fee_state 'hidden') hay khoan khong tinh phi
          * (khach rieng / cong tac thu phi tat, fee_state 'none', cau fee_note_vi cua may chu = cau bot). Truoc day ca hai deu ghi "dung thu". */
         var noFee = res.fee_state === 'none' ? esc(T('Đã ghi nhận giao dịch.')) + ' ' + esc(SV(res.fee_note_vi || '')) : esc(T('Đã ghi nhận giao dịch. Trong giai đoạn thử nghiệm, phí giới thiệu được miễn.'));
-        var card = F.doneCard('wallet', 'green', T('Đã ghi giao dịch'), fee ? T('Khoản này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.') : noFee, fee ? '<div>' + pill(T('Chờ trả phí giới thiệu'), 'soon') + '</div>' : '');
+        var card = F.doneCard('wallet', 'green', T('Đã ghi giao dịch'), fee ? T('Giao dịch này đang <b>chờ trả phí giới thiệu</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ cho bot.') : noFee, fee ? '<div>' + pill(T('Chờ trả phí giới thiệu'), 'soon') + '</div>' : '');
         /* NOCOMM 13/12 M8: no commission typed -> the rent and the lease months instead of an empty «Hoa hồng» row */
         var rows = res.commission_vnd != null ? [[T('Hoa hồng'), T('{n} đ', { n: numFmt(res.commission_vnd) })]] :
           [[T('Giá thuê mỗi tháng'), res.rent_vnd != null ? T('{n} đ', { n: numFmt(res.rent_vnd) }) : '—'],

@@ -78,7 +78,7 @@
     var list = visibleToday(d);
     if (!list.length) {
       if (!num((d.counts || {}).listings)) {
-        return UI.emptyState('building', T('Hôm nay chưa có việc cần xử lý.'), T('Thêm căn đầu tiên để bắt đầu quản lý nguồn nhà.'),
+        return UI.emptyState('building', T('Hôm nay chưa có việc cần xử lý.'), T('Thêm căn đầu tiên để bắt đầu quản lý danh mục cho thuê.'),
           '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">' + esc(T('Thêm căn đầu tiên')) + '</a>');
       }
       return '<div class="v3-today v3-today--quiet">' + UI.note('calendar', T('Hôm nay chưa có việc cần xử lý.')) + '</div>';
@@ -176,7 +176,7 @@
     var kinds = kindsOf(d), n = kinds.length;
     if (!n) {
       if (!num((d.counts || {}).listings)) {
-        return { n: 0, html: UI.emptyState('building', T('Hôm nay chưa có việc cần xử lý.'), T('Thêm căn đầu tiên để bắt đầu quản lý nguồn nhà.'),
+        return { n: 0, html: UI.emptyState('building', T('Hôm nay chưa có việc cần xử lý.'), T('Thêm căn đầu tiên để bắt đầu quản lý danh mục cho thuê.'),
           '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">' + esc(T('Thêm căn đầu tiên')) + '</a>') };
       }
       return { n: 0, html: '<div class="hs-quiet"><span class="hs-quiet__ic" aria-hidden="true">' + UI.ICON.check(20) + '</span><span>' + esc(T('Hôm nay không có việc gấp')) + '</span></div>' };
@@ -286,9 +286,9 @@
 
   /* ---------- chao mung ---------- */
   var STEPS = [
-    ['Gửi tin căn đầu tiên', 'Chuyển tiếp tin Zalo hoặc Facebook cho bot'],
-    ['Thêm khách cần căn', 'Ngân sách, khu vực, số phòng'],
-    ['Gửi căn hợp cho khách', 'Bot gợi ý, chọn rồi gửi']
+    ['Gửi tin cho thuê đầu tiên', 'Chuyển tiếp tin Zalo hoặc Facebook cho bot'],
+    ['Thêm khách có nhu cầu thuê', 'Ngân sách, khu vực, số phòng'],
+    ['Gửi căn phù hợp cho khách', 'Bot gợi ý căn, anh/chị chọn rồi gửi']
   ];
   function welcomeBody(d) {
     var steps = STEPS.map(function (s, i) {
@@ -461,7 +461,7 @@
       var data = ser.map(function (v, i) {
         return { label: UI.fmtDate(cols[i]), value: num(v), text: num(v) > 0 ? UI.fmtMoney(num(v)) : '', cur: i === ser.length - 1 };
       });
-      return head + '<div class="tn-card tn-chart v3-feebars" data-fee-chart>' + UI.bars(data, T('Hoa hồng ghi nhận theo cột, tổng {total}', { total: UI.fmtMoney(total) })) + '</div>';
+      return head + '<div class="tn-card tn-chart v3-feebars" data-fee-chart>' + UI.bars(data, T('Biểu đồ hoa hồng đã ghi nhận, tổng {total}', { total: UI.fmtMoney(total) })) + '</div>';
     }
     function dashBody(d) {
       var market = UI.sec(T('Thị trường')) + UI.rows([U3.row({ to: '/market', icon: 'chart', label: T('Bản tin thị trường'), sub: T('Việc nên làm, xu hướng và số liệu giá') })]);

@@ -46,7 +46,7 @@
   var FIELDS = { price_vnd: 'Giá thuê', primary_phone: 'Số điện thoại', district: 'Quận/khu vực', photos: 'Ảnh', bedrooms: 'Phòng ngủ', bathrooms: 'Phòng tắm',
                  property_type: 'Loại hình', furnishing: 'Nội thất', available_from: 'Ngày trống', min_lease_months: 'Thời hạn thuê tối thiểu',
                  deposit_months: 'Tiền cọc', pet_policy: 'Chính sách thú cưng' };
-  var LOCK_TEXT = 'Xem khách đến từ đâu, căn nào được xem nhiều, khách bấm gọi, Zalo, Telegram, WhatsApp từ trang của __ADDRESS__.';
+  var LOCK_TEXT = 'Xem khách đến từ đâu, căn nào được xem nhiều và lượt khách bấm gọi hoặc mở Zalo, Telegram, WhatsApp từ trang của __ADDRESS__.';
 
   /* ---- 402: trang chưa mở được (gói hết hạn) dùng đúng khối của /settings/kho ---- */
   function pairOf(copy, code, fallback) {

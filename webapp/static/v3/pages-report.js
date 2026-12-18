@@ -188,8 +188,8 @@
     var label, cls = '';
     if (c.state === 'viewing') { label = T('Xem {date}', { date: UI.fmtDate(num(c.viewing_at)) }); cls = 'vw'; }
     else { var st = STATE[c.state] || STATE.unseen; label = T(st[0]); cls = st[1]; }
-    var parts = [T('Gửi {date}', { date: UI.fmtDate(num(c.sent_at)) })];
-    if (num(c.opens) > 0) parts.push(TN('xem {n} lần', num(c.opens)));
+    var parts = [T('Đã gửi {date}', { date: UI.fmtDate(num(c.sent_at)) })];
+    if (num(c.opens) > 0) parts.push(TN('mở {n} lần', num(c.opens)));
     if ((c.channels || []).length) parts.push(c.channels.map(chName).join(', '));
     var to = '/clients/' + encodeURIComponent(String(c.client_id));
     return '<a href="' + U3.href(to) + '" data-go="' + esc(to) + '" data-lr-client="' + esc(c.client_id) + '">' + UI.avatar(c.name, 40) +
@@ -217,8 +217,8 @@
         return ['camera', sentence('Mới có {n} ảnh', { n: num(f.count) }, ['n']),
           T('Thêm ảnh phòng ngủ, bếp, view để khách thấy rõ căn.'), T('Thêm ảnh'), { to: edit }];
       case 'send':
-        return ['users', sentence('{n} khách của __ADDRESS__ hợp căn này nhưng chưa được gửi', { n: num(f.n) }, ['n']),
-          T('Ngân sách và khu vực khớp với căn.'), T('Gửi {n} khách', { n: num(f.n) }), { to: '/listings/' + id + '/clients' }];
+        return ['users', sentence('{n} khách của __ADDRESS__ có nhu cầu phù hợp nhưng chưa được gửi căn này', { n: num(f.n) }, ['n']),
+          T('Ngân sách và khu vực khớp với căn.'), T('Gửi cho {n} khách', { n: num(f.n) }), { to: '/listings/' + id + '/clients' }];
       case 'missing':
         return ['pencil', sentence('Còn thiếu {fields}', { fields: (f.labels && f.labels.length ? f.labels : f.fields || []).map(function (x) { var t = T(x); return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ') }, ['fields']),
           T('Điền đủ để khách so được căn này với căn khác.'), T('Sửa thông tin'), { to: edit }];

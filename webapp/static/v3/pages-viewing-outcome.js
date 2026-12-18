@@ -91,7 +91,7 @@
         esc(T(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Câu này đã xử lý rồi. Xem lại kết quả ở Lịch xem.')), goBtn('/viewings?tab=past', esc(T('Về lịch xem'))));
     }
     function notFound() {
-      return UI.msg('search', T('Lịch này không còn nữa'), esc(T('Buổi xem này có thể đã bị hủy hoặc không phải khách từ TrueNest của tài khoản đang đăng nhập.')), goBtn('/viewings', esc(T('Về lịch xem'))), 'alert');
+      return UI.msg('search', T('Không tìm thấy lịch này'), esc(T('Buổi xem này có thể đã bị hủy hoặc không phải khách từ TrueNest của tài khoản đang đăng nhập.')), goBtn('/viewings', esc(T('Về lịch xem'))), 'alert');
     }
     function paint() {
       if (!data) return;
