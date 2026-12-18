@@ -66,7 +66,7 @@
     DEBTGATE_ENABLED: 'lock', DEBT_GRACE_DAYS: 'calendarClock', BRIDGE_ZALO_ENABLED: 'link', BRIDGE_WA_ENABLED: 'link'
   };
   var APPLY_NOTE = {
-    TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
+    TRUENEST_FEE_ENABLED: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
     TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ % cũ.',
     TRUENEST_FEE_FLOOR_VND: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
     TRUENEST_FEE_CAP_VND: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
@@ -157,7 +157,7 @@
     return { label: it.label_vi, change: oldT + ' → ' + newT, when: whenText(a.at), source: a.source };
   }
   function isEmptySettings(data) { return !(data.groups || []).some(function (g) { return g.items.length; }); }
-  var EMPTY_SETTINGS = function () { return stateBlock('doc', 'Chưa có cài đặt nào được đăng ký', 'Máy chủ chưa đăng ký khoá cấu hình nào.'); };
+  var EMPTY_SETTINGS = function () { return stateBlock('doc', 'Chưa có cài đặt nào được đăng ký', 'Máy chủ chưa đăng ký khóa cấu hình nào.'); };
 
   /* =====================================================================================================
    * /admin: trang chinh quan tri (mau 01-hub)
@@ -165,23 +165,23 @@
   function workRows(r) {
     var rv = r.review.ok ? r.review.v : null, st = r.stock.ok ? r.stock.v : null, ag = r.age.ok ? r.age.v : null;
     var groups = rv ? (rv.groups || []) : [], pairs = rv ? (rv.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0)) : 0;
-    var met = r.metrics && r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem danh mục tới chốt thuê';
+    var met = r.metrics && r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem danh mục đến chốt thuê';
     if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
     var oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var subReview = !rv ? 'Hàng chờ cặp tin trùng' : groups.length ? nf.format(pairs) + ' cặp chờ chấm · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm';
     return U3.rows([
       U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', sub: subReview, val: groups.length ? groups.length + ' nhóm' : '' }),
-      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
-      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' }),
+      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm đã gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
+      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, bot hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' }),
       U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu danh mục', sub: metSub })
-    ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).', 'bell')
+    ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot thông báo cho bạn (đủ 5 nhóm, hoặc có trường hợp chờ quá 3 ngày).', 'bell')
       : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã thông báo cho bạn.', 'bell') : '');
   }
   function ageBlock(a) {
     var vals = [a.buckets && a.buckets.le7 || 0, a.buckets && a.buckets.d8_14 || 0, a.buckets && a.buckets.d15_30 || 0, a.buckets && a.buckets.gt30 || 0];
     return UI.sec('Tuổi tin trên danh mục', U3.secLink('/admin/khoage', 'Xem tin cũ')) +
       bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, 'Số tin theo tuổi tin') +
-      '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã thuê', nf.format(a.held_30d || 0)) + '</div>';
+      '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã cho thuê', nf.format(a.held_30d || 0)) + '</div>';
   }
   /* OPSLOG 06/12 (mau 11-quan-tri): dong «Nhat ky van hanh» o nhom «Viec can lam», so su kien dang mo + gio moi nhat. */
   function opsRow(res) {
@@ -244,7 +244,7 @@
         return U3.row({ plain: true, label: l.label, sub: l.change, val: l.when + (l.source === 'bot' ? ' · lệnh bot' : '') });
       }));
     }, { what: 'nhật ký', skeleton: skeleton(4), errorHtml: failHtml('nhật ký'),
-      empty: stateBlock('clock', 'Chưa có thay đổi nào', 'Mỗi lần đổi cấu hình sẽ được ghi ở đây.') });
+      empty: stateBlock('clock', 'Chưa có thay đổi nào', 'Mỗi lần thay đổi cấu hình sẽ được ghi lại ở đây.') });
     return { buttons: function () { return {}; } };
   });
 
@@ -259,10 +259,10 @@
     var lines = [];
     if (b.bad_tags && b.bad_tags.length) lines.push('Chưa tốt: ' + tagText(b.bad_tags));
     if (b.good_tags && b.good_tags.length) lines.push('Tốt: ' + tagText(b.good_tags));
-    if (b.moved) lines.push('MG hủy/dời: ' + b.moved);
+    if (b.moved) lines.push('Môi giới hủy/dời lịch: ' + b.moved);
     if (b.skipped) lines.push('Bỏ qua: ' + b.skipped);
     return U3.row({ to: '/admin/reviews/' + encodeURIComponent(b.broker_id), avatar: b.name || 'MG', label: (b.name || 'Môi giới') + (b.test_account ? ' · tài khoản thử' : ''),
-      sub: lines.join(' · ') || 'Chưa có chip', val: starText(b.avg) + ' · ' + b.n });
+      sub: lines.join(' · ') || 'Chưa có nhãn đánh giá', val: starText(b.avg) + ' · ' + b.n });
   }
   App.route('/admin/reviews', 'Đánh giá môi giới', function (ctx) {
     var days = '90';
@@ -278,7 +278,7 @@
         (few.length ? UI.sec('Chưa đủ dữ liệu') + U3.rows(few.map(reviewRow)) : '') +
         hint('Chỉ để Khanh xem. Chưa ảnh hưởng xếp hạng hay ghép căn.');
     }, { what: 'đánh giá', skeleton: skeleton(4), errorHtml: failHtml('đánh giá'),
-      empty: stateBlock('doc', 'Chưa có đánh giá nào', 'Khách chấm sau buổi xem sẽ hiện ở đây. Môi giới không thấy.') });
+      empty: stateBlock('doc', 'Chưa có đánh giá nào', 'Đánh giá của khách sau buổi xem sẽ hiển thị ở đây. Môi giới không thấy các đánh giá này.') });
     segEl.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-rd]'); if (!b) return;
       days = b.getAttribute('data-rd'); PF.haptic.select(); paintSeg(); h.reload();
@@ -293,11 +293,11 @@
       var list = data.reviews || [];
       var head = '<h2 class="sr-only">' + esc(data.name || 'Môi giới') + '</h2><div class="v3-tiles">' + tile('Điểm trung bình', starText(data.avg), '90 ngày') + tile('Đánh giá', nf.format(data.n || 0), 'có chấm sao') + '</div>';
       var tl = U3.rows([U3.row({ to: '/admin/timeline/broker/' + encodeURIComponent(ctx.params.broker), icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa môi giới này và khách' })]);
-      if (!list.length) return head + tl + stateBlock('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.');
+      if (!list.length) return head + tl + stateBlock('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào đánh giá môi giới này trong 90 ngày qua.');
       return head + tl + UI.sec('Khách đã đánh giá') + U3.rows(list.map(function (r) {
         var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(' · ');
         var homes = r.homes_seen ? 'đã xem ' + r.homes_seen + ' căn' : '';
-        return U3.row({ plain: true, label: tags || 'Không chọn chip', sub: [whenText(r.slot_at || r.created_at), homes].filter(Boolean).join(' · '), val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
+        return U3.row({ plain: true, label: tags || 'Không chọn nhãn đánh giá', sub: [whenText(r.slot_at || r.created_at), homes].filter(Boolean).join(' · '), val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
       }));
     }, { what: 'đánh giá', skeleton: skeleton(4), errorHtml: failHtml('đánh giá') });
     return { buttons: function () { return {}; } };
@@ -481,7 +481,7 @@
         choice.disabled = true; PF.haptic.tap();
         API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
           PF.haptic.success(); sh.close(); done();
-          UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Miễn phí (test).' : 'Đã chuyển sang gói ' + (TIERS[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
+          UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Miễn phí (thử nghiệm).' : 'Đã chuyển sang gói ' + (TIERS[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
         }, function (e) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(e)); });
       });
     });
