@@ -54,5 +54,5 @@ async def cmd_unlinkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE)
     if bl.unlink(update.effective_user.id, "whatsapp"):
         text = "Đã hủy liên kết WhatsApp. Tin chuyển tiếp trên WhatsApp sẽ không về Telegram này nữa."
     else:
-        text = "Telegram này chưa liên kết WhatsApp nào."
+        text = "Tài khoản Telegram này chưa liên kết với tài khoản WhatsApp nào."
     await update.message.reply_text(text)

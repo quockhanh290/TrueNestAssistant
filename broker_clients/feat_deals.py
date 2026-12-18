@@ -140,7 +140,7 @@ async def cms_nav(update, ctx):
     await _send_commission(q, update.effective_user.id, yyyymm, edit=True)
 
 
-_NOT_FOUND = "Giao dịch này không còn nữa."
+_NOT_FOUND = "Giao dịch này không còn tồn tại."
 _PAID = "Giao dịch này đã trả phí giới thiệu nên không sửa được. Cần chỉnh thì nhắn admin ạ."
 _BILL_PENDING = "Bill của giao dịch này đang chờ admin duyệt, chờ admin xong hoặc nhắn admin ạ."
 
@@ -391,7 +391,7 @@ async def deal_client_status_after_delete(update, ctx):
         return
     if status in ("negotiating", "deposited"):
         changed = deal_outcome.change_rented_client_status(uid, client_id, status)
-        text = ("Đã đổi trạng thái khách ✓" if changed
+        text = ("Đã cập nhật trạng thái khách. ✓" if changed
                 else f"{get_pronoun(uid).capitalize()}, trạng thái khách đã đổi rồi ạ.")
     else:
         text = "Đã giữ nguyên trạng thái khách ✓"
@@ -447,7 +447,7 @@ async def deal_new(update, ctx):
         return
     st_label = {"rented": "đã thuê", "deposited": "đã cọc",
                 "negotiating": "đàm phán"}
-    lines = ["Chọn giao dịch cần ghi:" if _rent_basis() else "Chọn giao dịch để nhập hoa hồng:"]   # NOCOMM N6
+    lines = ["Chọn giao dịch cần ghi nhận:" if _rent_basis() else "Chọn giao dịch để nhập hoa hồng:"]   # NOCOMM N6
     kb = []
     for i, pr in enumerate(pairs[:item_budget(1)], 1):
         c, l = pr["client"], pr["listing"]

@@ -1166,7 +1166,7 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
                                          client_name=c.get("name") or "",
                                          listing_ids=[listing_id], scheduled_at=ts)
     if not booked.get("ok"):
-        await update.message.reply_text(booked.get("text_vi") or "Không thể đặt lịch này.", reply_markup=menu_button_keyboard())
+        await update.message.reply_text(booked.get("text_vi") or "Chưa đặt được lịch này.", reply_markup=menu_button_keyboard())
         return True
     db.record_client_choice(client_id, listing_id, broker_id=uid)
     db.link_listing(client_id, listing_id, broker_id=uid)

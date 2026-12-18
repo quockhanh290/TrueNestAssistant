@@ -71,7 +71,7 @@ def compose(uid, notice, targets):
         r = live[0]
         text = f"{me.capitalize()} muốn đánh dấu căn này {verb} đúng không?\n\n{_card(r)}"
         rows.append([InlineKeyboardButton(
-            "🔑 Đánh dấu đã cho thuê" if notice["status"] != "deposited" else "💰 Đánh dấu đã cọc",
+            "🔑 Đánh dấu đã cho thuê" if notice["status"] != "deposited" else "💰 Đánh dấu đã đặt cọc",
             callback_data=_mark_data(r, notice["status"]))])
         rows.append([_list_button("Không phải căn này")])
     else:

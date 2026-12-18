@@ -384,7 +384,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 f"{mark}{label}",
                 callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf))}")])
     elif kind == "pr":
-        title = "Chọn khoảng giá:"
+        title = "Chọn khoảng giá thuê:"
         for code, (label, _, _) in PRICE_RANGES.items():
             mark = "● " if f.get("pr") == code else ""
             nf = dict(f)
@@ -1062,15 +1062,15 @@ def _edit_current_text(l, field):
     p = l["parsed"]
     if field == "price_vnd":
         v = p.get("price_vnd")
-        return f"Giá hiện tại là {fmt_price(v)}/tháng." if v else "Hiện chưa có giá."
+        return f"Giá hiện tại là {fmt_price(v)}/tháng." if v else "Chưa có thông tin giá thuê."
     if field == "primary_phone":
         v = p.get("primary_phone")
-        return f"SĐT hiện tại là {v}." if v else "Hiện chưa có SĐT."
+        return f"Số điện thoại hiện tại: {v}." if v else "Chưa có số điện thoại."
     if field == "bedrooms":
         br = p.get("bedrooms")
         if br == 0.0:
             return "Hiện tại là studio."
-        return f"Hiện tại là {int(br)}PN." if br else "Hiện chưa có số PN."
+        return f"Hiện tại là {int(br)}PN." if br else "Chưa có thông tin số phòng ngủ."
     if field == "area_m2":
         v = p.get("area_m2")
         return f"Diện tích hiện tại là {v:g}m²." if v else "Hiện chưa có diện tích."
@@ -1081,19 +1081,19 @@ def _edit_current_text(l, field):
     if field == "furnishing":
         v = p.get("furnishing")
         label = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}.get(v, v)
-        return f"Nội thất hiện tại: {label}." if v else "Hiện chưa ghi nội thất."
+        return f"Nội thất hiện tại: {label}." if v else "Chưa có thông tin nội thất."
     if field in CODE_EDIT_FIELDS:
         from listings.listing_codes import label
         value = p.get(field)
         return (f"Hiện tại: {label(field, value)}."
-                if value else "Hiện chưa ghi thông tin này.")
+                if value else "Chưa có thông tin này.")
     if field == "pet_friendly":
         v = p.get("pet_friendly")
         if v is True:
-            return "Hiện tại: cho nuôi pet."
+            return "Hiện tại: cho phép nuôi thú cưng."
         if v is False:
-            return "Hiện tại: không nuôi pet."
-        return "Hiện chưa ghi chính sách pet."
+            return "Hiện tại: không cho phép nuôi thú cưng."
+        return "Chưa có thông tin về chính sách nuôi thú cưng."
     if field == "description":
         raw = ((l.get("parsed") or {}).get("description") or "").strip()
         short = raw[:120] + ("…" if len(raw) > 120 else "")
@@ -1361,13 +1361,13 @@ def _edit_confirm_text(field, value, old_value=None):
     if field == "area_m2":
         return f"Em cập nhật diện tích thành {value:g}m² rồi nhé ✓"
     if field == "location":
-        return "Em cập nhật địa chỉ rồi nhé ✓"
+        return "Em đã cập nhật địa chỉ. ✓"
     if field == "furnishing":
         label = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}.get(value, value)
         return f"Em cập nhật nội thất: {label} rồi nhé ✓"
     if field == "pet_friendly":
-        return ("Em cập nhật: cho nuôi pet rồi nhé ✓"
-                if value else "Em cập nhật: không nuôi pet rồi nhé ✓")
+        return ("Em đã cập nhật: cho phép nuôi thú cưng. ✓"
+                if value else "Em đã cập nhật: không cho phép nuôi thú cưng. ✓")
     if field in CODE_EDIT_FIELDS:
         from listings.listing_codes import label
         return f"Em cập nhật: {label(field, value)} rồi nhé ✓"
