@@ -763,7 +763,7 @@
     ];
     var secs = [
       { title: 'Liên hệ', fields: [
-        { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan' },
+        { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Ví dụ: Chị Lan' },
         { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' },
         { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true }
       ] },
@@ -936,7 +936,7 @@
       sections: [
         { title: 'Khách', fields: [
           { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
-          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
+          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ: Chị Lan', hint: `Em sẽ tìm hồ sơ trùng tên. Nếu chưa có, em sẽ hỏi ${UI.address()} có muốn tạo hồ sơ không.` }
         ] },
         { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, clientField: 'client_id', optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
         { title: 'Thời gian (giờ Việt Nam)', fields: [
@@ -1039,7 +1039,7 @@
       sections: [
         { title: 'Khách', fields: [
           { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
-          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
+          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ: Chị Lan', hint: `Em sẽ tìm hồ sơ trùng tên. Nếu chưa có, em sẽ hỏi ${UI.address()} có muốn tạo hồ sơ không.` }
         ] },
         { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Chọn căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
         { title: 'Số tiền', fields: [
@@ -1106,14 +1106,14 @@
           { name: 'name', label: 'Tên hiển thị', type: 'text', required: true, maxlength: 50 },
           { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
         { title: 'Liên hệ', fields: [
-          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: 'Ví dụ 0905 123 456' },
-          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: 'Ví dụ 0905 123 456', hint: 'Gõ "xoa" để bỏ số Zalo.' },
-          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'Ví dụ facebook.com/ten' }] }
+          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: 'Ví dụ: 0905 123 456' },
+          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: 'Ví dụ: 0905 123 456', hint: 'Nhập "xoa" để bỏ số Zalo.' },
+          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'Ví dụ: facebook.com/ten' }] }
       ],
       load: function () {
         return API.profile().then(function (p) {
           /* GET /api/profile trả cả zalo và facebook (chuỗi rỗng khi chưa đặt): điền sẵn cả hai ô. */
-          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
+          return { sub: 'Tên, số điện thoại và Zalo được hiển thị trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
         });
       },
       build: function (v, changed) { var f = {}; changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); }); return { fields: f }; },
