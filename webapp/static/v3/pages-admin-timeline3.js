@@ -106,17 +106,17 @@
   function listHtml(d, q) {
     var pairs = d.pairs || [];
     if (!pairs.length) return '';
-    return '<div class="tl-sec"><span>' + (q ? 'Cặp khớp' : 'Cặp cần xem') + '</span><span class="tl-n">' + pairs.length + '</span></div><div class="tl-card">' + pairs.map(pairRow).join('') + '</div>' +
+    return '<div class="tl-sec"><span>' + (q ? 'Cặp phù hợp' : 'Cặp cần xem') + '</span><span class="tl-n">' + pairs.length + '</span></div><div class="tl-card">' + pairs.map(pairRow).join('') + '</div>' +
       (q ? '' : '<div class="tl-note">' + ic('help', 14) + '<span>Tín hiệu từ bộ ops chống trốn phí. Sắp theo số ngày, lâu nhất trước.</span></div>');
   }
   function pickPage(ctx) {
     var bid = ctx.params && ctx.params.bid ? unseg(ctx.params.bid) : '', q = '', timer = null;
-    ctx.el.innerHTML = shell('<h1 class="v3-h1">Dòng thời gian</h1><p class="tl-sub">Xem từng bước của một cặp khách và môi giới. Chỉ đọc.</p>' +
+    ctx.el.innerHTML = shell('<h1 class="v3-h1">Dòng thời gian</h1><p class="tl-sub">Xem các bước tương tác giữa khách và môi giới. Chỉ xem.</p>' +
       '<label class="tl-search">' + ic('search', 20) + '<input type="search" class="tl-q" data-tl-q value="' + esc(q) + '" placeholder="' + esc(T('Tìm khách hoặc môi giới')) + '" autocomplete="off" aria-label="Tìm cặp"></label><div data-tl-list></div>');
     var box = ctx.el.querySelector('[data-tl-list]'), inp = ctx.el.querySelector('[data-tl-q]');
     var h = UI.load(box, function () { return API.adminTimelinePairs(q, bid); }, function (d) { return listHtml(d, q); }, {
       what: 'dòng thời gian', skeleton: SK_LIST, errorHtml: failHtml('dòng thời gian'),
-      empty: UI.msg('doc', q ? 'Không có cặp nào khớp' : 'Chưa có cặp nào cần xem', q ? 'Thử tên khách, tên môi giới hoặc mã yêu cầu khác.' : 'Chưa có sự kiện nào. Màn này chỉ ghi các bước của khách đến từ bot khách. Lịch xem, hủy lịch và deal của khách riêng của môi giới (đặt từ trang chia sẻ) không hiện ở đây.')
+      empty: UI.msg('doc', q ? 'Không có cặp khách và môi giới nào phù hợp' : 'Chưa có cặp nào cần xem', q ? 'Thử tên khách, tên môi giới hoặc mã yêu cầu khác.' : 'Chưa có sự kiện nào. Màn hình này chỉ ghi nhận các bước của khách đến từ bot khách. Lịch xem, hủy lịch và giao dịch của khách riêng của môi giới (đặt từ trang chia sẻ) không hiển thị ở đây.')
     });
     inp.addEventListener('input', function () {
       clearTimeout(timer);
@@ -138,14 +138,14 @@
     function paint() {
       var items = sel ? data.items.filter(function (e) { return e.listing_label === sel; }) : data.items;
       return summaryHtml(data.summary, data.items) + chipsHtml(data.items, sel) +
-        '<div class="tl-tz"><span>Mới nhất trên</span><span>Giờ Việt Nam (GMT+7)</span></div>' + daysHtml(items);
+        '<div class="tl-tz"><span>Mới nhất ở trên</span><span>Giờ Việt Nam (GMT+7)</span></div>' + daysHtml(items);
     }
     UI.load(box, function () { return API.adminTimeline(rid, bid); }, function (d) {
       if (!d.items || !d.items.length || !d.summary) return '';
       data = d; return paint();
     }, {
       what: 'dòng thời gian', skeleton: SK_PAIR, errorHtml: function (e) { data = null; App.refreshChrome(); return failHtml('dòng thời gian')(e); },
-      empty: UI.msg('doc', 'Cặp này chưa có sự kiện nào', 'Chưa ghi được bước nào giữa khách và môi giới này.'),
+      empty: UI.msg('doc', 'Cặp khách và môi giới này chưa có sự kiện nào', 'Chưa ghi nhận bước tương tác nào giữa khách và môi giới này.'),
       onData: function () { App.refreshChrome(); }
     });
     box.addEventListener('click', function (ev) {

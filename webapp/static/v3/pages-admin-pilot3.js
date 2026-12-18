@@ -129,7 +129,7 @@
       '<span>' + esc(b.opened_at ? 'Mở Daisy ' + dmy(b.opened_at) : 'Chưa có dữ liệu bot') + '</span></span></div>';
     var tiles = '<div class="adm-brokers__tiles">' +
       tile('Đã làm', 'check', num(b.done) + ' <small>/ ' + num(n) + '</small>', 'việc đo được tự động', b.all_done ? 'ok' : '') +
-      tile('Không đo được', 'alert', num(unmeasured(d.tasks).length), 'việc phải hỏi trực tiếp') + '</div>';
+      tile('Không đo được', 'alert', num(unmeasured(d.tasks).length), 'việc cần hỏi trực tiếp') + '</div>';
     var list = '<div class="adm-brokers__sec">Từng việc cần thử</div><div class="adm-brokers__card">' +
       (d.tasks || []).map(function (t, i) { return taskRow(t, marks[t.code] || { status: 'todo' }, i); }).join('') + '</div>';
     var note = b.opened_at ? '' : '<p class="adm-brokers__note">Thành viên này có trong nhóm nhưng bot chưa có hồ sơ của họ, nên chưa đo được việc nào.</p>';
@@ -166,14 +166,14 @@
     });
   }
   function repliesHtml(rows) {
-    return logSection('Bot đã trả lời', rows, 'Bot chưa gửi tin nào cho môi giới này.', 'Không đọc được nhật ký tin bot gửi.', function (r) {
+    return logSection('Bot đã trả lời', rows, 'Bot chưa gửi tin nào cho môi giới này.', 'Không đọc được nhật ký tin nhắn bot đã gửi.', function (r) {
       var text = plain(r.text);
       return '<div class="adm-pilot__log" data-reply>' + when(r.at) + '<span class="adm-pilot__lt"><b>' + esc(REPLY[r.kind] || 'Gửi tin') + '</b>' +
         (text ? '<span class="adm-pilot__said">' + esc(text) + '</span>' : '') + '</span></div>';
     });
   }
   function bugsHtml(rows) {
-    return logSection('Môi giới báo lỗi', rows || [], 'Môi giới này chưa báo lỗi nào.', 'Không đọc được báo lỗi.', function (b) {
+    return logSection('Môi giới báo lỗi', rows || [], 'Môi giới này chưa báo lỗi nào.', 'Không đọc được danh sách báo lỗi.', function (b) {
       var path = '/admin/bugs/' + encodeURIComponent(b.id);
       return '<a class="adm-pilot__log pb-bug" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + when(b.created_at) +
         '<span class="adm-pilot__lt"><b>#' + esc(b.id) + ' · ' + esc(b.category_name || b.category || '') + '</b><span class="adm-pilot__said">' + esc(b.text || '') + '</span></span>' +

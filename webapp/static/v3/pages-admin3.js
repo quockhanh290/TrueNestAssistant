@@ -23,7 +23,7 @@
     { sec: 'Hệ thống', ids: ['system'] }
   ];
   var GROUP = {
-    switch: { label: 'Công tắc khẩn cấp', icon: 'zap', sub: 'Bật tắt nhanh khi có sự cố' },
+    switch: { label: 'Công tắc khẩn cấp', icon: 'zap', sub: 'Bật/tắt nhanh khi có sự cố' },
     money: { label: 'Tiền & gói', icon: 'wallet', sub: 'Giá Premium, dùng thử, phí khách TrueNest' },
     pay: { label: 'Thanh toán & khuyến mãi', icon: 'card', sub: 'Tài khoản nhận phí, thưởng giới thiệu' },
     broker: { label: 'Môi giới', icon: 'users', sub: 'Gửi nhóm, tin đăng mỗi giờ' },
@@ -34,10 +34,10 @@
     /* AVAIL L1 (Khanh 10/12): nhan A17 + goi y A18 duyet nguyen van (db/availability_text.py) */
     avail: { label: 'Căn còn trống', icon: 'home', sub: 'Lan trạng thái giữa các tin cùng căn của môi giới khác lên kho TrueNest (≥ ảnh chung, giá gần nhau). Không đổi tin riêng của môi giới.' },
     bridge: { label: 'Cầu Zalo và WhatsApp', icon: 'link', sub: 'Ghép tài khoản Zalo phụ' },
-    spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Trần ảnh, nhắc việc, tin lạc đề' },
-    aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Tiền AI tối đa mỗi ngày' },
+    spam: { label: 'Chống spam & giới hạn', icon: 'shield', sub: 'Giới hạn ảnh, nhắc việc, tin lạc đề' },
+    aibudget: { label: 'AI: ngân sách', icon: 'cpuCoin', sub: 'Chi phí AI tối đa mỗi ngày' },
     aiuse: { label: 'AI: lượt dùng', icon: 'cpuClock', sub: 'Số lượt AI tối đa mỗi ngày' },
-    system: { label: 'Nhật ký thay đổi', icon: 'book', sub: 'Ai đã đổi gì và lúc nào' },
+    system: { label: 'Nhật ký thay đổi', icon: 'book', sub: 'Ai đã thay đổi gì và khi nào' },
     tiers: { label: 'Bảng tính năng theo gói', icon: 'crown', sub: 'Mỗi tính năng cần gói Miễn phí hay Premium' }   /* khong nam tren hub: mo tu dong Bảng tính năng theo gói cua Tiền & gói */
   };
   function menuOf(it) { return it.menu || it.group; }
@@ -45,11 +45,11 @@
     if (gid === 'money') return [U3.row({ to: '/admin/tiers', icon: 'crown', label: 'Bảng tính năng theo gói', sub: 'Mỗi tính năng cần Miễn phí hay Premium' })];
     if (gid === 'match') return [
       U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
-      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa khách và môi giới, tìm dấu hiệu chốt ngoài' })];
+      U3.row({ to: '/admin/timeline', icon: 'clock', label: 'Dòng thời gian', sub: 'Các bước tương tác giữa khách và môi giới, tìm dấu hiệu chốt giao dịch bên ngoài' })];
     if (gid === 'bridge') return [U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })];
     if (gid === 'system') {
       var last = ((data && data.audit) || [])[0], n = ((data && data.audit) || []).length;
-      return [U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: last ? 'Lần đổi cuối ' + auditLine(last, flat(data)).when : 'Chưa có thay đổi nào', val: n ? String(n) : '' })];
+      return [U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: last ? 'Lần thay đổi gần nhất ' + auditLine(last, flat(data)).when : 'Chưa có thay đổi nào', val: n ? String(n) : '' })];
     }
     return [];
   }
@@ -68,14 +68,14 @@
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
     TRUENEST_FEE_RATE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ % cũ.',
-    TRUENEST_FEE_FLOOR_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
-    TRUENEST_FEE_CAP_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
+    TRUENEST_FEE_FLOOR_VND: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
+    TRUENEST_FEE_CAP_VND: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
     TRUENEST_FEE_WINDOW_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
-    TRUENEST_FEE_ON_RENT: 'Áp dụng sau 7 ngày; mọi môi giới phải đồng ý lại Điều khoản. Deal đã ghi giữ cách tính cũ.',
-    TRUENEST_FEE_SHORT_LEASE_MONTHS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
-    TRUENEST_FEE_ROUND_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
-    TRUENEST_FEE_MAX_SHARE: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu. Deal đã ghi giữ số cũ.',
-    PREMIUM_PRICE_VND: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu, chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
+    TRUENEST_FEE_ON_RENT: 'Áp dụng sau 7 ngày; mọi môi giới phải đồng ý lại Điều khoản. Giao dịch đã ghi nhận giữ nguyên cách tính cũ.',
+    TRUENEST_FEE_SHORT_LEASE_MONTHS: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
+    TRUENEST_FEE_ROUND_VND: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
+    TRUENEST_FEE_MAX_SHARE: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu. Giao dịch đã ghi nhận giữ nguyên giá trị cũ.',
+    PREMIUM_PRICE_VND: 'Giá trị mới áp dụng sau 7 ngày kể từ lúc lưu, chỉ áp dụng cho lượt mua hoặc gia hạn mới; người đang có Premium giữ nguyên thời hạn đã thanh toán.',
     DEBT_GRACE_DAYS: 'Số mới áp dụng sau 7 ngày kể từ lúc lưu.',
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
@@ -175,7 +175,7 @@
       U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' }),
       U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu danh mục', sub: metSub })
     ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).', 'bell')
-      : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã nhắn bạn.', 'bell') : '');
+      : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã thông báo cho bạn.', 'bell') : '');
   }
   function ageBlock(a) {
     var vals = [a.buckets && a.buckets.le7 || 0, a.buckets && a.buckets.d8_14 || 0, a.buckets && a.buckets.d15_30 || 0, a.buckets && a.buckets.gt30 || 0];
@@ -217,7 +217,7 @@
       var data = r.settings, items = flat(data);
       var bugCounts = window.TrueNestPilotBugCounts || {}, newBugs = Number(bugCounts.new) || 0;
       var brokerList = UI.sec('Môi giới') + U3.rows([U3.row({ to: '/admin/brokers', icon: 'users', label: 'Danh sách môi giới' }),   /* ADMINBROKERS 05/12 */
-        U3.row({ to: '/admin/pilot', icon: 'check', label: 'Nhóm thử nghiệm', sub: 'Ai đã làm việc nào trong các việc cần thử' }),
+        U3.row({ to: '/admin/pilot', icon: 'check', label: 'Nhóm thử nghiệm', sub: 'Tiến độ thực hiện các việc cần thử của từng môi giới' }),
         U3.row({ to: '/admin/support', icon: 'alert', label: 'Yêu cầu hỗ trợ môi giới', val: newBugs ? newBugs + ' mới' : '' })]);   /* PILOTBUG 06/12 -> HOTRO 07/12 */
       var cfg = renewalCard(r.renew) + opsRow(r.ops) + brokerList + (isEmptySettings(data) ? EMPTY_SETTINGS() : MENU.map(function (m) {
         return UI.sec(m.sec) + U3.rows(m.ids.map(function (id) {
@@ -291,10 +291,10 @@
     UI.load(ctx.el.querySelector('[data-adm-one]'), function () { return API.adminReview(ctx.params.broker, '90'); }, function (data) {
       if (ctx.setTitle && data.name) ctx.setTitle(data.name);
       var list = data.reviews || [];
-      var head = '<h2 class="sr-only">' + esc(data.name || 'Môi giới') + '</h2><div class="v3-tiles">' + tile('Điểm TB', starText(data.avg), '90 ngày') + tile('Đánh giá', nf.format(data.n || 0), 'có chấm sao') + '</div>';
+      var head = '<h2 class="sr-only">' + esc(data.name || 'Môi giới') + '</h2><div class="v3-tiles">' + tile('Điểm trung bình', starText(data.avg), '90 ngày') + tile('Đánh giá', nf.format(data.n || 0), 'có chấm sao') + '</div>';
       var tl = U3.rows([U3.row({ to: '/admin/timeline/broker/' + encodeURIComponent(ctx.params.broker), icon: 'clock', label: 'Dòng thời gian', sub: 'Từng bước giữa môi giới này và khách' })]);
       if (!list.length) return head + tl + stateBlock('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.');
-      return head + tl + UI.sec('Khách đã chấm') + U3.rows(list.map(function (r) {
+      return head + tl + UI.sec('Khách đã đánh giá') + U3.rows(list.map(function (r) {
         var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(' · ');
         var homes = r.homes_seen ? 'đã xem ' + r.homes_seen + ' căn' : '';
         return U3.row({ plain: true, label: tags || 'Không chọn chip', sub: [whenText(r.slot_at || r.created_at), homes].filter(Boolean).join(' · '), val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
@@ -325,15 +325,15 @@
     function render(d) {
       status = d.status;
       if (status === 'paired') return stateBlock('userCheck', 'Đã kết nối', 'Cầu Zalo đang nhận tin từ tài khoản Zalo phụ.');
-      if (status === 'offline') return stateBlock('smartphone', 'Cầu Zalo chưa chạy', 'Không nối được tới dịch vụ cầu Zalo. Kiểm tra dịch vụ trên máy chủ rồi thử lại.', zaloAct('Thử lại'));
+      if (status === 'offline') return stateBlock('smartphone', 'Cầu Zalo chưa chạy', 'Không kết nối được với dịch vụ cầu Zalo. Kiểm tra dịch vụ trên máy chủ rồi thử lại.', zaloAct('Thử lại'));
       if (status === 'pairing') {
-        if (!d.qr_png_b64) return stateBlock('scanText', 'Đang tạo mã…', 'Mã QR sẽ hiện ở đây trong vài giây.');
+        if (!d.qr_png_b64) return stateBlock('scanText', 'Đang tạo mã…', 'Mã QR sẽ hiển thị ở đây trong vài giây.');
         return '<div class="v3-adm-qr" style="text-align:center;padding:16px 0">' +
           '<img alt="Mã QR ghép Zalo" width="240" height="240" style="max-width:100%;padding:12px;border-radius:12px;background:var(--b-on-primary);box-sizing:content-box" src="data:image/png;base64,' + esc(d.qr_png_b64) + '">' +
           '<p class="v3-adm-sub">Hết hạn sau ' + nf.format(d.expires_in_s || 0) + ' giây</p></div>' +
-          hint('Mở Zalo trên điện thoại tài khoản phụ › Quét mã.', 'smartphone');
+          hint('Mở Zalo trên điện thoại đang dùng tài khoản phụ › Quét mã.', 'smartphone');
       }
-      return stateBlock('smartphone', status === 'failed' ? 'Chưa ghép được' : 'Chưa kết nối', status === 'failed' ? 'Mã hết lượt hoặc đăng nhập lỗi. Bấm Tạo mã QR để thử lại.' : 'Bấm Tạo mã QR rồi quét bằng Zalo trên điện thoại tài khoản phụ.', zaloAct('Tạo mã QR'));
+      return stateBlock('smartphone', status === 'failed' ? 'Chưa ghép được' : 'Chưa kết nối', status === 'failed' ? 'Mã hết lượt sử dụng hoặc đăng nhập thất bại. Bấm Tạo mã QR để thử lại.' : 'Bấm Tạo mã QR rồi quét bằng Zalo trên điện thoại đang dùng tài khoản phụ.', zaloAct('Tạo mã QR'));
     }
     h = UI.load(box, function () { return API.adminZaloQr(); }, render, {
       what: 'cầu Zalo', skeleton: skeleton(2), errorHtml: failHtml('cầu Zalo'),
@@ -399,7 +399,7 @@
         var sc = it.scale || 1;
         range = 'Từ ' + nf.format(it.min * sc) + ' đến ' + nf.format(it.max * sc) + (it.unit_vi === '%' ? '%' : '') + ' · ';
       }
-      h += '<p class="v3-adm-meta">' + esc(range + 'Mặc định ' + fmtVal(it, it.default) + (canReset ? ' · hiện đang là giá trị đã đổi' : '')) + '</p>' +
+      h += '<p class="v3-adm-meta">' + esc(range + 'Mặc định ' + fmtVal(it, it.default) + (canReset ? ' · hiện đang dùng giá trị đã thay đổi' : '')) + '</p>' +
         '<p class="v3-adm-err" data-err role="alert" hidden></p>' +
         '<div class="v3-adm-rowbtn">' + (canReset ? '<button type="button" class="tn-btn tn-btn--soft" data-reset>Về mặc định</button>' : '') +
         '<button type="button" class="tn-btn" data-save>Lưu</button></div>';
@@ -522,7 +522,7 @@
       var groups = gid === 'money'
         ? UI.sec('Thanh toán') + U3.rows(list) + (sponsor.length ? UI.sec('Căn tài trợ') + U3.rows(sponsor.map(valRow)) : '')
         : UI.sec(g.sub) + U3.rows(list);
-      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + groups + (kex ? UI.sec('Việc của danh mục') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.') : '');
+      return '<h2 class="sr-only">' + esc(g.label) + '</h2>' + (warn ? '<div class="v3-adm-terms" role="status">' + warn + '</div>' : '') + groups + (kex ? UI.sec('Việc của danh mục') + workRows(kex) + (kex.age.ok ? ageBlock(kex.age.v) : '') : '') + (mine.length ? hint('Chạm một dòng để sửa. Thay đổi cấu hình được ghi vào Nhật ký thay đổi; thời điểm có hiệu lực tùy theo mục cấu hình.') : '');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
