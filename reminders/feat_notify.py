@@ -610,7 +610,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
         tail = (f"🚫 {get_pronoun(broker_id).capitalize()} đã bị hạn chế quyền đề xuất trong 7 ngày.")
     else:
         left = db.FALSE_REFRESH_BAN_COUNT - false_count
-        tail = (f"Báo sai {left} lần nữa sẽ bị hạn chế quyền propose.")
+        tail = (f"Báo sai {left} lần nữa sẽ bị hạn chế quyền gửi đề xuất.")
     try:
         await ctx.bot.send_message(
             chat_id=broker_id,

@@ -978,7 +978,7 @@ async def _onboard_finish_name(update_or_q, ctx, uid, name, via_callback):
     ctx.user_data.pop("pending_question", None)
     ctx.user_data.pop("pending_reask", None)
     ctx.user_data.pop("pending_reask_uid", None)
-    text = f"{greet} {pn.capitalize()} cần gì cứ bảo em."
+    text = f"{greet} {pn.capitalize()} cần hỗ trợ gì cứ nhắn em nhé."
     if via_callback:
         await update_or_q.edit_message_text(text, reply_markup=menu_button_keyboard())
     else:
@@ -1149,11 +1149,11 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         return
     broker = db.get_broker(uid) or {}
     if field == "phone":
-        done = f"Đã đổi SĐT thành {broker.get('phone')} ✓"
+        done = f"Đã cập nhật số điện thoại thành {broker.get('phone')}. ✓"
     elif field == "zalo":
-        done = "Đã đặt Zalo = SĐT ✓" if broker.get("zalo") is None else f"Đã đổi Zalo thành {broker.get('zalo')} ✓"
+        done = "Đã cập nhật Zalo theo số điện thoại. ✓" if broker.get("zalo") is None else f"Đã cập nhật Zalo thành {broker.get('zalo')}. ✓"
     elif field == "name":
-        done = f"Đã đổi tên thành {broker.get('name')} ✓"
+        done = f"Đã cập nhật tên thành {broker.get('name')}. ✓"
     else:
         done = "Đã cập nhật Facebook ✓"
 
