@@ -34,7 +34,7 @@
       return '<span class="pb-ph' + (small ? ' pb-ph--s' : '') + '">' + (url && url.indexOf('tg:') !== 0 ? '<img src="' + esc(url) + '" alt="">' : I.image(22)) + '</span>';
     }).join('') + '</div>';
   }
-  function source(t) { return T(t.source === 'bot' ? 'từ chat bot' : 'từ app'); }
+  function source(t) { return T(t.source === 'bot' ? 'từ cuộc trò chuyện với bot' : 'từ app'); }
   var NEW_BTN = '<div class="pb-new-btn"><a class="tn-btn tn-btn--soft" href="' + U3.href('/support/new') + '" data-go="/support/new">' + esc(T('Tạo yêu cầu mới')) + '</a></div>';
 
   /* ---------------------------------------------------------------- /support: danh sách (A3, A4, A6, A7) */
@@ -82,8 +82,8 @@
       var limitMsg = capped() ? limitText(meta.today.limit) : '';
       var msg = error || limitMsg;
       box.innerHTML = '<div class="tn-fg"><div class="tn-fr"><button type="button" class="pb-chosen pb-task"' + (meta.banned ? ' disabled' : ' data-change-cat') + '><span class="tn-row__icon">' + I[icon(c.key)](22) + '</span><b>' + esc(T(c.name)) + '</b>' + (meta.banned ? '' : '<span class="pb-chev">' + I.chevron(16) + '</span>') + '</button></div>' +
-        '<div class="tn-fr"><label class="tn-fr__lb" for="hs-text"><span>' + esc(T('Nội dung')) + '</span></label><textarea id="hs-text" rows="4" maxlength="2000" placeholder="' + esc(T('Ví dụ: gửi bài căn 2PN Hải Châu, bot đọc giá 8 triệu thành 80 triệu')) + '">' + esc(text) + '</textarea>' +
-        '<p class="tn-fr__hint">' + esc(UI.addressText('Ghi __ADDRESS__ đang làm gì và cần TrueNest giúp gì.')) + '</p></div>' +
+        '<div class="tn-fr"><label class="tn-fr__lb" for="hs-text"><span>' + esc(T('Nội dung')) + '</span></label><textarea id="hs-text" rows="4" maxlength="2000" placeholder="' + esc(T('Ví dụ: gửi tin cho thuê căn 2 phòng ngủ ở Hải Châu, bot đọc nhầm giá 8 triệu thành 80 triệu')) + '">' + esc(text) + '</textarea>' +
+        '<p class="tn-fr__hint">' + esc(UI.addressText('Mô tả thao tác __ADDRESS__ đang thực hiện và nội dung cần TrueNest hỗ trợ.')) + '</p></div>' +
         '<div class="tn-fr"><div class="tn-fr__lb"><span>' + esc(T('Ảnh chụp màn hình (tối đa 3)')) + '</span></div><div class="pb-photos">' + photoHtml() + '</div></div></div>' +
         '<div class="pb-auto"><h3>' + esc(T('Gửi kèm tự động')) + '</h3><ul><li><b>' + esc(T('Mã môi giới')) + '</b><span>' + esc(meta.broker_id || '—') + '</span></li>' +
         '<li><b>' + esc(T('Màn đang mở')) + '</b><span>' + esc(PF.path()) + '</span></li><li><b>' + esc(T('Tin bot gần nhất')) + '</b><span>—</span></li>' +
@@ -182,7 +182,7 @@
         busy = false; text = ''; key = API.newKey(); data = r || data; PF.haptic.success(); render();
       }, function (e) {
         busy = false; PF.haptic.error();
-        error = (e && e.status === 0) || !e || !e.message ? UI.addressText('Chưa gửi được vì mất kết nối. Nội dung vẫn giữ nguyên, __ADDRESS__ bấm Gửi lại.') : e.message;
+        error = (e && e.status === 0) || !e || !e.message ? UI.addressText('Chưa gửi được vì mất kết nối. Nội dung vẫn được giữ nguyên. __ADDRESS__ bấm Gửi lại nhé.') : e.message;
         if (e && e.code === 'closed') { data.status = 'closed'; }
         render();
       });

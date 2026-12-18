@@ -40,7 +40,7 @@
     UI.bindCalls(bk);
     var bkLoad = UI.load(bk, function () { return API.shareBookings(); }, function (data) { return U3.fix(UI.bookingRows(data.items)); }, link.b({
       what: T('khách đặt xem'), skeleton: UI.skWrap(U3.clientSkeleton(2, false)), errorHtml: UI.blockError,
-      empty: '<div class="tn-card">' + UI.note('calendar', T('Chưa có khách đặt xem. Khi khách đặt lịch từ trang giới thiệu căn, họ hiện ở đây.')) + '</div>'
+      empty: '<div class="tn-card">' + UI.note('calendar', T('Chưa có yêu cầu xem nhà. Khi khách gửi yêu cầu qua trang giới thiệu căn, thông tin sẽ hiển thị tại đây.')) + '</div>'
     }));
     link.onRetry(bkLoad.reload);
 
@@ -141,7 +141,7 @@
       var tok = esc(s.token), off = !!(s.cancelled || s.expired), label = shareStateLabel(s);
       var listings = d && Array.isArray(d.listings) ? d.listings : null, bookedIds = {};
       books.forEach(function (b) { if (b.listing_id != null) bookedIds[String(b.listing_id)] = true; });
-      var when = [s.created_at ? T('Gửi {when}', { when: UI.fmtDateTime(s.created_at) }) : '', s.expires_at ? T(s.expired ? 'hết hạn {date}' : 'hạn {date}', { date: UI.dayShort(s.expires_at) }) : ''].filter(Boolean).join(' · ');
+      var when = [s.created_at ? T('Đã gửi {when}', { when: UI.fmtDateTime(s.created_at) }) : '', s.expires_at ? T(s.expired ? 'hết hạn {date}' : 'hạn {date}', { date: UI.dayShort(s.expires_at) }) : ''].filter(Boolean).join(' · ');
       var stats = '<div class="v3-shd__stats">' +
         '<span><b class="v3-num">' + n0(s.view_count) + '</b>' + esc(TN('lần mở trang', n0(s.view_count))) + '</span>' +
         '<span><b class="v3-num">' + n0(s.booking_count) + '</b>' + esc(TN('đặt xem', n0(s.booking_count))) + '</span>' +
