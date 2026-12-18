@@ -258,7 +258,7 @@
     });
     return { buttons: function () {
       if (!data || data.status === 'closed') return {};
-      return { main: { text: 'Gửi trả lời', onClick: function () { if (reply.trim()) post({ reply: reply }, function () { reply = ''; }); }, disabled: busy || !reply.trim(), loading: busy } };
+      return { main: { text: 'Gửi câu trả lời', onClick: function () { if (reply.trim()) post({ reply: reply }, function () { reply = ''; }); }, disabled: busy || !reply.trim(), loading: busy } };
     } };
   });
 
