@@ -80,7 +80,7 @@
       var extra = q ? [] : draft.filter(function (id) { return !seen[id] && objs[id]; }).map(function (id) { return objs[id]; });
       var all = extra.concat(items);
       if (!all.length) {
-        list.innerHTML = UI.emptyState('building', q ? T('Không có căn nào khớp') : T('Chưa có căn nào'), q ? T('Thử đổi từ khoá.') : T('Thêm căn trước, rồi quay lại chọn.'));
+        list.innerHTML = UI.emptyState('building', q ? T('Không có căn nào khớp') : T('Chưa có căn nào'), q ? T('Thử đổi từ khóa.') : T('Thêm căn trước, rồi quay lại chọn.'));
         return;
       }
       list.innerHTML = '<div class="v3-lst">' + all.map(function (l) { return pickRow(l, draft.indexOf(String(l.id)) >= 0); }).join('') + '</div>';

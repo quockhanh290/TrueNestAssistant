@@ -115,7 +115,7 @@
               var sub = [UI.fmtPrice(l.price_vnd) ? UI.fmtPrice(l.price_vnd) + '/tháng' : '', l.district || ''].filter(Boolean).join(' · ');
               return UI.row({ btn: 'data-pl="' + esc(l.id) + '"', icon: 'building', label: UI.listingTitle(l), sub: sub, pill: l.id === st.listing_id ? UI.pill('Đang chọn', 'soon') : '' });
             }).join('');
-            res.innerHTML = items.length || h ? UI.rows([h]) : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            res.innerHTML = items.length || h ? UI.rows([h]) : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khóa.' : 'Thêm căn trước, rồi quay lại chọn.');
           }, function (e) {
             if (my !== seq) return;
             res.innerHTML = UI.errorState(e, 'danh sách căn');

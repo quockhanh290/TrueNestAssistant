@@ -158,7 +158,7 @@
       /* Same shape as listRow: hint line, then 64px-thumb rows with three lines (Khanh 08/11). */
       skeleton: UI.skWrap('<div class="tn-hint cx-sum" style="margin:1em 0">' + UI.sb('55%', 12, 'margin:3px 0') + '</div><div class="tn-grp" style="--sep:90px">' +
         [0, 1, 2, 3].map(function () { return '<div class="tn-cr cx-row tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + UI.sb('62%', 16) + UI.sb('48%', 12) + UI.sb('80%', 12) + '</span></div>'; }).join('') + '</div>'),
-      empty: UI.emptyState('clipboard', 'Không có gì cần xem', UI.addressText('Bot không đang giữ bài, ảnh hay câu hỏi nào của __ADDRESS__.'))
+      empty: UI.emptyState('clipboard', 'Không có gì cần xem', UI.addressText('Bot hiện không giữ bài, ảnh hay câu hỏi nào của __ADDRESS__.'))
     });
     return { buttons: function () { return {}; } };
   });
@@ -429,7 +429,7 @@
         };
       }
       if (kind === 'draft') return {
-        secondary: { text: 'Xóa nháp', destructive: true, loading: busy, onClick: function () { ask('Xóa căn nháp này? Không hoàn tác được.', 'delete', {}, 'Đã xóa nháp ạ.'); } },
+        secondary: { text: 'Xóa nháp', destructive: true, loading: busy, onClick: function () { ask('Xóa bản nháp này? Không thể hoàn tác.', 'delete', {}, 'Đã xóa nháp ạ.'); } },
         main: { text: 'Mở form xác nhận', loading: busy, onClick: function () { App.replace(data.form || ('/listings/' + id + '/edit')); } }
       };
       if (kind === 'cap') return {
@@ -503,7 +503,7 @@
   function dupView(src, pick) {
     var sel = pick.sel, pv = src.preview, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
     var html = '<div class="du-page" data-dupu-page><h2 class="du-title">Cập nhật căn cũ</h2>' +
-      '<p class="du-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng căn đã có.' : 'Tin mới trùng căn đã có.') + ' Bỏ chọn trường nào muốn giữ giá trị cũ.</p>' +
+      '<p class="du-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng với căn đã có.' : 'Tin mới trùng với căn đã có.') + ' Bỏ chọn trường nào muốn giữ giá trị cũ.</p>' +
       '<div class="du-old" data-dupu-old><span class="du-old__ph">' + UI.ICON.image(22) + '</span><div class="du-old__t"><strong>' + esc(old.title || 'Căn đã có') + '</strong><small>' +
       esc([old.date_label ? 'Tin cũ đăng ' + old.date_label : 'Tin cũ', old.photo_count != null ? old.photo_count + ' ảnh' : ''].filter(Boolean).join(' · ')) + '</small></div>' +
       (old.status_label ? '<span class="du-pill">' + esc(old.status_label) + '</span>' : '') + '</div>';
@@ -665,7 +665,7 @@
       API.canxemAct('dup', src.token, 'keepold', { old_id: src.old.id, available: available }).then(function (res) {
         if (!alive) return;
         PF.haptic.success && PF.haptic.success();
-        UI.toast(available ? 'Đã bỏ tin mới, căn cũ vẫn còn trống ạ.' : 'Đã bỏ tin mới, căn cũ đã chuyển Đã thuê ạ.');
+        UI.toast(available ? 'Đã bỏ tin mới, căn cũ vẫn còn trống ạ.' : 'Đã bỏ tin mới, căn hiện có đã chuyển sang trạng thái Đã cho thuê ạ.');
         opened(res);
       }, fail);
     }
@@ -682,7 +682,7 @@
       return dupView(s, pick);
     }, {
       what: 'tin trùng',
-      empty: UI.emptyState('refresh', 'Không còn gì để so sánh', UI.addressText('Mở lại form rồi bấm Lưu lần nữa để __ADDRESS__ xem căn trùng nhé.')),
+      empty: UI.emptyState('refresh', 'Không còn gì để so sánh', UI.addressText('Mở lại biểu mẫu rồi bấm Lưu lần nữa để __ADDRESS__ xem căn trùng nhé.')),
       onData: function () { App.refreshChrome(); }
     });
     return {

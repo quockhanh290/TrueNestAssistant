@@ -18,13 +18,13 @@
    * không có mốc Dọn vào (move_in_date chỉ có ở GET /api/deal/{id}, api2.js chưa có hàm deal()), không có nút nộp phí
    * (Khanh 23/11: nút là "Đã nộp phí sàn" = tải ảnh bill, cần API.dealFeeBill chưa có trong api2.js). */
   function feeStep(d, data) {
-    if (d.paid) return { done: true, text: T('Đã trả phí giới thiệu, TrueNest đã xác nhận') };
+    if (d.paid) return { done: true, text: T('Đã thanh toán phí giới thiệu, TrueNest đã xác nhận') };
     if (d.bill_pending) return { done: false, text: T('Chờ admin duyệt · đã gửi ảnh hóa đơn') };
     if (d.fee_paid === null || d.fee_paid === undefined || data.fee_owed_vnd === null || data.fee_owed_vnd === undefined) return { done: false, text: T('Phí giới thiệu được miễn trong giai đoạn thử nghiệm') };
     /* COMMREC 29/11: phi cua chinh deal nay (may chu tra platform_fee_vnd khi phi hien), khong lay tong no ca thang. */
     if (d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0) return { done: true, text: T('Không có phí giới thiệu phải trả') };
     if (n0(data.fee_owed_vnd) <= 0) return { done: true, text: T('Không có phí giới thiệu phải trả') };
-    return { done: false, text: T('Chưa trả phí giới thiệu · gửi ảnh chứng từ chuyển khoản cho bot') };
+    return { done: false, text: T('Chưa thanh toán phí giới thiệu · Gửi ảnh chứng từ chuyển khoản cho bot') };
   }
   function stepHtml(key, done, title, sub) {
     return '<li class="v3-dstep' + (done ? ' is-done' : '') + '" data-step="' + key + '"><span class="v3-dstep__dot" aria-hidden="true"></span>' +
@@ -96,8 +96,8 @@
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">' + esc(T('Sửa hoa hồng')) + '</h1><div data-detail></div></div>';
     var box = ctx.el.querySelector('[data-detail]');
     function lockedText(d) {
-      return d.paid ? T('Giao dịch này đã trả phí giới thiệu nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.') :
-        T('Hóa đơn của giao dịch này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.');
+      return d.paid ? T('Giao dịch này đã thanh toán phí giới thiệu nên không thể sửa hoặc xóa. Nếu cần chỉnh sửa, hãy liên hệ quản trị viên.') :
+        T('Hóa đơn của giao dịch này đang chờ quản trị viên duyệt. Hãy chờ kết quả duyệt hoặc liên hệ quản trị viên.');
     }
     function values() {
       return { commission_amount: box.querySelector('[name=commission_amount]').value,
@@ -149,7 +149,7 @@
       commission.addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); paintCommissionError(); });
       U3.nativeDateTime(box);
       box.querySelector('[data-delete]').addEventListener('click', function () {
-        PF.haptic.tap(); PF.confirm(T('Xóa giao dịch này? Thao tác không thể hoàn tác và admin sẽ được báo.'), function (ok) {
+        PF.haptic.tap(); PF.confirm(T('Xóa giao dịch này? Không thể hoàn tác và quản trị viên sẽ nhận được thông báo.'), function (ok) {
           if (!ok) return;
           API.cancelDeal(id, key).then(function (res) {
             PF.haptic.success();

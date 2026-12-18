@@ -36,7 +36,7 @@
       (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</div>';
   }
   function errorHtml(e) {
-    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng app rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
+    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng Mini App rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
     if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, T('credit quảng cáo')));
     return center(IC.wifi, T('Không tải được'), T('Kiểm tra kết nối mạng rồi thử lại.'), '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + esc(T('Thử lại')) + '</button>', 'alert');
   }
@@ -90,7 +90,7 @@
       }, function (e) {
         busy = false; PF.haptic.error();
         if (e && e.status === 409) { handle.reload(); return; }
-        UI.toast(T((e && e.message) || 'Chưa gửi được ảnh, thử lại giúp em.')); repaint();
+        UI.toast(T((e && e.message) || 'Chưa gửi được ảnh. Thử lại giúp em nhé.')); repaint();
       });
     }
     input.addEventListener('change', function () { file = input.files && input.files[0] || null; repaint(); });

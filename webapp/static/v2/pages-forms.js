@@ -644,7 +644,7 @@
         var steps = UI.sec('Gửi ảnh cho bot') + (link ? UI.rows([
           '<div class="tn-row">' + UI.numTile(1, 'blue') + '<span class="tn-row__lb">Bấm Gửi ảnh qua bot.</span></div>',
           '<div class="tn-row">' + UI.numTile(2, 'orange') + '<span class="tn-row__lb">Gửi tất cả ảnh của căn này một lần.</span></div>'
-        ]) : '<div class="tn-card">' + UI.note('camera', 'Chưa có nút Gửi ảnh qua bot. Mở chat với bot và gửi ảnh của căn này.') + '</div>');
+        ]) : '<div class="tn-card">' + UI.note('camera', 'Chưa có nút Gửi ảnh qua bot. Mở cuộc trò chuyện với bot và gửi ảnh của căn này.') + '</div>');
         return F.doneCard('check', 'green', 'Đã lưu căn', savedText,
             '<div>' + pill(waiting ? 'Chờ ảnh' : 'Còn trống', waiting ? 'soon' : 'open') + '</div>' +
             '<p class="tn-hint">Điểm tin đăng hiện tại <b>' + score + '/100</b>' + (missing.length ? ' · còn thiếu: ' + esc(missingText(missing)) : '') + '</p>' +
@@ -669,7 +669,7 @@
     if (state.picked || !Array.isArray(options) || !options.length) return;
     var row = body.querySelector('[data-row="district"]');
     if (!row) return;
-    row.insertAdjacentHTML('afterend', '<div class="tn-chips" data-district-chips><p class="tn-fr__hint">' + (options.length > 6 ? 'Chưa rõ quận, chọn một quận bên dưới hoặc ở ô trên.' : 'Đường này có tin ở các quận sau, chạm để chọn.') + '</p>' + options.map(function (name) { return UI.chip(name, { attrs: 'data-district-pick="' + esc(name) + '"' }); }).join('') + '</div>');
+    row.insertAdjacentHTML('afterend', '<div class="tn-chips" data-district-chips><p class="tn-fr__hint">' + (options.length > 6 ? 'Chưa xác định được quận. Chọn một quận bên dưới hoặc trong ô phía trên.' : 'Đường này có tin ở các quận sau, chạm để chọn.') + '</p>' + options.map(function (name) { return UI.chip(name, { attrs: 'data-district-pick="' + esc(name) + '"' }); }).join('') + '</div>');
     if (state.bound) return;
     state.bound = true;
     body.addEventListener('click', function (e) {

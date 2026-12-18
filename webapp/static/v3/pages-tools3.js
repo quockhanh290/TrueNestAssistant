@@ -111,7 +111,7 @@
             h += items.length ? '<div class="v3-lst">' + items.map(function (l) {
               return window.TrueNestV3Rows.pick(l, l.id === st.listing_id, false).replace(' data-pick="', ' data-pl="');
             }).join('') + '</div>' : '';
-            res.innerHTML = items.length || h ? h : UI.emptyState('building', q.value.trim() ? T('Không có căn nào khớp') : T('Chưa có căn nào'), q.value.trim() ? T('Thử đổi từ khoá.') : T('Thêm căn trước, rồi quay lại chọn.'));
+            res.innerHTML = items.length || h ? h : UI.emptyState('building', q.value.trim() ? T('Không có căn nào khớp') : T('Chưa có căn nào'), q.value.trim() ? T('Thử đổi từ khóa.') : T('Thêm căn trước, rồi quay lại chọn.'));
           }, function (e) {
             if (my !== seq) return;
             res.innerHTML = U3.fix(UI.errorState(e, T('danh sách căn')));

@@ -34,7 +34,7 @@
     return '<div class="v3-pay__center"' + (role ? ' role="' + role + '"' : '') + '><div class="v3-pay__big">' + ic + '</div><h2>' + esc(h) + '</h2><p>' + esc(p) + '</p>' + (extra || '') + '</div>';
   }
   function errorHtml(e) {
-    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng app rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
+    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng Mini App rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
     if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, T('phí cần thanh toán')));
     return center(IC.wifi, T('Không tải được'), T('Kiểm tra kết nối mạng rồi thử lại.'), '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + IC.refresh + esc(T('Thử lại')) + '</button>', 'alert');
   }

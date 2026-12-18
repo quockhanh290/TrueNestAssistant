@@ -158,7 +158,7 @@
 
       /* VIEWINGTIME 1b: chưa có nhu cầu -> «Thêm nhu cầu» mở màn sửa khách (form trống), không có nút đăng tìm liên môi giới. */
       if (c.needs_requirements && !closed) h += '<div class="tn-card tn-xb v3-gap" data-needreq>' +
-        '<p class="tn-hint">' + esc(T('Khách mới đặt lịch xem, chưa có nhu cầu. Thêm nhu cầu để tìm căn hợp và đăng tìm liên môi giới.')) + '</p>' +
+        '<p class="tn-hint">' + esc(T('Khách mới đặt lịch xem, chưa có thông tin nhu cầu thuê. Bổ sung nhu cầu để tìm căn phù hợp và đăng tìm liên môi giới.')) + '</p>' +
         goLink('/clients/' + encodeURIComponent(id) + '/edit', I.plus(16) + esc(T('Thêm nhu cầu')), 'tn-btn tn-btn--wide') + '</div>';
       var sim = c.needs_requirements && !closed && Array.isArray(c.similar_listings) ? c.similar_listings : [];
       if (sim.length && U3.matchRow) h += UI.sec(T('Căn tương tự căn khách đã đặt'), '<span class="tn-sec__n">' + sim.length + '</span>') +
@@ -168,7 +168,7 @@
       if (c.xbroker) h += '<div class="tn-card tn-xb v3-gap">' + (c.xbroker.open_request_id
         ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + U3.href('/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(c.xbroker.open_request_id)) + '">' + I.check(16) + esc(T('Đang tìm liên môi giới · Xem đề xuất')) + '</a>'
         : '<p class="tn-hint">' + esc(T('Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.')) + '</p><button type="button" class="tn-btn ' + (c.has_match ? 'tn-btn--line ' : '') + 'tn-btn--wide" data-xpost>' + I.send(16) + esc(T('Đăng tìm liên môi giới')) + '</button>') + '</div>';
-      if (closed) h += '<div class="tn-banner tn-banner--warn v3-gap" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(T('Khách này đã hủy')) + '</b>' + esc(T('Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi giao dịch hay gửi căn.')) + '</div></div>';
+      if (closed) h += '<div class="tn-banner tn-banner--warn v3-gap" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(T('Khách này đã hủy')) + '</b>' + esc(T('Bấm Mở lại khách trước khi đặt lịch xem, ghi nhận giao dịch hoặc gửi căn.')) + '</div></div>';
       var req = reqT(clean(c.req_summary)) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
         h += UI.sec(T('Ghi chú')) + '<div class="tn-card v3-cnote" data-client-note>' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="v3-cnote__n">' + esc(c.notes) + '</p>' : '') + '</div>';
@@ -239,7 +239,7 @@
     }
     function cancelClient() {
       if (cancelling) return;
-      PF.confirm(UI.addressText(T('Hủy khách này? Khách chuyển sang Đã hủy, em vẫn giữ hồ sơ để __ADDRESS__ xem lại.')), function (ok) {
+      PF.confirm(UI.addressText(T('Hủy khách này? Hồ sơ sẽ chuyển sang trạng thái Đã hủy và vẫn được giữ để __ADDRESS__ xem lại.')), function (ok) {
         if (!ok || cancelling) return;
         cancelling = true;
         API.cancelClient(id, cancelKey).then(function (res) {

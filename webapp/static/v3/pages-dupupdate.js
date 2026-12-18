@@ -82,7 +82,7 @@
   function view(src, pick) {
     var pv = src.preview, sel = pick.sel, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
     var ph = pv.photos_new || 0, addN = fill.length, h = '';
-    h += '<p class="v3-dup-hint">' + esc(T(src.mode === 'form' ? 'Căn vừa nhập trùng căn đã có.' : 'Tin mới trùng căn đã có.')) + ' ' + esc(T('Bỏ chọn trường nào muốn giữ giá trị cũ.')) + '</p>';
+    h += '<p class="v3-dup-hint">' + esc(T(src.mode === 'form' ? 'Căn vừa nhập trùng với căn đã có.' : 'Tin mới trùng với căn đã có.')) + ' ' + esc(T('Bỏ chọn trường nào muốn giữ giá trị cũ.')) + '</p>';
     h += '<div class="v3-dup-old" data-dupu-old><span class="v3-dup-old__ph" aria-hidden="true">' +
       (old.thumb ? '<img src="' + esc(old.thumb) + '" alt="" loading="lazy">' : UI.ICON.image(22)) + '</span><span class="v3-dup-old__t"><b>' + esc(UI.titleText(old.title) || T('Căn đã có')) + '</b><small>' +
       esc([old.date_label ? T('Tin cũ đăng {date}', { date: dmLabel(old.date_label) }) : T('Tin cũ'), old.photo_count != null ? TN('{n} ảnh', old.photo_count) : ''].filter(Boolean).join(' · ')) + '</small></span>' +
@@ -205,7 +205,7 @@
       API.canxemAct('dup', src.token, 'keepold', { old_id: src.old.id, available: available }).then(function (res) {
         if (!alive) return;
         PF.haptic.success();
-        UI.toast(T(available ? 'Đã bỏ tin mới, căn cũ vẫn còn trống ạ.' : 'Đã bỏ tin mới, căn cũ đã chuyển Đã thuê ạ.'));
+        UI.toast(T(available ? 'Đã bỏ tin mới, căn cũ vẫn còn trống ạ.' : 'Đã bỏ tin mới, căn hiện có đã chuyển sang trạng thái Đã cho thuê ạ.'));
         opened(res);
       }, fail);
     }
@@ -252,7 +252,7 @@
       return view(s, pick);
     }, {
       what: 'tin trùng', skeleton: skeleton(), errorHtml: U3.loadError('tin trùng'),
-      empty: stateBlock('check', T('Không còn gì để so sánh'), UI.addressText('Mở lại form rồi bấm Lưu lần nữa để __ADDRESS__ xem căn trùng nhé.')),
+      empty: stateBlock('check', T('Không còn gì để so sánh'), UI.addressText('Mở lại biểu mẫu rồi bấm Lưu lần nữa để __ADDRESS__ xem căn trùng nhé.')),
       onData: function () { App.refreshChrome(); }
     });
     return {

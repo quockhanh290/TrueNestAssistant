@@ -598,7 +598,7 @@
             items = (r.items || []).map(function (it) { return it.listing || it; })
               .filter(function (l) { return l.status !== 'deleted'; }); // display-only
             items.forEach(function (l) { labels[l.id] = listingLabel(l); });
-            if (!items.length) list.innerHTML = UI.emptyState('building', query ? 'Không có căn nào khớp' : 'Chưa có căn nào', query ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            if (!items.length) list.innerHTML = UI.emptyState('building', query ? 'Không có căn nào khớp' : 'Chưa có căn nào', query ? 'Thử đổi từ khóa.' : 'Thêm căn trước, rồi quay lại chọn.');
             else paintList();
           }, function (e) {
             if (my !== seq) return;

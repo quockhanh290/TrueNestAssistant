@@ -47,7 +47,7 @@
       (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</div>';
   }
   function errorHtml(e) {
-    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng app rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
+    if (e && e.status === 401) return center(IC.lock, T('Phiên đã hết hạn'), T('Đóng Mini App rồi mở lại từ Telegram để tiếp tục.'), '', 'alert');
     if (e && e.status === 403) return center(IC.lock, T(WORDS.closedTitle), T(WORDS.closedBody), '<button type="button" class="tn-btn tn-btn--soft" data-home>' + esc(T('Về trang chính')) + '</button>', 'status');
     if (e && e.status && e.status !== 0 && e.status < 500 && e.status !== 408) return U3.fix(UI.errorState(e, 'căn quảng cáo'));
     return center(IC.wifi, T('Không tải được'), T('Kiểm tra kết nối mạng rồi thử lại.'), '<button type="button" class="tn-btn v3-pay__retry" data-retry>' + esc(T('Thử lại')) + '</button>', 'alert');
