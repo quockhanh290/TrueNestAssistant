@@ -144,7 +144,7 @@
       /* CANXEM2: one section per group, the server decides the group (bot /huy counts the same way). */
       var groups = {};
       items.forEach(function (it) { var k = groupOf(it); (groups[k] = groups[k] || []).push(it); });
-      var html = '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ, mới nhất trên cùng</p>';
+      var html = '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ, mới nhất ở trên cùng</p>';
       GROUP_ORDER.forEach(function (k) {
         if (!groups[k]) return;
         var quick = CANCEL_GROUPS[k]
@@ -199,7 +199,7 @@
       '<div class="dc-ph__row" data-cx-photorow="old"><div class="dc-ph__h"><b>Tin cũ</b>' + oldPill + '<span class="dc-mut">' + esc((od.photo_count != null ? od.photo_count : (od.thumbs || []).length) + ' ảnh' + (od.date_label ? ' · đăng ' + od.date_label : '')) + '</span></div>' + strip('old', 'Tin cũ', od.thumbs || [], od.photo_count) + '</div></div>';
   }
   function pickCards(olds, pickedId) {
-    return '<div class="dc-pick__h">Tin mới giống ' + olds.length + ' căn cũ, chọn căn để so</div><div class="dc-pick" role="radiogroup" aria-label="Căn cũ để so">' +
+    return '<div class="dc-pick__h">Tin mới có thể trùng với ' + olds.length + ' căn cũ, chọn căn để so</div><div class="dc-pick" role="radiogroup" aria-label="Căn cũ để so">' +
       olds.map(function (o) {
         var f = o.fields || {}, on = String(o.id) === String(pickedId);
         return '<button type="button" class="dc-chip' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on + '" data-cx-old="' + esc(o.id) + '"><b>' + esc(f.price_vnd != null ? (UI.fmtPrice(f.price_vnd) || f.price_vnd) : 'Chưa có giá') + '</b>' +
@@ -212,12 +212,12 @@
     html += '<div class="dc-cmp"><div class="cx-cmp" data-cx-compare><div class="cx-cmp__h"></div><div class="cx-cmp__h">Tin mới</div><div class="cx-cmp__h">Tin cũ<span class="dc-cmp__sub">' + esc(od.status_label || '') + '</span></div>';
     rows.forEach(function (r) {
       if (r.group === 'diff' && !seen.diff && od.diff_count > 0) { seen.diff = 1; html += '<div class="dc-sec is-diff" data-cx-group="diff"><b>Khác nhau · ' + od.diff_count + '</b></div>'; }
-      if (r.group === 'same' && !seen.same && od.same_count > 0) { seen.same = 1; html += '<div class="dc-sec" data-cx-group="same"><b>Giống nhau hoặc thiếu tin · ' + od.same_count + '</b></div>'; }
+      if (r.group === 'same' && !seen.same && od.same_count > 0) { seen.same = 1; html += '<div class="dc-sec" data-cx-group="same"><b>Giống nhau hoặc thiếu thông tin · ' + od.same_count + '</b></div>'; }
       html += '<div class="cx-cmp__r" data-cx-row="' + esc(r.key) + '"><div class="cx-cmp__k">' + esc(r.label || r.key) + '</div>' + cell(r, 'new') + cell(r, 'old') + '</div>';
     });
-    html += '</div></div><p class="dc-note">Dấu — là tin đó không ghi mục này. Chỉ mục có ở cả hai tin mà khác nhau mới tô màu.</p>';
-    html += '<details class="dc-raw" data-cx-raw="new"><summary>Chữ gốc của tin mới</summary><p class="cx-quote">' + esc(d.new && d.new.raw_text || '') + '</p></details>';
-    html += '<details class="dc-raw" data-cx-raw="old"><summary>Chữ gốc của tin cũ</summary><p class="cx-quote">' + esc(od.raw_text || '') + '</p></details>';
+    html += '</div></div><p class="dc-note">Dấu — cho biết tin đó không có thông tin ở mục này. Chỉ tô màu những mục có thông tin ở cả hai tin nhưng giá trị khác nhau.</p>';
+    html += '<details class="dc-raw" data-cx-raw="new"><summary>Nội dung gốc của tin mới</summary><p class="cx-quote">' + esc(d.new && d.new.raw_text || '') + '</p></details>';
+    html += '<details class="dc-raw" data-cx-raw="old"><summary>Nội dung gốc của tin cũ</summary><p class="cx-quote">' + esc(od.raw_text || '') + '</p></details>';
     return html;
   }
   /* The whole compare section for the duplicate screen and the duplicate draft. */
@@ -323,27 +323,27 @@
           '<div class="tn-card cx-card"><textarea class="cx-text" data-cx-text maxlength="4000" placeholder="Dán chữ mô tả căn vào đây">' + esc(text) + '</textarea></div>';
       } else if (kind === 'stray') {
         var cands = d.candidates || [];
-        inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(d.photo_count + ' ảnh bot chưa biết cho căn nào.') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
+        inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(d.photo_count + ' ảnh chưa xác định được thuộc căn nào.') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
           (cands.length ? '<div class="tn-rows" data-cx-cands>' + cands.map(function (c) {
             var key = c.kind + ':' + c.id, on = picked === key;
             return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" data-cand="' + esc(key) + '" role="radio" aria-checked="' + on + '">' +
               '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (c.kind === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong danh mục') + '</span></span>' +
               '<span class="cx-radio' + (on ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';
-          }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép. Chọn Tạo tin mới để giữ ảnh chờ chữ.</p>');
+          }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hoặc tin nào để ghép ảnh. Chọn Tạo tin mới để giữ ảnh trong lúc chờ nội dung mô tả.</p>');
       } else if (kind === 'dup') {
         var oldId = d.old && d.old.id, oldKind = d.old && d.old.kind;
         var po = pickedOldEntry(d);
         if (po) { oldId = po.id; oldKind = po.kind; }
         inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + comparison(d, pickedOld) +
           (oldId && oldKind === 'listing' ? '<a class="cx-link" href="/v2/listings/' + esc(oldId) + '" data-go="/listings/' + esc(oldId) + '">Xem tin cũ ›</a>' : '') +
-          (po && po.preview && (po.preview.change || []).length ? '<a class="cx-link" data-dupu-open href="/v2/dupupdate/' + esc(id) + '" data-go="/dupupdate/' + encodeURIComponent(id) + '/' + encodeURIComponent(oldId) + '">Chọn trường để cập nhật ›</a>' : '');
+          (po && po.preview && (po.preview.change || []).length ? '<a class="cx-link" data-dupu-open href="/v2/dupupdate/' + esc(id) + '" data-go="/dupupdate/' + encodeURIComponent(id) + '/' + encodeURIComponent(oldId) + '">Chọn mục thông tin để cập nhật ›</a>' : '');
       } else if (d.group === 'bundle') {
         inner = bundleView(d);
       } else if (d.old) {
         var oldDraft = d.old.status === 'draft' || d.old.status === 'pending_info';
         inner = '<p class="cx-ask">' + (oldDraft ? 'Căn nháp này giống một nháp khác' : 'Căn nháp này giống một căn đã có') + '</p>' +
           comparison(d, pickedOld) +
-          (oldDraft ? '' : '<a class="cx-link" href="/v2/listings/' + esc(pickedOldId(d)) + '" data-go="/listings/' + esc(pickedOldId(d)) + '">Xem căn cũ ›</a>');
+          (oldDraft ? '' : '<a class="cx-link" href="/v2/listings/' + esc(pickedOldId(d)) + '" data-go="/listings/' + esc(pickedOldId(d)) + '">Xem căn hiện có ›</a>');
       } else {
         var miss = d.missing || [];
         inner = '<div class="tn-card cx-card"><h3>' + esc(d.title) + '</h3><p>' + (miss.length ? 'Còn thiếu ' + miss.length + ' mục trước khi lưu.' : 'Đủ thông tin, mở form để xác nhận.') + '</p></div>' + photoGrid(d, 'Ảnh của căn') +
@@ -372,7 +372,7 @@
         b.addEventListener('click', function () {
           var key = b.getAttribute('data-cx-bundle');
           PF.haptic.select && PF.haptic.select();
-          run('bundle' + key, {}, key === 'both' ? 'Đã tách thành hai nháp ạ.' : 'Đã ghi loại căn ạ.');
+          run('bundle' + key, {}, key === 'both' ? 'Đã tách thành hai bản nháp ạ.' : 'Đã ghi loại căn ạ.');
         });
       });
       Array.prototype.forEach.call(body.querySelectorAll('[data-cx-tick]'), function (b) {
@@ -448,7 +448,7 @@
       };
       if (kind === 'stray') {
         var has = (data.candidates || []).length > 0;
-        var make = { text: 'Tạo tin mới', loading: busy, onClick: function () { ask('Giữ ảnh này làm tin mới, chờ chữ mô tả?', 'new', {}, '', function (res) { busy = false; if (res && res.open) App.replace(res.open); else App.back(); }); } };
+        var make = { text: 'Tạo tin mới', loading: busy, onClick: function () { ask('Giữ ảnh này để tạo tin mới, chờ nội dung mô tả?', 'new', {}, '', function (res) { busy = false; if (res && res.open) App.replace(res.open); else App.back(); }); } };
         if (!has) return { main: make };
         return {
           secondary: { text: make.text, loading: busy, onClick: make.onClick },

@@ -98,7 +98,7 @@
   function clientPasteBox(ctx, formApi, meta) {
     var host = ctx.el.querySelector('[data-body]');
     if (!host) return;
-    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="5000" rows="4" placeholder="Dán tin nhắn của khách vào đây"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
+    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin nhắn của khách</label><textarea id="client-paste-text" data-paste-text maxlength="5000" rows="4" placeholder="Dán tin nhắn của khách vào đây"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
     var box = host.querySelector('[data-paste-text]'), button = host.querySelector('[data-paste-read]');
     var message = host.querySelector('[data-paste-message]');
     if (!box || !button) return;
@@ -587,10 +587,10 @@
     st.show = function (e, api, prefix) {
       var d = st.question || e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
       api.banner('warn', 'Có thể trùng căn', (prefix ? prefix + ' ' : '') + (d.error_vi || UI.errorText(e)));
-      host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một căn để mở căn đó.</p>' + UI.rows(cs.map(function (c) {
+      host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một căn để xem thông tin chi tiết.</p>' + UI.rows(cs.map(function (c) {
         var price = UI.fmtPrice(c.price_vnd), sub = [price ? price + '/tháng' : '', c.district || ''].filter(Boolean).join(' · ');
         return UI.row({ to: '/listings/' + encodeURIComponent(c.id), icon: 'building', label: c.name || 'Căn', sub: sub });
-      })) : '') + (st.canUpdate && cs[0] && cs[0].preview ? '<p style="margin:10px 4px 0"><button type="button" class="tn-btn" data-dup-update>' + I.refresh(16) + 'Cập nhật căn cũ</button></p>' : '') +
+      })) : '') + (st.canUpdate && cs[0] && cs[0].preview ? '<p style="margin:10px 4px 0"><button type="button" class="tn-btn" data-dup-update>' + I.refresh(16) + 'Cập nhật căn hiện có</button></p>' : '') +
         '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo mới</button></p></div>');
       try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
       st.api = api;
@@ -647,7 +647,7 @@
         ]) : '<div class="tn-card">' + UI.note('camera', 'Chưa có nút Gửi ảnh qua bot. Mở chat với bot và gửi ảnh của căn này.') + '</div>');
         return F.doneCard('check', 'green', 'Đã lưu căn', savedText,
             '<div>' + pill(waiting ? 'Chờ ảnh' : 'Còn trống', waiting ? 'soon' : 'open') + '</div>' +
-            '<p class="tn-hint">Điểm tin hiện tại <b>' + score + '/100</b>' + (missing.length ? ' · còn thiếu: ' + esc(missingText(missing)) : '') + '</p>' +
+            '<p class="tn-hint">Điểm tin đăng hiện tại <b>' + score + '/100</b>' + (missing.length ? ' · còn thiếu: ' + esc(missingText(missing)) : '') + '</p>' +
             '<button type="button" class="tn-btn tn-btn--quiet" data-again>' + I.plus(16) + 'Thêm căn khác</button>') + (waiting ? steps : '');
       },
       afterDone: function (res, body, api) {
@@ -826,7 +826,7 @@
         if (e.status !== 409 || e.code !== 'duplicate_client') return false;
         var d = e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
         api.banner('warn', 'Có thể trùng khách', UI.errorText(e));
-        host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một khách để mở khách đó.</p>' + UI.rows(cs.map(function (c) {
+        host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào tên khách để xem hồ sơ.</p>' + UI.rows(cs.map(function (c) {
           return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: F.clientPill(c) });
         })) : '') + '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo khách mới</button></p></div>');
         try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
@@ -1080,7 +1080,7 @@
       },
       renderDone: function (res) {
         var fee = res.fee;
-        var card = F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', fee ? 'Khoản này đang <b>chờ trả phí sàn</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh biên lai cho bot.' : 'Đã ghi nhận hoa hồng. Trong chế độ dùng thử, phí sàn đang được ẩn.', fee ? '<div>' + pill('Chờ trả phí sàn', 'soon') + '</div>' : '');
+        var card = F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', fee ? 'Khoản này đang <b>chờ trả phí sàn</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh chứng từ chuyển khoản cho bot.' : 'Đã ghi nhận hoa hồng. Trong chế độ dùng thử, phí sàn đang được ẩn.', fee ? '<div>' + pill('Chờ trả phí sàn', 'soon') + '</div>' : '');
         var rows = [['Hoa hồng', res.commission_vnd != null ? F.fmtNum(res.commission_vnd) + ' đ' : '']];
         if (fee) rows = rows.concat([
             ['Phí sàn cần chuyển', fee.platform_fee_vnd != null ? F.fmtNum(fee.platform_fee_vnd) + ' đ' : ''],
