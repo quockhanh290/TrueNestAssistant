@@ -377,7 +377,7 @@ async def vw_lpick_done(update, ctx):
     when = (f"{VN_WD_FULL[dt.weekday()]}, {dt.day}/{dt.month} "
             f"lúc {dt.strftime('%H:%M')}")
     lines = [f"📅 <b>Xác nhận lịch xem:</b>",
-             f"👤 Khách: {client_html(cname)}",
+             f"👤 Khách hàng: {client_html(cname)}",
              f"🕙 Thời gian: {when}"]
     if not sched["listing_ids"]:
         lines.append("🏠 Không gắn căn")
@@ -778,7 +778,7 @@ async def vw_listing_action(q, ctx, uid, op, payload):
     homes = viewing_rules.viewing_homes(uid, [lid])
     title = homes[0]["title"] if homes else "Căn này"
     if op == "lok":
-        text = f"✅ {title}: xem được cùng buổi."
+        text = f"✅ {title}: có thể xem trong cùng buổi."
     else:
         text = f"🚫 {title}: không xem được, em đã báo trong buổi." + (
             "\nBuổi xem không còn căn nào nên đã đóng." if result.get("viewing_closed") else "")
@@ -886,14 +886,14 @@ async def vw_noshow(update, ctx):
             await q.edit_message_text("Đã ghi khách không đến ạ.",
                                       reply_markup=menu_button_keyboard())
         else:
-            await q.edit_message_text("Lịch này không còn nữa.",
+            await q.edit_message_text("Lịch xem này không còn tồn tại.",
                                       reply_markup=menu_button_keyboard())
         return
     if len(parts) >= 4 and parts[2] in ("y", "n"):
         vid = ":".join(parts[3:])
         v = db.get_viewing(vid)
         if not v or v.get("broker_id") != uid or v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
-            await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+            await q.edit_message_text("Lịch xem này không còn tồn tại.", reply_markup=menu_button_keyboard())
             return
         if parts[2] == "y":
             from db import deal_outcome
@@ -901,10 +901,10 @@ async def vw_noshow(update, ctx):
             if truenest:
                 allowed = deal_outcome.can_record_no_show(uid, vid)
                 if not allowed.get("ok"):
-                    text = ("Buổi này đã có căn ghi kết quả nên không ghi khách không đến được ạ."
+                    text = ("Buổi xem này đã có căn được ghi nhận kết quả nên không thể ghi nhận khách không đến."
                             if allowed.get("reason") in ("has_outcome", "happened")
                             else viewing_rules.RESULT_TOO_EARLY_TEXT if allowed.get("reason") == "too_early"
-                            else "Lịch này không còn nữa.")
+                            else "Lịch xem này không còn tồn tại.")
                     await q.edit_message_text(text, reply_markup=menu_button_keyboard())
                     return
             result = write_core.close_viewing(uid, vid, "no_show")
@@ -991,7 +991,7 @@ async def vw_cancelrem(update, ctx):
         vid = ":".join(parts[3:])
         v = db.get_viewing(vid)
         if not v or v.get("broker_id") != uid or v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
-            await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+            await q.edit_message_text("Lịch xem này không còn tồn tại.", reply_markup=menu_button_keyboard())
             return
         if parts[2] == "y":
             result = write_core.close_viewing(uid, vid, "cancelled")
@@ -1313,7 +1313,7 @@ async def vw_outcome_happened(update, ctx):
     try:
         result = deal_outcome.record_happened(uid, vid, True, "bot", first_only=True)
     except LookupError:
-        await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Lịch xem này không còn tồn tại.", reply_markup=menu_button_keyboard())
         return
     except ValueError as exc:
         if str(exc) != deal_outcome.TOO_EARLY:
@@ -1361,7 +1361,7 @@ async def vw_outcome_home(update, ctx):
         if str(exc) == deal_outcome.TOO_EARLY:
             await q.edit_message_text(viewing_rules.RESULT_TOO_EARLY_TEXT, reply_markup=menu_button_keyboard())
             return
-        await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Lịch xem này không còn tồn tại.", reply_markup=menu_button_keyboard())
         return
     done = feat_remind_viewings.OUTCOME_DONE.get(outcome, outcome)
     listing = db.get_listing(listing_id) or {}

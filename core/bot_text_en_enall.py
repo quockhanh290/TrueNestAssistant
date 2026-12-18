@@ -11,7 +11,7 @@ account/debt_text.py), send-to-client flow (broker_clients/feat_sendclient.py), 
 
 PAIRS = [
     # ---------------------------------------------------------------- commission / transactions (feat_deals)
-    ("Giao dịch này không còn nữa.", "This transaction no longer exists."),
+    ("Giao dịch này không còn tồn tại.", "This transaction no longer exists."),
     ("Giao dịch này đã trả phí giới thiệu nên không sửa được. Cần chỉnh thì nhắn admin ạ.",
      "The referral fee for this transaction is already paid, so it can't be edited. Message the admin if it needs a change."),
     ("Bill của giao dịch này đang chờ admin duyệt, chờ admin xong hoặc nhắn admin ạ.",
@@ -53,7 +53,7 @@ PAIRS = [
     ("Ghi chú sẽ được cập nhật.", "The notes will be updated."),
     ("Xóa giao dịch {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}",
      "Delete the transaction {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, commission {fmt_price(deal['commission_vnd'])}?{fee_text}"),
-    ("Đã đổi trạng thái khách ✓", "Client status changed ✓"),
+    ("Đã cập nhật trạng thái khách. ✓", "Client status changed ✓"),
     ("{get_pronoun(uid).capitalize()}, trạng thái khách đã đổi rồi ạ.", "The client status has already changed."),
     ("Đã hủy thay đổi.", "Change cancelled."),
     ("Giao dịch cho <b>{client_html(c.get('name'))}</b> — chọn tin:", "Transaction for <b>{client_html(c.get('name'))}</b> — pick a listing:"),
@@ -110,7 +110,7 @@ PAIRS = [
     # NOCOMM 13/12 (Khanh duyệt nguyên văn vi + en N4 N6 N7 N11 N12 N17; còn lại dùng câu đã duyệt): fee on rent,
     # the bot no longer asks the commission.
     ("Đã lưu giao dịch {client_name} 🎉", "Transaction saved for {client_name} 🎉"),
-    ("Chọn giao dịch cần ghi:", "Pick the transaction to record:"),
+    ("Chọn giao dịch cần ghi nhận:", "Pick the transaction to record:"),
     ("Em tạm gác bước ghi giao dịch nhé — khi nào cần thì vào 💰 Hoa hồng ạ.",
      "I'll pause this transaction for now — go to 💰 Commission whenever you need it."),
     ("Ok ạ! Khi nào muốn ghi thì vào 💰 Hoa hồng nhé.", "OK! When you want to record it, go to 💰 Commission."),
@@ -205,7 +205,7 @@ PAIRS = [
     ("Giờ này đã qua rồi ạ 😅 {get_pronoun(uid).capitalize()} chọn giờ khác nhé!", "That time has already passed 😅 Please pick another time!"),
     ("✅ Xong, tạo tin nhắn", "✅ Done, create message"),
     ("⬅️ Về tin nhắn đã soạn", "⬅️ Back to the message"),
-    ("Không thể đặt lịch này.", "This viewing can't be booked."),
+    ("Chưa đặt được lịch này.", "This viewing can't be booked."),
     ("Ẩn căn cũ ({stale_n})", "Hide old listings ({stale_n})"),
     ("🕰 Hiện cả căn cũ ({stale_n})", "🕰 Show old listings too ({stale_n})"),
     ("📋 Copy tin nhắn", "📋 Copy message"),

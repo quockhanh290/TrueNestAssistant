@@ -593,7 +593,7 @@ async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_T
     else:
         result = await asyncio.to_thread(rawdesc.preview_rewrite, q.from_user.id, listing_id)
     if not result["ok"]:
-        await q.edit_message_text(result["error_vi"] or "Chưa viết được bản nháp.",
+        await q.edit_message_text(result["error_vi"] or "Chưa tạo được bản nháp.",
                                   reply_markup=menu_button_keyboard())
         return
     await asyncio.to_thread(rawdesc.save_draft, q.from_user.id, listing_id, result["text"])

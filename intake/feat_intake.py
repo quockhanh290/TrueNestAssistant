@@ -5258,7 +5258,7 @@ async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_i
         # open the optional-cost follow-up or the batch-import prompt.
         # B1 (Khanh 11/11): the answer's own "đã nhận ..." line and the save line are ONE message.
         with relay_as("saved") if bridge_db.active_channel(uid) else nullcontext():
-            await _say(f"{fastpath_lead}, căn đã lưu ✅" if fastpath_lead else "Đã lưu ✅")
+            await _say(f"{fastpath_lead}, tin đăng đã được lưu. ✅" if fastpath_lead else "Đã lưu ✅")
         await _promote_next_confirming(ctx, chat_id, uid)
         return True
     optional = db.get_listing(listing_id).get("parsed") or {}

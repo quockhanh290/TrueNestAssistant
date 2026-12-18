@@ -35,5 +35,5 @@ async def cmd_unlinkzalo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if bl.unlink(update.effective_user.id, "zalo"):
         text = "Đã hủy liên kết Zalo. Tin chuyển tiếp trên Zalo sẽ không về Telegram này nữa."
     else:
-        text = "Telegram này chưa liên kết Zalo nào."
+        text = "Tài khoản Telegram này chưa liên kết với tài khoản Zalo nào."
     await update.message.reply_text(text)
