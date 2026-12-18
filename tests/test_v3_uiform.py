@@ -63,7 +63,7 @@ def _edit(world, lid, scheme="light", palette=None):
 
 def _hint_el(page):
     return page.evaluate_handle("""() => { const ps = [...document.querySelectorAll('p,div,span')]
-        .filter(e => e.children.length === 0 && /Chưa rõ quận|có tin ở các quận/.test(e.textContent)); return ps[0] || null; }""").as_element()
+        .filter(e => e.children.length === 0 && /Chưa xác định được quận|có tin ở các quận/.test(e.textContent)); return ps[0] || null; }""").as_element()
 
 
 # ----------------------------------------------------------------------------- 1. district quick-pick row

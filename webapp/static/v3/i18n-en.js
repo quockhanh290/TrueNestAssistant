@@ -39,7 +39,7 @@ window.TrueNestI18nEN = {
  "Biểu đồ hoa hồng đã ghi nhận, tổng {total}": "Commission recorded per period, total {total}",
  "Biệt thự": "Villa",
  "Bot Daisy trả lời sai hoặc im lặng": "Daisy bot gives wrong answers or stays silent",
- "Bot gợi ý căn, anh/chị chọn rồi gửi": "The bot suggests, you pick and send",
+ "Bot gợi ý căn, chọn rồi gửi": "The bot suggests, you pick and send",
  "Bot gợi ý sẵn · sau bài {gap}": "Suggested by the bot · {gap} after the post",
  "Bot gửi bản tin mỗi sáng và nhắc trước giờ xem.": "The bot sends a digest every morning and a reminder before each viewing.",
  "Bot hiện không giữ bài, ảnh hay câu hỏi nào của __ADDRESS__.": "The bot isn't holding any of your posts, photos or questions.",

@@ -157,7 +157,7 @@ def test_first_frame_has_photos_channels_preview_and_main_button(world):
         assert info["prevTop"] + 24 < top, ("dòng đầu bài xem trước thấy được trên nút đáy", info["prevTop"], top)
         assert sorted(buttons(p)) == ["Chia sẻ", "Sao chép bài đăng"], "nút đáy theo mẫu T6"
         assert ev(p, "return vis(document.querySelector('[data-edit-post]'));"), "Sửa bài ở đầu khung Xem trước"
-        assert "Ảnh đầu tiên làm ảnh bìa" in p.inner_text("body")
+        assert "Ảnh đầu tiên là ảnh bìa" in p.inner_text("body")
         out = ROOT / "ui" / "v3fix-2026-11-27" / "sau"
         out.mkdir(parents=True, exist_ok=True)
         p.screenshot(path=str(out / "12b-bai-dang-can-co-bai.png"))

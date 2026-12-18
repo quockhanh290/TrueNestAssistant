@@ -2,8 +2,8 @@
 from pathlib import Path
 
 JS = Path(__file__).resolve().parents[1] / "webapp/static/v3/pages-admin-timeline3.js"
-TEXT = ("Chưa có sự kiện nào. Màn này chỉ ghi các bước của khách đến từ bot khách. Lịch xem, hủy lịch và deal của "
-        "khách riêng của môi giới (đặt từ trang chia sẻ) không hiện ở đây.")
+TEXT = ("Chưa có sự kiện nào. Màn hình này chỉ ghi nhận các bước của khách đến từ bot khách. Lịch xem, hủy lịch và giao dịch của "
+        "khách riêng của môi giới (đặt từ trang chia sẻ) không hiển thị ở đây.")
 
 
 def test_timeline_empty_state_says_why_it_is_empty():

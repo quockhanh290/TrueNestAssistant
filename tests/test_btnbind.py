@@ -16,7 +16,7 @@ from intake import feat_intake  # noqa: E402
 
 POST_A = "Anh Ba cần thuê căn hộ 2PN Sơn Trà, ngân sách 10tr, SĐT 0905111222"
 POST_B = "Chị Tư cần thuê căn hộ 1PN Hải Châu, ngân sách 7tr, SĐT 0912333444"
-EXPIRED = "Nội dung này không còn nữa"
+EXPIRED = "Nội dung này đã hết hạn"
 
 
 class TestBtnBind(LinhFlowTest):

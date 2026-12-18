@@ -224,7 +224,7 @@ class TestMiniAppWiring(unittest.TestCase):
         self.assertNotIn("clipboard.writeText", pf_now)
         sheet = post[post.index("function openShareSheet"):post.index("function share()")]
         self.assertLess(sheet.index("PF.copyTextNow"), sheet.index("PF.shareFiles("))
-        self.assertIn("Chưa chép được chữ bài", sheet)
+        self.assertIn("Chưa sao chép được nội dung", sheet)
         body = post[post.index("function share()"):post.index("function shareTelegram")]
         self.assertLess(body.index("PF.copyTextNow"), body.index("loadShareFiles()"))
 

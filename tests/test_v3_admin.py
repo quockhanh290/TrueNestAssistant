@@ -281,7 +281,7 @@ CASES = [
     ("/admin/khoage", ADMIN_ALL, ["Tin cũ đang hỏi lại"], "/api/admin/khoage"),
     ("/admin/khometrics", ADMIN_ALL, ["Số liệu danh mục"], "/api/admin/khometrics"),
     ("/admin/khoreview/a1/b1", ADMIN_ALL, ["Tin A", "Tin B"], "/api/admin/khoreview/pair"),
-    ("/admin/khoreview/a1/b1/merge", ADMIN_ALL, ["Chưa ghi"], "/api/admin/khoreview/pair"),
+    ("/admin/khoreview/a1/b1/merge", ADMIN_ALL, ["Chưa lưu"], "/api/admin/khoreview/pair"),
     ("/admin/khoreview/a1/b1/preview", ADMIN_ALL, ["Xem trước"], "/api/admin/khoreview/pair"),
 ]
 CASE_IDS = [c[0] for c in CASES]
@@ -486,7 +486,7 @@ def test_403_says_admin_only_without_retry(tmp_path, path, rep, markers, api):
 def test_empty_states_use_v2_sentences(tmp_path):
     cases = [("/admin/log", merged(ADMIN_ALL, SETTINGS_EMPTY), "Chưa có thay đổi nào"),
              ("/admin/reviews", merged(ADMIN_ALL, REVIEWS_EMPTY), "Chưa có đánh giá nào"),
-             ("/admin/reviews/b1", merged(ADMIN_ALL, REVIEW_ONE_EMPTY), "Chưa có khách nào chấm"),
+             ("/admin/reviews/b1", merged(ADMIN_ALL, REVIEW_ONE_EMPTY), "Chưa có khách nào đánh giá"),
              ("/admin", merged(ADMIN_ALL, SETTINGS_EMPTY), "Chưa có cài đặt nào"),
              ("/admin/khoreview", merged(ADMIN_ALL, KHOREVIEW_EMPTY), "Không còn cặp nào chờ chấm"),
              ("/admin/khoreview/labeled", merged(ADMIN_ALL, LABELED_EMPTY), "Chưa có cặp nào được chấm"),
@@ -566,7 +566,7 @@ def test_merge_screen_buttons_texts_and_preview_post_same_as_v2(tmp_path):
     b = r["buttons0"]
     assert (b["secondary"]["text"], b["main"]["text"]) == ("Sửa lựa chọn", "Xem trước tin") and "tertiary" not in b, b
     t = text_of(r["html"])
-    assert "Chưa ghi" in t and "Bạn chọn khác tin hiện" in t and "Bổ sung từ Tin" in t and "Luôn theo tin hiện" in t
+    assert "Chưa lưu" in t and "Bạn chọn khác tin hiện" in t and "Bổ sung từ Tin" in t and "Luôn theo tin hiện" in t
     assert any(p.endswith("/preview") for p in last(r)["pushes"]), last(r)["pushes"]
     ref = v2(tmp_path, "/admin/khoreview/a1/b1/merge", replies=ADMIN_ALL, steps=[PRESS])
     assert [w[2] for w in writes_to(r, "POST", "/api/admin/khoreview/preview")] == [w[2] for w in writes_to(ref, "POST", "/api/admin/khoreview/preview")]
@@ -620,7 +620,7 @@ def test_hub_links_reach_every_admin_area(tmp_path):
 @needs_node
 def test_kho_group_note_when_fewer_than_five_groups(tmp_path):
     r = v3(tmp_path, "/admin/kho", replies=ADMIN_ALL)
-    assert "nhóm nữa là bot nhắn bạn" in text_of(r["html"])
+    assert "nhóm nữa là bot thông báo cho bạn" in text_of(r["html"])
 
 
 @needs_node

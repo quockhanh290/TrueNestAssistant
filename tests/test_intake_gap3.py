@@ -58,7 +58,7 @@ from db import paste_drafts  # noqa: E402
 
 CAPTION = tf.DUP_CAPTION
 DAY = 86400
-REPEAT = "đã gửi nội dung này rồi"      # feat_intake.send_repeat_received
+REPEAT = "đã gửi nội dung này trước đó"      # feat_intake.send_repeat_received
 
 
 def _sql(query, args=()):

@@ -93,7 +93,7 @@ def test_q9d_preview_read_only_route_once_then_again_after_save(world):
 
 
 @pytest.mark.parametrize("preview,want", [
-    ((200, PREVIEW_EMPTY), "Chưa có căn nào để xem thử"),
+    ((200, PREVIEW_EMPTY), "Chưa có căn nào để xem trước"),
     ((400, {"error": "fb_multilang", "error_vi": "Bài tiếng Hàn cần gói Pro."}), "Bài tiếng Hàn cần gói Pro."),
 ], ids=["no_listing", "preview_error"])
 def test_q9e_preview_empty_or_error_does_not_block_settings(world, preview, want):

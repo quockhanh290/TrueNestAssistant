@@ -442,6 +442,8 @@ PAIRS = [
      "Please send at least 1 photo 📸 (up to 20 photos — if you send no more for 5s, I'll ask) {tag}"),
     ("Còn thông tin gì thêm không? (mô tả, tiện ích, nội quy...) {tag}",
      "Anything else? (description, amenities, house rules...) {tag}"),
+    ("Hoàn tất ⏭️",
+     "Done ⏭️"),
     ("{get_pronoun(uid).capitalize()} chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây nhé 📋\n\nEm sẽ tự bóc tách: giá, diện tích, địa chỉ, tiện ích, mô tả...\nThiếu gì em hỏi thêm, đủ rồi em lưu vào danh mục luôn 📥\n\n💡 <b>Càng nhiều thông tin chính xác, điểm tin càng cao</b> — tin điểm cao được ưu tiên cho khách thấy trước!",
      "Forward a listing post (with photos) from Telegram, Zalo or WhatsApp, or paste the text of a Facebook post here 📋\n\nI'll pull out the price, area, address, amenities, description...\nIf anything is missing I'll ask, and once it's complete I'll save it to your catalog right away 📥\n\n💡 <b>The more accurate details, the higher the listing score</b> — high-scoring listings get shown to clients first!"),
     ("💡 <b>Mẹo tăng điểm tin:</b>\n\n{get_pronoun(uid).capitalize()} càng nhập nhiều thông tin <b>chính xác</b> (địa chỉ chi tiết, tiện ích, điểm nổi bật...), điểm tin càng cao.\n\n🏆 Tin điểm cao được <b>ưu tiên hiển thị</b> cho khách và dễ được chọn hơn khi có lead. Đây là lợi thế mà những người chỉ copy tin không có được!\n\n⚠️ <b>Lưu ý:</b> chỉ ghi những gì <b>có thật</b>. Khai khống tiện ích để lấy điểm sẽ bị <b>trừ điểm uy tín</b> nếu khách báo sai.",

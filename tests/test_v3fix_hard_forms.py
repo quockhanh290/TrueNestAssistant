@@ -143,7 +143,7 @@ def test_template_edit_explains_codes_in_content(tmp_path):
     r = a.v3(tmp_path, "/tools/templates/t5/edit", replies=a.R9, steps=[{"type": ["content", "Chào {client_name}, giá {price}"]}])
     after = b.text_of(b.last(r))
     assert "{client_name} = tên khách" in after and "{price} = giá" in after
-    assert "bot tự điền khi gửi" in after
+    assert "bot tự điền thông tin khi gửi" in after
     assert a.bodies(r, "F9e") == [], "chưa bấm lưu"
 
 

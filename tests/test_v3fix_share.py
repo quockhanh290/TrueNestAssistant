@@ -109,7 +109,7 @@ def test_s1_detail_lists_sent_listings_in_first_frame(world):
         assert "Đặt xem" not in by["L1"]["side"], "căn chưa đặt xem không được ghi đặt xem: %s" % by["L1"]
         assert "17.5" in by["L1"]["text"] or "17,5" in by["L1"]["text"], "dòng căn có giá: %s" % by["L1"]["text"]
         assert "Chị Lan" in res["head"], "đầu thẻ ghi gửi cho ai: %s" % res["head"]
-        assert "Gửi" in res["head"] and "3" in res["head"], "đầu thẻ ghi lúc gửi + số lần khách mở trang: %s" % res["head"]
+        assert "Đã gửi" in res["head"] and "3" in res["head"], "đầu thẻ ghi lúc gửi + số lần khách mở trang: %s" % res["head"]
         assert {b["a"] for b in res["btns"]} == {"open", "copy", "cancel"} and all(b["b"] <= 844 for b in res["btns"]), res["btns"]
         assert res["bar"] == 0, "giữ quyết định QA1 C7: nút trong nội dung, không nút đáy"
         assert page._qa.errs == [], page._qa.errs

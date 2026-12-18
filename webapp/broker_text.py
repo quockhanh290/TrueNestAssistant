@@ -2838,7 +2838,7 @@ EN.update({
     'Thêm khách có nhu cầu thuê': 'Add a client looking for a place',
     'Ngân sách, khu vực, số phòng': 'Budget, area, bedrooms',
     'Gửi căn phù hợp cho khách': 'Send matching listings to clients',
-    'Bot gợi ý căn, anh/chị chọn rồi gửi': 'The bot suggests, you pick and send',
+    'Bot gợi ý căn, chọn rồi gửi': 'The bot suggests, you pick and send',
     'Đăng căn đầu tiên': 'Post your first listing',
     'màn chào': 'the welcome screen',
     'Căn sắp hết ưu tiên': 'Listings losing priority',
