@@ -1177,7 +1177,7 @@
     });
     var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Lịch xem 7 ngày tới</b><span class="tn-hint">' + total + ' buổi sắp tới</span></div>';
     if (!total) return h + note('calendar', 'Chưa có buổi xem nào trong 7 ngày tới.') + '</div>';
-    return h + bars(data, 'Số buổi xem sắp tới mỗi ngày trong 7 ngày tới, tổng ' + total) + '</div>';
+    return h + bars(data, 'Số buổi xem theo từng ngày trong 7 ngày tới, tổng ' + total) + '</div>';
   }
 
   /* ---------- khung xương cùng bố cục cho các màn con ---------- */

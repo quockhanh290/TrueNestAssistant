@@ -147,8 +147,8 @@
    * ===================================================================== */
   function toolRows(counts) {
     return UI.rows([
-      UI.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn', sub: counts || 'Câu hay gửi cho khách, điền sẵn tên và căn' }),
-      UI.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng nhóm' })
+      UI.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn', sub: counts || 'Mẫu tin nhắn thường gửi cho khách, tự điền thông tin khách và căn' }),
+      UI.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng vào nhóm' })
     ]);
   }
   App.route('/tools', 'Công cụ', function (ctx) {
@@ -262,7 +262,7 @@
       if (mine.length) h += UI.rows([mine.map(listRow).join('')]);
       else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + (full ? '' : '<div style="padding:0 12px 12px">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</div>') + '</div>';
       if (mine.length && !full) h += '<p style="margin:12px 4px 0">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</p>';
-      if (full) h += '<p class="tn-hint" style="margin:10px 4px 0">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.</p>';
+      if (full) h += '<p class="tn-hint" style="margin:10px 4px 0">Đã đạt giới hạn ' + esc(lim.custom_max) + ' mẫu riêng. Xóa một mẫu để thêm mẫu mới.</p>';
       return h;
     }, {
       what: 'danh sách mẫu', skeleton: listSkeleton(),
@@ -384,7 +384,7 @@
       row.classList.add('is-bad'); box.innerHTML = '<span>' + esc(text) + '</span>'; box.hidden = false; shown++;
     });
     if (!shown) return false;
-    api.banner('bad', shown > 1 ? 'Có ' + shown + ' ô cần sửa' : 'Có 1 ô cần sửa', 'Sửa các ô màu đỏ rồi bấm Lưu mẫu lại.');
+    api.banner('bad', shown > 1 ? 'Có ' + shown + ' ô cần sửa' : 'Có 1 ô cần sửa', 'Sửa các ô màu đỏ rồi bấm lại Lưu mẫu.');
     return true;
   }
   function fieldRow(name) { return doc.querySelector('[data-row="' + name + '"]'); }
@@ -451,7 +451,7 @@
       var box = ctx.el.querySelector('[data-blanks]'); if (!box || !ta) return;
       var b = blanksOf(ta.value);
       box.innerHTML = b.length
-        ? UI.pill('Còn ' + b.length + ' chỗ cần điền', 'urgent', 'alert') + '<span style="margin-left:8px;font-size:13px;line-height:18px">' + b.map(function (x) { return '<mark style="' + MARK + ';padding:0 3px">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint" style="margin-top:6px">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
+        ? UI.pill('Còn ' + b.length + ' chỗ cần điền', 'urgent', 'alert') + '<span style="margin-left:8px;font-size:13px;line-height:18px">' + b.map(function (x) { return '<mark style="' + MARK + ';padding:0 3px">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint" style="margin-top:6px">Chỉnh sửa trực tiếp trong ô phía trên. Thay đổi tại đây không được lưu vào mẫu.</div>'
         : UI.pill('Sẵn sàng gửi', 'open', 'check') + '<span class="tn-hint" style="margin-left:8px">Không còn chỗ cần điền.</span>';
     }
     var LNAME = { vi: 'Tiếng Việt', en: 'English', ko: 'tiếng Hàn', zh: 'tiếng Trung', ru: 'tiếng Nga' };
@@ -460,7 +460,7 @@
       var c = d.context || {}, cl = c.client ? c.client.language : null;
       if (c.lang_requested) {
         if (item.lang === c.default_lang) return { html: 'Đã chọn tay', manual: true };
-        return { html: 'Đã chọn tay' + (cl ? ' · khách dùng ' + esc(LNAME[cl] || cl) : '') + ' · <button type="button" data-lang-reset>Đặt lại theo khách</button>', manual: true };
+        return { html: 'Đã chọn tay' + (cl ? ' · khách dùng ' + esc(LNAME[cl] || cl) : '') + ' · <button type="button" data-lang-reset>Dùng lại ngôn ngữ mặc định theo khách</button>', manual: true };
       }
       if (!c.client) return { html: 'Chưa chọn khách, mặc định tiếng Việt' };
       if (!cl) return { html: 'Khách chưa có ngôn ngữ, mặc định tiếng Việt' };
@@ -469,7 +469,7 @@
     }
     function langBar() {
       if (!hasSwitch()) return '';
-      return '<div class="tn-langbar"><span>Ngôn ngữ tin</span><span class="tn-langchips" role="group" aria-label="Ngôn ngữ tin nhắn">' +
+      return '<div class="tn-langbar"><span>Ngôn ngữ tin nhắn</span><span class="tn-langchips" role="group" aria-label="Ngôn ngữ tin nhắn">' +
         ['vi', 'en'].map(function (l) { return '<button type="button" data-lang="' + l + '" aria-pressed="' + (item.lang === l) + '">' + l.toUpperCase() + '</button>'; }).join('') +
         '</span></div>';
     }

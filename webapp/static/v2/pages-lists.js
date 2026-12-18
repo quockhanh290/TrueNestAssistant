@@ -610,13 +610,13 @@
       acts + '</article>';
   }
   App.route('/shares', 'Trang đã chia sẻ', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Trang đã chia sẻ', '<div data-list></div><div data-bkzone>' + UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div></div>');
+    ctx.el.innerHTML = UI.tnPage('Trang đã chia sẻ', '<div data-list></div><div data-bkzone>' + UI.sec('Khách đặt lịch xem qua trang chia sẻ') + '<div data-bk></div></div>');
     var list = ctx.el.querySelector('[data-list]'), bk = ctx.el.querySelector('[data-bk]'), handle, keys = {}, busy = {};
     var link = UI.failLink(list, ctx.el.querySelector('[data-bkzone]'));   // cả hai khối cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
     UI.bindCalls(bk);
     var bkLoad = UI.load(bk, function () { return API.shareBookings(); }, function (data) { return UI.bookingRows(data.items); }, link.b({
       what: 'khách đặt xem', skeleton: UI.skWrap(UI.skRows(2, 'av')), errorHtml: UI.blockError,
-      empty: '<div class="tn-card">' + UI.note('calendar', 'Chưa có khách đặt xem. Khi khách đặt lịch từ trang chia sẻ, họ hiện ở đây.') + '</div>'
+      empty: '<div class="tn-card">' + UI.note('calendar', 'Chưa có khách đặt lịch xem. Khi khách đặt lịch từ trang chia sẻ, thông tin sẽ hiển thị tại đây.') + '</div>'
     }));
     link.onRetry(bkLoad.reload);
     function cancelShare(tok, btn) {
@@ -667,7 +667,7 @@
   /* trial = { allowed, remaining (-1 = không giới hạn), required_tier } của máy chủ */
   function xbTrial(data) {
     var tr = data.trial || {}, needName = tr.required_tier === 'premium' ? 'Premium' : 'cao hơn';
-    if (tr.allowed === false) return '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.noteHtml('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + esc(needName) + ' để trả lời tiếp. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
+    if (tr.allowed === false) return '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.noteHtml('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + esc(needName) + ' để tiếp tục trả lời. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
     if (tr.allowed === true && Number(tr.remaining) >= 0) return '<div class="tn-card" style="margin-top:10px">' + UI.note('clock', 'Còn ' + Number(tr.remaining) + ' lượt thử trả lời yêu cầu.') + '</div>';
     return '';
   }
@@ -690,7 +690,7 @@
     var h = '';
     if (fit.length) h += UI.sec('Phù hợp với danh mục cho thuê · ' + fit.length) + '<div class="tn-grp">' + fit.map(xbRow).join('') + '</div>';
     if (sent.length) h += UI.sec('Đã đề xuất · ' + sent.length) + '<div class="tn-grp">' + sent.map(xbRow).join('') + '</div>';
-    return h + '<div class="tn-fnote">Xếp theo thời gian đăng. Tên và số điện thoại khách không hiện.</div>';
+    return h + '<div class="tn-fnote">Sắp xếp theo thời gian đăng. Tên và số điện thoại của khách không được hiển thị.</div>';
   }
 
   App.route('/xbroker', 'Yêu cầu đang tìm', function (ctx) {

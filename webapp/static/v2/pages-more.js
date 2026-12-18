@@ -34,7 +34,7 @@
     var nav = window.navigator;
     if (nav.clipboard && nav.clipboard.writeText) {
       nav.clipboard.writeText(text).then(function () { PF.haptic.success(); UI.toast(okMsg); }, function () { PF.haptic.error(); UI.toast('Không sao chép được'); });
-    } else { UI.toast('Thiết bị không cho sao chép tự động'); }
+    } else { UI.toast('Thiết bị không hỗ trợ sao chép tự động'); }
   }
   /* Độ mới của tin: nhãn theo bộ màu trạng thái (không dùng emoji tròn của API). */
   var FRESH_KEY = { 'Mới': 'open', 'Cần cập nhật': 'soon', 'Cũ': 'soon', 'Rất cũ': 'soon', 'Quá cũ': 'urgent' };
@@ -266,7 +266,7 @@
         if (xb) xbHtml = xb.open_request_id
           ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="/v2/xbroker/board/' + encodeURIComponent(xb.open_request_id) + '" data-go="/xbroker/board/' + encodeURIComponent(xb.open_request_id) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
           : '<button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
-        var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
+        var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiển thị nhu cầu, không công khai tên và số điện thoại của khách.</p>' : '';
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem danh mục cho thuê còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list">' + xbHtml + '<a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' + xbHint : (xbHtml ? '<div class="tn-list">' + xbHtml + '</div>' + xbHint : ''));
       }
@@ -405,7 +405,7 @@
         UI.statTile({ icon: 'doc', acc: 'blue', label: 'Ký tự', value: chars, hint: 'cả bài' }) +
         UI.statTile({ icon: 'grid', acc: 'orange', label: 'Dòng', value: lines, hint: 'có nội dung' }) +
         UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Ngôn ngữ', value: langs.length + '/' + LANGS.length, hint: 'đã có bài' }) + '</div>' +
-        '<div class="tn-fnote">Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</div>';
+        '<div class="tn-fnote">Bài đăng được soạn từ thông tin căn. Bấm Sửa bài để chỉnh nội dung rồi lưu.</div>';
     }, { what: 'bài đăng', notFound: 'listings', skeleton: UI.skWrap('<div class="tn-card tn-post">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' + gap(UI.skTiles(3))),
       onData: function () { App.refreshChrome(); }, onError: function () { text = ''; loadedPost = false; langEl.innerHTML = ''; App.refreshChrome(); } });
     /* Tạo bài: POST /api/post/<id>/generate (idempotent: bài đã có thì trả lại bài đó). */
@@ -566,7 +566,7 @@
           icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'
         });
-      })) + '<p class="tn-fnote" data-msg role="status">Thông báo gửi qua tin nhắn của bot trong Telegram.</p>';
+      })) + '<p class="tn-fnote" data-msg role="status">Thông báo được gửi qua tin nhắn của bot trên Telegram.</p>';
     }, {
       what: 'cài đặt thông báo', skeleton: UI.skWrap(UI.skCard(40) + gap(UI.skRows(4, 'tile'))), onData: paintSummary,
       empty: UI.emptyState('alert', 'Chưa có cài đặt thông báo', 'Máy chủ chưa trả về loại thông báo nào.')
@@ -786,7 +786,7 @@
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t">' +
         '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
-        (d.x2 && d.x2_info ? '<div><b class="tn-num">' + Number(d.x2_info.proposed_total) + '/' + Number(d.x2_info.cap) + '</b><span>căn đã đề xuất</span></div>' : minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
+        (d.x2 && d.x2_info ? '<div><b class="tn-num">' + Number(d.x2_info.proposed_total) + '/' + Number(d.x2_info.cap) + '</b><span>căn đã đề xuất</span></div>' : minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>số căn tối đa</span></div>') + '</div></div>';
       h += '<div data-refusal>' + refusalHtml() + '</div>';
       if (d.x2) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn và địa chỉ tới tên đường. Tên và số điện thoại chỉ hiện khi người đăng xác nhận căn này.') + '</div>';
       if (d.priority && d.priority.text_vi) h += UI.msg('info', '', esc(d.priority.text_vi), '', 'status');
