@@ -760,7 +760,7 @@
         '<div class="tn-id__pills">' + UI.pill('Gói ' + (TIER[p.tier] || p.tier || ''), 'open') + '</div><div class="tn-hint">' + esc((p.phone || 'Chưa có số điện thoại') + exp) + '</div></div></div></div>';
       h += UI.sec('Điểm uy tín') + '<div class="tn-card tn-chart tn-chart--row">' +
         UI.donut({ segs: [{ key: key, v: score || 0 }, { key: 'rest', v: Math.max(100 - (score || 0), 0) }], center: score == null ? '—' : score, centerLabel: '/100', aria: 'Điểm uy tín ' + (score == null ? 'chưa có' : score + ' trên 100') }) +
-        '<div class="tn-legend tn-legend--bars">' + bar3('Tin đầy đủ (60%)', p.completeness == null ? null : n0(p.completeness)) + bar3('Độ mới của tin (40%)', p.freshness == null ? null : n0(p.freshness)) + (n0(p.false_refresh_reports) > 0 ? '<div class="tn-hint">Trừ ' + (n0(p.false_refresh_reports) * 10) + ' điểm do báo sai trạng thái</div>' : '') + '</div></div>';
+        '<div class="tn-legend tn-legend--bars">' + bar3('Độ đầy đủ của tin đăng (60%)', p.completeness == null ? null : n0(p.completeness)) + bar3('Độ mới của tin (40%)', p.freshness == null ? null : n0(p.freshness)) + (n0(p.false_refresh_reports) > 0 ? '<div class="tn-hint">Trừ ' + (n0(p.false_refresh_reports) * 10) + ' điểm do báo sai trạng thái</div>' : '') + '</div></div>';
       h += '<div class="tn-tiles" style="margin-top:10px">' +
         UI.statTile({ icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: n0(s.active_listings), hint: 'trên ' + n0(s.total_listings) + ' căn' }) +
         UI.statTile({ icon: 'check', acc: 'green', label: 'Căn đã thuê', value: n0(s.rented_listings), hint: 'đã chốt' }) +

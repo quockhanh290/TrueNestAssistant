@@ -21,9 +21,9 @@
   /* Lý do máy chủ từ chối, bằng chữ của màn (không có câu duyệt riêng: nói đúng việc đang xảy ra). */
   var STATES = {
     renter_off: 'Khách này không nhận căn quảng cáo.',
-    natural_open: 'Yêu cầu này còn chỗ cho các căn thường, nên chưa quảng cáo được.',
+    natural_open: 'Yêu cầu này vẫn còn chỗ cho các đề xuất thông thường nên chưa thể gửi căn quảng cáo.',
     already_sent: '__ADDRESS__ đã quảng cáo một căn cho khách này rồi.',
-    cap_full: 'Khách này đã đủ 3 căn quảng cáo.',
+    cap_full: 'Khách này đã nhận đủ 3 căn quảng cáo.',
     not_found: 'Yêu cầu này không còn nữa.'
   };
 
@@ -105,7 +105,7 @@
           App.back ? App.back() : App.go('/');
         }, function (e) {
           busy = false; PF.haptic.error();
-          UI.toast(SV((e && e.message) || '') || T('Chưa gửi được, thử lại giúp em.'));
+          UI.toast(SV((e && e.message) || '') || T('Chưa gửi được. Thử lại giúp em nhé.'));
           handle.reload();
         });
       });

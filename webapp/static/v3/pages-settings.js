@@ -46,16 +46,16 @@
     var img = ph ? '<img src="' + esc(ph.thumbnail || ph.web_url) + '" alt="" loading="lazy">' : UI.tile('building', 'blue', 48, 24);
     var specs = [UI.cleanLabel(l.bedroom_label), l.area_m2 ? num(l.area_m2) + ' m²' : '', UI.areaLabel(l)].filter(Boolean).join(' · ');
     var price = UI.fmtPrice(l.price_vnd);
-    return '<div class="v3-prev" aria-label="' + esc(T('Xem thử kiểu danh sách')) + '"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i>' +
+    return '<div class="v3-prev" aria-label="' + esc(T('Xem trước kiểu danh sách')) + '"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i>' +
       '<b class="v3-phtag v3-phtag--' + previewDot(l, st) + '" aria-hidden="true">' + esc(l.soon === true ? T('Sắp trống') : l.attn === true ? T('Cần xác nhận') : st.label) + '</b></span>' +
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
-      '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">' + esc(T('Căn mới nhất, hiện theo kiểu đang chọn.')) + '</p>';
+      '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">' + esc(T('Căn mới nhất được hiển thị theo kiểu danh sách đang chọn.')) + '</p>';
   }
   /* Trang thai lien ket di kem /api/profile (p.bridges), khong goi them API (Cai dat chi goi profile + listings). */
   function settingsHtml(p) {
     var st = TH.current();
     var h = UI.sec(T('Bộ màu')) + paletteRows(st.palette) +
-      '<p class="v3-note">' + I.globe(16) + '<span>' + esc(T('Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.')) + '</span></p>' +
+      '<p class="v3-note">' + I.globe(16) + '<span>' + esc(T('Chế độ sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ màu mặc định.')) + '</span></p>' +
       UI.sec(T('Kiểu danh sách căn')) + listRows(st.list) + '<div data-prev></div>' +
       '<div data-share-mode></div>' +
       UI.sec(T('Ngôn ngữ · Language')) + langRows(st.lang) +
@@ -63,7 +63,7 @@
         U3.row({ to: '/profile/notifications', icon: 'bell', label: T('Cài đặt thông báo') }),
         U3.row({ to: '/settings/secretary', icon: 'messageCircle', label: T('Thư ký'), sub: T('Trả lời và hỏi nhu cầu khách khi bạn chưa kịp xem tin') }),   /* SECSCREEN 15/12 */
         U3.row({ to: '/settings/post', icon: 'doc', label: T('Bài đăng hiện gì') }),
-        U3.row({ to: '/settings/defaults', icon: 'sliders', label: T('Mặc định khi đăng căn'), sub: T('Cọc, thuê tối thiểu, thú cưng, ngày trống') }),
+        U3.row({ to: '/settings/defaults', icon: 'sliders', label: T('Mặc định khi đăng căn'), sub: T('Tiền cọc, thời hạn thuê tối thiểu, thú cưng, ngày có thể vào ở') }),
         U3.row({ to: '/settings/contacts', icon: 'phone', label: T('Thông tin liên hệ'), sub: p && p.contacts ? contactSummary(p.contacts) : T('Chọn kênh liên hệ với khách') }),
         U3.row({ to: '/settings/kho', icon: 'globe', label: T('Trang Môi giới cá nhân của tôi') }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: T('Liên kết Zalo / WhatsApp'), sub: p && p.bridges ? bridgeSummary(p.bridges) : T('Liên kết để chuyển tiếp bài về bot') }),
@@ -437,7 +437,7 @@
     var loader = UI.load(body, function () { return API.bridges(); }, function (d) { data = d; return d && (d.zalo || d.whatsapp) ? html() : ''; }, {
       what: T('trạng thái liên kết'), skeleton: UI.skWrap(UI.skRows(2, 'tile') + gap(UI.skRows(2, 'tile'))),
       errorHtml: function (e) { return U3.failure(e, T('Không tải được trạng thái liên kết'), T('Kiểm tra mạng rồi thử lại.')); },
-      empty: UI.emptyState('link', T('Chưa có kênh liên kết nào'), T('Máy chủ chưa trả về kênh Zalo hay WhatsApp.'))
+      empty: UI.emptyState('link', T('Chưa có kênh liên kết nào'), T('Chưa nhận được thông tin kênh Zalo hoặc WhatsApp từ hệ thống.'))
     });
     body.addEventListener('click', function (e) {
       var cp = e.target.closest('[data-brg-copy]'), act = e.target.closest('[data-brg-act]');
@@ -447,7 +447,7 @@
         var isNum = cp.getAttribute('data-brg-what') === 'số';
         PF.haptic.tap();
         PF.copyText(cp.getAttribute('data-brg-copy')).then(function (ok) {
-          if (ok) { PF.haptic.success(); UI.toast(isNum ? T('Đã sao chép số.') : T('Đã sao chép mã liên kết.')); } else { PF.haptic.error(); UI.toast(T('Không sao chép được, anh/chị chép tay giúp em nhé.')); }
+          if (ok) { PF.haptic.success(); UI.toast(isNum ? T('Đã sao chép số.') : T('Đã sao chép mã liên kết.')); } else { PF.haptic.error(); UI.toast(T('Chưa sao chép được. Anh/chị sao chép thủ công giúp em nhé.')); }
         });
         return;
       }
@@ -459,7 +459,7 @@
         PF.haptic.tap();
         if (ok === 'zalo') {
           PF.copyText(c.code).then(function (done) {
-            UI.toast(done ? T('Đã chép mã, dán vào Zalo rồi gửi') : T('Không chép được mã, anh/chị nhớ mã {code} rồi dán vào Zalo nhé.', { code: c.code }));
+            UI.toast(done ? T('Đã chép mã, dán vào Zalo rồi gửi') : T('Chưa sao chép được mã. Anh/chị nhập mã {code} vào Zalo rồi gửi nhé.', { code: c.code }));
           });
         }
         PF.openLink(c.open_url);
@@ -562,9 +562,9 @@
   function previewHtml(state, r) {
     var lang = r && r.lang && LANG_NAME[r.lang] ? '<span>' + LANG_NAME[r.lang] + '</span>' : '';
     var head = '<div class="v3-spost-pv__h"><b>' + esc(T('Xem thử bài đăng')) + '</b>' + lang + '</div>';
-    if (state === 'loading') return head + '<p class="tn-fnote">' + esc(T('Đang dựng bài xem thử…')) + '</p>';
+    if (state === 'loading') return head + '<p class="tn-fnote">' + esc(T('Đang tạo bản xem trước…')) + '</p>';
     if (state === 'error') return head + '<p class="tn-fnote" role="alert">' + esc(r) + '</p>';
-    if (!r || !r.listing || !r.text) return head + '<p class="tn-fnote">' + esc(T('Chưa có căn nào để xem thử. Thêm căn đầu tiên để thấy bài đăng mẫu.')) + '</p>';
+    if (!r || !r.listing || !r.text) return head + '<p class="tn-fnote">' + esc(T('Chưa có căn nào để xem trước. Thêm căn đầu tiên để xem bài đăng mẫu.')) + '</p>';
     return head + '<p class="v3-spost-pv__src">' + esc(T('Căn: {name}', { name: r.listing.title || '' })) + '</p><div class="v3-spost-pv__t">' + esc(r.text) + '</div>';
   }
   App.route('/settings/post', T('Bài đăng hiện gì'), function (ctx) {
@@ -591,7 +591,7 @@
     function paintPreview(state, r) {
       var box = body.querySelector('[data-post-preview]'); if (!box) return;
       box.hidden = false;
-      box.innerHTML = state === 'session' ? U3.failure(r, T('Không tải được bài xem thử')) : previewHtml(state, r);
+      box.innerHTML = state === 'session' ? U3.failure(r, T('Chưa tải được bản xem trước')) : previewHtml(state, r);
     }
     function loadPreview() {
       /* Ham API.postPreview() goi GET /api/post/preview (chi doc). Lop API chua co ham nay thi khung an, khong tu goi fetch. */
@@ -728,7 +728,7 @@
       fields.forEach(function (f) { saved[f.field] = defVal(f.value); draft[f.field] = saved[f.field]; });
       return defHtml(fields, draft);
     }, { what: T('mặc định khi đăng căn'), skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
-      errorHtml: function (e) { return U3.failure(e, T('Không tải được mặc định'), T('Kiểm tra mạng rồi thử lại. Mặc định đã lưu chưa mất.')); },
+      errorHtml: function (e) { return U3.failure(e, T('Chưa tải được cài đặt mặc định'), T('Kiểm tra kết nối mạng rồi thử lại. Cài đặt mặc định đã lưu vẫn được giữ nguyên.')); },
       onData: function () { App.refreshChrome(); },
       onError: function () { fields = null; App.refreshChrome(); } });
     body.addEventListener('click', function (e) {
@@ -878,7 +878,7 @@
     return '<div class="v3-bar"><span>' + esc(label) + '</span><b class="v3-num">' + (known ? Math.round(v) + '%' : '—') + '</b>' + UI.meter(known ? v : 0, label) + '</div>';
   }
   function copyLink(text) {
-    PF.copyText(text).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast(T('Đã sao chép liên kết mời.')); } else { PF.haptic.error(); UI.toast(T('Không sao chép được, anh/chị chép tay giúp em nhé.')); } });
+    PF.copyText(text).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast(T('Đã sao chép liên kết mời.')); } else { PF.haptic.error(); UI.toast(T('Chưa sao chép được. Anh/chị sao chép thủ công giúp em nhé.')); } });
   }
   function profileHtml(p) {
     var s = p.stats || {}, score = p.score == null ? null : Math.round(num(p.score));
@@ -890,8 +890,8 @@
       U3.tile({ icon: 'building', acc: 'blue', label: T('Căn đang đăng'), value: num(s.active_listings), hint: TN('trên {n} căn', num(s.total_listings)) }) +
       U3.tile({ icon: 'check', acc: 'green', label: T('Căn đã thuê'), value: num(s.rented_listings), hint: T('đã chốt') }) + '</div>';
     h += UI.sec(T('Điểm uy tín')) + '<div class="tn-card tn-chart tn-chart--row v3-card">' +
-      UI.donut({ segs: [{ key: key, v: score || 0 }, { key: 'rest', v: Math.max(100 - (score || 0), 0) }], center: score == null ? '—' : score, centerLabel: '/100', aria: score == null ? T('Điểm uy tín chưa có') : T('Điểm uy tín {n} trên 100', { n: score }) }) +
-      '<div class="v3-bars">' + bar(T('Tin đầy đủ (60%)'), p.completeness == null ? null : num(p.completeness)) + bar(T('Độ mới của tin (40%)'), p.freshness == null ? null : num(p.freshness)) +
+      UI.donut({ segs: [{ key: key, v: score || 0 }, { key: 'rest', v: Math.max(100 - (score || 0), 0) }], center: score == null ? '—' : score, centerLabel: '/100', aria: score == null ? T('Chưa có điểm uy tín') : T('Điểm uy tín {n} trên 100', { n: score }) }) +
+      '<div class="v3-bars">' + bar(T('Độ đầy đủ của tin đăng (60%)'), p.completeness == null ? null : num(p.completeness)) + bar(T('Độ mới của tin (40%)'), p.freshness == null ? null : num(p.freshness)) +
       (num(p.false_refresh_reports) > 0 ? '<div class="tn-hint">' + esc(T('Trừ {n} điểm do báo sai trạng thái', { n: num(p.false_refresh_reports) * 10 })) + '</div>' : '') + '</div></div>';
     return h;
   }
@@ -1006,7 +1006,7 @@
       if (!safe) h += '<p class="tn-fnote">' + esc(T('Thanh toán trước theo chu kỳ 30 ngày, không tự động gia hạn và không hoàn tiền cho kỳ đã thanh toán.')) + '</p>';
       var tr = Object.keys(st.trials || {}).filter(function (f) { return FEATURE[f]; });
       if (tr.length) {
-        h += UI.sec(UI.addressText('Lượt thử của __ADDRESS__')) + UI.rows(tr.map(function (f) {
+        h += UI.sec(UI.addressText('Lượt dùng thử của __ADDRESS__')) + UI.rows(tr.map(function (f) {
           var t = st.trials[f], unl = t.remaining === -1;
           return U3.row({ icon: 'link', label: T(FEATURE[f]).replace(' không giới hạn', '').replace(': trả lời yêu cầu', '').replace(': unlimited replies to requests', ''),
             pill: UI.pill(unl ? T('Không giới hạn') : T('còn {r}/{l} lượt', { r: t.remaining, l: t.limit }), unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
@@ -1046,7 +1046,7 @@
   function helpGroupsHtml(d) {
     var groups = (d && d.groups || []).filter(function (g) { return g.items && g.items.length; });
     if (!groups.length) return '';
-    return '<p class="v3-note">' + I.clipboard(16) + '<span>' + esc(T('Chạm một lệnh để chép, rồi dán vào khung chat. Cột phải ghi nơi gõ lệnh.')) + '</span></p>' +
+    return '<p class="v3-note">' + I.clipboard(16) + '<span>' + esc(T('Chạm vào một lệnh để sao chép, rồi dán vào khung chat. Cột bên phải cho biết nơi sử dụng lệnh.')) + '</span></p>' +
       groups.map(function (g) { return UI.sec(ht(g.title)) + UI.rows(g.items.map(helpCmdRow)); }).join('');
   }
   function helpIcon(names) {
@@ -1068,9 +1068,9 @@
   }
   function helpHomeHtml(d) {
     var cats = (d && d.categories || []).filter(function (c) { return c.items && c.items.length; });
-    var report = U3.row({ to: '/support', icon: 'alert', label: T('Hỗ trợ'), sub: T('Gõ /hotro trong chat bot, hoặc gửi ở đây') });   /* HOTRO A2 */
+    var report = U3.row({ to: '/support', icon: 'alert', label: T('Hỗ trợ'), sub: T('Gõ /hotro trong cuộc trò chuyện với bot hoặc gửi yêu cầu tại đây') });   /* HOTRO A2 */
     // Empty catalogue: keep the empty state (4 states rule) and still offer «Hỗ trợ».
-    if (!cats.length) return UI.rows([report]) + UI.emptyState('help', T('Chưa có hướng dẫn'), T('Máy chủ chưa trả về nội dung hướng dẫn.'));
+    if (!cats.length) return UI.rows([report]) + UI.emptyState('help', T('Chưa có hướng dẫn'), T('Chưa nhận được nội dung hướng dẫn từ hệ thống.'));
     var modes = d.modes || {};
     var html = cats.map(function (c) {
       var inner = c.items.map(function (it) {
@@ -1097,7 +1097,7 @@
       PF.haptic.tap();
       var text = cp.getAttribute('data-copy');
       PF.copyText(text).then(function (ok) {
-        if (ok) { PF.haptic.success(); UI.toast(T('Đã chép {cmd}', { cmd: text })); } else { PF.haptic.error(); UI.toast(T('Không chép được, hãy gõ tay lệnh này.')); }
+        if (ok) { PF.haptic.success(); UI.toast(T('Đã chép {cmd}', { cmd: text })); } else { PF.haptic.error(); UI.toast(T('Chưa sao chép được. Hãy nhập lệnh này thủ công.')); }
       });
     });
   }
@@ -1114,12 +1114,12 @@
   }
   App.route('/help', T('Hướng dẫn'), function (ctx) {
     return helpLoad(ctx, T('Hướng dẫn'), helpHomeHtml,
-      UI.emptyState('help', T('Chưa có hướng dẫn'), T('Máy chủ chưa trả về nội dung hướng dẫn.')),
+      UI.emptyState('help', T('Chưa có hướng dẫn'), T('Chưa nhận được nội dung hướng dẫn từ hệ thống.')),
       UI.skWrap(UI.skRows(5)));
   });
   App.route('/help/all', T('Tất cả lệnh'), function (ctx) {
     return helpLoad(ctx, T('Tất cả lệnh'), helpGroupsHtml,
-      UI.emptyState('help', T('Chưa có lệnh nào'), T('Máy chủ chưa trả về lệnh của bot.')),
+      UI.emptyState('help', T('Chưa có lệnh nào'), T('Chưa nhận được danh sách lệnh của bot từ hệ thống.')),
       UI.skWrap(UI.skRows(4) + gap(UI.skRows(3))));
   });
 })();

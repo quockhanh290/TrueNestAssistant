@@ -64,7 +64,7 @@
     if (sc.match && d.fresh_ui) auto.push(U3.row({ to: '/listings/fresh', icon: 'building', label: T('Xác nhận căn còn trống'),
       val: d.stale_count > 0 ? TN('{n} căn cần xác nhận', d.stale_count) : T('Không có căn cần xác nhận') }));
     h += UI.sec(T('Thư ký làm gì')) + UI.rows(auto) +
-      '<p class="v3-note">' + I.help(16) + '<span>' + esc(T('Thư ký chỉ trả lời khách hỏi thuê nhà, tin khác bạn tự trả lời. Tin khách nhắn được AI đọc để nhận biết có phải hỏi thuê nhà không.')) + '</span></p>';
+      '<p class="v3-note">' + I.help(16) + '<span>' + esc(T('Thư ký chỉ trả lời khách hỏi thuê nhà. Các tin nhắn khác do anh/chị tự trả lời. AI đọc tin nhắn của khách để nhận diện nhu cầu thuê nhà.')) + '</span></p>';
     var modes = (d.notify_modes || []).filter(function (m) { return NOTIFY[m]; });
     h += UI.sec(T('Khi thư ký không trả lời được')) + '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(T('Khi thư ký không trả lời được')) + '">' +
       modes.map(function (m) { return opt(m === d.notify_silent, m, T(NOTIFY[m][0]), T(NOTIFY[m][1])); }).join('') + '</div>';
@@ -87,7 +87,7 @@
     UI.load(body, function () { return API.secretaryAuto(); }, function (d) { return d && typeof d === 'object' && d.wait_minutes != null ? pageHtml(d) : ''; }, {
       what: T('cài đặt thư ký'), skeleton: UI.skWrap(UI.skRows(1, 'tile') + '<div class="v3-gap">' + UI.skRows(3, 'tile') + '</div>'),
       errorHtml: function (e) { return U3.failure(e, T('Không tải được cài đặt thư ký'), T('Kiểm tra mạng rồi thử lại.')); },
-      empty: UI.emptyState('alert', T('Chưa có cài đặt thư ký'), T('Máy chủ chưa trả về cài đặt nào.')),
+      empty: UI.emptyState('alert', T('Chưa có cài đặt thư ký'), T('Chưa nhận được thông tin cài đặt từ hệ thống.')),
       onData: function (d) { S = d && d.wait_minutes != null ? d : null; fixTitle(); }
     });
     /* Gui mot phan thay doi; ok -> thay S bang tra loi cua may chu va ve lai; loi -> bao loi, tra lai nhu cu (restore). */
@@ -125,20 +125,20 @@
       if (t.closest('[data-copy-bot]')) {
         PF.haptic.tap();
         var bot = PF.botUsername ? PF.botUsername() : '';
-        if (!bot) { UI.toast(T('Chưa có tên bot để chép.')); return; }
-        PF.copyText('@' + bot).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast(T('Đã chép tên bot.')); } else { PF.haptic.error(); UI.toast(T('Không chép được, bạn chép tay giúp nhé.')); } });
+        if (!bot) { UI.toast(T('Chưa có tên bot để sao chép.')); return; }
+        PF.copyText('@' + bot).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast(T('Đã sao chép tên bot.')); } else { PF.haptic.error(); UI.toast(T('Không chép được, bạn chép tay giúp nhé.')); } });
       }
     });
     function saveBtn() { return '<div class="sc-save"><button type="button" class="v3-bbtn v3-bbtn--main" data-save>' + esc(T('Lưu')) + '</button></div>'; }
     function waitSheet() {
       var min = S.wait_min || 1, max = S.wait_max || 120, n = S.wait_minutes;
-      UI.sheet(T('Chờ bao nhiêu phút'), function (box, sh) {
+      UI.sheet(T('Thời gian chờ trước khi hỏi'), function (box, sh) {
         function draw() {
           box.innerHTML = '<div class="sc-chips">' + CHIPS.filter(function (c) { return c >= min && c <= max; }).map(function (c) {
             return '<button type="button" data-chip="' + c + '" aria-pressed="' + (c === n) + '">' + c + '</button>';
           }).join('') + '</div><div class="sc-step"><button type="button" data-dec aria-label="' + esc(T('Giảm')) + '"' + (n <= min ? ' disabled' : '') + '>−</button>' +
             '<b>' + n + '<small>' + esc(T('phút')) + '</small></b><button type="button" data-inc aria-label="' + esc(T('Tăng')) + '"' + (n >= max ? ' disabled' : '') + '>+</button></div>' +
-            '<p class="sc-hint">' + esc(T('Chọn từ {min} đến {max} phút. Khách nhắn xong, thư ký chờ chừng này mà bạn chưa trả lời thì mới hỏi.', { min: min, max: max })) + '</p>' + saveBtn();
+            '<p class="sc-hint">' + esc(T('Chọn từ {min} đến {max} phút. Sau khi khách nhắn, thư ký sẽ hỏi khách nếu hết thời gian chờ mà anh/chị vẫn chưa trả lời.', { min: min, max: max })) + '</p>' + saveBtn();
         }
         draw();
         box.addEventListener('click', function (ev) {
@@ -158,7 +158,7 @@
       var cur = S.hours || { start: '08:00', end: '21:00' };
       UI.sheet(T('Khung giờ hỏi ngay'), function (box, sh) {
         box.innerHTML = '<div class="sc-time"><label>' + esc(T('Từ')) + '<input type="time" data-from value="' + esc(cur.start) + '"></label><label>' + esc(T('Đến')) + '<input type="time" data-to value="' + esc(cur.end) + '"></label></div>' +
-          '<p class="sc-hint">' + esc(T('Trong khung giờ này thư ký hỏi khách ngay, không chờ. Ngoài khung giờ, thư ký chờ theo số phút đã chọn.')) + '</p>' +
+          '<p class="sc-hint">' + esc(T('Trong khung giờ này, thư ký hỏi khách ngay. Ngoài khung giờ, thư ký chờ theo số phút đã chọn.')) + '</p>' +
           '<p class="sc-hint"><button type="button" class="sc-link" data-clear>' + esc(T('Bỏ khung giờ')) + '</button> ' + esc(T('(thư ký luôn chờ theo số phút đã chọn)')) + '</p>' + saveBtn();
         U3.nativeDateTime(box);
         box.addEventListener('click', function (ev) {
@@ -179,7 +179,7 @@
       UI.sheet(T('Câu chào'), function (box, sh) {
         box.innerHTML = '<div class="field"><label for="sc-greet">' + esc(T('Câu thư ký chào khách')) + '</label><textarea id="sc-greet" rows="4" maxlength="' + max + '"></textarea>' +
           '<span class="sc-hint sc-count" data-count></span></div>' +
-          '<p class="sc-hint">' + esc(T('{token} tự thay bằng tên của bạn. Tối đa {n} ký tự.', { token: '{tên MG}', n: max })) + '</p>' +
+          '<p class="sc-hint">' + esc(T('{token} sẽ được thay tự động bằng tên của anh/chị. Tối đa {n} ký tự.', { token: '{tên MG}', n: max })) + '</p>' +
           '<div class="sc-acts" style="margin:0 0 12px"><button type="button" class="tn-btn tn-btn--soft" data-default>' + esc(T('Dùng câu mặc định')) + '</button></div>' + saveBtn();
         var ta = box.querySelector('textarea'), cnt = box.querySelector('[data-count]');
         ta.value = S.greet_text || def;
