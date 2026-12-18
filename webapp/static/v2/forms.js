@@ -540,7 +540,7 @@
         var name = box.getAttribute('data-picker'), f = fields[name];
         if (clients.status === 'loading' || clients.status === 'idle') box.innerHTML = '<div role="status" aria-label="Đang tải danh sách khách">' + UI.sb('70%', 18, 'margin:6px 0') + '</div>';
         else if (clients.status === 'error') box.innerHTML = UI.note('alert', UI.errorText(clients.err), true).replace('data-retry', 'data-retry-pick');
-        else if (clients.status === 'empty') box.innerHTML = UI.note('users', 'Chưa có khách nào để chọn. Thêm khách trước, rồi quay lại đây.') + '<a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>';
+        else if (clients.status === 'empty') box.innerHTML = UI.note('users', 'Chưa có khách nào để chọn. Thêm khách trước rồi quay lại đây.') + '<a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>';
         else {
           var cur = values[name];
           var opts = clients.items.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + esc((c.name || 'Khách') + (c.phone ? ' · ' + c.phone : '')) + '</option>'; }).join('');
@@ -910,8 +910,8 @@
   function clientMatchPrompt(host, o) {
     var d = (o.error && o.error.data) || {}, cs = d.candidates || [], name = String(o.name || '').trim(), busy = false, key = API.newKey();
     var match = !!(o.error && o.error.code === 'client_match') && cs.length > 0;
-      host.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + (match ? 'Có thể là khách đã có hồ sơ' : 'Chưa có hồ sơ khách này') + '</b>' + esc(UI.errorText(o.error)) + '</div></div>' +
-      '<div data-cm>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào hồ sơ đúng để dùng:</p>' + UI.rows(cs.map(function (c) {
+      host.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + (match ? 'Khách có thể đã có hồ sơ' : 'Chưa có hồ sơ khách này') + '</b>' + esc(UI.errorText(o.error)) + '</div></div>' +
+      '<div data-cm>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào hồ sơ phù hợp để sử dụng:</p>' + UI.rows(cs.map(function (c) {
         return UI.row({ btn: 'data-cm-pick="' + esc(c.id) + '"', avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: root.TrueNestForms.clientPill ? root.TrueNestForms.clientPill(c) : '' });
       })) : '') +
       '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-cm-create>' + I.userPlus(16) + (match ? 'Không phải, tạo hồ sơ mới' : 'Tạo hồ sơ khách rồi tiếp tục') + '</button></p>' +

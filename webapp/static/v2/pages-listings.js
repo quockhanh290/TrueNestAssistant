@@ -88,7 +88,7 @@
           API.setListingStatus(l.id, s).then(function (r) {
             if (r && r.offer_deal) {
               busy = false; PF.haptic.success();
-              body.innerHTML = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi nhận giao dịch cho căn này ›</button>';
+              body.innerHTML = '<p class="tn-hint">Đã chuyển sang trạng thái Đã cho thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi nhận giao dịch cho căn này ›</button>';
               return;
             }
             ok(s === 'deleted' ? 'Đã xóa tin' : 'Đã đổi trạng thái');
@@ -128,8 +128,8 @@
 
     el.innerHTML =
       '<div class="tn-page">' +
-      '<h1 class="sr-only">Căn hộ</h1>' +
-      '<nav class="tn-seg" role="tablist"><span aria-selected="true">Căn hộ</span>' +
+      '<h1 class="sr-only">Danh sách căn</h1>' +
+      '<nav class="tn-seg" role="tablist"><span aria-selected="true">Danh sách căn</span>' +
       '<a href="/v2/shares" data-go="/shares">Trang chia sẻ</a>' +
       '<a href="/v2/tools/marketing" data-go="/tools/marketing">Bài đăng</a></nav>' +
       '<div class="tn-sb"><label class="tn-search">' + I.search(18) +
@@ -445,7 +445,7 @@
       var cur = fmtFullMoney(l.price_vnd);
       body.innerHTML = '<div class="field"><label class="field__label" for="price-in">Giá thuê mỗi tháng (đồng)</label>' +
         '<input id="price-in" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ 13tr hoặc 12,5tr" aria-describedby="price-err" value=""' + '>' +
-        (cur ? '<p class="tn-hint">Đang là ' + esc(cur) + '</p>' : '') + '</div>' +
+        (cur ? '<p class="tn-hint">Giá hiện tại: ' + esc(cur) + '</p>' : '') + '</div>' +
         '<p class="form-error" id="price-err" role="alert" data-err hidden></p>' +
         '<div class="sheet__actions"><button type="button" class="btn btn--primary" data-price-save>Lưu</button></div>';
       var input = body.querySelector('#price-in'), err = body.querySelector('[data-err]'), btn = body.querySelector('[data-price-save]');
@@ -571,7 +571,7 @@
     if (options.mode === 'broker') {
       var landlordRow = d.landlord_phone ? '<div class="tn-r"><span class="tn-r__t"><span class="tn-c-l">Chủ nhà</span><span class="tn-mono tn-c-n">' + esc(d.landlord_phone) + '</span></span><button type="button" class="tn-call" data-call="' + esc(d.landlord_phone) + '" aria-label="Gọi chủ nhà"><i>' + I.phone(18) + '</i></button></div>' : '<button type="button" class="tn-r" data-edit-field="landlord_phone"><span class="tn-r__t">Chủ nhà · Chưa có</span></button>';
       var ownLabel = d.phone_is_own && d.phone_own_label_vi ? '<span class="tn-own">' + esc(d.phone_own_label_vi) + '</span>' : '';
-      var postRow = d.phone ? '<div class="tn-r"><span class="tn-r__t"><span class="tn-c-l">Số trong tin</span><span class="tn-mono tn-c-n">' + esc(d.phone) + '</span>' + ownLabel + '</span><button type="button" class="tn-call tn-call--q" data-call="' + esc(d.phone) + '" aria-label="Gọi số trong tin"><i>' + I.phone(18) + '</i></button></div>' : '<button type="button" class="tn-r" data-edit-field="primary_phone"><span class="tn-r__t">Số trong tin · Chưa có</span></button>';
+      var postRow = d.phone ? '<div class="tn-r"><span class="tn-r__t"><span class="tn-c-l">Số điện thoại trong tin</span><span class="tn-mono tn-c-n">' + esc(d.phone) + '</span>' + ownLabel + '</span><button type="button" class="tn-call tn-call--q" data-call="' + esc(d.phone) + '" aria-label="Gọi số điện thoại trong tin"><i>' + I.phone(18) + '</i></button></div>' : '<button type="button" class="tn-r" data-edit-field="primary_phone"><span class="tn-r__t">Số điện thoại trong tin · Chưa có</span></button>';
       h += '<div class="tn-grp tn-detail-contact">' + landlordRow + postRow + '</div>';
       var firstMissing = missing[0], lack = firstMissing ? '<span class="tn-lack" data-edit-field="' + esc(firstMissing.field) + '">' + I.alert(14) + 'Thiếu ' + missing.length + ' mục</span>' : '';
       var langs = { vi:'Tiếng Việt', en:'English', ko:'한국어', zh:'中文', ru:'Русский' };
@@ -588,7 +588,7 @@
       var mapLabel = d.map.label + (mapRoad ? ' · ' + mapRoad : '');
       h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '"><a class="tn-map__media" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(mapImageUrl(d.map)) + '" data-map-url-light="' + esc(d.map.url) + '" data-map-url-dark="' + esc(d.map.url_dark) + '" alt="' + esc(d.map.label) + '" onerror="this.closest(\'.tn-map\').remove()"><span class="tn-map__chip">' + UI.ICON.pin(16) + esc(mapLabel) + '</span></a><a class="tn-map__link" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">' + UI.ICON.pin(22) + '<b>Mở Google Maps</b><span class="tn-map__chev">' + UI.ICON.chevron(16) + '</span></a></section>';
     }
-    if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { var auto = (d.amenities_auto || []).indexOf(x) >= 0; return '<span class="tn-am"' + (auto ? ' data-auto="1"' : '') + '>' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>' + ((d.amenities_auto || []).length ? '<p class="tn-hint tn-am-note">Mục viền nét đứt: em tự đọc từ bài. Sai thì gỡ ở Sửa.</p>' : '');
+    if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { var auto = (d.amenities_auto || []).indexOf(x) >= 0; return '<span class="tn-am"' + (auto ? ' data-auto="1"' : '') + '>' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>' + ((d.amenities_auto || []).length ? '<p class="tn-hint tn-am-note">Các mục có viền nét đứt do em tự đọc từ tin. Nếu chưa đúng, anh/chị có thể gỡ trong phần Sửa thông tin.</p>' : '');
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
     function r(icon, label, field, value) {
       var v = detailValue(d, field, value, label); if (!v) return '';
@@ -618,11 +618,11 @@
     var desc = { missing: descView.kind === 'none', value: descView.text || '' };
     var descAdd = desc.missing && options.mode === 'broker', descTag = descAdd ? 'button' : 'div';
     var descNote = descView.kind === 'post' ? '<div class="tn-hint">Đây là bài đăng đã lưu</div>' :
-      (descView.kind === 'description' && descView.confirmed === false ? '<div class="tn-hint" data-desc-unconfirmed>Khách chưa thấy — mở Sửa, bấm Cho khách thấy</div>' : '');
+      (descView.kind === 'description' && descView.confirmed === false ? '<div class="tn-hint" data-desc-unconfirmed>Khách chưa thấy mô tả này. Mở Sửa, bấm Cho khách thấy.</div>' : '');
     h += UI.sec('Mô tả') + '<' + descTag + ' class="tn-card tn-description' + (desc.missing ? (descAdd ? ' tn-description--add' : ' is-missing') : '') + '" data-desc-kind="' + esc(descView.kind) + '"' +
       (descAdd ? ' type="button" data-edit-path="/listings/' + id + '/edit" data-edit-field="description" data-field="description"' : '') +
       '><div data-desc>' + esc(desc.missing ? (descAdd ? '+ Chưa có' : 'Chưa có') : desc.value) + '</div>' + descNote + '<button type="button" data-more hidden>Xem thêm</button></' + descTag + '>';
-    if (options.mode === 'broker' && cleanLabel(d.private_note)) h += UI.sec('Ghi chú riêng') + '<div class="tn-private">' + I.lock(16) + '<div><b>Chỉ môi giới thấy, khách không thấy</b><span>' + esc(d.private_note) + '</span></div></div>';
+    if (options.mode === 'broker' && cleanLabel(d.private_note)) h += UI.sec('Ghi chú riêng') + '<div class="tn-private">' + I.lock(16) + '<div><b>Chỉ môi giới xem được</b><span>' + esc(d.private_note) + '</span></div></div>';
     return h + '</div>';
   }
 

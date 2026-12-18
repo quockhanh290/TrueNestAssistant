@@ -51,7 +51,7 @@
         '<div class="tn-pk__main tn-pk__main--pad">' + photo(it) + '<span class="tn-pk__b">' +
         (it.price ? '<span class="tn-price">' + esc(it.price) + ' <small>/tháng</small></span>' : '<span class="tn-price tn-price--none">Chưa có giá</span>') +
         '<span class="tn-pk__t">' + esc(it.title) + '</span>' + place(it) +
-        '<span class="tn-pk__m">' + (it.score != null ? '<b>Hợp ' + Math.round(it.score) + '</b>' : '') + '<span class="tn-hint">' + esc(it.confirmed ? '' : who) + '</span>' + tag + '</span>' + acts +
+        '<span class="tn-pk__m">' + (it.score != null ? '<b>Phù hợp ' + Math.round(it.score) + '</b>' : '') + '<span class="tn-hint">' + esc(it.confirmed ? '' : who) + '</span>' + tag + '</span>' + acts +
         '</span></div></article>';
     }
     function contactRows(d) {
@@ -98,7 +98,7 @@
           (it.photo ? '<img class="offer-compare__photo" src="' + esc(it.photo) + '" alt="' + esc(it.title) + '">' : '<span class="offer-compare__photo offer-photo--empty" role="img" aria-label="Chưa có ảnh">' + I.image(30) + '</span>') +
           '<span class="offer-compare__price"><strong>' + esc(it.price || '') + '</strong></span><span class="offer-compare__title"><strong>' + esc(it.title) + '</strong><small>' + I.user(14) + 'Môi giới ' + esc(it.label) + '</small></span></div>' +
           '<div class="offer-compare__rows">' + rows + '</div></article>';
-      }).join('') + '</div></div><p class="offer-best-legend">' + I.check(14) + '<span>Giá rẻ hơn và điểm hợp cao hơn được tô nhấn. Số nhà vẫn ẩn. Xác nhận sẽ mở liên hệ với môi giới của các căn này.</span></p>';
+      }).join('') + '</div></div><p class="offer-best-legend">' + I.check(14) + '<span>Giá thuê thấp hơn và điểm phù hợp cao hơn được làm nổi bật. Số nhà vẫn được ẩn. Khi xác nhận, thông tin liên hệ của môi giới các căn này sẽ được mở.</span></p>';
     }
     function paint() { return view === 'compare' ? compareView(data) : listView(data); }
 

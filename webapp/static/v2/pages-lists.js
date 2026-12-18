@@ -130,7 +130,7 @@
       /* XBROKER2: máy chủ chỉ trả c.xbroker khi khách không có căn khớp (cùng hàm với màn Căn hợp); đã có yêu cầu mở thì hiện "Đang tìm". */
       if (c.xbroker) h += '<div class="tn-card tn-xb">' + (c.xbroker.open_request_id
         ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="/v2/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id) + '" data-go="/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
-        : '<p class="tn-hint">Chưa có căn khớp. Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p><button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>') + '</div>';
+        : '<p class="tn-hint">Chưa có căn phù hợp. Chỉ hiển thị nhu cầu, không công khai tên và số điện thoại của khách.</p><button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>') + '</div>';
       if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       var req = clean(c.req_summary) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
@@ -494,7 +494,7 @@
       var m = String(data.month || '').split('-');
       var showFee = data.fee_paid_vnd !== null && data.fee_owed_vnd !== null;
       // Số lớn = tổng hoa hồng MỌI deal trong tháng (month_total của máy chủ, giống bot). paid = đã trả phí sàn cho TrueNest (admin duyệt biên lai).
-      var label = 'Tổng hoa hồng mọi deal · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
+      var label = 'Tổng hoa hồng các giao dịch · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
       /* Nút chỉ hiện khi dữ liệu đã tải được (nằm trong render): gói bị khoá Pro, lỗi mạng, hết phiên đều không có nút. */
       var h = '<p style="margin:0 0 16px"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận giao dịch</a></p>' +
         '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
