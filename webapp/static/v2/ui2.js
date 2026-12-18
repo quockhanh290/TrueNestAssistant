@@ -395,12 +395,12 @@
     bad_request: `Thông tin gửi lên chưa đúng, __ADDRESS__ kiểm tra lại rồi thử lại giúp em nhé.`,
     bad_field: `Có thông tin chưa hợp lệ, __ADDRESS__ kiểm tra lại các ô được đánh dấu nhé.`,
     required: `__ADDRESS__ bổ sung thông tin còn thiếu rồi thử lại giúp em nhé.`,
-    duplicate_client: `Khách này có thể đã có hồ sơ, __ADDRESS__ mở hồ sơ cũ hoặc chọn tạo mới nhé.`,
+    duplicate_client: `Khách này có thể đã có hồ sơ, __ADDRESS__ mở hồ sơ hiện có hoặc chọn tạo mới nhé.`,
     duplicate_deal: `Deal này có thể đã được ghi rồi, __ADDRESS__ kiểm tra danh sách deal nhé.`,
-    possible_duplicate: `Tin này có thể bị trùng, __ADDRESS__ kiểm tra tin gợi ý rồi chọn tiếp nhé.`,
+    possible_duplicate: `Tin này có thể trùng với tin đã có, __ADDRESS__ kiểm tra tin được gợi ý rồi chọn cách xử lý nhé.`,
     rate_limited: `__ADDRESS__ thao tác hơi nhanh, chờ một chút rồi thử lại giúp em nhé.`,
     trial_exhausted: `Lượt dùng thử đã hết, __ADDRESS__ xem các gói để tiếp tục nhé.`,
-    not_upgrade: `Gói chọn chưa cao hơn gói hiện tại, __ADDRESS__ chọn lại giúp em nhé.`,
+    not_upgrade: `Gói đã chọn không cao hơn gói hiện tại, __ADDRESS__ chọn lại giúp em nhé.`,
     pending_exists: `Yêu cầu trước đang chờ duyệt, __ADDRESS__ đợi kết quả giúp em nhé.`,
     bad_tier: `Gói được chọn chưa hợp lệ, __ADDRESS__ chọn lại giúp em nhé.`,
     use_cancel: `__ADDRESS__ dùng nút Hủy khách để xác nhận nhé.`,
@@ -416,7 +416,7 @@
     propose_cooldown: `__ADDRESS__ đang bị hạn chế gửi đề xuất, __ADDRESS__ thử lại sau nhé.`,
     expired: `Yêu cầu này đã hết hạn, __ADDRESS__ mở yêu cầu mới giúp em nhé.`,
     closed: `Yêu cầu này đã đóng, __ADDRESS__ chọn yêu cầu khác giúp em nhé.`,
-    stale: `Thông tin căn đã cũ, __ADDRESS__ tải lại danh sách rồi thử lại nhé.`,
+    stale: `Thông tin căn không còn mới, __ADDRESS__ tải lại danh sách rồi thử lại nhé.`,
     no_valid_listings: `Chưa có tin hợp lệ để gửi, __ADDRESS__ chọn căn khác giúp em nhé.`,
     too_many: `__ADDRESS__ giảm số căn xuống rồi thử lại giúp em nhé.`,
     no_photo: `Căn cần có ảnh, __ADDRESS__ bổ sung ảnh rồi thử lại nhé.`,
@@ -439,7 +439,7 @@
     too_many_listings: `__ADDRESS__ chọn tối đa 3 căn cho một lịch xem nhé.`,
     viewing_closed: `Lịch xem đã đóng, __ADDRESS__ chọn lịch khác giúp em nhé.`,
     not_pending: 'Lịch xem không còn chờ xác nhận nữa nhé.',
-    feedback_bad_type: `Phản hồi phải là chữ, __ADDRESS__ kiểm tra lại nhé.`,
+    feedback_bad_type: `Phản hồi phải ở dạng văn bản, __ADDRESS__ kiểm tra lại nhé.`,
     feedback_too_long: `Phản hồi hơi dài, __ADDRESS__ rút gọn giúp em nhé.`,
     feedback_foreign_listing: `Căn này không thuộc lịch xem, __ADDRESS__ kiểm tra lại nhé.`,
     client_match: `Có thể đã có hồ sơ khách phù hợp, __ADDRESS__ chọn hồ sơ đó nhé.`,
@@ -473,15 +473,15 @@
     ,too_large: `Ảnh vượt quá 10 MB, __ADDRESS__ chọn ảnh nhỏ hơn giúp em nhé.`
     ,unsupported_media_type: `__ADDRESS__ chọn ảnh JPEG, PNG hoặc WebP giúp em nhé.`
     // webapp/server.py:464-674, webapp/api.py:476
-    ,unauthorized: `Phiên đăng nhập không hợp lệ, __ADDRESS__ mở lại mini app từ bot giúp em nhé.`
+    ,unauthorized: `Phiên đăng nhập không hợp lệ, __ADDRESS__ mở lại Mini App từ bot giúp em nhé.`
     ,server_error: `Máy chủ đang gặp trục trặc, __ADDRESS__ thử lại sau ít phút giúp em nhé.`
     ,key_reused: `Yêu cầu này đã được gửi trước đó, __ADDRESS__ tải lại danh sách để kiểm tra nhé.`
     ,idempotency_key_required: `Yêu cầu cần mã gửi lại an toàn, __ADDRESS__ thử lại giúp em nhé.`
     ,bad_json: `Dữ liệu gửi lên chưa đúng định dạng, __ADDRESS__ kiểm tra rồi thử lại nhé.`
     ,body_must_be_object: `Dữ liệu gửi lên chưa đúng, __ADDRESS__ kiểm tra lại rồi thử lại nhé.`
     ,bad_content_length: `Kích thước dữ liệu chưa đúng, __ADDRESS__ thử lại với nội dung ngắn hơn nhé.`
-    ,empty_photo: `Ảnh đang trống, __ADDRESS__ chọn lại ảnh rồi thử lại nhé.`
-    ,incomplete_body: `Ảnh tải lên chưa đủ, __ADDRESS__ chọn lại ảnh rồi thử lại nhé.`
+    ,empty_photo: `Ảnh không có dữ liệu, __ADDRESS__ chọn lại ảnh rồi thử lại nhé.`
+    ,incomplete_body: `Ảnh chưa được tải lên đầy đủ, __ADDRESS__ chọn lại ảnh rồi thử lại nhé.`
     ,invalid_image: `Ảnh chưa hợp lệ, __ADDRESS__ chọn ảnh JPEG, PNG hoặc WebP nhé.`
     ,photo_store_failed: `Chưa lưu được ảnh, __ADDRESS__ thử lại sau ít phút nhé.`
     ,photo_not_found: `Không tìm thấy ảnh, __ADDRESS__ chọn lại ảnh rồi thử lại nhé.`
@@ -489,7 +489,7 @@
     ,banned: `__ADDRESS__ đang bị hạn chế gửi đề xuất, __ADDRESS__ thử lại sau nhé.`
     ,debt: `__ADDRESS__ còn phí sàn chưa thanh toán, __ADDRESS__ xử lý công nợ trước rồi thử lại nhé.`
     ,own: `Đây là yêu cầu của __ADDRESS__, __ADDRESS__ chọn yêu cầu của khách khác nhé.`
-    ,no_inventory: `__ADDRESS__ chưa có tin đăng phù hợp với yêu cầu này, __ADDRESS__ kiểm tra lại danh mục cho thuê nhé.`
+    ,no_inventory: `__ADDRESS__ chưa có tin đăng phù hợp với yêu cầu này, __ADDRESS__ kiểm tra lại danh sách căn cho thuê nhé.`
     // webapp/api.py:476 and validation rules used by webapp/api.py
     ,not_an_id: `Mã chưa đúng, __ADDRESS__ kiểm tra lại giúp em nhé.`
     ,legacy_status: `Trạng thái cũ không còn được hỗ trợ, __ADDRESS__ tải lại rồi thử lại nhé.`
