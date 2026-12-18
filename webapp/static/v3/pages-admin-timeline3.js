@@ -83,7 +83,7 @@
     var deal = sm.deal_at ? '<span class="tl-v s o">' + esc(dm(sm.deal_at)) + '</span>' : '<span class="tl-v s' + (sm.act ? ' u' : '') + '">Chưa có</span>';
     var open = sm.opened_at ? '<span class="tl-v s">' + esc(dm(sm.opened_at)) + '</span><span class="tl-l">Mở số · ' + esc(hm(sm.opened_at)) + '</span>' : '<span class="tl-v s">—</span><span class="tl-l">Mở số</span>';
     var sg = sm.signal;
-    return '<div class="tl-pair">' + avs(sm.renter_name, sm.broker_name) + '<div class="tl-pair__b"><b>' + esc(sm.renter_name || 'Khách') + '<i>↔</i>' + esc(sm.broker_name) + '</b><span>Khách ↔ môi giới</span></div></div>' +
+    return '<div class="tl-pair">' + avs(sm.renter_name, sm.broker_name) + '<div class="tl-pair__b"><b>' + esc(sm.renter_name || 'Khách') + '<i>↔</i>' + esc(sm.broker_name) + '</b><span>Khách hàng ↔ môi giới</span></div></div>' +
       '<div class="tl-sum"><div><span class="tl-v">' + sm.chosen + '</span><span class="tl-l">Căn đã chọn</span></div><div><span class="tl-v">' + sm.views + '</span><span class="tl-l">Buổi xem</span></div>' +
       '<div>' + open + '</div><div>' + deal + '<span class="tl-l">Giao dịch</span></div></div>' +
       (sg ? '<div class="tl-verdict tl-verdict--' + esc(sg.level) + '" role="status">' + ic(sg.level === 'ok' ? 'check' : 'alert', 22) + '<div><b>' + esc(sg.title) + '</b><span>' + esc(sg.text) + '</span></div></div>' : '');
