@@ -352,7 +352,7 @@ async def receipt_no_cb(update, ctx):
     uid = q.from_user.id
     pend = ctx.user_data.pop("receipt_pending", None)
     if not pend:
-        await q.edit_message_text("Ok ạ.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Không còn ảnh nào đang chờ xử lý.", reply_markup=menu_button_keyboard())
         return
     # Re-run the normal single-photo path with the stashed file_id.
     from intake.feat_intake import _handle_single_photo  # lazy: avoid cycle

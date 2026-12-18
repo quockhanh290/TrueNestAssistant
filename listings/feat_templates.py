@@ -175,7 +175,7 @@ async def tpl_new(update, ctx):
         return
     ctx.user_data["adding_template"] = {"step": "name"}
     await q.edit_message_text(
-        "Tên mẫu mới là gì? (vd: Follow-up sau khi xem nhà)",
+        "Tên mẫu mới là gì? (vd: Hỏi ý kiến sau khi xem nhà)",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("❌ Hủy", callback_data="tpl:list:-")]]))
 
