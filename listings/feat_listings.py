@@ -623,7 +623,7 @@ async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     text = (
-        f"{get_pronoun(q.from_user.id).capitalize()} chắc chắn muốn xóa tin này không? "
+        f"{get_pronoun(q.from_user.id).capitalize()} có chắc chắn muốn xóa tin đăng này không? "
         "Hành động này không thể hoàn tác.\n\n"
         f"🏠 {listing_line(l)}"
     )
@@ -729,8 +729,8 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     photos = media_entries
     await ctx.bot.send_message(
         chat_id,
-        f"{get_pronoun(q.from_user.id).capitalize()} muốn xóa ảnh nào không? Gửi số thứ tự ảnh muốn xóa "
-        f"(vd: 1, 3 — tổng {len(photos)} ảnh), hoặc gõ “bỏ qua” nhé.")
+        f"{get_pronoun(q.from_user.id).capitalize()} muốn xóa ảnh nào? Gửi số thứ tự ảnh cần xóa "
+        f"(ví dụ: 1, 3 — tổng {len(photos)} ảnh), hoặc gõ “bỏ qua” để giữ nguyên.")
 
 
 async def _handle_photo_delete_answer(update, ctx, pd, text):
@@ -759,8 +759,8 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
                 nums.add(i)
     if not nums:
         await update.message.reply_text(
-            f"{get_pronoun(uid).capitalize()} gửi số từ 1 đến {n} giúp em nhé (vd: 1, 3), "
-            "hoặc gõ “bỏ qua”.")
+            f"{get_pronoun(uid).capitalize()} vui lòng gửi số thứ tự từ 1 đến {n} (ví dụ: 1, 3), "
+            "hoặc gõ “bỏ qua” để giữ nguyên ảnh.")
         return
     picked = sorted(nums)
     mask, sig = photo_rules.delete_choice_token(displayed_ids, picked)
@@ -831,9 +831,9 @@ async def add_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "listing_id": listing_id, "page": page, "filt": filt,
     }
     await q.message.reply_text(
-        f"{get_pronoun(uid).capitalize()} gửi ảnh muốn thêm vào tin này nhé "
-        "(gửi nhiều ảnh cùng lúc được ạ) 📥\n"
-        "Gõ /huy để hủy bỏ.")
+        f"{get_pronoun(uid).capitalize()} gửi ảnh cần thêm vào tin đăng này nhé. "
+        "Có thể gửi nhiều ảnh cùng lúc. 📥\n"
+        "Gõ /huy để hủy thao tác.")
 
 
 async def _handle_add_photo(update, ctx, addp, file_id, caption):
