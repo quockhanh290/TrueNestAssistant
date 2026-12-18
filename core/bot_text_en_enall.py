@@ -145,7 +145,7 @@ PAIRS = [
     ("Gửi bill thanh toán phí trong mini app giúp em nhé, {get_pronoun(uid)}.", "Please send the fee payment bill in the mini app."),
     ("Hết hạn rồi, {get_pronoun(uid)} up lại ảnh giúp em nhé.", "That expired. Please upload the photo again."),
     ("{get_pronoun(uid).capitalize()} không còn công nợ nào. Ảnh này em bỏ qua nhé 😊", "You have no fees due, so I'll skip this photo 😊"),
-    ("Ok ạ.", "OK."),
+    ("Không còn ảnh nào đang chờ xử lý.", "OK."),
     ("Xem thêm", "Show more"),
     ("Mở dashboard", "Open dashboard"),
     ("Em chưa gửi được bill. {get_pronoun(broker_id).capitalize()} thử up lại giúp em nhé.", "I couldn't send the bill. Please try uploading it again."),

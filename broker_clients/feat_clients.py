@@ -504,7 +504,7 @@ async def client_from_post_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not text:
         log.info("client-from-post expired uid=%s token=%s", uid, token or "-")
         await q.edit_message_text(
-            "Nội dung này không còn nữa, gửi lại bài tìm nhà giúp em nhé.",
+            "Nội dung này đã hết hạn. Gửi lại bài tìm nhà giúp em nhé.",
             reply_markup=menu_button_keyboard())
         return
     await _open_paste_confirm(q, ctx, uid, text, t0=t0)
@@ -963,7 +963,7 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
     if data == "clients:pastefix":
         addc["step"] = "paste_fix"
         await q.edit_message_text(
-            "Chỗ nào chưa đúng ạ? 👇",
+            "Chỗ nào chưa đúng? 👇",
             reply_markup=_paste_fix_picker_kb())
         return
 
@@ -1315,7 +1315,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Giới tính của khách:", reply_markup=InlineKeyboardMarkup(rows))
         return
     # unknown field — back to picker
-    await q.edit_message_text("Chỗ nào chưa đúng ạ? 👇",
+    await q.edit_message_text("Chỗ nào chưa đúng? 👇",
                               reply_markup=_paste_fix_picker_kb())
 
 
@@ -1346,7 +1346,7 @@ async def client_paste_fixval_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
             addc["fix_text"] = True
             addc["fixing_field"] = "budget"
             await q.edit_message_text(
-                "Gõ ngân sách vào đây nhé (vd: 8-12tr, dưới 15tr) 👇",
+                "Nhập ngân sách vào đây nhé (vd: 8-12tr, dưới 15tr) 👇",
                 reply_markup=InlineKeyboardMarkup([[
                     InlineKeyboardButton("⬅️ Quay lại",
                                          callback_data="clients:pastefix")]]))
@@ -1441,7 +1441,7 @@ def _client_more_kb(c, page=0, s="a", u_="a"):
         [InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data=f"tpl:list:{cid}")],
         [InlineKeyboardButton("🗑 Xóa khách", callback_data=f"client:delete:{cid}")],
         [InlineKeyboardButton("📝 Thêm ghi chú", callback_data=f"client:note:{cid}")],
-        [InlineKeyboardButton("⬅️ Thẻ khách", callback_data=f"client:{cid}:{page}:{s}:{u_}")],
+        [InlineKeyboardButton("⬅️ Về thẻ khách", callback_data=f"client:{cid}:{page}:{s}:{u_}")],
     ])
 
 
@@ -1511,7 +1511,7 @@ async def _handle_add_note(update, ctx, addn, text):
             reply_markup=_client_detail_kb(c, 0, "a", "a"))
         return
     if not t:
-        await update.message.reply_text("Ghi gì đó giúp em nhé?")
+        await update.message.reply_text("Nhập nội dung ghi chú giúp em nhé.")
         return
     errors = client_rules.validate_client_fields({"notes": t}, creating=False)
     if errors:
@@ -2332,7 +2332,7 @@ async def enrich_page_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     en = ctx.user_data.get("enrich")
     if not isinstance(en, dict) or not en.get("ids"):
         # ER-02c: the queue lived in memory and is gone (bot restarted / session cleared).
-        await q.edit_message_text("Nút này đã hết hiệu lực rồi ạ. Bấm lại từ menu giúp em nhé.",
+        await q.edit_message_text("Nút này đã hết hạn. Bấm lại từ menu giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     try:

@@ -677,7 +677,7 @@ async def on_write_copy(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await q.message.reply_text(post)
     await q.message.reply_text(
-        "Copy đoạn trên để đăng nhé!",
+        "Sao chép đoạn trên để đăng nhé.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("⬅️ Về bài đăng",
                                  callback_data=f"writeview:{listing_id}:{lang}")

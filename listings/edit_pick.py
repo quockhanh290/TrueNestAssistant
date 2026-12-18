@@ -188,14 +188,14 @@ async def callback(update, ctx):
         pick.pop("pending", None)
         pick["at"] = time.time()
         await q.edit_message_text(
-            f"{pn.capitalize()} gõ lại nội dung cần sửa giúp em nhé (VD: 2PN, giá 13tr).")
+            f"{pn.capitalize()} nhập lại nội dung cần sửa giúp em nhé (VD: 2PN, giá 13tr).")
         return
     if action == "client":
         await q.answer()
         text = pick.get("text")
         disarm(ctx)
         if not text:
-            await q.edit_message_text("Nội dung này không còn nữa, gửi lại bài tìm nhà giúp em nhé.",
+            await q.edit_message_text("Nội dung này đã hết hạn. Gửi lại bài tìm nhà giúp em nhé.",
                                       reply_markup=menu_button_keyboard())
             return
         from broker_clients import feat_clients
