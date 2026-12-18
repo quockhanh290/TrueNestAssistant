@@ -502,7 +502,7 @@
   }
   function dupView(src, pick) {
     var sel = pick.sel, pv = src.preview, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
-    var html = '<div class="du-page" data-dupu-page><h2 class="du-title">Cập nhật căn cũ</h2>' +
+    var html = '<div class="du-page" data-dupu-page><h2 class="du-title">Cập nhật căn hiện có</h2>' +
       '<p class="du-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng với căn đã có.' : 'Tin mới trùng với căn đã có.') + ' Bỏ chọn trường nào muốn giữ giá trị cũ.</p>' +
       '<div class="du-old" data-dupu-old><span class="du-old__ph">' + UI.ICON.image(22) + '</span><div class="du-old__t"><strong>' + esc(old.title || 'Căn đã có') + '</strong><small>' +
       esc([old.date_label ? 'Tin cũ đăng ' + old.date_label : 'Tin cũ', old.photo_count != null ? old.photo_count + ' ảnh' : ''].filter(Boolean).join(' · ')) + '</small></div>' +
@@ -514,7 +514,7 @@
           var on = sel.indexOf(c.field) >= 0, key = c.field;
           var body = dupLong(c)
             ? '<div class="du-d"><p><span class="du-lb">Cũ</span><span class="du-o">' + esc(dupValue(key, c.old)) + '</span></p><p><span class="du-lb">Mới</span>' + esc(dupValue(key, c.new)) + '</p></div>'
-            : '<div class="du-v"><span class="du-o">' + esc(dupValue(key, c.old)) + '</span><span class="du-ar">&rarr;</span><span class="du-n">' + esc(dupValue(key, c.new)) + '</span><span class="du-keep">giữ giá cũ</span></div>';
+            : '<div class="du-v"><span class="du-o">' + esc(dupValue(key, c.old)) + '</span><span class="du-ar">&rarr;</span><span class="du-n">' + esc(dupValue(key, c.new)) + '</span><span class="du-keep">giữ giá trị cũ</span></div>';
           return '<button type="button" class="du-f' + (on ? '' : ' off') + '" role="checkbox" aria-checked="' + on + '" data-dupu-field="' + esc(key) + '">' + dupCheck(on) +
             '<span class="du-f__b"><span class="du-f__k">' + esc(String(c.label || key).toUpperCase()) + '</span>' + body + '</span></button>';
         }).join('') + '</div>';
@@ -553,9 +553,9 @@
       if (pv.nothing_new || pick.ask) {
         html += '<div class="du-card du-ask" data-dupu-ask><p class="du-only">' + esc(STILL_FREE_Q) + '</p>' +
           '<div class="du-ask__row"><button type="button" class="du-ask__b" data-dupu-free="a">Còn trống</button>' +
-          '<button type="button" class="du-ask__b" data-dupu-free="r">Đã thuê</button></div></div>';
+          '<button type="button" class="du-ask__b" data-dupu-free="r">Đã cho thuê</button></div></div>';
       } else {
-        html += '<p class="du-only"><a role="button" tabindex="0" data-dupu-keepold>Bỏ tin mới, giữ căn cũ</a></p>';
+        html += '<p class="du-only"><a role="button" tabindex="0" data-dupu-keepold>Bỏ tin mới, giữ căn hiện có</a></p>';
       }
     }
     return html + '</div>';

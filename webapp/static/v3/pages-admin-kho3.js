@@ -345,7 +345,7 @@
       var be = m.by_entry || [];
       if (be.length) {
         out += UI.sec('Căn được xem nhiều') + U3.rows(be.slice(0, 10).map(function (r) {
-          return U3.row({ icon: 'home', label: r.line || r.entry_id, sub: (r.no_contact ? 'Nhiều người xem nhưng chưa ai liên hệ' : nf.format(r.contact || 0) + ' bấm liên hệ') + ' · ' + pct(r.contact || 0, r.detail || 0) + ' xem → liên hệ', val: nf.format(r.detail || 0) + ' xem' });
+          return U3.row({ icon: 'home', label: r.line || r.entry_id, sub: (r.no_contact ? 'Nhiều lượt xem nhưng chưa có lượt bấm liên hệ' : nf.format(r.contact || 0) + ' bấm liên hệ') + ' · ' + pct(r.contact || 0, r.detail || 0) + ' xem → liên hệ', val: nf.format(r.detail || 0) + ' xem' });
         }));
       }
       if ((m.by_district || []).length) out += UI.sec('Theo quận') + hbars(m.by_district, 'name', 'Số xem chi tiết → bấm liên hệ, tỷ lệ bên phải.');

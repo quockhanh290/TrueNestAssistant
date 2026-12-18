@@ -25,9 +25,9 @@
     TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge'
   };
   var APPLY_NOTE = {
-    TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
-    TRUENEST_FEE_RATE: 'Áp dụng cho deal ghi từ bây giờ.',
-    TRUENEST_FEE_WINDOW_DAYS: 'Áp dụng cho deal ghi từ bây giờ.',
+    TRUENEST_FEE_ENABLED: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
+    TRUENEST_FEE_RATE: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
+    TRUENEST_FEE_WINDOW_DAYS: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
     PREMIUM_PRICE_VND: 'Chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
@@ -80,7 +80,7 @@
   }
   function skeleton() { return UI.skWrap(UI.skRows(5, 'tile')); }
   function isEmpty(data) { return !(data.groups || []).some(function (g) { return g.items.length; }); }
-  var EMPTY = function () { return blockMsg('doc', 'Chưa có cài đặt nào được đăng ký', 'Máy chủ chưa đăng ký khoá cấu hình nào.', false); };
+  var EMPTY = function () { return blockMsg('doc', 'Chưa có cài đặt nào được đăng ký', 'Máy chủ chưa đăng ký khóa cấu hình nào.', false); };
 
   /* ---------- khung sửa một giá trị ---------- */
   function openEditor(it, done, extra) {
@@ -188,7 +188,7 @@
         choice.disabled = true; PF.haptic.tap();
         API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
           PF.haptic.success(); sh.close(); done();
-          UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Miễn phí (test).' : 'Đã chuyển sang gói ' + (TIERS[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
+          UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Miễn phí (thử nghiệm).' : 'Đã chuyển sang gói ' + (TIERS[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
         }, function (e) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(e)); });
       });
     });
@@ -225,7 +225,7 @@
     var box = ctx.el.querySelector('[data-admin-log]');
     UI.load(box, function () { return API.adminSettings(); }, function (data) {
       var items = flat(data), audit = data.audit || [];
-      if (!audit.length) return blockMsg('clock', 'Chưa có thay đổi nào', 'Mỗi lần đổi cấu hình sẽ được ghi ở đây.', false);
+      if (!audit.length) return blockMsg('clock', 'Chưa có thay đổi nào', 'Mỗi lần thay đổi cấu hình sẽ được ghi lại ở đây.', false);
       return UI.sec('20 thay đổi gần nhất') + UI.rows(audit.map(function (a) {
         var l = auditLine(a, items);
         return '<div class="tn-row tn-row--icon adm-log-row"><span class="tn-row__icon" aria-hidden="true">' + ic('clock') + '</span>' +
@@ -255,10 +255,10 @@
     var lines = [];
     if (b.bad_tags && b.bad_tags.length) lines.push('Chưa tốt: ' + tagText(b.bad_tags));
     if (b.good_tags && b.good_tags.length) lines.push('Tốt: ' + tagText(b.good_tags));
-    if (b.moved) lines.push('MG hủy/dời: ' + b.moved);
+    if (b.moved) lines.push('Môi giới hủy/dời lịch: ' + b.moved);
     if (b.skipped) lines.push('Bỏ qua: ' + b.skipped);
     return UI.row({ to: '/admin/reviews/' + b.broker_id, avatar: b.name || 'MG', label: (b.name || 'Môi giới') + (b.test_account ? ' · tài khoản thử' : ''),
-      sub: lines.join(' · ') || 'Chưa có chip', val: starText(b.avg) + ' · ' + b.n });
+      sub: lines.join(' · ') || 'Chưa có nhãn đánh giá', val: starText(b.avg) + ' · ' + b.n });
   }
   App.route('/admin/reviews', 'Đánh giá môi giới', function (ctx) {
     var days = '90';
@@ -273,7 +273,7 @@
       paintBar();
       UI.load(box, function () { return API.adminReviews(days); }, function (data) {
         var list = data.brokers || [];
-        if (!list.length) return blockMsg('doc', 'Chưa có đánh giá nào', 'Khách chấm sau buổi xem sẽ hiện ở đây. Môi giới không thấy.', false);
+        if (!list.length) return blockMsg('doc', 'Chưa có đánh giá nào', 'Đánh giá của khách sau buổi xem sẽ hiển thị ở đây. Môi giới không thấy các đánh giá này.', false);
         var enough = list.filter(function (b) { return b.enough; }), few = list.filter(function (b) { return !b.enough; });
         return (enough.length ? UI.sec('Từ 3 đánh giá') + UI.rows(enough.map(reviewRow)) : '') +
           (few.length ? UI.sec('Chưa đủ dữ liệu') + UI.rows(few.map(reviewRow)) : '') +
@@ -296,12 +296,12 @@
       var list = data.reviews || [];
       var head = UI.rows([UI.row({ avatar: data.name || 'MG', label: data.name || 'Môi giới',
         sub: (data.n || 0) + ' đánh giá có chấm sao · 90 ngày', val: starText(data.avg) })]);
-      if (!list.length) return head + blockMsg('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.', false);
+      if (!list.length) return head + blockMsg('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào đánh giá môi giới này trong 90 ngày qua.', false);
       return head + UI.sec(list.length + ' đánh giá') + UI.rows(list.map(function (r) {
         var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(', ');
         var homes = r.homes_seen ? r.homes_seen + ' căn đã xem' : '';
         return UI.row({ plain: true, label: whenText(r.slot_at || r.created_at),
-          sub: [tags, homes].filter(Boolean).join(' · ') || 'Không chọn chip', val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
+          sub: [tags, homes].filter(Boolean).join(' · ') || 'Không chọn nhãn đánh giá', val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
       }));
     }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: reviewErrorHtml });
     return { buttons: function () { return {}; } };
@@ -436,20 +436,20 @@
     var groups = q.groups || [], oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var work = [];
     work.push(UI.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', sub: groups.length ? groups.length + ' nhóm chờ · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm', badge: groups.length ? String(groups.length) : '' }));
-    work.push(UI.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · ' + nf.format(stock.v.merged_groups) + ' nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin' }));
+    work.push(UI.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · ' + nf.format(stock.v.merged_groups) + ' nhóm đã gộp' : 'Số tin, nhóm đã gộp, tuổi tin' }));
     var held = age.ok ? (age.v.held_homes || 0) : 0;
-    work.push(UI.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: age.ok ? (age.v.asking || []).length + ' đang hỏi · ' + held + ' căn báo trái nhau' : 'Tin quá ngưỡng, hỏi lại môi giới', badge: held ? String(held) : '' }));
+    work.push(UI.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: age.ok ? (age.v.asking || []).length + ' đang hỏi · ' + held + ' căn báo trái nhau' : 'Tin quá ngưỡng, bot hỏi lại môi giới', badge: held ? String(held) : '' }));
     var html = UI.sec('Việc cần làm') + UI.rows(work);
-    if (groups.length && groups.length < 5) html += sub('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).');
+    if (groups.length && groups.length < 5) html += sub('Còn ' + (5 - groups.length) + ' nhóm nữa là bot thông báo cho bạn (đủ 5 nhóm, hoặc có trường hợp chờ quá 3 ngày).');
     if (age.ok) {
       html += secA('Tuổi tin trên danh mục', '/admin/khoage', 'Xem tin cũ') + ageChart(age.v.buckets || {}, age.v.threshold_days) +
         '<div class="kr-kpis kr-kpis--3">' + kpi('Chờ môi giới xác nhận', nf.format(age.v.waiting || 0)) + kpi('Sẽ ẩn trong 3 ngày', nf.format(age.v.will_hide || 0), '', age.v.will_hide ? 'hot' : '') +
-        kpi('Ẩn vì báo Đã thuê', nf.format(age.v.held_30d || 0)) + '</div>';
+        kpi('Ẩn vì báo Đã cho thuê', nf.format(age.v.held_30d || 0)) + '</div>';
     }
     return html;
   }
   function khoHubBottom(r) {
-    var met = r.metrics, subText = 'Phễu từ xem danh mục tới chốt thuê';
+    var met = r.metrics, subText = 'Phễu từ xem danh mục đến chốt thuê';
     if (met.ok && met.v.funnel && met.v.funnel.length >= 7) subText = met.v.days + ' ngày: ' + nf.format(met.v.funnel[0].count) + ' khách xem · ' + nf.format(met.v.funnel[6].count) + ' chốt thuê';
     return UI.sec('Số liệu') + UI.rows([UI.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu danh mục', sub: subText })]);
   }
@@ -912,7 +912,7 @@
       if (be.length) {
         out += UI.sec('Căn được xem nhiều') + krGrp(be.slice(0, 10).map(function (r) {
           return krRow({ icon: 'home', cls: 'kr-cr--static' + (r.no_contact ? ' kr-cr--warn' : ''), l1: [esc(r.line || r.entry_id), '<b>' + nf.format(r.detail || 0) + '</b> xem'],
-            l2: [r.no_contact ? 'Nhiều người xem nhưng chưa ai liên hệ' : nf.format(r.contact || 0) + ' bấm liên hệ'], l3: [pct(r.contact || 0, r.detail || 0) + ' xem → liên hệ', ''] });
+            l2: [r.no_contact ? 'Nhiều lượt xem nhưng chưa có lượt bấm liên hệ' : nf.format(r.contact || 0) + ' bấm liên hệ'], l3: [pct(r.contact || 0, r.detail || 0) + ' xem → liên hệ', ''] });
         }));
       }
       if ((m.by_district || []).length) out += UI.sec('Theo quận') + '<div class="kr-chart">' + barsTable(m.by_district, 'name', 'Số xem chi tiết → bấm liên hệ, tỷ lệ bên phải.') + '</div>';
