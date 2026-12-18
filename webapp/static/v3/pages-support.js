@@ -198,7 +198,7 @@
 
   /* ---------------------------------------------------------------- Quản trị (câu tiêu đề/rỗng/mục/nhãn: viết 07/12, chỉ Khanh thấy) */
   function adminError(e) {
-    if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+    if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', '', 'alert');
     return failure(e);
   }
   function adminRow(t) {

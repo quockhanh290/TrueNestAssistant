@@ -29,7 +29,7 @@
   function failHtml(what) {
     var base = U3.loadError(what);
     return function (e) {
-      if (e && e.status === 403) return stateBlock('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+      if (e && e.status === 403) return stateBlock('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', '', 'alert');
       return base(e);
     };
   }
@@ -220,13 +220,13 @@
       counts = d.counts || counts; items = d.items || []; paintSeg();
       if (!items.length) return '';
       return U3.rows(items.map(function (it, i) {
-        var chg = it.changed_after ? 'trường đổi: ' + (it.changed_fields || []).map(function (f) { return FIELD_VI[f] || f; }).join(', ') : '';
+        var chg = it.changed_after ? 'trường thay đổi: ' + (it.changed_fields || []).map(function (f) { return FIELD_VI[f] || f; }).join(', ') : '';
         return U3.row({ btn: 'data-lab="' + i + '"', icon: it.label === 'same' ? 'check' : 'close', label: LBL_VI[it.label] || it.label,
           sub: [it.line || '', chg].filter(Boolean).join(' · '), val: UI.fmtDate(it.labeled_at),
           pill: it.changed_after ? '<span class="v3-bd">đổi sau khi chấm</span>' : '' });
       })) + hint('Đổi sau khi chấm: tin nguồn đã thay đổi một trường từng được chọn, nên cặp tin cần được xem lại. Chạm vào một dòng để đánh giá lại hoặc chọn Gỡ gộp.');
     }, { what: 'danh sách đã chấm', skeleton: skeleton(4), errorHtml: failHtml('danh sách đã chấm'),
-      empty: stateBlock('doc', 'Chưa có cặp nào được chấm', 'Cặp bạn chấm Cùng căn hoặc Khác căn sẽ hiện ở đây.') });
+      empty: stateBlock('doc', 'Chưa có cặp nào được chấm', 'Các cặp tin bạn chấm Cùng căn hoặc Khác căn sẽ hiện ở đây.') });
     segEl.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-lf]'); if (!b) return;
       filter = b.getAttribute('data-lf'); PF.haptic.select(); paintSeg(); h.reload();
@@ -289,10 +289,10 @@
       holds = d.holds || [];
       var out = ageChart(d.buckets || {}, d.threshold_days) + tiles3([tile('Chờ xác nhận', nf.format(d.waiting || 0), 'chưa nhắc'), tile('Sắp ẩn', nf.format(d.will_hide || 0), 'đã nhắc, chờ 3 ngày', d.will_hide ? 'hot' : ''), tile('Đang ẩn', nf.format(d.hidden_stale || 0), 'vì quá hạn')]);
       if (holds.length) {
-        out += UI.sec('Báo trái nhau (' + holds.length + ')') + U3.rows(holds.map(function (x, i) {
+        out += UI.sec('Báo cáo mâu thuẫn (' + holds.length + ')') + U3.rows(holds.map(function (x, i) {
           var counts = (x.rented != null ? x.rented + ' báo Đã thuê' : '') + (x.available != null ? ' · ' + x.available + ' báo Còn trống' : '');
-          return U3.row({ btn: 'data-hold="' + i + '"', icon: 'alert', label: x.line || x.text || 'Một căn bị báo trái nhau', sub: (counts || 'Căn đã ẩn khỏi danh mục'), val: 'hiện lại ›' }).replace('aria-hidden="true">', 'aria-hidden="true"><i class="v3-adm-dot v3-adm-dot--urgent"></i>');
-        })) + hint('Hai môi giới báo ngược nhau trong 7 ngày nên căn bị ẩn khỏi danh mục tới khi bạn quyết.');
+          return U3.row({ btn: 'data-hold="' + i + '"', icon: 'alert', label: x.line || x.text || 'Một căn có báo cáo mâu thuẫn', sub: (counts || 'Căn đã ẩn khỏi danh mục'), val: 'hiện lại ›' }).replace('aria-hidden="true">', 'aria-hidden="true"><i class="v3-adm-dot v3-adm-dot--urgent"></i>');
+        })) + hint('Hai môi giới báo tình trạng trái ngược nhau trong 7 ngày nên căn bị ẩn khỏi danh mục cho đến khi có quyết định xử lý.');
       }
       var asking = d.asking || [];
       out += UI.sec('Đang hỏi lại môi giới (' + asking.length + ')');
@@ -348,7 +348,7 @@
           return U3.row({ icon: 'home', label: r.line || r.entry_id, sub: (r.no_contact ? 'Nhiều lượt xem nhưng chưa có lượt bấm liên hệ' : nf.format(r.contact || 0) + ' bấm liên hệ') + ' · ' + pct(r.contact || 0, r.detail || 0) + ' xem → liên hệ', val: nf.format(r.detail || 0) + ' xem' });
         }));
       }
-      if ((m.by_district || []).length) out += UI.sec('Theo quận') + hbars(m.by_district, 'name', 'Số xem chi tiết → bấm liên hệ, tỷ lệ bên phải.');
+      if ((m.by_district || []).length) out += UI.sec('Theo quận') + hbars(m.by_district, 'name', 'Lượt xem chi tiết → lượt bấm liên hệ, tỷ lệ bên phải.');
       if ((m.by_price || []).length) out += UI.sec('Theo mức giá') + hbars(m.by_price, 'band', 'Mức giá đúng ranh giới được tính vào bậc trên: 10tr thuộc bậc 10–15tr.');
       var bs = m.by_source || [];
       if (bs.length) out += UI.sec('Theo nguồn vào') + U3.rows(bs.map(function (r) {

@@ -20,7 +20,7 @@
 
   function failHtml(what) {
     return function (e) {
-      if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+      if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', '', 'alert');
       if (e && e.status === 404) return UI.msg('users', 'Không có trong nhóm thử nghiệm', 'Môi giới này chưa được ghi nhận là thành viên nhóm thử nghiệm.');
       return U3.loadError(what)(e);
     };

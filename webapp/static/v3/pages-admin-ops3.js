@@ -51,7 +51,7 @@
   /* ---------------------------------------------------------------- bon trang thai */
   function failHtml(e) {
     if (e && e.status === 401) return UI.msg('lock', 'Phiên đã hết hạn', 'Đóng Mini App rồi mở lại từ bot ops để đăng nhập lại.', '', 'alert');
-    if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+    if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', '', 'alert');
     if (e && e.status === 404) return UI.msg('search', 'Không còn sự kiện này', 'Sự kiện này không còn trong nhật ký.', '', 'alert');
     return UI.msg('wifi', 'Không tải được', 'Mất kết nối mạng. Kiểm tra mạng rồi thử lại.',
       '<button type="button" class="add add--quiet" data-retry>' + ic('refresh', 16) + 'Thử lại</button>', 'alert');

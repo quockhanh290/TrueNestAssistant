@@ -21,7 +21,7 @@
 
   /* 403 = khong phai admin (khong Thu lai), 401 = het phien (khong Thu lai), con lai = loi mang (Thu lai + role=alert). */
   function failHtml(e, what) {
-    if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+    if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', '', 'alert');
     return U3.loadError(typeof what === 'string' ? what : 'danh sách')(e);
   }
 

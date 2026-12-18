@@ -21,7 +21,7 @@
   function failHtml(what) {
     var base = U3.loadError(what);
     return function (e) {
-      if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+      if (e && e.status === 403) return UI.msg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', '', 'alert');
       return base(e);
     };
   }
