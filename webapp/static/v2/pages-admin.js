@@ -28,7 +28,7 @@
     TRUENEST_FEE_ENABLED: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
     TRUENEST_FEE_RATE: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
     TRUENEST_FEE_WINDOW_DAYS: 'Áp dụng cho giao dịch được ghi nhận từ bây giờ.',
-    PREMIUM_PRICE_VND: 'Chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
+    PREMIUM_PRICE_VND: 'Chỉ áp dụng cho lượt mua hoặc gia hạn mới; người đang có Premium giữ nguyên thời hạn đã thanh toán.',
     PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
     PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
   };
@@ -204,7 +204,7 @@
       var items = flat(data), last = (data.audit || [])[0], sum;
       if (last) {
         var l = auditLine(last, items);
-        sum = '<div class="adm-sum">' + ic('clock', 22) + '<div><b>Đổi lần cuối ' + esc(l.when) + '</b><span>' + esc(l.label) + ' · ' + esc(l.change) + '</span></div></div>';
+        sum = '<div class="adm-sum">' + ic('clock', 22) + '<div><b>Thay đổi lần cuối ' + esc(l.when) + '</b><span>' + esc(l.label) + ' · ' + esc(l.change) + '</span></div></div>';
       } else sum = '<div class="adm-sum">' + ic('clock', 22) + '<div><b>Chưa có thay đổi nào</b><span>Mọi giá trị đang là mặc định.</span></div></div>';
       var groupRows = data.groups.map(function (g) {
         var n = g.items.filter(function (i) { return i.source === 'db' && i.key !== 'PILOT_MODE'; }).length;
@@ -212,9 +212,9 @@
       });
       return UI.sec('Tổng quan') + sum + UI.sec('Cấu hình') + UI.rows(groupRows) +
         '<p class="adm-note">Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.</p>' +
-        UI.sec('Nhật ký') + UI.rows([UI.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: 'Ai đổi gì, khi nào' })]) +
+        UI.sec('Nhật ký') + UI.rows([UI.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: 'Người thay đổi, nội dung và thời điểm' })]) +
         UI.sec('Đánh giá') + UI.rows(['<a class="tn-row tn-row--icon" href="/v2/admin/reviews" data-go="/admin/reviews"><span class="tn-row__icon" aria-hidden="true">' + ic('users') +
-          '</span><span class="tn-row__lb">Đánh giá môi giới<span class="tn-row__sub">Khách chấm sau buổi xem, chỉ nội bộ</span></span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></a>']);
+          '</span><span class="tn-row__lb">Đánh giá môi giới<span class="tn-row__sub">Đánh giá của khách sau buổi xem, chỉ dùng nội bộ</span></span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></a>']);
     }, { what: 'cấu hình', skeleton: skeleton(), errorHtml: errorHtml });
     return { buttons: function () { return {}; } };
   });
@@ -423,7 +423,7 @@
     return '<div class="kr-age"><div class="kr-age__bars">' + vals.map(function (v, i) {
       return '<div class="kr-age__c"><b>' + nf.format(v) + '</b><i class="kr-b' + (i + 1) + '" style="height:' + Math.max(3, Math.round(v / max * 70)) + '%"></i></div>';
     }).join('') + '<span class="kr-age__th"></span></div><div class="kr-age__l">' + labels.map(function (l) { return '<span>' + l + '</span>'; }).join('') +
-      '</div><p class="kr-age__n"><i></i>Ngưỡng cũ ' + esc(threshold || 14) + ' ngày: tin quá ngưỡng thì bot hỏi lại môi giới</p></div>';
+      '</div><p class="kr-age__n"><i></i>Ngưỡng cũ ' + esc(threshold || 14) + ' ngày: bot hỏi lại môi giới về các tin quá ngưỡng</p></div>';
   }
   function dayLabels(n) {
     var now = Date.now() / 1000;
@@ -435,7 +435,7 @@
     var q = r.review.v, stock = r.stock, age = r.age;
     var groups = q.groups || [], oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
     var work = [];
-    work.push(UI.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', sub: groups.length ? groups.length + ' nhóm chờ · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm', badge: groups.length ? String(groups.length) : '' }));
+    work.push(UI.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp danh mục', sub: groups.length ? groups.length + ' nhóm đang chờ · chờ lâu nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm', badge: groups.length ? String(groups.length) : '' }));
     work.push(UI.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình danh mục', sub: stock.ok ? nf.format(stock.v.copies) + ' tin · ' + nf.format(stock.v.merged_groups) + ' nhóm đã gộp' : 'Số tin, nhóm đã gộp, tuổi tin' }));
     var held = age.ok ? (age.v.held_homes || 0) : 0;
     work.push(UI.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: age.ok ? (age.v.asking || []).length + ' đang hỏi · ' + held + ' căn báo trái nhau' : 'Tin quá ngưỡng, bot hỏi lại môi giới', badge: held ? String(held) : '' }));
@@ -526,7 +526,7 @@
           l3: [esc(first ? first.reason_vi || '' : ''), g.notified ? '' : '<span class="kr-badge">mới</span>'] });
       });
       return '<div class="kr-cnt"><span>' + groups.length + ' nhóm · ' + pairs + ' cặp chờ chấm</span><a href="/v2/admin/khoreview/labeled" data-go="/admin/khoreview/labeled">đã chấm ' + (data.labeled || 0) + ' ›</a></div>' +
-        krGrp(rowsHtml) + sub('Chạm ảnh bên trái để xem ảnh cả nhóm; chạm phần còn lại để chấm từng cặp. Máy chỉ gộp khi chắc chắn; các cặp này máy không chắc nên nhờ bạn xem.');
+        krGrp(rowsHtml) + sub('Chạm ảnh bên trái để xem ảnh cả nhóm; chạm phần còn lại để đánh giá từng cặp. Hệ thống chỉ tự gộp khi chắc chắn; các cặp này cần được kiểm tra lại.');
     }, { what: 'danh sách cặp', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('danh sách cặp'),
       empty: blockMsg('check', 'Không còn cặp nào chờ chấm', 'Bot sẽ nhắn khi đủ 5 nhóm.', false) + '<p class="kr-sub"><a href="/v2/admin/khoreview/labeled" data-go="/admin/khoreview/labeled" class="kr-link">Xem các cặp đã chấm ›</a></p>' });
     box.addEventListener('click', function (ev) {
@@ -603,11 +603,11 @@
     var diffN = data.counts.diff, oneN = data.counts.one_empty, nPh = (data.a.photos || []).length + (data.b.photos || []).length;
     return '<div class="kr-step"><span>Cặp ' + data.pair.position + '/' + data.pair.total + ' · nhóm</span><span>Chạm ảnh để xem lớn</span></div>' +
       '<div class="kr-duo">' + pairSide(data, 'a') + pairSide(data, 'b') + '</div>' +
-      (data.reason_vi ? '<div class="kr-why"><span>Máy nghi vì</span><p>' + esc(data.reason_vi) + '</p></div>' : '') +
+      (data.reason_vi ? '<div class="kr-why"><span>Lý do nghi trùng</span><p>' + esc(data.reason_vi) + '</p></div>' : '') +
       '<div class="kr-kho">' + ic('home', 20) + '<span class="kr-kho__t"><b>Tin hiện trên danh mục: ' + sideName(shownSide) + '</b><small>' + esc(data.shown_reason_vi || '') + '</small></span>' +
       '<button type="button" class="kr-mini" data-flip="' + flipTo + '">Hiện ' + sideName(flipTo) + '</button></div>' +
       '<div class="kr-lk"><button type="button" class="kr-link" data-gal="1">' + ic('image', 16) + 'Xem ảnh cả nhóm (' + nPh + ' ảnh)</button></div>' +
-      '<section class="kr-tblw"><div class="kr-tblw__top"><h3>So sánh từng trường</h3><label class="kr-sw"><input type="checkbox" data-dif' + (st.onlyDiff ? ' checked' : '') + '><i></i>Chỉ hiện dòng lệch</label></div>' +
+      '<section class="kr-tblw"><div class="kr-tblw__top"><h3>So sánh từng trường</h3><label class="kr-sw"><input type="checkbox" data-dif' + (st.onlyDiff ? ' checked' : '') + '><i></i>Chỉ hiện dòng khác nhau</label></div>' +
       '<p class="kr-lgd"><span class="kr-lg-d">Lệch (' + diffN + ')</span><span class="kr-lg-g">Một bên trống (' + oneN + ')</span><span>' + ic('lock', 13) + ' Không lấy chéo</span></p>' +
       (picked ? '<div class="kr-pkbar"><span>Bạn đã chọn <b>' + picked + '</b> trường khác tin hiện</span><button type="button" class="kr-mini" data-reset>Đặt lại theo tin hiện</button></div>' : '') +
       '<div class="kr-tbl"><div class="kr-tbh"><span></span><div><b>Tin A</b><small>' + esc(data.a.broker_name || '') + ' · ' + esc(data.a.posted_dm || '') + '</small></div><div><b>Tin B</b><small>' + esc(data.b.broker_name || '') + ' · ' + esc(data.b.posted_dm || '') + '</small></div></div>' +
@@ -704,14 +704,14 @@
       });
       var ph = sum.photos || {}, total = (ph.shown || 0) + (ph.other || 0);
       var html = '<div class="kr-step"><span>Tin gộp · bước 1/2</span><span>Chưa đăng</span></div>' +
-        '<div class="kr-okb">' + ic('check', 20) + '<span><b>Chưa ghi, chưa đăng.</b> Danh mục vẫn hiện hai tin riêng. Kiểm các trường đã chọn rồi xem trước tin đầy đủ. Tin gốc của hai môi giới không bị sửa.</span></div>' +
+        '<div class="kr-okb">' + ic('check', 20) + '<span><b>Chưa lưu, chưa đăng.</b> Danh mục vẫn hiện hai tin riêng. Kiểm tra các trường đã chọn rồi xem trước tin đầy đủ. Tin gốc của hai môi giới không bị sửa.</span></div>' +
         '<div class="kr-mph"><b>' + total + ' ảnh' + (ph.dropped ? ', bỏ ' + ph.dropped + ' ảnh trùng' : '') + '</b><small>tin hiện ' + (ph.shown || 0) + ' + tin kia ' + (ph.other || 0) + '</small></div>' +
         '<div class="kr-grp"><div class="kr-cardh"><div class="kr-dp"><span class="kr-num">' + esc(e.price_vnd ? UI.fmtPrice(e.price_vnd) : '—') + '</span></div>' +
         '<div class="kr-dt">' + esc(entryLine(e) || '—') + '</div><div class="kr-dt">' + esc([e.building_name, e.ward, e.district].filter(Boolean).join(' · ') || '—') + '</div></div></div>';
-      if (chosen.length) html += '<div class="kr-sec"><span>Bạn chọn khác tin hiện</span><i>' + chosen.length + ' trường</i></div><div class="kr-grp">' + chosen.join('') + '</div>';
+      if (chosen.length) html += '<div class="kr-sec"><span>Thông tin bạn chọn khác với tin đang hiển thị</span><i>' + chosen.length + ' trường</i></div><div class="kr-grp">' + chosen.join('') + '</div>';
       if (filled.length) html += '<div class="kr-sec"><span>Bổ sung từ ' + sideName(other) + '</span><i>' + filled.length + ' trường trống ở ' + sideName(shownSide) + '</i></div><div class="kr-grp">' + filled.join('') + '</div>';
-      if (!chosen.length && !filled.length) html += '<p class="kr-sub">Không có trường nào đổi: danh mục dùng nguyên tin hiện (' + sideName(shownSide) + ').</p>';
-      html += '<div class="kr-sec"><span>Luôn theo tin hiện (' + sideName(shownSide) + ')</span><i>không bao giờ lấy chéo</i></div><div class="kr-grp">' + locked.join('') + '</div>' +
+      if (!chosen.length && !filled.length) html += '<p class="kr-sub">Không có trường nào thay đổi: danh mục dùng nguyên tin đang hiển thị (' + sideName(shownSide) + ').</p>';
+      html += '<div class="kr-sec"><span>Luôn lấy từ tin đang hiển thị (' + sideName(shownSide) + ')</span><i>không lấy từ tin còn lại</i></div><div class="kr-grp">' + locked.join('') + '</div>' +
         '<p class="kr-sub">Giá, SĐT, liên hệ môi giới và ngày trống chỉ lấy từ tin hiện trên danh mục. Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi trường đó; khi tin nguồn đổi, trường về mặc định và cặp hiện ở Đã chấm gần đây với nhãn đổi sau khi chấm.</p>';
       ok = true; return html;
     }, { what: 'tóm tắt tin gộp', skeleton: UI.skWrap(UI.skRows(5, 'tile')), errorHtml: khoErr('tóm tắt tin gộp'), onData: function () { App.refreshChrome(); },
@@ -789,7 +789,7 @@
         var chg = it.changed_after ? '<span class="kr-badge kr-badge--w">đổi sau khi chấm</span>' : '';
         return krRow({ btn: 'data-lab="' + i + '"', icon: it.label === 'same' ? 'check' : 'close', l1: [esc(LBL_VI[it.label] || it.label), esc(UI.fmtDate(it.labeled_at))],
           l2: [esc(it.line || '')], l3: [it.changed_after ? esc('trường thay đổi: ' + (it.changed_fields || []).map(function (f) { return FIELD_VI[f] || f; }).join(', ')) : '', chg] });
-      })) + sub('Chạm một dòng để mở lại cặp, đổi nhãn hoặc gỡ gộp. Dòng có nhãn đổi sau khi chấm: tin nguồn đã đổi một trường bạn từng chọn.');
+      })) + sub('Chạm một dòng để mở lại cặp tin, đổi nhãn hoặc gỡ gộp. Nhãn đổi sau khi chấm cho biết tin nguồn đã thay đổi một trường bạn từng chọn.');
     }, { what: 'danh sách đã chấm', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('danh sách đã chấm'),
       empty: blockMsg('doc', 'Chưa có cặp nào được chấm', 'Các cặp tin bạn chấm Cùng căn hoặc Khác căn sẽ hiện ở đây.', false) });
     segEl.addEventListener('click', function (ev) {
@@ -955,7 +955,7 @@
           '<span class="tn-row__lb">Gói test</span><span class="tn-row__val adm-row-value">' + esc(TIERS[tier] || tier) + '</span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></button>');
       }
       return UI.sec(g.label_vi) + UI.rows(rowsHtml) +
-        '<p class="adm-note">Chạm một dòng để sửa. Bot dùng giá trị mới trong vài giây.</p>';
+        '<p class="adm-note">Chạm vào một dòng để chỉnh sửa. Bot dùng giá trị mới trong vài giây.</p>';
     }, { what: 'cấu hình', skeleton: skeleton(), errorHtml: errorHtml });
     box.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
