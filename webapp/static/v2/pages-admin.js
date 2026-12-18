@@ -318,7 +318,7 @@
   function pairPath(a, b, tail) { return '/admin/khoreview/' + seg(a) + '/' + seg(b) + (tail || ''); }
   function khoErr(what) {
     return function (e) {
-      if (e && e.status === 403) return blockMsg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', false);
+      if (e && e.status === 403) return blockMsg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn hình này.', false);
       if (e && e.status === 401) return blockMsg('clock', 'Phiên đã hết hạn', UI.sessionExpiredText(e), false);
       return blockMsg('wifi', 'Không tải được ' + what, UI.errorText(e), true);
     };
@@ -788,10 +788,10 @@
       return krGrp(d.items.map(function (it, i) {
         var chg = it.changed_after ? '<span class="kr-badge kr-badge--w">đổi sau khi chấm</span>' : '';
         return krRow({ btn: 'data-lab="' + i + '"', icon: it.label === 'same' ? 'check' : 'close', l1: [esc(LBL_VI[it.label] || it.label), esc(UI.fmtDate(it.labeled_at))],
-          l2: [esc(it.line || '')], l3: [it.changed_after ? esc('trường đổi: ' + (it.changed_fields || []).map(function (f) { return FIELD_VI[f] || f; }).join(', ')) : '', chg] });
+          l2: [esc(it.line || '')], l3: [it.changed_after ? esc('trường thay đổi: ' + (it.changed_fields || []).map(function (f) { return FIELD_VI[f] || f; }).join(', ')) : '', chg] });
       })) + sub('Chạm một dòng để mở lại cặp, đổi nhãn hoặc gỡ gộp. Dòng có nhãn đổi sau khi chấm: tin nguồn đã đổi một trường bạn từng chọn.');
     }, { what: 'danh sách đã chấm', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: khoErr('danh sách đã chấm'),
-      empty: blockMsg('doc', 'Chưa có cặp nào được chấm', 'Cặp bạn chấm Cùng căn hoặc Khác căn sẽ hiện ở đây.', false) });
+      empty: blockMsg('doc', 'Chưa có cặp nào được chấm', 'Các cặp tin bạn chấm Cùng căn hoặc Khác căn sẽ hiện ở đây.', false) });
     segEl.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-lf]'); if (!b) return;
       filter = b.getAttribute('data-lf'); PF.haptic.select(); paintSeg(); h.reload();
@@ -854,10 +854,10 @@
       var out = ageChart(d.buckets || {}, d.threshold_days) + '<div class="kr-kpis kr-kpis--3">' + kpi('Chờ xác nhận', nf.format(d.waiting || 0), 'chưa nhắc') +
         kpi('Sắp ẩn', nf.format(d.will_hide || 0), 'đã nhắc, chờ 3 ngày', d.will_hide ? 'hot' : '') + kpi('Đang ẩn', nf.format(d.hidden_stale || 0), 'vì quá hạn') + '</div>';
       if (holds.length) {
-        out += UI.sec('Báo trái nhau (' + holds.length + ')') + krGrp(holds.map(function (x, i) {
-          var line = x.line || x.text || 'Một căn bị báo trái nhau';
+        out += UI.sec('Báo cáo mâu thuẫn (' + holds.length + ')') + krGrp(holds.map(function (x, i) {
+          var line = x.line || x.text || 'Một căn có báo cáo mâu thuẫn';
           return krRow({ btn: 'data-hold="' + i + '"', icon: 'alert', cls: 'kr-cr--rented', l1: [esc(line), ''], l2: [esc((x.rented != null ? x.rented + ' báo Đã thuê' : '') + (x.available != null ? ' · ' + x.available + ' báo Còn trống' : '')) || 'Căn đã ẩn khỏi danh mục'], l3: ['Chạm để hiện lại căn trên danh mục', ''] });
-        })) + sub('Hai môi giới báo ngược nhau trong 7 ngày nên căn bị ẩn khỏi danh mục tới khi bạn quyết.');
+        })) + sub('Hai môi giới báo tình trạng trái ngược nhau trong 7 ngày nên căn bị ẩn khỏi danh mục cho đến khi có quyết định xử lý.');
       }
       var asking = d.asking || [];
       out += UI.sec('Đang hỏi lại môi giới (' + asking.length + ')');
@@ -915,7 +915,7 @@
             l2: [r.no_contact ? 'Nhiều lượt xem nhưng chưa có lượt bấm liên hệ' : nf.format(r.contact || 0) + ' bấm liên hệ'], l3: [pct(r.contact || 0, r.detail || 0) + ' xem → liên hệ', ''] });
         }));
       }
-      if ((m.by_district || []).length) out += UI.sec('Theo quận') + '<div class="kr-chart">' + barsTable(m.by_district, 'name', 'Số xem chi tiết → bấm liên hệ, tỷ lệ bên phải.') + '</div>';
+      if ((m.by_district || []).length) out += UI.sec('Theo quận') + '<div class="kr-chart">' + barsTable(m.by_district, 'name', 'Lượt xem chi tiết → lượt bấm liên hệ, tỷ lệ bên phải.') + '</div>';
       if ((m.by_price || []).length) out += UI.sec('Theo mức giá') + '<div class="kr-chart">' + barsTable(m.by_price, 'band', 'Mức giá đúng ranh giới được tính vào bậc trên: 10tr thuộc bậc 10–15tr.') + '</div>';
       var bs = m.by_source || [];
       if (bs.length) out += UI.sec('Theo nguồn vào') + krGrp(bs.map(function (r) {

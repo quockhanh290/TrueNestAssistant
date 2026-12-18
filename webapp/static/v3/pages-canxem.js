@@ -549,7 +549,7 @@
   function dupView(src, pick) {
     var sel = pick.sel, pv = src.preview, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
     var html = '<div class="du-page" data-dupu-page><h2 class="du-title">Cập nhật căn hiện có</h2>' +
-      '<p class="du-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng căn đã có.' : 'Tin mới trùng căn đã có.') + ' Bỏ chọn trường nào muốn giữ giá trị cũ.</p>' +
+      '<p class="du-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng căn đã có.' : 'Tin mới trùng căn đã có.') + ' Bỏ chọn những trường muốn giữ nguyên giá trị cũ.</p>' +
       '<div class="du-old" data-dupu-old><span class="du-old__ph">' + UI.ICON.image(22) + '</span><div class="du-old__t"><strong>' + esc(old.title || 'Căn đã có') + '</strong><small>' +
       esc([old.date_label ? 'Tin cũ đăng ' + old.date_label : 'Tin cũ', old.photo_count != null ? old.photo_count + ' ảnh' : ''].filter(Boolean).join(' · ')) + '</small></div>' +
       (old.status_label ? '<span class="du-pill">' + esc(old.status_label) + '</span>' : '') + '</div>';
@@ -592,8 +592,8 @@
           dupCheck(!!pick.photos) + '<span class="du-ph__n">' + count + '</span></button>'
         : '<p class="du-ph__n">' + count + '</p>') + '</div>';
     }
-    if (!change.length && addN === 0 && !ph) html += '<p class="du-only">Tin mới không có gì khác tin cũ.</p>';
-    else if (!change.length) html += '<p class="du-only" data-dupu-only>Không có trường nào khác nhau, chỉ có phần mới được thêm vào căn cũ.</p>';
+    if (!change.length && addN === 0 && !ph) html += '<p class="du-only">Tin mới không có thông tin khác với tin cũ.</p>';
+    else if (!change.length) html += '<p class="du-only" data-dupu-only>Không có trường nào khác nhau. Chỉ bổ sung thông tin hoặc ảnh mới vào căn hiện có.</p>';
     if (src.mode === 'token') {
       /* Khanh 20/11: tin trùng không có gì mới = căn chắc còn trống; hỏi lại rồi bỏ tin mới. */
       if (pv.nothing_new || pick.ask) {
