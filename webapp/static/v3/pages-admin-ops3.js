@@ -16,7 +16,7 @@
 
   var LEVEL = { crit: 'Nghiêm trọng', error: 'Lỗi', warn: 'Cảnh báo', info: 'Thông tin' };
   var LEVELS = ['crit', 'error', 'warn', 'info'];
-  var SOURCE = { bot: 'Bot', web: 'Web', ai: 'AI', bridge: 'Cầu', outbox: 'Hàng đợi gửi', money: 'Thanh toán', system: 'Hệ thống', kho: 'Kho', renter_page: 'Trang khách /s/' };
+  var SOURCE = { bot: 'Bot', web: 'Web', ai: 'AI', bridge: 'Cầu', outbox: 'Hàng đợi gửi', money: 'Thanh toán', system: 'Hệ thống', kho: 'Kho', renter_page: 'Trang khách hàng /s/' };
   var SOURCES = ['bot', 'web', 'ai', 'bridge', 'outbox', 'money', 'system', 'kho', 'renter_page'];
   var STATE = { open: ['Mở', 'open'], done: ['Đã xử lý', 'done'], skip: ['Bỏ qua', 'skip'] };
   var SINCE = { '1h': '1 giờ', today: 'Hôm nay', '7d': '7 ngày', '30d': '30 ngày' };

@@ -24,7 +24,7 @@
   ];
   var GROUP = {
     switch: { label: 'Công tắc khẩn cấp', icon: 'zap', sub: 'Bật/tắt nhanh khi có sự cố' },
-    money: { label: 'Tiền & gói', icon: 'wallet', sub: 'Giá Premium, dùng thử, phí khách TrueNest' },
+    money: { label: 'Tiền & gói', icon: 'wallet', sub: 'Giá Premium, dùng thử, phí khách hàng TrueNest' },
     pay: { label: 'Thanh toán & khuyến mãi', icon: 'card', sub: 'Tài khoản nhận phí, thưởng giới thiệu' },
     broker: { label: 'Môi giới', icon: 'users', sub: 'Gửi nhóm, tin đăng mỗi giờ' },
     renter: { label: 'Khách thuê', icon: 'user', sub: 'Tin nhắn, hạn và số lần yêu cầu' },
