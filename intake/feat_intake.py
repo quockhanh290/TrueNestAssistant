@@ -1865,8 +1865,8 @@ async def _ask_late_cur_yes_no(q, ctx, uid, listing_id, hold_id):
         return
     pn = get_pronoun(uid)
     await q.edit_message_text(
-        f"Căn «{paste_drafts.photo_target_label(listing)}» đã lưu rồi ạ. {pn.capitalize()} có muốn thêm ảnh này "
-        "vào căn đó không?",
+        f"Căn «{paste_drafts.photo_target_label(listing)}» đã được lưu. {pn.capitalize()} có muốn thêm ảnh này "
+        "vào căn đó không ạ?",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("Có", callback_data=f"paste:curyes:{listing_id}:{hold_id}"),
             InlineKeyboardButton("Không", callback_data=f"paste:curno:{listing_id}:{hold_id}")]]))
