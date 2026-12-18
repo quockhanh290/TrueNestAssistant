@@ -13,7 +13,7 @@
 
   function shell(title, cls, inner, sub) { return '<div class="tn-page v3-page ' + cls + '"><h1 class="' + (sub === undefined ? 'sr-only' : 'v3-h1') + '">' + esc(title) + '</h1>' + (sub === undefined ? '' : '<p class="v3-post-sub" data-sub>' + esc(sub) + '</p>') + inner + '</div>'; }
   function copyOut(text, okMsg) {
-    var done = function (ok) { if (ok === false) { PF.haptic.error(); UI.toast(T('Không sao chép được, nhấn giữ chữ để chép')); } else { PF.haptic.success(); UI.toast(okMsg); } };
+    var done = function (ok) { if (ok === false) { PF.haptic.error(); UI.toast(T('Chưa sao chép được. Nhấn giữ nội dung để sao chép thủ công.')); } else { PF.haptic.success(); UI.toast(okMsg); } };
     var p = PF.copyText(text);
     if (p && typeof p.then === 'function') p.then(done, function () { done(false); }); else done(true);
   }
@@ -73,8 +73,8 @@
       textCopied = (PF.copyTextNow ? PF.copyTextNow(text) : false) || textCopied;
       PF.shareFiles(files, channel === 'facebook' ? '' : text, function (res) {
         if (res === 'shared') {
-          if (textCopied) { PF.haptic.success(); UI.toast(T('Đã chép sẵn chữ bài, dán vào nếu app chưa tự điền')); }
-          else UI.toast(T('Chưa chép được chữ bài: bấm Sao chép bài đăng rồi dán vào'));
+          if (textCopied) { PF.haptic.success(); UI.toast(T('Đã sao chép nội dung bài đăng. Dán vào nếu ứng dụng chưa tự điền.')); }
+          else UI.toast(T('Chưa sao chép được nội dung. Bấm Sao chép bài đăng rồi dán vào.'));
         }
         else if (res === 'notallowed') UI.toast(T('Ảnh đã sẵn sàng, bấm Chia sẻ lần nữa'));
         else if (res === 'error') copyOut(text, T('Đã sao chép, mở {channel} rồi dán bài', { channel: channelName() }));
@@ -117,9 +117,9 @@
       if (phTitleEl) phTitleEl.textContent = T('Ảnh kèm bài ({n})', { n: photos.length });
       if (phStripEl) phStripEl.innerHTML = photos.length ? photos.map(function (p, i) {
         return '<button type="button" class="v3-post-pt" data-photo data-named-photo="' + esc(p.id || '') + '" aria-label="' + esc(T('Tải ảnh {n}', { n: i + 1 })) + '"><img src="' + esc(p.thumbnail || p.web_url) + '" alt="" loading="lazy">' + (i === 0 ? '<b class="v3-post-cover">' + esc(T('Ảnh bìa')) + '</b>' : '') + '</button>';
-      }).join('') : '<p class="v3-post-nophoto">' + I.camera(18) + '<span>' + esc(T('Căn chưa có ảnh. Bài sẽ đăng không kèm ảnh.')) + '</span></p>';
+      }).join('') : '<p class="v3-post-nophoto">' + I.camera(18) + '<span>' + esc(T('Căn chưa có ảnh. Bài đăng sẽ không kèm ảnh.')) + '</span></p>';
       if (phToolsEl) phToolsEl.innerHTML = photos.length ? '<p class="v3-post-named"><span>' + esc(T('Chạm ảnh để tải ảnh kèm tên')) + '</span> <a href="' + U3.href('/settings/post') + '" data-go="/settings/post">' + esc(T('Đổi kiểu')) + '</a></p>' +
-        (photos.length > 1 ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-named-all>' + esc(T('Tải cả {n} ảnh', { n: photos.length })) + '</button></p>' : '') : '';
+        (photos.length > 1 ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-named-all>' + esc(T('Tải tất cả {n} ảnh', { n: photos.length })) + '</button></p>' : '') : '';
       photosEl.hidden = false;
     }
     function paintChannels() {
@@ -170,7 +170,7 @@
         if (!(r && r.id && PF.sharePrepared(r.id, function (ok) {
           if (ok) { PF.haptic.success(); UI.toast(T('Đã gửi')); } else UI.toast(T('Chưa gửi'));
         }))) { if (!PF.openTelegramShare('', text)) copyOut(text, T('Đã sao chép')); return; }
-        if (r.kind === 'text') UI.toast(T('Bài dài quá chú thích ảnh của Telegram, tin gửi chỉ có chữ'));
+        if (r.kind === 'text') UI.toast(T('Nội dung bài đăng vượt giới hạn chú thích ảnh của Telegram. Tin gửi chỉ có văn bản.'));
       }, function () {
         tgBusy = false;
         if (!PF.openTelegramShare('', text)) copyOut(text, T('Đã sao chép'));
@@ -213,7 +213,7 @@
         '<p class="v3-post-meta"><span>' + esc(T('Ký tự')) + ' <b class="tn-num">' + chars + '</b></span><span>' + esc(T('Dòng')) + ' <b class="tn-num">' + lines + '</b></span><span>' + esc(T('Ngôn ngữ')) + ' <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
         (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>' + esc(T('Dùng làm mô tả căn')) + '</button></p>' : '') +
         '<p class="v3-post-fn" data-fb-hint hidden>' + I.doc(16) + '<span>' + esc(T('Ảnh tự tải lên, bài viết đã sao chép, chỉ cần dán vào ô viết bài.')) + '</span></p>' +
-        '<p class="v3-post-fn">' + I.doc(16) + '<span>' + esc(shareOn ? T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ gửi kèm ảnh có tên; máy không hỗ trợ thì chép chữ, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.') : T('Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài; tải ảnh có tên ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh lời.')) + '</span></p>';
+        '<p class="v3-post-fn">' + I.doc(16) + '<span>' + esc(shareOn ? T('Ảnh đầu tiên là ảnh bìa. Khi chia sẻ, ảnh có tên sẽ được gửi kèm. Nếu thiết bị không hỗ trợ, hãy sao chép nội dung, tải ảnh ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh nội dung.') : T('Ảnh đầu tiên là ảnh bìa. Khi chia sẻ, chỉ nội dung văn bản được gửi. Tải ảnh có tên ở trên rồi đăng kèm. Bấm Sửa bài để chỉnh nội dung.')) + '</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
       onData: function () { postFailed = false; paintPhotos(); paintFbHint(); App.refreshChrome(); preloadShareFiles(); },
       onError: function () { text = ''; loadedPost = false; postFailed = true; langEl.innerHTML = ''; cfgEl.hidden = true; paintPhotos(); App.refreshChrome(); } });
@@ -337,7 +337,7 @@
         '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">' + esc(T('Nội dung')) + '</span><textarea id="v3-review-message" class="v3-snd-ta" data-message maxlength="' + textLimit + '" rows="5">' + esc(message) + '</textarea></label>' +
         '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p></section>' +
         (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(SV(d.reminder)) + '</span></p>' : '') +
-        '<p class="v3-post-fn">' + I.lock(16) + '<span>' + UI.addressText('Khách của __ADDRESS__ thấy ngay tên, số điện thoại và Zalo của __ADDRESS__. Khách đến qua TrueNest chỉ thấy số sau khi chốt giờ xem.') + '</span></p>' +
+        '<p class="v3-post-fn">' + I.lock(16) + '<span>' + UI.addressText('Khách của __ADDRESS__ có thể xem ngay tên, số điện thoại và Zalo của __ADDRESS__. Khách đến qua TrueNest chỉ xem được số điện thoại sau khi xác nhận giờ xem.') + '</span></p>' +
         '<p class="v3-snd-res" data-result role="status"></p>';
     }
     function load() { var p = { listing_ids: ids, lang: lang, template: template }; if (cid) p.client_id = cid; return API.sendPreview(p); }

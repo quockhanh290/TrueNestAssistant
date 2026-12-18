@@ -19,7 +19,7 @@
    * (Khanh 23/11: nút là "Đã nộp phí sàn" = tải ảnh bill, cần API.dealFeeBill chưa có trong api2.js). */
   function feeStep(d, data) {
     if (d.paid) return { done: true, text: T('Đã thanh toán phí giới thiệu, TrueNest đã xác nhận') };
-    if (d.bill_pending) return { done: false, text: T('Chờ admin duyệt · đã gửi ảnh hóa đơn') };
+    if (d.bill_pending) return { done: false, text: T('Chờ admin duyệt · đã gửi ảnh chuyển khoản') };
     if (d.fee_paid === null || d.fee_paid === undefined || data.fee_owed_vnd === null || data.fee_owed_vnd === undefined) return { done: false, text: T('Phí giới thiệu được miễn trong giai đoạn thử nghiệm') };
     /* COMMREC 29/11: phi cua chinh deal nay (may chu tra platform_fee_vnd khi phi hien), khong lay tong no ca thang. */
     if (d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0) return { done: true, text: T('Không có phí giới thiệu phải trả') };
