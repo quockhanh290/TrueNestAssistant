@@ -301,12 +301,12 @@ PHOTO_HOLD_TEXT = {
 # PHOTOFIX6 E (Khanh 29/11): "Bỏ nháp này" on a draft card reopened from "Mở lại tin nháp".
 DRAFT_DROP_TEXT = {
     "vi": {
-        "btn": "🗑 Bỏ nháp này",
+        "btn": "🗑 Xóa tin nháp",
         "ask": "{Pn} chắc muốn bỏ nháp này không ạ? Em xóa luôn, không lấy lại được.",
-        "yes": "Có, bỏ nháp",
+        "yes": "Xác nhận xóa",
         "no": "Giữ lại",
         "done": "Em đã bỏ nháp rồi ạ 🗑 Còn {n} tin nháp chưa lưu.",
-        "gone": "Nháp này không còn nữa ạ.",
+        "gone": "Tin nháp này không còn tồn tại.",
     },
     "en": {
         "btn": "🗑 Drop draft",
