@@ -185,41 +185,37 @@ REGISTRY: dict[str, Spec] = {
                                     "Khoảng thời gian tối thiểu giữa hai thông báo đề xuất căn cho cùng một khách.", "phút", 10, 1440),
     # KHOOFF 14/12 (Khanh): default OFF (was True) until Ember is open to renters on their own; admin turns it on in Quản trị.
     # KHOINVITE (Khanh 09/12 «1 nút ẩn hiện trang kho», phạm vi «ẩn hết phía khách»). Chữ đã duyệt 09/12.
-    "RENTER_STOCK_ENABLED": _s("bool", False, "renter", "Hiện kho cho khách thuê",
-                               "Tắt thì ẩn mọi thứ phía khách: kho trong mini app khách, tin bot gợi ý kho, trang /kho công khai"
-                               " và lối vào từ nút Telegram. Phía môi giới giữ nguyên. Bật lại thì luật 30 phút / 1 ngày chạy tiếp."),
+    "RENTER_STOCK_ENABLED": _s("bool", False, "renter", "Hiển thị kho căn cho khách thuê",
+                               "Khi tắt, hệ thống ẩn kho trong Mini App khách thuê, tin nhắn gợi ý xem kho, trang công khai /kho và lối vào từ nút Telegram. Phía môi giới không thay đổi. Khi bật lại, quy tắc 30 phút / 1 ngày tiếp tục được áp dụng."),
     # KHOINVITE (Khanh 09/12): the bot suggests the TrueNest stock once per request, and the mini app shows the stock
     # from that moment. Milestone 1 = this key (was 120 minutes, "no home yet"); milestone 2 = the two keys below.
-    "RENTER_NO_OFFER_INVITE_MINUTES": _s("int", 30, "renter", "Mốc 1: gợi ý xem kho",
-                                         "Sau bao lâu kể từ lúc khách tạo yêu cầu mà chưa đủ số đề xuất thì bot gợi ý khách xem kho"
-                                         " (và mini app mở kho cùng lúc).", "phút", 10, 10080),
+    "RENTER_NO_OFFER_INVITE_MINUTES": _s("int", 30, "renter", "Mốc 1: thời gian chờ gợi ý xem kho",
+                                         "Khoảng thời gian kể từ khi khách tạo yêu cầu mà vẫn chưa đủ số đề xuất, trước khi bot gợi ý khách xem kho (đồng thời mở kho trong Mini App).", "phút", 10, 10080),
     "RENTER_STOCK_INVITE_MIN_OFFERS": _s("int", 3, "renter", "Mốc 1: số đề xuất tối thiểu",
-                                         "Từ số căn đề xuất này trở lên thì không gợi ý ở mốc 1; chờ mốc 2.", "căn", 1, 50),
-    "RENTER_STOCK_INVITE_LATE_HOURS": _s("int", 24, "renter", "Mốc 2: gợi ý xem kho khi chưa chốt lịch",
-                                         "Khách đã đủ đề xuất nhưng sau bao lâu kể từ lúc tạo yêu cầu vẫn chưa chốt được lịch xem"
-                                         " nào thì bot gợi ý xem kho.", "giờ", 1, 720),
+                                         "Nếu số căn được đề xuất đạt ngưỡng này trở lên, bot không gợi ý xem kho ở mốc 1 mà chờ mốc 2.", "căn", 1, 50),
+    "RENTER_STOCK_INVITE_LATE_HOURS": _s("int", 24, "renter", "Mốc 2: thời gian chờ khi chưa xác nhận lịch xem",
+                                         "Khoảng thời gian kể từ khi khách tạo yêu cầu, nếu đã đủ đề xuất nhưng vẫn chưa chốt được lịch xem nào, trước khi bot gợi ý xem kho.", "giờ", 1, 720),
     # OFFERBAL (Khanh 07/12): TrueNest finds more agents by itself when a renter still has few homes.
-    "AUTO_MORE_MINUTES": _s("int", 120, "renter", "Tự mời thêm môi giới sau",
-                            "Sau bao lâu kể từ tin đầu tới môi giới (hoặc lần khách bấm Yêu cầu thêm) mà khách còn ít căn"
-                            " thì TrueNest tự mời thêm môi giới.", "phút", 30, 1440),
-    "AUTO_MORE_MIN_HOMES": _s("int", 5, "renter", "Đủ căn thì không mời thêm",
-                              "Khách có ít hơn số căn này thì TrueNest tự mời thêm môi giới.", "căn", 1, 50),
-    "AUTO_MORE_MAX_ROUNDS": _s("int", 3, "renter", "Số lần tự mời thêm tối đa",
-                               "Số lần TrueNest tự mời thêm môi giới cho một yêu cầu.", "lần", 0, 10),
-    "RENTER_REQUEST_DAYS": _s("int", 7, "renter", "Hạn một yêu cầu",
+    "AUTO_MORE_MINUTES": _s("int", 120, "renter", "Thời gian chờ tự động mời thêm môi giới",
+                            "Khoảng thời gian từ thông báo đầu tiên gửi đến môi giới (hoặc lần khách bấm Yêu cầu thêm) mà khách vẫn còn ít căn, trước khi TrueNest tự động mời thêm môi giới.", "phút", 30, 1440),
+    "AUTO_MORE_MIN_HOMES": _s("int", 5, "renter", "Số căn tối thiểu để không mời thêm môi giới",
+                              "Nếu khách có ít hơn số căn này, TrueNest tự động mời thêm môi giới.", "căn", 1, 50),
+    "AUTO_MORE_MAX_ROUNDS": _s("int", 3, "renter", "Số lần tự động mời thêm môi giới tối đa",
+                               "Số lần TrueNest tự động mời thêm môi giới cho một yêu cầu.", "lần", 0, 10),
+    "RENTER_REQUEST_DAYS": _s("int", 7, "renter", "Thời hạn hiệu lực của yêu cầu",
                               "Số ngày một yêu cầu của khách còn hiệu lực.", "ngày", 1, 60),
-    "RENTER_REQUESTS_PER_WEEK": _s("int", 3, "renter", "Yêu cầu mỗi tuần",
+    "RENTER_REQUESTS_PER_WEEK": _s("int", 3, "renter", "Số yêu cầu mới mỗi tuần",
                                    "Số yêu cầu mới một khách được gửi trong 7 ngày.", "yêu cầu", 1, 20),
-    "RENTER_EDITS_MAX": _s("int", 3, "renter", "Số lần sửa yêu cầu",
+    "RENTER_EDITS_MAX": _s("int", 3, "renter", "Số lần chỉnh sửa yêu cầu",
                            "Số lần khách được sửa một yêu cầu.", "lần", 0, 20),
     # RENTERGATE (Khanh 05/12): who may use the renter bot + renter mini app during the broker trial. Read only via
     # core.renter_gate. The admin and the test accounts always pass; /s/ and /m/ pages are never gated.
-    "RENTERGATE_MODE": _s("int", 1, "renter", "Khách thuê được dùng bot khách",
+    "RENTERGATE_MODE": _s("int", 1, "renter", "Phạm vi khách thuê được sử dụng bot",
                           "1 = chỉ khách đến qua link môi giới gửi; 2 = thêm thành viên nhóm Telegram khách thử "
                           "nghiệm; 3 = mở cho mọi khách. Quản trị và tài khoản thử luôn dùng được. Trang /s/, /m/ "
                           "và /kho không bị chặn.", "chế độ", 1, 3),
     "RENTERGATE_CHAT_ID": _s("text", "", "renter", "Mã nhóm khách thử nghiệm",
-                             "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách phải ở trong nhóm.",
+                             "Mã nhóm Telegram (số âm, ví dụ -100…) dùng ở chế độ 2. Bot khách thuê phải có mặt trong nhóm.",
                              max_len=32),
     # SHAREENTRY (Khanh 09/12): new renters one broker may bring into the renter bot from his /s/ pages per rolling 24 h.
     # TERMS8 (Điều 8.5): over the cap the renter still enters and creates a request; only the source is not written.
@@ -229,50 +225,50 @@ REGISTRY: dict[str, Spec] = {
                                 "bot qua trang /s/ của mình. Quá số này, khách vẫn vào bot và tạo yêu cầu, nhưng môi "
                                 "giới đó không được báo trước. Số này hiện trong Điều khoản (điều 8.5). Chữ chờ duyệt.",
                                 "yêu cầu", 1, 500),
-    "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Môi giới mời mỗi vòng",
+    "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Số môi giới được mời mỗi vòng",
                                  "Số môi giới được mời trả lời một yêu cầu trong mỗi vòng.", "môi giới", 1, 20,
                                  legacy=("db.lead_priority", "BROKERS_PER_ROUND")),
-    "LEAD_PRIORITY_MIN_QUALITY": _s("int", 50, "renter", "Điểm tin tối thiểu được ưu tiên",
-                                    "Tin phải đạt điểm này mới được ưu tiên giữ chỗ.", "điểm", 0, 100,
+    "LEAD_PRIORITY_MIN_QUALITY": _s("int", 50, "renter", "Điểm chất lượng tin tối thiểu để được ưu tiên",
+                                    "Tin đăng phải đạt điểm này mới được ưu tiên giữ chỗ.", "điểm", 0, 100,
                                     legacy=("db.lead_priority", "PRIORITY_MIN_QUALITY")),
     "LEAD_PRIORITY_WINDOW_MINUTES": _s("int", 30, "renter", "Thời gian ưu tiên",
-                                       "Thời gian môi giới có tin tốt được ưu tiên trả lời trước.", "phút", 0, 240,
+                                       "Khoảng thời gian môi giới có tin chất lượng tốt được ưu tiên trả lời trước.", "phút", 0, 240,
                                        legacy=("db.lead_priority", "PRIORITY_WINDOW_SECONDS", None, 60)),
     # --- Hệ thống ---
     "TRANSLATION_ENABLED": _s("bool", True, "system", "Dịch AI bài đăng",
-                              "Bật thì bài đăng được AI dịch sang các ngôn ngữ khác.",
+                              "Khi bật, AI dịch bài đăng sang các ngôn ngữ khác.",
                               legacy=("core.config", "TRANSLATION_ENABLED")),
     "LISTING_AI": _s("bool", True, "system", "AI đọc bài môi giới dán",
-                     "Bật thì AI đọc bài môi giới dán. Tắt thì chỉ dùng bộ đọc luật."),
+                     "Khi bật, AI đọc nội dung tin môi giới dán. Khi tắt, hệ thống chỉ dùng bộ phân tích theo quy tắc."),
     "DESC_AI": _s("bool", False, "system", "AI viết mô tả căn",
-                  "Bật thì AI viết 1–3 câu mô tả từ tin gốc khi căn chưa có mô tả."),
+                  "Khi bật, AI viết 1–3 câu mô tả từ tin gốc nếu căn chưa có mô tả."),
     "AI_BROKER_DAILY_CAP": _s("int", 100, "system", "Lượt AI mỗi môi giới mỗi ngày",
                               "Trần số lần gọi AI (đọc tin, mô tả, dịch, hiểu câu ngắn) cho mỗi môi giới, theo ngày Việt Nam.",
                               "lượt/ngày", 0, 100_000),
-    "AI_RENTER_DAILY_CAP": _s("int", 10, "system", "Lượt AI mỗi khách thuê mỗi ngày",
-                              "Trần số lần bot khách thuê gọi AI đọc yêu cầu cho mỗi khách, theo ngày Việt Nam.",
+    "AI_RENTER_DAILY_CAP": _s("int", 10, "system", "Giới hạn lượt AI mỗi khách thuê mỗi ngày",
+                              "Số lần tối đa bot khách thuê gọi AI để đọc yêu cầu của mỗi khách, tính theo ngày tại Việt Nam.",
                               "lượt/ngày", 0, 100_000),
     "AI_RENTER_DAILY_USD": _s("float", 1.5, "system", "Ngân sách AI chung của khách thuê mỗi ngày",
-                              "Tổng chi phí AI của mọi khách thuê mỗi ngày Việt Nam (US$). Chạm trần thì khách dùng bộ đọc luật; môi giới không bị ảnh hưởng.",
+                              "Tổng chi phí AI của tất cả khách thuê trong mỗi ngày tại Việt Nam (US$). Khi đạt giới hạn, khách sử dụng bộ phân tích theo quy tắc; môi giới không bị ảnh hưởng.",
                               "US$/ngày", 0, 10_000),
     "AI_DAILY_BUDGET_USD": _s("float", 5.0, "system", "Ngân sách AI mỗi ngày",
-                               "Tổng chi phí AI mỗi ngày Việt Nam (US$). Chạm trần thì AI tắt cho mọi người tới 0:00.",
+                               "Tổng chi phí AI trong mỗi ngày tại Việt Nam (US$). Khi đạt giới hạn, AI sẽ tắt cho mọi người đến 0:00.",
                                "US$/ngày", 0, 10_000),
     "AI_SHARE_DAILY_USD": _s("float", 1.0, "system", "Ngân sách dịch link mỗi ngày",
-                              "Trần chi phí AI dịch trang giới thiệu căn theo ngày Việt Nam.",
+                              "Chi phí AI tối đa để dịch trang giới thiệu căn, tính theo ngày tại Việt Nam.",
                               "US$/ngày", 0, 10_000),
     "AI_NEW_BROKER_DAILY_USD": _s("float", 1.0, "system", "Ngân sách AI tài khoản mới",
-                                   "Trần chi phí chung cho nhóm môi giới mới theo ngày Việt Nam.",
+                                   "Chi phí tối đa dùng chung cho nhóm môi giới mới, tính theo ngày tại Việt Nam.",
                                    "US$/ngày", 0, 10_000),
     "AI_NEW_BROKER_DAILY_CAP": _s("int", 30, "system", "Lượt AI tài khoản mới",
-                                   "Trần số lượt AI một môi giới mới dùng trong ngày Việt Nam.",
+                                   "Số lượt AI tối đa một môi giới mới được sử dụng trong ngày tại Việt Nam.",
                                    "lượt/ngày", 0, 100_000),
     "REPLY_AI": _s("bool", False, "system", "AI hiểu câu trả lời ngắn",
-                   "Bật thì AI hiểu các câu trả lời ngắn khi luật không chắc.", env_one_only=True),
+                   "Khi bật, AI phân tích các câu trả lời ngắn khi bộ xử lý theo quy tắc chưa xác định chắc chắn.", env_one_only=True),
     "REPLY_AI_DAILY_CAP": _s("int", 30, "system", "Lượt AI mỗi môi giới mỗi ngày",
-                             "Trần số lần gọi AI hiểu câu trả lời ngắn cho mỗi môi giới.", "lượt/ngày", 0, 1000),
-    "REPLY_AI_GLOBAL_DAILY_CAP": _s("int", 1500, "system", "Lượt AI toàn hệ thống mỗi ngày",
-                                    "Trần số lần gọi AI hiểu câu trả lời ngắn cho cả hệ thống.", "lượt/ngày", 0, 100_000),
+                             "Số lần gọi AI tối đa để hiểu câu trả lời ngắn của mỗi môi giới.", "lượt/ngày", 0, 1000),
+    "REPLY_AI_GLOBAL_DAILY_CAP": _s("int", 1500, "system", "Giới hạn lượt AI hiểu câu ngắn toàn hệ thống mỗi ngày",
+                                    "Số lần gọi AI tối đa để hiểu câu trả lời ngắn trên toàn hệ thống.", "lượt/ngày", 0, 100_000),
 }
 
 # GROUPGATE (Khanh 05/12): only members of one Telegram test group use the broker bot + mini app. Read only via
@@ -291,7 +287,7 @@ REGISTRY.update({
 # to Telegram chats (PreparedInlineMessage). Off by default: "" = nobody, "all" = every broker, else Telegram ids.
 REGISTRY.update({
     "POSTSHARE_BROKERS": _s("text", "", "broker", "Chia sẻ bài đăng kèm ảnh",
-                            "Trống = tắt; all = mọi môi giới; hoặc mã Telegram cách nhau bằng dấu phẩy.", max_len=300),
+                            "Để trống = tắt; all = mọi môi giới; hoặc nhập các mã Telegram cách nhau bằng dấu phẩy.", max_len=300),
 })
 
 GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
@@ -340,10 +336,10 @@ MENU_OF = {
 # so nothing changes until an admin edits a row. ``legacy`` keeps a test (or an old deploy) that patches the module
 # constant working: a constant that differs from the default counts as the env value.
 REGISTRY.update({
-    "DEBT_GRACE_DAYS": _s("int", 7, "money", "Hạn nợ phí",
-                          "Số ngày sau khi chốt deal mà phí chưa nộp thì bị coi là quá hạn.", "ngày", 3, 30,
+    "DEBT_GRACE_DAYS": _s("int", 7, "money", "Thời hạn thanh toán phí",
+                          "Số ngày sau khi chốt giao dịch mà phí chưa được thanh toán sẽ bị coi là quá hạn.", "ngày", 3, 30,
                           money=True, legacy=("db.deals", "DEBT_GRACE_DAYS")),
-    "DEBTGATE_ENABLED": _s("bool", True, "money", "Khoá môi giới nợ phí",
+    "DEBTGATE_ENABLED": _s("bool", True, "money", "Hạn chế môi giới nợ phí quá hạn",
                            "Bật: môi giới nợ phí quá hạn bị giữ tin đăng và không nhận khách mới. "
                            "Tắt: không chặn, khoản nợ vẫn giữ nguyên.", money=True),
     "BRIDGE_ZALO_ENABLED": _s("bool", True, "system", "Cầu Zalo",
