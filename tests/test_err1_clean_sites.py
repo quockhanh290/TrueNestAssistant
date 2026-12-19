@@ -28,7 +28,7 @@ S = {
     "timeout": "Máy chủ phản hồi hơi lâu, anh/chị thử lại giúp em nhé.",                       # ui2.js:150
     "tier_required": "Tính năng này cần nâng cấp gói, anh/chị xem các gói rồi thử lại nhé.",    # ui2.js:151
     "not_found": "Không tìm thấy dữ liệu, anh/chị kiểm tra lại rồi thử lại giúp em nhé.",      # ui2.js:153
-    "duplicate_client": "Khách này có thể đã có hồ sơ, anh/chị mở hồ sơ cũ hoặc chọn tạo mới nhé.",   # ui2.js:158
+    "duplicate_client": "Khách này có thể đã có hồ sơ, anh/chị mở hồ sơ hiện có hoặc chọn tạo mới nhé.",   # ui2.js:158
     "rate_limited": "Anh/chị thao tác hơi nhanh, chờ một chút rồi thử lại giúp em nhé.",       # ui2.js:161
     "trial_exhausted": "Lượt dùng thử đã hết, anh/chị xem các gói để tiếp tục nhé.",           # ui2.js:162
     "bad_tier": "Gói được chọn chưa hợp lệ, anh/chị chọn lại giúp em nhé.",                    # ui2.js:165
