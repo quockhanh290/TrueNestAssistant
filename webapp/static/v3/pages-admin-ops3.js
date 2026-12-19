@@ -219,7 +219,7 @@
       else if (state.tab === 'mg') html = '<div class="adm-ops__card">' + items.map(mgRow).join('') + '</div>';
       else if (state.tab === 'sent') html = '<div class="adm-ops__card">' + items.map(sentRow).join('') + '</div>';
       else html = '<div class="adm-ops__card">' + items.map(evRow).join('') + '</div>';
-      return html + (d.more ? '<p class="adm-ops__note">Chỉ hiện 200 mục mới nhất; dùng Lọc để xem cũ hơn.</p>' : '');
+      return html + (d.more ? '<p class="adm-ops__note">Chỉ hiển thị 200 mục mới nhất; dùng Lọc để xem các mục cũ hơn.</p>' : '');
     }
     var loader = UI.load(bodyEl, function () { return API.adminOps(query(state.tab, state.f)); }, render,
       { what: 'nhật ký vận hành', skeleton: SKELETON, errorHtml: function (e) { paintTabs(); headEl.innerHTML = ''; return failHtml(e); } });

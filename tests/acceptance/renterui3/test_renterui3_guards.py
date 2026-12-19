@@ -124,7 +124,7 @@ def test_renter_text_only_gains_lines_since_renterui2():
         '"kho_page_title": "Kho TrueNest", "kho_title": "Căn khớp yêu cầu của [[you]]",',
         '"kho_incomplete_heading": "Tin chưa đầy đủ thông tin", "kho_loading": "Đang tìm trong kho TrueNest…",',
         '"kho_empty_body": "Kho TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",',
-        '"kho_error_title": "Không tải được kho", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[you]] vẫn còn nguyên.",',
+        '"kho_error_title": "Không tải được kho", "kho_error_body": "Kết nối mạng đang không ổn định. Yêu cầu của [[you]] vẫn còn nguyên.",',
         '"price_above": "Cao hơn giá phổ biến của khu {x}%", "btn_kho": "Xem căn trong kho",',
         '"notice_no_offer_stock": "Chưa có môi giới nào gửi đề xuất. Kho TrueNest đã có sẵn các căn khớp yêu cầu của [[you]].",',
         '"hub_row_kho": "Kho TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ",',
