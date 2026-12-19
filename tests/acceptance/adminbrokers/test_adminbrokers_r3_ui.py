@@ -10,8 +10,8 @@ import test_v3_n5 as n5
 from test_v3_n2 import text_of, tree
 
 needs_node = abui.needs_node
-NOTE = ("Cột phải: số căn đang đăng. Nhãn «Cần chú ý»: nợ phí quá hạn, im quá số ngày đã đặt, có tin bị báo sai chưa "
-        "xử lý, bỏ lỡ khách TrueNest, sót deal, lịch xem quá giờ chưa ghi kết quả, điểm khách chấm thấp, hoặc Premium "
+NOTE = ("Cột phải: số căn đang đăng. Nhãn «Cần chú ý»: nợ phí quá hạn, không hoạt động quá số ngày đã đặt, có tin bị báo sai chưa "
+        "xử lý, bỏ lỡ khách TrueNest, chưa ghi nhận giao dịch, lịch xem quá giờ chưa ghi kết quả, điểm đánh giá của khách thấp, hoặc Premium "
         "sắp hết hạn. Nhãn «Ngoài nhóm» cho biết môi giới đã rời nhóm thử nghiệm.")   # Khanh duyệt 06/12
 DONE = "Đã ghi: bạn không có căn hợp khách này. Lần này không tính là bỏ lỡ khách."
 LINK = "https://t.me/+AbCdEfGhIjKlMnOp"

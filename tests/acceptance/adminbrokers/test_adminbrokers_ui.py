@@ -203,7 +203,7 @@ def test_detail_content(tmp_path):
     r = v3(tmp_path, "/admin/brokers/9002", replies=ALL)
     t = text_of(r["html"])
     for must in ("Cần chú ý", "Căn mới 7 ngày", "Khách", "Lịch xem", "Deal đã chốt", "Nợ phí", "Bị báo tin sai",
-                 "Điện thoại", "Kênh dùng", "Hoạt động cuối", "Dòng thời gian", "Đánh giá"):
+                 "Điện thoại", "Kênh sử dụng", "Hoạt động gần nhất", "Dòng thời gian", "Đánh giá"):
         assert must in t, must
     assert len(attr_vals(r["html"], "data-bar")) == 90, "3 biểu đồ × 30 cột data-bar"
     assert r["html"].count('role="img"') >= 3
