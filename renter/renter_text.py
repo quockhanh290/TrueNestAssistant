@@ -1592,7 +1592,7 @@ _KHO_TRANSLATIONS = {
         "kho_empty_title": "Chưa có căn nào khớp",
         "kho_empty_body": "TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",
         "kho_btn_edit": "Sửa yêu cầu", "kho_btn_back": "Quay lại tin nhắn",
-        "kho_error_title": "Không tải được các căn hợp yêu cầu", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[you]] vẫn còn nguyên.",
+        "kho_error_title": "Không tải được các căn hợp yêu cầu", "kho_error_body": "Kết nối mạng đang không ổn định. Yêu cầu của [[you]] vẫn còn nguyên.",
         "kho_btn_retry": "Thử lại", "kho_expired_title": "Phiên đã hết hạn",
         "kho_expired_body": "Hãy đóng rồi mở lại trang này từ tin nhắn của bot.", "kho_btn_reopen": "Mở lại",
         "kho_btn_select": "Chọn căn để xin xem", "kho_btn_ask": "Xin xem {n} căn", "kho_btn_ask_one": "Xin xem 1 căn",
@@ -2303,7 +2303,7 @@ KINDS = KINDS + _RUI5_FIX2_SCHEDULE_KINDS
 _RUI5_FIX2_TRANSLATIONS = {
     "en": {"keep_empty_body": "Homes you like will be kept here after your request ends.",
            "keep_error_body": "Check your connection and try loading your saved homes again."},
-    "vi": {"keep_empty_body": "Khi nhu cầu kết thúc, căn [[you]] ưng sẽ được giữ ở đây.",
+    "vi": {"keep_empty_body": "Khi nhu cầu tìm nhà kết thúc, những căn [[you]] ưng ý sẽ được giữ tại đây.",
            "keep_error_body": "Kiểm tra kết nối mạng rồi tải lại danh sách căn đã giữ."},
     "ru": {"keep_empty_body": "После завершения запроса понравившиеся варианты будут храниться здесь.",
            "keep_error_body": "Проверьте подключение и снова загрузите сохранённые варианты."},
