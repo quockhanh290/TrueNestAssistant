@@ -154,8 +154,7 @@ def test_settings_registered_in_money_with_defaults(cfg):
         assert settings.MENU_OF.get(key, spec.group) == "money"
     assert settings.REGISTRY["SPONSOR_ENABLED"].label_vi == "Căn tài trợ"
     assert settings.REGISTRY["SPONSOR_ENABLED"].help_vi == (
-        "Bật thì môi giới gửi được căn tài trợ cho khách đã đồng ý nhận; tắt thì ẩn mục tài trợ và không trừ credit "
-        "của căn chưa được mở.")
+        "Khi bật, môi giới có thể gửi căn tài trợ cho khách đã đồng ý nhận; khi tắt, mục tài trợ sẽ bị ẩn và không trừ credit của căn chưa được mở.")
     assert settings.REGISTRY["SPONSOR_PRICE_VND"].label_vi == "Giá căn tài trợ"
     assert settings.REGISTRY["SPONSOR_MIN_TOPUP_VND"].label_vi == "Nạp tối thiểu"
     assert gate.sponsor_enabled() is False
