@@ -876,7 +876,7 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(uid)
     addc = ctx.user_data.get("adding_client")
     if not addc:
-        await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
+        await q.edit_message_text("Phiên thêm khách không còn hiệu lực. Làm lại thao tác thêm khách giúp em nhé. 😊",
                                   reply_markup=menu_button_keyboard())
         return
     data = q.data
@@ -954,7 +954,7 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
     pn = get_pronoun(uid)
     addc = ctx.user_data.get("adding_client")
     if not addc or addc.get("step") not in ("paste_confirm", "paste_fix"):
-        await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
+        await q.edit_message_text("Phiên thêm khách không còn hiệu lực. Làm lại thao tác thêm khách giúp em nhé. 😊",
                                   reply_markup=menu_button_keyboard())
         return
     parsed = addc.get("parsed") or {}
@@ -1071,7 +1071,7 @@ async def client_extrareq_skip_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
     # client ids look like "cli:<hex>" — rejoin everything after the prefix
     cid = ":".join(q.data.split(":")[3:])
     if not er or er.get("client_id") != cid:
-        await q.edit_message_text("Phiên này đã hết hạn, làm lại nhé 😊",
+        await q.edit_message_text("Thao tác này không còn hiệu lực. Làm lại giúp em nhé. 😊",
                                   reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, cid, "client_extra_req")
@@ -1095,7 +1095,7 @@ async def client_extrareq_pending_cb(update: Update, ctx: ContextTypes.DEFAULT_T
     if kind == "more":
         er = ctx.user_data.get("client_extra_req")
         if not er:
-            await q.edit_message_text("Phiên này đã hết hạn, làm lại nhé 😊",
+            await q.edit_message_text("Thao tác này không còn hiệu lực. Làm lại giúp em nhé. 😊",
                                       reply_markup=menu_button_keyboard())
             return
         await _handle_extra_req(update, ctx, er, text, trusted=True)
@@ -1217,7 +1217,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = q.from_user.id
     addc = ctx.user_data.get("adding_client")
     if not addc or addc.get("step") not in ("paste_confirm", "paste_fix"):
-        await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
+        await q.edit_message_text("Phiên thêm khách không còn hiệu lực. Làm lại thao tác thêm khách giúp em nhé. 😊",
                                   reply_markup=menu_button_keyboard())
         return
     field = q.data.split(":")[-1]
@@ -1326,7 +1326,7 @@ async def client_paste_fixval_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     uid = q.from_user.id
     addc = ctx.user_data.get("adding_client")
     if not addc or addc.get("step") != "paste_fix":
-        await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
+        await q.edit_message_text("Phiên thêm khách không còn hiệu lực. Làm lại thao tác thêm khách giúp em nhé. 😊",
                                   reply_markup=menu_button_keyboard())
         return
     parts = q.data.split(":")
