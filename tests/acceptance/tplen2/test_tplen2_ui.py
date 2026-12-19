@@ -56,7 +56,7 @@ NOTE_CLIENT_VI = "Theo ngôn ngữ của khách (Tiếng Việt)"
 NOTE_NO_LANG = "Khách chưa có ngôn ngữ, mặc định tiếng Việt"
 NOTE_MANUAL = "Đã chọn tay"
 NOTE_CLIENT_USES_EN = "khách dùng English"
-RESET = "Đặt lại theo khách"
+RESET = "Dùng lại ngôn ngữ mặc định theo khách"
 
 
 # ------------------------------------------------------------------ fixtures
@@ -213,7 +213,7 @@ def test_tapping_the_shown_language_sends_nothing(h, mini, net):
 
 
 def test_reset_goes_back_to_the_client_language(h, mini, net):
-    """RED before part 2: no switch, no 'Đặt lại theo khách'. Reset reloads with no lang
+    """RED before part 2: no switch, no 'Dùng lại ngôn ngữ mặc định theo khách'. Reset reloads with no lang
     (the client's default from the server) and the reason line returns to mock B 'default'."""
     cid, _lid = _seed(h, "en")
     m = mini()
